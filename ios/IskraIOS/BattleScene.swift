@@ -93,7 +93,6 @@ final class BattleScene: SKScene {
     private let trigonPresentation = BattleTrigonPresentation()
     private let rocketPresentation = BattleRocketPresentation()
     private let chassisPresentation: BattleChassisPresentation
-    private let liveHero = LiveHeroMeshPresentation()
     private let liveMixedHero = LiveHeroMeshPresentation(family: .mixedHero)
     private let liveEnemies = LiveEnemyMeshPresentation()
     private let liveHammer = LiveHammerMeshPresentation()
@@ -106,7 +105,6 @@ final class BattleScene: SKScene {
     private lazy var standardChassis = ChassisBuild(robot: robotID)
     private let actors = SKNode()
     private let uiOverlay = SKNode()
-    private let hero = SKSpriteNode()
     private let skyguardTargetLockNode = SKShapeNode()
     private var skyguardTargetLockRadius: CGFloat = 0
     private let airRaidWake = SKShapeNode()
@@ -121,9 +119,7 @@ final class BattleScene: SKScene {
     private let heroLocatorEdge = SKShapeNode()
     private let joystickTrack = SKShapeNode(circleOfRadius: BattleScene.joystickRadius)
     private let joystickThumb = SKShapeNode(circleOfRadius: BattleScene.joystickThumbRadius)
-    private var originalHeroPartDepths: [(node: SKNode, depth: CGFloat)] = []
 
-    private var didPreloadWalkingTextures = false
     private var didPrepareHammer = false
     private lazy var floorTexture = SKTexture(imageNamed: floorTextureName)
     private lazy var gridTexture = Self.makeGridTexture(palette: gridColors)
@@ -153,9 +149,10 @@ final class BattleScene: SKScene {
     private var warningRings = [Int: BattleWarningNode]()
     private var dockkeeperGates = [DockkeeperShutterSide: BattleDockkeeperGateNode]()
     private var reaperGhosts = [Int: BattleReaperGhostNode]()
-    private lazy var dashSilhouetteArt = DashSilhouetteArt(robot: robotID, groundScale: Self.groundScale)
-    private var dashSilhouettes: [(key: DashSilhouetteKey, art: DashAfterimageSilhouette?)] = []
-    private var activeDashSilhouette: (action: DashSilhouetteAction, appearance: DashSilhouetteAppearance, art: DashAfterimageSilhouette?)?
+    private let afterimageHero = LiveHeroMeshPresentation(family: .mixedHero)
+    private var afterimagePose: LiveHeroMeshPresentation.Pose?
+    private var activeDashSilhouette: (action: DashSilhouetteAction, fit: LiveMixedHeroFit,
+                                       hidden: Set<LiveHeroMeshPresentation.MountPart>, art: DashAfterimageSilhouette)?
     private var dashMotionPreferenceObserver: NSObjectProtocol?
     private var tunnelEaterAcidTrail: BattleGroundTrailNode?
     private var hammerHotTrail: BattleGroundTrailNode?
@@ -165,8 +162,6 @@ final class BattleScene: SKScene {
     private var poseRecency = [String]()
     private var poseBytes = 0
     private var missingTextures = Set<String>()
-    private lazy var heroFallback = Self.makeRobotFallback()
-    private lazy var muzzleOffsets = Self.textureData(named: "ActorMuzzles")
     private lazy var actorFrames = Self.textureData(named: "ActorFrames")
     private lazy var orbitHiveRotorFrames = Self.textureData(named: "OrbitHiveRotorFrames")
     private lazy var hiveBroodRotorFrames = Self.textureData(named: "HiveBroodRotorFrames")
@@ -203,15 +198,15 @@ final class BattleScene: SKScene {
     private var combatDockInset: CGFloat = 0
     private var joystickCurrent = CGPoint.zero
     private var movement = Vector2.zero
-    private var heroTextureKey = ""
-    private var activePoseKey = ""
-    private var activeBodyPose: String?
     private var triangleDockSlot: MountSlot?
     private var chassisGait = ChassisGait()
     private var previousChassisGait = ChassisGait()
     private var serpentineMotion = SerpentineTail()
     private var previousSerpentineMotion = SerpentineTail()
-    private var mixedHeroSelection: (chassis: ChassisBuild, loadout: RobotLoadout, fit: LiveMixedHeroFit?, sockets: Set<String>)?
+    private var mixedHeroSelection: (chassis: ChassisBuild, form: ChassisForm, loadout: RobotLoadout,
+                                     fit: LiveMixedHeroFit?, sockets: Set<String>)?
+    private var heroSockets: [String: CGPoint] = [:]
+    private var preparedAssemblyID: Int?
     private var mixedHeroRackLaunches: [MountSlot: Double] = [:]
 
     private struct CachedActorPose {
@@ -222,21 +217,6 @@ final class BattleScene: SKScene {
     private enum DashSilhouetteAction: Equatable {
         case leap(Double)
         case blink(Double)
-    }
-
-    private struct DashSilhouetteAppearance: Equatable {
-        let build: ChassisBuild?
-        let loadout: RobotLoadout?
-        let overdriven: Bool
-        let sawCradlesAway: Set<MountSlot>
-    }
-
-    private struct DashSilhouetteKey: Equatable {
-        let appearance: DashSilhouetteAppearance
-        let torso: Int
-        let legs: Int
-        let spiderLegDetent: Int
-        let trianglesAway: [MountSlot: Set<Int>]
     }
 
     private struct InterpolationFrame {
@@ -316,15 +296,6 @@ final class BattleScene: SKScene {
     }
     private var lastPlayerShotID = 0
 
-    private struct HeroPoseChoice {
-        let requested: String
-        let fallback: String
-        let neutral: String
-        let heading: Int
-        let legsHeading: Int?
-        let headFacing: BattleChassisPresentation.HeadFacing?
-    }
-
     var onSnapshot: ((BattleSnapshot) -> Void)?
     var onCheckpoint: ((BattleCheckpoint, Bool) -> Void)?
     var pollGamepad: (() -> Vector2)?
@@ -376,7 +347,7 @@ final class BattleScene: SKScene {
             && (startingPracticeScenario != nil || startingAbilityTrial != nil)
         armoryPresentation = BattleArmoryPresentation(robot: robot, groundScale: Self.groundScale)
         chassisPresentation = BattleChassisPresentation(robot: robot, groundScale: Self.groundScale)
-        assemblyArt = AssemblyArt(robot: robot, groundScale: Self.groundScale)
+        assemblyArt = AssemblyArt(robot: robot)
         let initial = battle.snapshot
         latest = initial
         previous = initial
@@ -399,7 +370,9 @@ final class BattleScene: SKScene {
         battle.setChassisAssemblyReducedMotion(prefersReducedMotion)
         configureLayers()
         sizeCameraAndGrid()
-        if let mixed = LiveMixedHeroFit.match(robot: robot, chassis: initial.chassis, loadout: initial.loadout) {
+        let initialBuild = initial.chassisAssembly?.displayChassis ?? initial.chassis
+        if let mixed = LiveMixedHeroFit.match(robot: robot, chassis: initialBuild, loadout: initial.loadout,
+                                              displayForm: initial.chassisAssembly?.displayForm) {
             LiveHeroMeshPresentation.prepareMixedHero(mixed)
         }
         let scheduledBosses = startingSupplementalExpedition?.definition.bossSchedule.map(\.id) ?? selectedMap.data.bosses
@@ -420,7 +393,6 @@ final class BattleScene: SKScene {
         battle.setChassisAssemblyReducedMotion(prefersReducedMotion)
         feedback.prepare()
         feedback.observe(snapshot: latest)
-        preloadFirstMotionTextures()
         if dashMotionPreferenceObserver == nil {
             dashMotionPreferenceObserver = NotificationCenter.default.addObserver(
                 forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: .main
@@ -457,8 +429,9 @@ final class BattleScene: SKScene {
         assemblyArt.speedLines.isHidden = true
         assemblyDim.isHidden = true
         assemblyExposure.isHidden = true
-        dashSilhouettes.removeAll()
         activeDashSilhouette = nil
+        afterimagePose = nil
+        afterimageHero.recycle()
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
@@ -533,7 +506,6 @@ final class BattleScene: SKScene {
                                    y: position.y - side * CGFloat(cos(facing)) * 4)
                 battleEffects.footfall(at: foot, time: latest.visualTime)
             }
-            observeEmittedShot()
             feedback.observe(snapshot: latest)
             remainder = max(0, remainder - Self.tick)
             advanced = true
@@ -836,15 +808,12 @@ final class BattleScene: SKScene {
         heroShadow.lineWidth = 0
         heroShadow.zPosition = 0.2
         actors.addChild(heroShadow)
-        heroRing.strokeColor = UIColor.iskraCyan
+        heroRing.fillColor = UIColor.iskra(0xFF4F9A).withAlphaComponent(0.08)
+        heroRing.strokeColor = UIColor.iskra(0xFF4F9A).withAlphaComponent(0.82)
         heroRing.lineWidth = 1.4
         heroRing.zPosition = 0.4
         actors.addChild(heroRing)
         configureHeroLocator()
-        hero.anchorPoint = CGPoint(x: 0.5, y: 0.27)
-        actors.addChild(hero)
-        liveHero.isHidden = true
-        actors.addChild(liveHero)
         liveMixedHero.isHidden = true
         actors.addChild(liveMixedHero)
         hammerDriveArt.name = "hammer-drive-mounted"
@@ -1075,13 +1044,15 @@ final class BattleScene: SKScene {
                                  hudInsets: (combatHeaderInset * scale, combatDockInset * scale)) { actors.zPosition + depth(at: $0) }
         let lift = assembly == nil
             ? CGFloat(spiderLeap?.lift ?? previous.chassisLift + (latest.chassisLift - previous.chassisLift) * Double(fraction)) : 0
-        renderHero(at: position, time: elapsed, fraction: fraction, lift: lift, spiderLeap: spiderLeap,
-                   phasePose: phasePose, assembly: assembly, reduceMotion: reducedMotion)
         let heading = latest.playerOrientation
-        let showsAssembly = assemblyArt.render(assembly, elapsed: assemblyTime, heroAt: position, depth: 0,
-                                               torsoHeading: heading.torsoHeading, legsHeading: heading.legsHeading,
-                                               loadout: latest.loadout, reducedMotion: reducedMotion,
-                                               texture: { texture(named: $0) })
+        let fitting = assemblyArt.motion(assembly, elapsed: assemblyTime, torso: heading.torsoHeading,
+                                         legs: heading.legsHeading, reduceMotion: reducedMotion)
+        let showsAssembly = fitting != nil
+        heroSockets = renderHero(at: position, time: elapsed, fraction: fraction, lift: lift, spiderLeap: spiderLeap,
+                                 split: phasePose == nil ? nil : activeSplit, splitElapsed: splitElapsed,
+                                 assembly: assembly, fitting: fitting, reduceMotion: reducedMotion)
+        assemblyArt.render(assembly, elapsed: assemblyTime, heroAt: position, motion: fitting,
+                           sockets: heroSockets, viewport: viewport)
         assemblyExposure.isHidden = impact.exposure == 0
         if !assemblyExposure.isHidden {
             let anchor = assemblyArt.installationAnchor ?? centeredCamera
@@ -1090,17 +1061,6 @@ final class BattleScene: SKScene {
                                                 y: (anchor.y - battleCamera.position.y) / scale)
             assemblyExposure.size = CGSize(width: size.width, height: min(size.height, size.width * 1.15))
         }
-        if showsAssembly {
-            hero.isHidden = true
-            liveHero.isHidden = true
-            liveMixedHero.isHidden = true
-            muzzleSpark.isHidden = true
-            heroRing.isHidden = true
-        }
-        let showsTextureRig = !showsAssembly && liveHero.isHidden && liveMixedHero.isHidden
-        chassisPresentation.setRigVisible(showsTextureRig)
-        armoryPresentation.setFittingsVisible(showsTextureRig)
-        if showsTextureRig { keepHeroPartsAtGroundDepth(position) }
         renderHammerSalvage(at: position, lift: lift, visualTime: elapsed, battleTime: battleTime,
                             showsHero: !showsAssembly && phasePose == nil, reducedMotion: reducedMotion,
                             viewport: viewport, zoom: scale)
@@ -1109,7 +1069,7 @@ final class BattleScene: SKScene {
         renderSpiderSalvage(at: position, lift: lift, visualTime: elapsed, battleTime: battleTime,
                             showsHero: !showsAssembly && phasePose == nil, reducedMotion: reducedMotion, zoom: scale)
         heroShadow.alpha = phasePose == nil && assembly == nil ? 1 : 0.26
-        let showsBlinkAfterimages = renderDashAfterimages(at: elapsed, fraction: fraction, viewport: viewport, reduceMotion: reducedMotion)
+        let showsBlinkAfterimages = renderDashAfterimages(at: elapsed, viewport: viewport, reduceMotion: reducedMotion)
         renderCoreShieldLinks(from: interpolation.enemies, fraction: fraction, viewport: viewport, reduceMotion: reducedMotion)
         captureBossWrecks(reduceMotion: reducedMotion)
         let heroRadius = CGFloat(latest.playerRadius)
@@ -1278,6 +1238,7 @@ final class BattleScene: SKScene {
 
     private func hiveSpiderTetherEnd(at position: CGPoint, lift: CGFloat) -> CGPoint? {
         guard latest.hiveSpiderTether != nil else { return nil }
+        if let socket = heroSockets["waist"] ?? heroSockets["part_core"] { return socket }
         let body = CGFloat(latest.playerRadius * 0.5 * cos(0.42))
         return CGPoint(x: position.x, y: position.y + lift + body)
     }
@@ -1290,7 +1251,7 @@ final class BattleScene: SKScene {
         previous.hud.elapsed + (latest.hud.elapsed - previous.hud.elapsed) * Double(fraction)
     }
 
-    private func renderDashAfterimages(at time: Double, fraction: CGFloat, viewport: CGRect, reduceMotion: Bool) -> Bool {
+    private func renderDashAfterimages(at time: Double, viewport: CGRect, reduceMotion: Bool) -> Bool {
         guard !reduceMotion else {
             dashAfterimagePresentation.render([], time: time, viewport: viewport, reduceMotion: true, silhouette: nil)
             return false
@@ -1303,7 +1264,7 @@ final class BattleScene: SKScene {
         let active = (prior + current).filter { time >= $0.startedAt && time - $0.startedAt < $0.duration }
         let silhouette: DashAfterimageSilhouette?
         if let newest = active.last {
-            silhouette = dashSilhouette(for: newest, fraction: fraction)
+            silhouette = dashSilhouette(for: newest)
         } else {
             activeDashSilhouette = nil
             silhouette = nil
@@ -1312,8 +1273,8 @@ final class BattleScene: SKScene {
         return silhouette != nil && active.contains { $0.kind == .phaseBlink }
     }
 
-    private func dashSilhouette(for sample: PlayerDashAfterimage, fraction: CGFloat) -> DashAfterimageSilhouette? {
-        guard let view else { return nil }
+    private func dashSilhouette(for sample: PlayerDashAfterimage) -> DashAfterimageSilhouette? {
+        guard let fit = mixedHeroSelection?.fit, let pose = afterimagePose else { return nil }
         let action: DashSilhouetteAction
         if sample.kind == .phaseBlink {
             action = .blink(sample.startedAt)
@@ -1324,35 +1285,17 @@ final class BattleScene: SKScene {
         } else {
             action = .leap(sample.startedAt)
         }
-        let appearance = DashSilhouetteAppearance(build: latest.chassis, loadout: latest.loadout, overdriven: latest.isOverdriven,
-                                                  sawCradlesAway: sawCradlesAway)
-        let active = activeDashSilhouette.flatMap { $0.action == action && $0.appearance == appearance ? $0 : nil }
-        let from = previous.playerOrientation
-        let to = latest.playerOrientation
-        let torso = Self.facingIndex(Self.interpolatedHeading(from.torsoHeading, to.torsoHeading, fraction: fraction))
-        let legsAngle = Self.interpolatedHeading(from.legsHeading, to.legsHeading, fraction: fraction)
-        let legs = Self.facingIndex(legsAngle)
-        let spiderLegDetent = latest.chassis?.hasBranch(.legs, .c) == true ? Int((legsAngle * 3).rounded()) : 0
-        let key = DashSilhouetteKey(appearance: appearance, torso: torso, legs: legs, spiderLegDetent: spiderLegDetent,
-                                    trianglesAway: trianglePortsAway(at: renderTime(fraction: fraction)))
-        if let index = dashSilhouettes.firstIndex(where: { $0.key == key }) {
-            let cached = dashSilhouettes.remove(at: index)
-            dashSilhouettes.append(cached)
-            if active == nil { activeDashSilhouette = (action, appearance, cached.art) }
-            return cached.art ?? active?.art
-        }
-        // A missing facing may capture once at the start; turning can reuse warm textures without another readback.
-        if let active { return active.art }
-        let captured = dashSilhouetteArt.capture(in: view, build: appearance.build, loadout: appearance.loadout, heading: key.torso,
-                                                  legsHeading: key.legs, headFacing: nil, legsAngle: legsAngle,
-                                                  overdriven: appearance.overdriven, trianglesAway: key.trianglesAway,
-                                                  sawCradlesAway: appearance.sawCradlesAway,
-                                                  texture: { texture(named: $0) })
-        let silhouette = captured.map { DashAfterimageSilhouette(texture: $0.texture, size: $0.size, anchor: $0.anchorPoint) }
-        if dashSilhouettes.count >= 4 { dashSilhouettes.removeFirst() }
-        dashSilhouettes.append((key, silhouette))
-        activeDashSilhouette = (action, appearance, silhouette)
-        return silhouette
+        if let active = activeDashSilhouette, active.action == action, active.fit == fit,
+           active.hidden == pose.hiddenMountParts { return active.art }
+        // Capture the complete pose before the blink scatters its groups. A preview
+        // produces an immutable texture, so later live paints cannot change the trail.
+        guard afterimageHero.renderPreview(fit: fit, pose: pose, at: .zero, depth: 0),
+              let sprite = afterimageHero.childNode(withName: LiveHeroMeshPresentation.AssetFamily.mixedHero.spriteName) as? SKSpriteNode,
+              let texture = sprite.texture else { return nil }
+        let art = DashAfterimageSilhouette(texture: texture, size: sprite.size, anchor: sprite.anchorPoint)
+        afterimageHero.recycle()
+        activeDashSilhouette = (action, fit, pose.hiddenMountParts, art)
+        return art
     }
 
     private func heroSpiderLeap(at time: Double) -> SpiderLeapPose? {
@@ -1383,47 +1326,6 @@ final class BattleScene: SKScene {
         return nil
     }
 
-    private func heroPose(at time: Double, fraction: CGFloat = 1, spiderLeap: SpiderLeapPose? = nil,
-                          usesLiveSpiderLeap: Bool = false, phaseSplit: Bool = false, assembling: Bool = false,
-                          reduceMotion: Bool) -> HeroPoseChoice {
-        let dashPose = !usesLiveSpiderLeap && !assembling && (spiderLeap != nil || usesHeroDashPose)
-        let shot = playerShot(at: time)
-        let shotAge = shot.map { time - $0.time } ?? .infinity
-        let changingOverdrive = latest.overdriveTransitionElapsed != nil
-        let hasAimedRig = latest.loadout != nil || usesLiveSpiderLeap
-        let usesLayeredFacing = hasAimedRig && !dashPose && !changingOverdrive
-        let from = previous.playerOrientation
-        let to = latest.playerOrientation
-        let torso = Self.interpolatedHeading(from.torsoHeading, to.torsoHeading, fraction: fraction)
-        let direction: Double
-        if dashPose && !changingOverdrive { direction = spiderLeap?.heading ?? latest.dashHeading }
-        else if hasAimedRig { direction = torso }
-        else { direction = (shotAge < Self.aimHoldDuration ? shot?.heading : nil) ?? latest.playerHeading }
-        let facingIndex = Self.facingIndex(direction)
-        let baseKey = "actor-\(robotID.rawValue)-\(facingIndex)"
-        let walkFrame = phaseSplit || assembling ? nil : chassisGait.pose(build: latest.chassis, time: time, reduceMotion: reduceMotion).walkFrame
-        let legs = usesLayeredFacing ? Self.facingIndex(Self.interpolatedHeading(from.legsHeading, to.legsHeading, fraction: fraction)) : nil
-        let head = usesLayeredFacing && !reduceMotion
-            ? BattleChassisPresentation.HeadFacing(angle: Self.interpolatedHeading(from.headHeading, to.headHeading, fraction: fraction),
-                                                   torsoAngle: torso) : nil
-        if dashPose && !changingOverdrive && !reduceMotion {
-            let key = "\(baseKey)-dash-\(Self.phaseFrame(spiderLeap?.progress ?? latest.dashProgress))"
-            return HeroPoseChoice(requested: key, fallback: baseKey, neutral: baseKey, heading: facingIndex,
-                                  legsHeading: nil, headFacing: nil)
-        }
-        if latest.isOverdriven || changingOverdrive {
-            let phase = reduceMotion ? (latest.isOverdriven ? 7 : 0) : Self.phaseFrame(latest.overdrivePoseProgress)
-            let fallback = "\(baseKey)-overdrive-\(phase)"
-            let key = if let walkFrame, !changingOverdrive { "\(baseKey)-overdrive-walk-\(walkFrame)" } else { fallback }
-            return HeroPoseChoice(requested: key, fallback: fallback, neutral: baseKey, heading: facingIndex,
-                                  legsHeading: legs, headFacing: head)
-        }
-        let neutral = walkFrame.map { "\(baseKey)-walk-\($0)" } ?? baseKey
-        let recoil = robotID == .iskra && !reduceMotion && !phaseSplit && !assembling && shotAge < Self.recoilDuration
-        return HeroPoseChoice(requested: recoil ? "\(neutral)-fire" : neutral, fallback: neutral, neutral: baseKey,
-                              heading: facingIndex, legsHeading: legs, headFacing: head)
-    }
-
     private static func interpolatedHeading(_ from: Double, _ to: Double, fraction: CGFloat) -> Double {
         let delta = to - from
         return from + atan2(sin(delta), cos(delta)) * Double(fraction)
@@ -1433,205 +1335,90 @@ final class BattleScene: SKScene {
         (Int((direction * 4 / .pi).rounded()) % 8 + 8) % 8
     }
 
-    private func spiderMotion(fraction: CGFloat, reduceMotion: Bool, duringLeap: Bool = false) -> SpiderGaitPose? {
-        guard (!usesHeroDashPose || duringLeap), latest.overdriveTransitionElapsed == nil,
-              let current = latest.spiderGait else { return nil }
-        if reduceMotion { return SpiderGaitPose(travel: 0, weight: 0, lateral: 0, forward: 1) }
+    private func spiderMotion(fraction: CGFloat) -> (phase: Double, weight: Double, compression: Double)? {
+        guard let current = latest.spiderGait else { return nil }
         let prior = previous.spiderGait ?? current
-        let blend = Double(fraction)
-        func linear(_ from: Double, _ to: Double) -> Double { from + (to - from) * blend }
-        let landedAt = duringLeap ? nil : current.touchdownAt ?? prior.touchdownAt
+        let travel = prior.travel + (current.travel - prior.travel) * Double(fraction)
+        let weight = prior.weight + (current.weight - prior.weight) * Double(fraction)
+        let landedAt = current.touchdownAt ?? prior.touchdownAt
         let time = gameplayTime(fraction: fraction)
         let compression = landedAt.map { SpiderGaitPose.touchdownCompression(age: time - $0) } ?? 0
-        return SpiderGaitPose(travel: linear(prior.travel, current.travel), weight: linear(prior.weight, current.weight),
-                              lateral: linear(prior.lateral, current.lateral), forward: linear(prior.forward, current.forward),
-                              bodyBob: linear(prior.bodyBob, current.bodyBob), touchdownAt: landedAt, compression: compression)
+        let direction = latest.playerOrientation.isBackpedaling ? -1.0 : 1.0
+        return (travel * direction / SpiderGaitPose.stepLength, weight, compression)
     }
 
     private func renderHero(at position: CGPoint, time: Double, fraction: CGFloat, lift: CGFloat,
-                            spiderLeap: SpiderLeapPose? = nil, phasePose: PhaseBlinkArt.Pose?,
-                            assembly: ChassisAssembly?, reduceMotion: Bool) {
-        for part in originalHeroPartDepths { part.node.zPosition = part.depth }
-        originalHeroPartDepths.removeAll(keepingCapacity: true)
-        let canUseLiveRig = assembly == nil && phasePose == nil && spiderLeap == nil && !usesHeroDashPose
-            && !latest.isOverdriven && latest.overdriveTransitionElapsed == nil
-        let drawsMixed = canUseLiveRig
-            && renderLiveMixedHero(at: position, lift: lift, time: time, fraction: fraction, reduceMotion: reduceMotion)
-        liveMixedHero.isHidden = !drawsMixed
-        let drawsStock = canUseLiveRig && !drawsMixed
-            && renderLiveHero(at: position, lift: lift, time: time, fraction: fraction, reduceMotion: reduceMotion)
-        liveHero.isHidden = !drawsStock
-        if drawsMixed || drawsStock {
-            hero.isHidden = true
-            muzzleSpark.isHidden = true
-            heroRing.isHidden = true
-            heroShadow.position = position
-            return
-        }
-        let usesLiveSpiderLeap = spiderLeap != nil && chassisPresentation.supportsLiveSpiderLeap
-        let choice = heroPose(at: time, fraction: fraction, spiderLeap: spiderLeap,
-                              usesLiveSpiderLeap: usesLiveSpiderLeap, phaseSplit: phasePose != nil,
-                              assembling: assembly != nil, reduceMotion: reduceMotion)
-        hero.position = CGPoint(x: position.x, y: position.y + lift)
-        hero.zPosition = depth(at: position)
-        let activeBuild = assembly?.displayChassis ?? (latest.chassis == standardChassis ? nil : latest.chassis)
-        let suffixes = [choice.requested, choice.fallback].map { String($0.dropFirst(choice.neutral.count)) }
-        let gaitSuffixes = suffixes.map { $0.replacingOccurrences(of: "-overdrive-walk-", with: "-walk-") }
-        let locomotion = phasePose != nil || (!usesLiveSpiderLeap && usesHeroDashPose)
-            || latest.overdriveTransitionElapsed != nil || assembly != nil
-            ? nil : chassisGait.pose(build: latest.chassis, time: time, reduceMotion: reduceMotion)
-        let spider = assembly == nil
-            ? spiderMotion(fraction: fraction, reduceMotion: reduceMotion, duringLeap: usesLiveSpiderLeap) : nil
-        let spiderHeading = (reduceMotion ? nil : spider).map { _ in
-            Self.interpolatedHeading(previous.playerOrientation.legsHeading, latest.playerOrientation.legsHeading, fraction: fraction)
-        }
-        let overdriveExpansion: CGFloat?
-        if latest.isOverdriven, choice.legsHeading != nil {
-            overdriveExpansion = BattleChassisPresentation.activeOverdriveExpansion(at: gameplayTime(fraction: fraction), reduceMotion: reduceMotion)
-        } else {
-            overdriveExpansion = nil
-        }
-        let headTime = gameplayTime(fraction: fraction)
-        let headMechanic: ChassisMechanic? = switch activeBuild?[.head].branch {
-        case .a: .tacticalAI
-        case .b: .radarPulse
-        case .c: .visor
-        case .e: .hacker
-        case .f: .cascade
-        default: nil
-        }
-        let headPulse = headMechanic.flatMap { mechanic in
-            let clock = mechanic == .radarPulse ? time : headTime
-            return latest.chassisEffects.last { $0.mechanic == mechanic }.map { clock - $0.time }
-        }
-        let rig = chassisPresentation.renderRig(activeBuild, loadout: latest.loadout, at: position, heading: choice.heading,
-                                                poseSuffixes: suffixes + gaitSuffixes, time: time, airborne: lift,
-                                                depth: hero.zPosition, reduceMotion: reduceMotion, locomotion: locomotion,
-                                                legsHeading: choice.legsHeading, headFacing: choice.headFacing,
-                                                overdriveExpansion: overdriveExpansion, spiderMotion: spider, spiderHeading: spiderHeading,
-                                                serpentineMotion: assembly == nil ? serpentineMotion : nil,
-                                                spiderFold: usesLiveSpiderLeap ? spiderLeap?.fold : nil,
-                                                phaseBlinkActive: phasePose != nil, assemblyForm: assembly?.displayForm,
-                                                headTime: assembly == nil ? headTime : nil, headPulseAge: assembly == nil ? headPulse : nil,
-                                                texture: { texture(named: $0) })
-        if rig?.usesNeutralMountPose != true, choice.requested != heroTextureKey {
-            heroTextureKey = choice.requested
-            let keys = [choice.requested, choice.fallback, choice.neutral]
-            let chassis = latest.loadout == nil ? nil : keys.lazy.map { "armory-body-" + $0.dropFirst(6) }
-                .first { ArmoryArt.frame(named: $0) != nil && texture(named: $0) != nil }
-            activeBodyPose = chassis
-            let pose = chassis ?? keys.first { texture(named: $0) != nil }
-            activePoseKey = pose ?? choice.neutral
-            hero.texture = pose.flatMap { texture(named: $0) } ?? heroFallback
-            if let chassis, let frame = ArmoryArt.frame(named: chassis) {
-                hero.size = CGSize(width: frame.width, height: frame.height)
-                hero.anchorPoint = CGPoint(x: frame.anchorX, y: frame.anchorY)
-            } else if let pose, let frame = actorFrames[pose], frame.count == 4 {
-                hero.size = CGSize(width: frame[0], height: frame[1])
-                hero.anchorPoint = CGPoint(x: frame[2], y: frame[3])
-            } else {
-                let actorSize: CGFloat = pose == nil ? 92 : 320 / 3
-                hero.size = CGSize(width: actorSize, height: actorSize)
-                hero.anchorPoint = CGPoint(x: 0.5, y: 0.27)
+                            spiderLeap: SpiderLeapPose?, split: PhaseBlinkSplit?, splitElapsed: Double,
+                            assembly: ChassisAssembly?, fitting: AssemblyArt.Motion?, reduceMotion: Bool) -> [String: CGPoint] {
+        let build = fitting?.build ?? assembly?.displayChassis ?? latest.chassis ?? standardChassis
+        let loadout = latest.loadout ?? RobotLoadout()
+        // A rank installs before its separate form reveal. Keep trim and scale
+        // on the staged form until its own strike, including on a resumed run.
+        let displayForm = assembly?.displayForm ?? build.form
+        if preparedAssemblyID != assembly?.id {
+            preparedAssemblyID = assembly?.id
+            if let assembly, let next = LiveMixedHeroFit.match(robot: robotID, chassis: assembly.after, loadout: loadout,
+                                                              displayForm: assembly.afterForm) {
+                LiveHeroMeshPresentation.prepareMixedHero(next)
             }
         }
-        hero.isHidden = rig != nil
-        heroShadow.position = position
-        heroRing.position = position
-        heroRing.isHidden = !latest.isOverdriven
-        heroRing.setScale(CGFloat(latest.playerRadius / 14))
-        heroRing.fillColor = UIColor.iskra(0xFF4F9A).withAlphaComponent(0.08)
-        heroRing.strokeColor = UIColor.iskra(0xFF4F9A).withAlphaComponent(0.82)
-        let neutralMount = ArmoryArt.bodyKey(robot: robotID, heading: choice.heading)
-        let mountPose = rig?.usesNeutralMountPose == true ? neutralMount : activeBodyPose ?? (rig == nil ? nil : neutralMount)
-        armoryPresentation.renderLoadout(latest.loadout, heroAt: rig?.upperOrigin ?? hero.position, bodyPose: mountPose,
-                                       heading: choice.heading, time: time, depth: hero.zPosition,
-                                       reduceMotion: reduceMotion, modelScale: rig?.scale ?? 1, seatOffsets: rig?.offsets ?? [:],
-                                       customArms: rig?.customArms ?? [], customWeapons: rig?.weapons ?? [:],
-                                       signals: latest.weaponMountSignals, trianglesAway: trianglePortsAway(at: time),
-                                       sawCradlesAway: sawCradlesAway,
-                                       texture: { texture(named: $0) })
-        updateTriangleDock(relativeTo: position)
-        if assembly == nil, rig == nil, activeBodyPose == nil, let shot = playerShot(at: time),
-           let location = heroEmitter(at: hero.position, choices: [activePoseKey]),
-           time - shot.time < Self.muzzleFlashDuration, latest.phase == .playing {
-            let age = CGFloat((time - shot.time) / Self.muzzleFlashDuration)
-            muzzleSpark.isHidden = false
-            muzzleSpark.position = location
-            muzzleSpark.zRotation = atan2(CGFloat(sin(shot.heading)) * Self.groundScale, CGFloat(cos(shot.heading)))
-            muzzleSpark.zPosition = hero.zPosition + 0.5
-            let scale = age < 0.3 ? 0.55 + age * 1.5 : 1 - (age - 0.3) * 0.85
-            muzzleSpark.setScale(scale * (reduceMotion ? 0.70 : 1))
-            muzzleSpark.alpha = (1 - age * 0.78) * (reduceMotion ? 0.62 : 1)
-        } else {
-            muzzleSpark.isHidden = true
-        }
-        if let phasePose, rig != nil {
-            let pivots = chassisPresentation.applyPhaseBlink(phasePose)
-            armoryPresentation.applyPhaseBlink(phasePose, pivots: pivots)
-        }
-    }
-
-    private func renderLiveHero(at position: CGPoint, lift: CGFloat, time: Double, fraction: CGFloat,
-                                reduceMotion: Bool) -> Bool {
-        guard latest.chassis == standardChassis, let loadout = latest.loadout,
-              loadout.weapons.count == 1, let weapon = loadout.weapons.first,
-              weapon.variant == nil else { return false }
-        let variant = weapon.evolution.map { "-\($0.rawValue)" } ?? ""
-        let key = "\(robotID.rawValue)-\(weapon.weapon.rawValue)-\(weapon.slot.rawValue)-\(weapon.stage)\(variant)"
-        let before = previous.playerOrientation
-        let current = latest.playerOrientation
-        let torso = Self.interpolatedHeading(before.torsoHeading, current.torsoHeading, fraction: fraction)
-        let legs = Self.interpolatedHeading(before.legsHeading, current.legsHeading, fraction: fraction)
-        let head = reduceMotion ? torso : Self.interpolatedHeading(before.headHeading, current.headHeading, fraction: fraction)
-        let stride = chassisGait.walkMotion(from: previousChassisGait, fraction: Double(fraction))
-        func recoilSignal(in snapshot: BattleSnapshot) -> WeaponMountSignal? {
-            snapshot.weaponMountSignals.last { signal in
-                guard signal.slot == weapon.slot, signal.weapon == weapon.weapon,
-                      signal.startedAt <= time, signal.progress(at: time) < 1,
-                      case .recoil = signal.action else { return false }
-                return true
-            }
-        }
-        let kick = recoilSignal(in: latest) ?? recoilSignal(in: previous)
-        let pose = LiveHeroMeshPresentation.Pose(torsoHeading: torso, legsHeading: legs, headHeading: head,
-                                                 stridePhase: stride.phase, strideWeight: reduceMotion ? 0 : stride.weight,
-                                                 recoil: reduceMotion ? 0 : (kick.map { 1 - $0.progress(at: time) } ?? 0))
-        let origin = CGPoint(x: position.x, y: position.y + lift)
-        #if canImport(os)
-        let interval = BattleRenderTiming.signposter.beginInterval("Submit live hero")
-        defer { BattleRenderTiming.signposter.endInterval("Submit live hero", interval) }
-        #endif
-        guard liveHero.render(model: key, pose: pose, at: origin, depth: depth(at: position)),
-              let muzzle = liveHero.socket(named: weapon.slot.rawValue) else { return false }
-        armoryPresentation.useLiveEmitter(muzzle, at: weapon.slot)
-        return true
-    }
-
-    private func renderLiveMixedHero(at position: CGPoint, lift: CGFloat, time: Double, fraction: CGFloat,
-                                     reduceMotion: Bool) -> Bool {
-        guard let build = latest.chassis, let loadout = latest.loadout else { return false }
-        if mixedHeroSelection?.chassis != build || mixedHeroSelection?.loadout != loadout {
-            let fit = LiveMixedHeroFit.match(robot: robotID, chassis: build, loadout: loadout)
-            mixedHeroSelection = (build, loadout, fit, fit == nil ? [] : BattleArmoryPresentation.requiredLiveSockets(for: loadout))
+        if mixedHeroSelection?.chassis != build || mixedHeroSelection?.form != displayForm || mixedHeroSelection?.loadout != loadout {
+            let fit = LiveMixedHeroFit.match(robot: robotID, chassis: build, loadout: loadout, displayForm: displayForm)
+            mixedHeroSelection = (build, displayForm, loadout, fit, BattleArmoryPresentation.requiredLiveSockets(for: loadout))
             mixedHeroRackLaunches.removeAll(keepingCapacity: true)
         }
-        guard let selection = mixedHeroSelection, let fit = selection.fit else { return false }
+
+        heroShadow.position = position
+        heroRing.position = position
+        heroRing.isHidden = !latest.isOverdriven || assembly != nil
+        heroRing.setScale(CGFloat(latest.playerRadius / 14))
+        muzzleSpark.isHidden = true
+        guard let selection = mixedHeroSelection, let fit = selection.fit else { return [:] }
         let before = previous.playerOrientation
         let current = latest.playerOrientation
-        let torso = Self.interpolatedHeading(before.torsoHeading, current.torsoHeading, fraction: fraction)
-        let legs = Self.interpolatedHeading(before.legsHeading, current.legsHeading, fraction: fraction)
-        let head = reduceMotion ? torso : Self.interpolatedHeading(before.headHeading, current.headHeading, fraction: fraction)
         let blend = Double(fraction)
         let modelScale = ChassisGait.modelScale(robot: robotID, formScale: build.form.scale)
+        let formScale = displayForm.scale
+        let displayScale = formScale / build.form.scale
+        let transitioning = latest.overdriveTransitionElapsed != nil
+        let dashing = assembly == nil && split == nil && !transitioning && (spiderLeap != nil || usesHeroDashPose)
+        let shot = latest.loadout == nil ? playerShot(at: time) : nil
+        let shotAge = shot.map { time - $0.time } ?? .infinity
+        let aim = latest.loadout == nil
+            ? (shotAge < Self.aimHoldDuration ? shot?.heading : nil) ?? latest.playerHeading
+            : Self.interpolatedHeading(before.torsoHeading, current.torsoHeading, fraction: fraction)
+        let walkingLegs = Self.interpolatedHeading(before.legsHeading, current.legsHeading, fraction: fraction)
+        var torso = fitting?.torso ?? aim
+        var legs = fitting?.legs ?? walkingLegs
+        var head = reduceMotion || assembly != nil || latest.loadout == nil
+            ? torso : Self.interpolatedHeading(before.headHeading, current.headHeading, fraction: fraction)
+        var lean = 0.0
+        if dashing, spiderLeap == nil, !reduceMotion {
+            let prior = previous.isDashPoseActive ? previous.dashProgress : 0
+            let progress = prior + (latest.dashProgress - prior) * blend
+            lean = sin(.pi * max(0, min(1, progress)))
+            // Turn into the thrust and release the aim back to the live tracker
+            // during recovery. The independent head never spins through the neck.
+            let turn = CGFloat(min(1, lean * 2))
+            let headTurn = atan2(sin(head - torso), cos(head - torso))
+            torso = Self.interpolatedHeading(torso, latest.dashHeading, fraction: turn)
+            legs = Self.interpolatedHeading(legs, latest.dashHeading, fraction: turn)
+            head = torso + headTurn * (1 - Double(turn))
+        }
         let stride = chassisGait.walkMotion(from: previousChassisGait, fraction: blend)
-        let weight = reduceMotion ? 0 : stride.weight
+        let walking = !reduceMotion && assembly == nil && !transitioning && split == nil && !dashing
+        let spider = walking && build.hasBranch(.legs, .c) && !build.hovers ? spiderMotion(fraction: fraction) : nil
+        let weight = walking ? (spider?.weight ?? stride.weight) : 0
+        let recoil = reduceMotion ? 0 : max(0, 1 - shotAge / Self.recoilDuration)
         var pose = LiveHeroMeshPresentation.Pose(torsoHeading: torso, legsHeading: legs, headHeading: head,
-                                                 stridePhase: weight > 0 ? stride.phase : 0, strideWeight: weight, recoil: 0)
+                                                 stridePhase: weight > 0 ? (spider?.phase ?? stride.phase) : 0,
+                                                 strideWeight: weight, recoil: recoil)
+        pose.dashLean = lean
+        pose.spiderFold = reduceMotion ? 0 : (spiderLeap?.fold ?? 0)
         if !reduceMotion, build.hasBranch(.legs, .a) {
             pose.mixedTreadPhase = chassisGait.treadMotion(from: previousChassisGait, fraction: blend)
         }
-        if !reduceMotion, build.hasBranch(.legs, .g) {
+        if !reduceMotion, fitting == nil, build.hasBranch(.legs, .g) {
             let earlier = previousSerpentineMotion.joints(heading: before.legsHeading, scale: modelScale)
             let later = serpentineMotion.joints(heading: current.legsHeading, scale: modelScale)
             pose.mixedTailJoints = zip(earlier, later).map { old, new in
@@ -1643,6 +1430,122 @@ final class BattleScene: SKScene {
             let turn = atan2(sin(head - torso), cos(head - torso))
             pose.mixedHeadLift = 0.65 * min(2 * abs(turn), 1)
         }
+        applyMountMotion(to: &pose, loadout: loadout, time: time, reduceMotion: reduceMotion)
+        let overdrive = overdriveMotion(at: time, fraction: fraction, reduceMotion: reduceMotion)
+        pose.driveBoost = overdrive.boost
+        var offsets = fitting?.offsets ?? HeroAttachmentMotion.spread(overdrive.spread, torso: torso, legs: legs, scale: modelScale)
+        if let spider, spider.compression > 0 {
+            // Compress the suspension above the planted feet on touchdown.
+            let drop = HeroAttachmentMotion.project(SIMD3(0, 0, -2.45 * spider.compression), heading: legs, scale: modelScale)
+            for group in PhaseBlinkGroup.allCases where group != .legs { offsets[group, default: .zero] += drop }
+        }
+        pose.attachmentOffsets = HeroAttachmentMotion.attachments(offsets)
+        if let fitting {
+            pose.attachmentRotations = HeroAttachmentMotion.attachments(fitting.rotations)
+            pose.attachmentMargin = ceil(26 * modelScale)
+        } else if overdrive.boost > 0 || transitioning {
+            pose.attachmentMargin = ceil(7 * modelScale)
+        }
+        afterimagePose = !reduceMotion && (!latest.dashAfterimages.isEmpty || !previous.dashAfterimages.isEmpty) ? pose : nil
+
+        let hoverHeight = ChassisGait.hoverHeight(build: build, time: reduceMotion || assembly != nil ? nil : time)
+        let hoverDelta = hoverHeight.map { height in
+            ChassisGait.projectedHeight(height - fit.restLift, robot: robotID, formScale: formScale)
+        } ?? 0
+        var origin = CGPoint(x: position.x, y: position.y + lift + CGFloat(hoverDelta) + (fitting?.lift ?? 0))
+        if let split {
+            origin = applyPhaseSplit(split, elapsed: splitElapsed, ground: position,
+                                     origin: origin, modelScale: modelScale, pose: &pose)
+        }
+        // The assembly overlay sits above the dimmer. Its callouts and orbits
+        // bracket the same live mesh that was at normal battle depth last frame.
+        let z = fitting == nil ? depth(at: position) : assemblyArt.zPosition - actors.zPosition
+        #if canImport(os)
+        let interval = BattleRenderTiming.signposter.beginInterval("Submit mixed hero")
+        defer { BattleRenderTiming.signposter.endInterval("Submit mixed hero", interval) }
+        #endif
+        _ = liveMixedHero.render(fit: fit, pose: pose, at: origin, depth: z, scale: CGFloat(displayScale),
+                                 requiredSockets: selection.sockets)
+        liveMixedHero.setHitFlash(fitting?.flash ?? 0)
+        // Take one snapshot of the painted pose for every effect, dock and salvage
+        // fitting. SpriteKit may finish another queued paint later in this frame.
+        let sockets = liveMixedHero.sockets()
+        armoryPresentation.useLiveSockets(sockets, loadout: loadout, modelScale: CGFloat(modelScale * displayScale))
+        // Visual disassembly must never push a returning triangle's simulation target across the arena.
+        if split == nil, fitting == nil { updateTriangleDock(relativeTo: position) }
+        if assembly == nil, latest.loadout == nil,
+           let muzzle = sockets["armR"] ?? sockets["socket_armR"] ?? sockets["chestSeat"] {
+            if let latestShot = latest.playerShot { observeEmittedShot(latestShot, emitter: muzzle, ground: position) }
+            if let shot, shotAge < Self.muzzleFlashDuration, latest.phase == .playing {
+                let age = CGFloat(shotAge / Self.muzzleFlashDuration)
+                muzzleSpark.isHidden = false
+                muzzleSpark.position = muzzle
+                muzzleSpark.zRotation = atan2(CGFloat(sin(shot.heading)) * Self.groundScale, CGFloat(cos(shot.heading)))
+                muzzleSpark.zPosition = z + 0.5
+                let scale = age < 0.3 ? 0.55 + age * 1.5 : 1 - (age - 0.3) * 0.85
+                muzzleSpark.setScale(scale * (reduceMotion ? 0.70 : 1))
+                muzzleSpark.alpha = (1 - age * 0.78) * (reduceMotion ? 0.62 : 1)
+            }
+        }
+        return sockets
+    }
+
+    private func overdriveMotion(at time: Double, fraction: CGFloat, reduceMotion: Bool) -> (boost: Double, spread: Double) {
+        guard latest.isOverdriven || latest.overdriveTransitionElapsed != nil else { return (0, 0) }
+        guard !reduceMotion else { return latest.isOverdriven ? (1, 0.11) : (0, 0) }
+        let active = 0.11 + 0.025 * sin(gameplayTime(fraction: fraction) * 9)
+        guard let transition = latest.overdriveTransitionElapsed else { return (1, active) }
+        let elapsed = transition - (latest.visualTime - time)
+        if elapsed < 0.55 {
+            let q = max(0, (elapsed - 0.10) / 0.45)
+            let heat = q < 0.5 ? 4 * q * q * q : 1 - 4 * pow(1 - q, 3)
+            return (heat, 0.05 * q)
+        }
+        let rebound = min(1, (elapsed - 0.55) / 0.30) - 1
+        return (1, active - 0.22 * rebound * rebound * (2.70158 * rebound + 1.70158))
+    }
+
+    private func applyPhaseSplit(_ split: PhaseBlinkSplit, elapsed: Double, ground: CGPoint, origin: CGPoint,
+                                 modelScale: Double, pose: inout LiveHeroMeshPresentation.Pose) -> CGPoint {
+        // Center the canvas on the travelling pieces. Only the spread between
+        // their staggered paths needs padding, independent of the teleport itself.
+        var centers = HeroAttachmentMotion.Groups()
+        var rotations: [PhaseBlinkGroup: SIMD4<Double>] = [:]
+        var bounds = CGRect.null
+        for group in PhaseBlinkGroup.allCases {
+            let sample = split.pose(for: group, elapsed: elapsed)
+            let point = Self.project(sample.position)
+            let lift = sample.lift * modelScale
+            let center = SIMD3(Double(point.x), Double(point.y) + lift * cos(0.42), lift * sin(0.42))
+            centers[group] = center
+            if sample.angle != 0 { rotations[group] = SIMD4(sample.axisX, sample.axisY, sample.axisZ, sample.angle) }
+            bounds = bounds.union(CGRect(x: center.x, y: center.y, width: 0, height: 0))
+        }
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let offsets = centers.mapValues { point -> SIMD3<Double> in
+            let dx = point.x - Double(center.x), dy = point.y - Double(center.y)
+            let groundY = dy - point.z / tan(0.42)
+            return SIMD3(dx, dy, point.z - groundY / tan(0.42))
+        }
+        for (key, delta) in HeroAttachmentMotion.attachments(offsets) {
+            pose.attachmentOffsets[key, default: .zero] += delta
+        }
+        pose.attachmentRotations = HeroAttachmentMotion.attachments(rotations)
+        let length = hypot(split.destination.x - split.origin.x, split.destination.y - split.origin.y)
+        // The maximum delay is 10% of travel and cubic easing peaks at 3x.
+        // Leave room for the lateral bend and for each casting's rotating envelope.
+        pose.attachmentMargin = ceil(32 + 0.15 * length + 16 * modelScale)
+        // Walking can continue during the teleport. Close any distance to the
+        // moving pilot in the final settle so the next ordinary frame joins cleanly.
+        let destination = Self.project(split.destination)
+        let q = min(1, max(0, (elapsed - PhaseBlinkSplit.travelDuration) / PhaseBlinkSplit.settleDuration))
+        let settle = CGFloat(q * q * (3 - 2 * q))
+        return CGPoint(x: origin.x + center.x - ground.x + (ground.x - destination.x) * settle,
+                       y: origin.y + center.y - ground.y + (ground.y - destination.y) * settle)
+    }
+
+    private func applyMountMotion(to pose: inout LiveHeroMeshPresentation.Pose, loadout: RobotLoadout,
+                                  time: Double, reduceMotion: Bool) {
         let sawsAway = sawCradlesAway
         if !reduceMotion, let saw = loadout[WeaponID.saw], !sawsAway.contains(saw.slot) { pose.mixedSawAngle = time * 2.8 }
         pose.hiddenMountParts = Set(sawsAway.map { .saw(slot: $0.rawValue) })
@@ -1677,29 +1580,23 @@ final class BattleScene: SKScene {
                 pose.weaponRecoil[slot.rawValue] = min(1, amount)
             }
         }
-        let hoverHeight = ChassisGait.hoverHeight(build: build, time: reduceMotion ? nil : time)
-        let hoverDelta = hoverHeight.map { height in
-            ChassisGait.projectedHeight(height - (build.hovers ? 9 : 4.5), robot: robotID, formScale: build.form.scale)
-        } ?? 0
-        let origin = CGPoint(x: position.x, y: position.y + lift + CGFloat(hoverDelta))
-        #if canImport(os)
-        let interval = BattleRenderTiming.signposter.beginInterval("Submit mixed hero")
-        defer { BattleRenderTiming.signposter.endInterval("Submit mixed hero", interval) }
-        #endif
-        guard liveMixedHero.render(fit: fit, pose: pose, at: origin, depth: depth(at: position),
-                                   requiredSockets: selection.sockets),
-              armoryPresentation.useLiveSockets(liveMixedHero.sockets(), loadout: loadout, modelScale: CGFloat(modelScale)) else { return false }
-        updateTriangleDock(relativeTo: position)
-        return true
     }
 
     private func heroChassisEmitter(named key: String) -> CGPoint? {
-        if liveMixedHero.isHidden { return chassisPresentation.emitter(named: key) }
-        if key == "repulsorEmitter", let left = liveMixedHero.socket(named: "repulsorCenterL"),
-           let right = liveMixedHero.socket(named: "repulsorCenterR") {
+        if let socket = heroSockets[key] { return socket }
+        switch key {
+        case "repulsorEmitter":
+            guard let left = heroSockets["repulsorL"] ?? heroSockets["repulsorCenterL"],
+                  let right = heroSockets["repulsorR"] ?? heroSockets["repulsorCenterR"]
+            else { return nil }
             return CGPoint(x: (left.x + right.x) / 2, y: (left.y + right.y) / 2)
+        case "cryoFieldEmitter": return heroSockets["cryoFieldPort"]
+        case "mineLayerPort": return heroSockets["mineLayerDrop"]
+        // Rank three has only one actuator but can issue both side cues.
+        case "interruptPadL": return heroSockets["interruptPadR"]
+        case "shovePadL": return heroSockets["shovePadR"]
+        default: return nil
         }
-        return liveMixedHero.socket(named: key)
     }
 
     private func renderHammerSalvage(at ground: CGPoint, lift: CGFloat, visualTime: Double, battleTime: Double,
@@ -1724,8 +1621,7 @@ final class BattleScene: SKScene {
             let height: CGFloat = mount == .arms ? 24 : 8
             let backup = CGPoint(x: ground.x - CGFloat(sin(heading)) * side * modelScale,
                                  y: ground.y + lift + (height + CGFloat(cos(heading)) * side * Self.groundScale) * modelScale)
-            let liveAnchor = !liveMixedHero.isHidden ? liveMixedHero.socket(named: key)
-                : !liveHero.isHidden ? liveHero.socket(named: key) : nil
+            let liveAnchor = heroSockets[key]
             let anchor = liveAnchor.map { CGPoint(x: $0.x, y: $0.y + 4 * modelScale) } ?? backup
             let age = visualTime - (hammerDriveMountedAt ?? -.infinity)
             let progress = max(0, min(1, age / 0.52))
@@ -1787,8 +1683,7 @@ final class BattleScene: SKScene {
             let key = dorsal ? "part_back" : "part_legs"
             let heading = dorsal ? latest.playerOrientation.torsoHeading : latest.playerOrientation.legsHeading
             let scale = CGFloat(ChassisGait.modelScale(robot: robotID, formScale: build.form.scale))
-            let anatomical = !liveMixedHero.isHidden ? liveMixedHero.socket(named: key)
-                : !liveHero.isHidden ? liveHero.socket(named: key) : nil
+            let anatomical = heroSockets[key]
             let fallback = CGPoint(x: ground.x - CGFloat(cos(heading)) * 8 * scale,
                                    y: ground.y + lift + ((dorsal ? 25 : 7) - CGFloat(sin(heading)) * 6) * scale)
             let anchor = anatomical.map {
@@ -1848,8 +1743,7 @@ final class BattleScene: SKScene {
             let key = dorsal ? "part_back" : "part_legs"
             let heading = dorsal ? latest.playerOrientation.torsoHeading : latest.playerOrientation.legsHeading
             let scale = CGFloat(ChassisGait.modelScale(robot: robotID, formScale: build.form.scale))
-            let anatomical = !liveMixedHero.isHidden ? liveMixedHero.socket(named: key)
-                : !liveHero.isHidden ? liveHero.socket(named: key) : nil
+            let anatomical = heroSockets[key]
             let anchor = anatomical.map { SpiderDriveArt.attachment(at: $0, heading: heading, scale: scale, mount: mount) }
                 ?? CGPoint(x: ground.x - CGFloat(cos(heading)) * 7 * scale,
                            y: ground.y + lift + ((dorsal ? 25 : 8) - CGFloat(sin(heading)) * 5) * scale)
@@ -1882,52 +1776,6 @@ final class BattleScene: SKScene {
             spiderWebArt = art
         }
         spiderWebArt?.render(web, at: battleTime, zoom: zoom, reducedMotion: reducedMotion)
-    }
-
-    private func keepHeroPartsAtGroundDepth(_ ground: CGPoint) {
-        func isNear(_ position: Vector2, within reach: CGFloat) -> Bool {
-            let center = Self.project(position)
-            return abs(center.x - ground.x) < reach && abs(center.y - ground.y) < reach
-        }
-        guard latest.chassis?.hammerDrive != nil || latest.chassis?.snakeDrive != nil
-                || latest.chassis?.spiderDrive != nil || latest.enemies.contains(where: { enemy in
-            isNear(enemy.position, within: CGFloat(enemy.radius * 3 + 84))
-                || enemy.workshopBoss?.parts.contains(where: { isNear($0.position, within: 116) }) == true
-        }) else { return }
-
-        // Collapse the hero's authored part order into a band narrower than one scene point.
-        // Using the complete order keeps a single ground crossing for the robot as a whole.
-        var drawings: [(node: SKNode, depth: CGFloat)] = []
-        func inheritedDepth(of node: SKNode) -> CGFloat {
-            var depth: CGFloat = 0
-            var parent = node.parent
-            while let next = parent, next !== actors {
-                depth += next.zPosition
-                parent = next.parent
-            }
-            return depth
-        }
-        func collect(_ node: SKNode) {
-            guard !node.isHidden, node.alpha > 0 else { return }
-            if node is SKSpriteNode || node is SKShapeNode {
-                drawings.append((node, inheritedDepth(of: node) + node.zPosition))
-            }
-            for child in node.children { collect(child) }
-        }
-        collect(hero)
-        for root in chassisPresentation.rigDrawingRoots { collect(root) }
-        for root in armoryPresentation.fittingDrawingRoots { collect(root) }
-        guard let minimum = drawings.min(by: { $0.depth < $1.depth })?.depth,
-              let maximum = drawings.max(by: { $0.depth < $1.depth })?.depth,
-              maximum > minimum else { return }
-
-        let midpoint = depth(at: ground)
-        let bandWidth = 0.8 / CGFloat(Battle.halfArena)
-        for item in drawings {
-            let target = midpoint + ((item.depth - minimum) / (maximum - minimum) - 0.5) * bandWidth
-            originalHeroPartDepths.append((item.node, item.node.zPosition))
-            item.node.zPosition = target - inheritedDepth(of: item.node)
-        }
     }
 
     private var sawCradlesAway: Set<MountSlot> {
@@ -1986,22 +1834,13 @@ final class BattleScene: SKScene {
         battle.setTriangleDockOffsets(TriangleDockOffsets(primary: convert(primary.center), secondary: secondary), for: slot)
     }
 
-    private func heroEmitter(at position: CGPoint, choices: [String]) -> CGPoint? {
-        guard let key = choices.first(where: { muzzleOffsets[$0]?.count == 2 }), let offset = muzzleOffsets[key] else { return nil }
-        return CGPoint(x: position.x + CGFloat(offset[0]), y: position.y + CGFloat(offset[1]))
-    }
-
-    private static func phaseFrame(_ progress: Double) -> Int {
-        Int((max(0, min(progress, 1)) * 7).rounded())
-    }
-
-    private func observeEmittedShot() {
-        guard let shot = latest.playerShot, shot.id > lastPlayerShotID else { return }
+    private func observeEmittedShot(_ shot: PlayerShotState, emitter: CGPoint, ground: CGPoint) {
+        guard shot.id > lastPlayerShotID else { return }
         lastPlayerShotID = shot.id
         guard let projectile = latest.projectiles.first(where: { $0.id == shot.id }),
               projectile.age > 0, projectile.slot == nil else { return }
-        let pose = heroPose(at: shot.time, reduceMotion: prefersReducedMotion)
-        guard let emitter = heroEmitter(at: Self.project(shot.position), choices: [pose.requested, pose.fallback, pose.neutral]) else { return }
+        let start = Self.project(shot.position)
+        let emitter = CGPoint(x: start.x + emitter.x - ground.x, y: start.y + emitter.y - ground.y)
         let origin = Self.project(shot.projectileOrigin)
         let delta = CGPoint(x: emitter.x - origin.x, y: emitter.y - origin.y)
         let ending = Self.project(projectile.position)
@@ -4136,28 +3975,6 @@ final class BattleScene: SKScene {
     private static func interpolate(_ from: Vector2, _ to: Vector2, fraction: CGFloat) -> CGPoint {
         let a = project(from), b = project(to)
         return CGPoint(x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction)
-    }
-
-    private func preloadFirstMotionTextures() {
-        guard !didPreloadWalkingTextures else { return }
-        didPreloadWalkingTextures = true
-        let firstMoves: [SKTexture]
-        if latest.loadout != nil {
-            let build = latest.chassis ?? ChassisBuild(robot: robotID)
-            let roots = (0..<8).map {
-                ChassisArt.previewPartKey(robot: robotID, module: build[.legs], heading: $0, repulsor: build.hovers)
-            }
-            let walk = roots.flatMap { root in (0..<ChassisGait.frameCount).map { "\(root)-walk-\($0)" } }
-            firstMoves = (roots + walk).filter { BattleChassisPresentation.frame(named: $0) != nil }
-                .compactMap { texture(named: $0) }
-        } else {
-            let neutral = (0..<8).map { "actor-\(robotID.rawValue)-\($0)" }
-            let walk = neutral.flatMap { root in (0..<ChassisGait.frameCount).map { "\(root)-walk-\($0)" } }
-            let recoil = robotID == .iskra ? neutral.map { "\($0)-fire" } : []
-            firstMoves = (neutral + walk + recoil).compactMap { texture(named: $0) }
-        }
-        guard !firstMoves.isEmpty else { return }
-        SKTexture.preload(firstMoves) { }
     }
 
     private func texture(named name: String) -> SKTexture? {
@@ -7057,25 +6874,6 @@ private extension BattleScene {
                     ctx.strokePath()
                 }
             }
-        }
-    }
-
-    static func makeRobotFallback() -> SKTexture {
-        paintTexture(96) { ctx in
-            let edge: UIColor = .iskra(0x93C5EA)
-            let plate: UIColor = .iskra(0x244662)
-            for x in [32, 54] {
-                paint(ctx, points: rectangle(x, 54, 11, 13), fill: plate, stroke: edge, thickness: 1.4)
-                paint(ctx, points: rectangle(x - 1, 66, 14, 6), fill: .iskra(0x152F46), stroke: edge, thickness: 1.3)
-            }
-            paint(ctx, points: [CGPoint(x: 28, y: 33), CGPoint(x: 38, y: 27), CGPoint(x: 69, y: 34), CGPoint(x: 65, y: 54), CGPoint(x: 33, y: 56)], fill: plate, stroke: edge, thickness: 1.6)
-            for x in [19, 67] {
-                paint(ctx, points: rectangle(x, 32, 10, 21), fill: .iskra(0x152F46), stroke: edge, thickness: 1.5)
-                paint(ctx, points: rectangle(x - 2, 29, 15, 5), fill: plate, stroke: edge, thickness: 1.4)
-            }
-            paint(ctx, points: [CGPoint(x: 36, y: 14), CGPoint(x: 48, y: 9), CGPoint(x: 61, y: 14), CGPoint(x: 60, y: 35), CGPoint(x: 37, y: 34)], fill: plate, stroke: edge, thickness: 1.6)
-            paint(ctx, points: rectangle(40, 23, 18, 5), fill: .iskraCyan)
-            paint(ctx, points: rectangle(45, 40, 8, 8), fill: .iskraCyan, stroke: edge, thickness: 1)
         }
     }
 

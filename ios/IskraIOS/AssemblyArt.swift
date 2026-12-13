@@ -3,7 +3,68 @@ import IskraCore
 import SpriteKit
 import UIKit
 
-/// A separate presentation keeps the fitting animation off the combat rig and its emitters.
+/// Group offsets are in projected points, with the third coordinate toward the camera.
+/// A mount and the chassis section supporting it must stay together throughout a split.
+enum HeroAttachmentMotion {
+    typealias Offset = SIMD3<Double>
+    typealias Groups = [PhaseBlinkGroup: Offset]
+
+    static func attachments<Value>(_ values: [PhaseBlinkGroup: Value]) -> [String: Value] {
+        var result: [String: Value] = [:]
+        for (group, delta) in values {
+            switch group {
+            case .legs: result["part_legs"] = delta
+            case .back:
+                result["part_back"] = delta
+                result["slot_back"] = delta
+            case .core:
+                result["part_core"] = delta
+                result["slot_chest"] = delta
+                result["slot_shL"] = delta
+                result["slot_shR"] = delta
+            case .leftArm: result["slot_armL"] = delta
+            case .rightArm: result["slot_armR"] = delta
+            case .head: result["part_head"] = delta
+            }
+        }
+        return result
+    }
+
+    static func project(_ local: Offset, heading: Double, scale: Double) -> Offset {
+        let lateral = sin(heading) * local.x + cos(heading) * local.y
+        let forward = -cos(heading) * local.x + sin(heading) * local.y
+        return Offset(lateral, forward * sin(0.42) + local.z * cos(0.42),
+                      -forward * cos(0.42) + local.z * sin(0.42)) * scale
+    }
+
+    // Module centres relative to the web rig's expansion axis at z = 21.
+    static func direction(_ group: PhaseBlinkGroup) -> Offset {
+        switch group {
+        case .legs: Offset(0, 2, -13)
+        case .back: Offset(0, -11, 7)
+        case .core: Offset(0, 6, 3.5)
+        case .leftArm: Offset(-16, 2, 9)
+        case .rightArm: Offset(16, 2, 9)
+        case .head: Offset(0, 5, 18)
+        }
+    }
+
+    static func spread(_ amount: Double, torso: Double, legs: Double, scale: Double) -> Groups {
+        guard amount > 0.002 else { return [:] }
+        var offsets: Groups = [:]
+        for group in PhaseBlinkGroup.allCases {
+            var vector = direction(group)
+            vector.z *= 0.9
+            let length = sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z)
+            let delta = vector * (amount * (4 + 0.6 * length) / length)
+            offsets[group] = project(delta, heading: group == .legs ? legs : torso, scale: scale)
+        }
+        return offsets
+    }
+}
+
+/// Drives the combat mesh through the fitting sequence and draws instrumentation
+/// over the actual projected sockets. The battle scene owns the single hero rig.
 @MainActor
 final class AssemblyArt: SKNode {
     struct Frame {
@@ -14,41 +75,19 @@ final class AssemblyArt: SKNode {
         var montageFocus: CGFloat?
     }
 
-    @MainActor private struct FittedRig {
-        let root = SKNode()
-        let chassis: BattleChassisPresentation
-        let armory: BattleArmoryPresentation
-
-        init(robot: RobotID, groundScale: CGFloat) {
-            chassis = BattleChassisPresentation(robot: robot, groundScale: groundScale)
-            armory = BattleArmoryPresentation(robot: robot, groundScale: groundScale)
-            root.addChild(chassis)
-            root.addChild(armory)
-        }
+    struct Motion {
+        let build: ChassisBuild
+        let torso: Double
+        let legs: Double
+        var lift: CGFloat = 0
+        var offsets: HeroAttachmentMotion.Groups = [:]
+        var rotations: [PhaseBlinkGroup: SIMD4<Double>] = [:]
+        var spread = 0.0
+        var flash: CGFloat = 0
     }
 
-    private struct Piece {
-        var shift = CGPoint.zero
-        var lift = 0.0
-        var axis = SIMD3(0.0, 0.0, 1.0)
-        var angle = 0.0
-        var scale: CGFloat = 1
-        var alpha: CGFloat = 1
-    }
-
-    private struct Paint {
-        let sprite: SKSpriteNode
-        let color: UIColor
-        let blend: CGFloat
-    }
-
-    private static let allVisible = Dictionary(uniqueKeysWithValues: PhaseBlinkGroup.allCases.map { ($0, CGFloat(1)) })
     private static let accent = UIColor.iskra(0x46E3FF)
     private let robot: RobotID
-    private let groundScale: CGFloat
-    private lazy var prior = makeRig()
-    private lazy var fitted = makeRig()
-    private var paint: [Paint] = []
     private let scan = SKShapeNode()
     private let scanCore = SKShapeNode()
     private let guides = SKShapeNode()
@@ -82,9 +121,8 @@ final class AssemblyArt: SKNode {
     let speedLines = SKShapeNode()
     private(set) var installationAnchor: CGPoint?
 
-    init(robot: RobotID, groundScale: CGFloat) {
+    init(robot: RobotID) {
         self.robot = robot
-        self.groundScale = groundScale
         super.init()
         isHidden = true
         scan.strokeColor = Self.accent
@@ -160,36 +198,123 @@ final class AssemblyArt: SKNode {
         }
     }
 
-    @discardableResult
-    func render(_ state: ChassisAssembly?, elapsed: Double? = nil, heroAt: CGPoint, depth: CGFloat,
-                torsoHeading: Double, legsHeading: Double, loadout: RobotLoadout?, reducedMotion: Bool,
-                texture: (String) -> SKTexture?) -> Bool {
-        restorePaint()
+    func motion(_ state: ChassisAssembly?, elapsed: Double?, torso: Double, legs: Double,
+                reduceMotion: Bool) -> Motion? {
+        guard let state, !reduceMotion else { return nil }
+        let t = Self.bounded(elapsed ?? state.elapsed, 0, state.duration)
+        let heading = angles(state, t: t, torsoHeading: torso, legsHeading: legs)
+        switch state.kind {
+        case .module(let part):
+            let removeAt = state.compact ? 0.12 : 0.42
+            let travel = Self.segment(t, removeAt, state.commitTime)
+            // Change the casting at maximum separation. The new part finishes
+            // seating on the simulation's strike, even in a shortened montage.
+            let build = travel < 0.5 ? state.before : state.after
+            let scale = ChassisGait.modelScale(robot: robot, formScale: build.form.scale)
+            var motion = Motion(build: build, torso: heading.torso, legs: heading.legs)
+            let shared = Self.keepsCarrier(part: part, old: state.before[part], new: state.after[part])
+            if travel > 0, travel < 1 {
+                for (index, group) in Self.groups(part).enumerated() {
+                    let delay = part == .arms ? 0.12 : 0
+                    let q = Self.segment(travel, Double(index) * delay, 1 - Double(1 - index) * delay)
+                    let excursion = q < 0.5 ? Self.outCubic(2 * q) : 1 - Self.outBack(2 * q - 1)
+                    let direction = HeroAttachmentMotion.direction(group)
+                    let length = sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z)
+                    let distance = shared ? 2.8 : (state.compact ? 7.0 : 20.0)
+                    var delta = direction * (distance * excursion / length)
+                    if !state.compact { delta.z += (shared ? 1 : 5) * sin(q * .pi) }
+                    let yaw = group == .legs ? heading.legs : heading.torso
+                    motion.offsets[group] = HeroAttachmentMotion.project(delta, heading: yaw, scale: scale)
+                    if !state.compact {
+                        if shared {
+                            let side = group == .leftArm ? -0.5 : 0.5
+                            motion.rotations[group] = SIMD4(1, side, 0.25, 0.19 * sin(q * .pi))
+                        } else {
+                            let seed = Double(state.after[part].rank * 7 + 4)
+                            let sign = Self.modelHash(Double(group.rawValue + 7), seed) < 0.5 ? -1.0 : 1.0
+                            let turn = q < 0.5 ? 2 * q : 1 - Self.outCubic(2 * q - 1)
+                            motion.rotations[group] = SIMD4(0.4, sign * 0.3, 1, sign * 2.8 * turn)
+                        }
+                    }
+                }
+            }
+            if state.hasCommitted {
+                let glow = 1 - Self.outCubic(Self.segment(t, state.commitTime, state.commitTime + 0.35))
+                motion.flash = CGFloat(glow * (state.compact ? 0.10 : 0.22))
+            }
+            return motion
+        case .form:
+            var motion = Motion(build: state.displayChassis, torso: heading.torso, legs: heading.legs)
+            if state.compact {
+                motion.spread = t < state.commitTime ? 0.2 * Self.segment(t, 0.09, 0.32)
+                    : 0.2 * (1 - Self.outCubic(Self.segment(t, state.commitTime, 0.7)))
+            } else {
+                motion.lift = Self.formLift(t)
+                if state.hasCommitted {
+                    motion.spread = max(0, 0.55 * (1 - Self.outBack(Self.segment(t, 1.62, 2.45))))
+                    motion.flash = CGFloat(0.66 * (1 - Self.outCubic(Self.segment(t, 1.6, 2.3))))
+                } else {
+                    motion.spread = 1.05 * Self.outCubic(Self.segment(t, 0.25, 1.15)) * (1 - pow(Self.segment(t, 1.3, 1.6), 3))
+                    motion.flash = CGFloat(0.88 * pow(Self.segment(t, 0.7, 1.6), 2))
+                }
+            }
+            let scale = ChassisGait.modelScale(robot: robot, formScale: motion.build.form.scale)
+            motion.offsets = HeroAttachmentMotion.spread(motion.spread, torso: heading.torso, legs: heading.legs, scale: scale)
+            if !state.compact {
+                for group in motion.offsets.keys {
+                    let h = Self.modelHash(Double(group.rawValue + 3), 7)
+                    let sign = group.rawValue.isMultiple(of: 2) ? 1.0 : -1.0
+                    motion.rotations[group] = SIMD4(0.65, (h - 0.5) * 1.5, 0.18, sign * motion.spread * (0.25 + 0.34 * h))
+                }
+            }
+            return motion
+        }
+    }
+
+    func render(_ state: ChassisAssembly?, elapsed: Double?, heroAt: CGPoint, motion: Motion?,
+                sockets: [String: CGPoint], viewport: CGRect) {
         installationAnchor = nil
-        guard let state, !reducedMotion else {
+        guard let state, let motion else {
             isHidden = true
-            return false
+            return
         }
         isHidden = false
-        scan.isHidden = true
-        scanCore.isHidden = true
-        guides.isHidden = true
-        jointGuides.isHidden = true
-        socketField.isHidden = true
-        socketKeys.isHidden = true
-        seal.isHidden = true
+        for node in [scan, scanCore, guides, jointGuides, socketField, socketKeys, seal] { node.isHidden = true }
         callout.isHidden = true
         for orbit in orbitHalos + orbits { orbit.isHidden = true }
         for label in guideLabels { label.isHidden = true }
         let t = Self.bounded(elapsed ?? state.elapsed, 0, state.duration)
-        let heading = angles(state, t: t, torsoHeading: torsoHeading, legsHeading: legsHeading)
+        let scale = CGFloat(ChassisGait.modelScale(robot: robot, formScale: state.displayForm.scale))
+        let raised = CGPoint(x: heroAt.x, y: heroAt.y + motion.lift)
+        let axis = CGPoint(x: raised.x, y: raised.y + 23 * scale)
+        var displaced: [PhaseBlinkGroup: CGPoint] = [:]
+        displaced[.core] = sockets["part_core"]
+        displaced[.legs] = sockets["part_legs"]
+        displaced[.head] = sockets["part_head"]
+        displaced[.back] = sockets["part_back"]
+        displaced[.leftArm] = sockets["jL"] ?? sockets["socket_armL"]
+        displaced[.rightArm] = sockets["jR"] ?? sockets["socket_armR"]
         switch state.kind {
         case .module(let part):
-            return renderModule(part, state: state, t: t, hero: heroAt, depth: depth, heading: heading,
-                                loadout: loadout, texture: texture)
+            // Stay on the same joint while both arms turn through the camera.
+            let anchor = Self.groups(part).compactMap { displaced[$0] }.last ?? axis
+            installationAnchor = anchor
+            renderModule(part, state: state, t: t, hero: heroAt, anchor: anchor, scale: scale, depth: 0, viewport: viewport)
         case .form:
-            return renderForm(state, t: t, hero: heroAt, depth: depth, heading: heading,
-                              loadout: loadout, texture: texture)
+            installationAnchor = displaced[.core] ?? axis
+            guard !state.compact else { return }
+            if motion.spread > 0.05 {
+                var seated = displaced
+                let ratio = CGFloat(state.displayForm.scale / motion.build.form.scale)
+                for (group, delta) in motion.offsets {
+                    if let point = displaced[group] {
+                        seated[group] = CGPoint(x: point.x - CGFloat(delta.x) * ratio, y: point.y - CGFloat(delta.y) * ratio)
+                    }
+                }
+                let alpha = CGFloat(min(1, motion.spread * 1.4)) * (1 - 0.7 * motion.flash)
+                drawFormGuides(pivots: seated, displaced: displaced, center: axis, depth: 0, alpha: alpha)
+            }
+            renderForm(state, t: t, raised: raised, axis: axis, scale: scale, white: motion.flash, depth: 0)
         }
     }
 
@@ -213,152 +338,31 @@ final class AssemblyArt: SKNode {
     }
 
     private func renderModule(_ part: ChassisPart, state: ChassisAssembly, t: Double, hero: CGPoint,
-                              depth: CGFloat, heading: (torso: Double, legs: Double), loadout: RobotLoadout?,
-                              texture: (String) -> SKTexture?) -> Bool {
+                              anchor: CGPoint, scale: CGFloat, depth: CGFloat, viewport: CGRect) {
         let removeAt = state.compact ? 0.12 : 0.42
         let installAt = state.compact ? 0.20 : 0.60
-        let removedGroups = Self.groups(part)
-        let beforeScale = CGFloat(ChassisGait.projectedHeight(1, robot: robot, formScale: state.beforeForm.scale) / cos(0.42))
-        let afterScale = CGFloat(ChassisGait.projectedHeight(1, robot: robot, formScale: state.afterForm.scale) / cos(0.42))
-        let beforeDuration = state.compact ? 0.15 : 0.55
-        let afterDuration = state.compact ? 0.18 : 0.34
-        let committed = state.hasCommitted
         if t < removeAt {
-            fitted.root.isHidden = true
-            guard draw(prior, build: state.before, form: state.beforeForm, at: hero, depth: depth, heading: heading,
-                       loadout: loadout, texture: texture) else { isHidden = true; return false }
-            installationAnchor = center(of: removedGroups, in: prior, fallback: hero)
-            if !state.compact { drawScan(at: hero, scale: beforeScale, progress: t / removeAt, depth: depth) }
-            return true
+            if !state.compact { drawScan(at: hero, scale: scale, progress: t / removeAt, depth: depth) }
+            return
         }
-
-        let oldPart = state.before[part]
-        let newPart = state.after[part]
-        let sharesCarrier = Self.keepsCarrier(part: part, old: oldPart, new: newPart)
-        let beforeVisible = !committed && (sharesCarrier || t < removeAt + beforeDuration + (state.compact ? 0.035 : 0.22))
-        prior.root.isHidden = !beforeVisible
-        guard draw(fitted, build: state.after, form: state.afterForm, at: hero, depth: depth, heading: heading,
-                   loadout: loadout, texture: texture) else { isHidden = true; return false }
-        if beforeVisible {
-            _ = draw(prior, build: state.before, form: state.beforeForm, at: hero, depth: depth + 0.08,
-                     heading: heading, loadout: loadout, texture: texture)
+        let show = state.compact ? Self.segment(t, 0.12, 0.28) : Self.segment(t, 0.52, 0.92)
+        let hide = 1 - Self.segment(t, state.duration - (state.compact ? 0.195 : 0.35), state.duration)
+        let elbow = CGPoint(x: max(viewport.minX + 6, min(anchor.x + 24, viewport.maxX - 76)),
+                            y: min(anchor.y + 22, viewport.maxY - 16))
+        drawCallout(part, module: state.after[part], at: anchor, elbow: elbow, alpha: CGFloat(show * hide), depth: depth)
+        let grip = Self.segment(t, removeAt, state.commitTime)
+        let gate = Self.segment(t, removeAt, installAt) * (1 - Self.segment(t, state.commitTime, state.commitTime + 0.17))
+        drawSocket(at: anchor, scale: scale, progress: grip,
+                   alpha: CGFloat(gate * (state.compact ? 0.54 : 1)), depth: depth)
+        if state.hasCommitted {
+            let glow = 1 - Self.outCubic(Self.segment(t, state.commitTime, state.commitTime + 0.35))
+            drawSeal(at: anchor, radius: 11 * scale, alpha: CGFloat(glow * (state.compact ? 0.56 : 0.9)), depth: depth)
         }
-        var movingSeats: [CGPoint] = []
-        if !committed {
-            var oldPieces: [PhaseBlinkGroup: Piece] = [:]
-            var newPieces: [PhaseBlinkGroup: Piece] = [:]
-            var newOpacity = Self.allVisible
-            for (index, group) in removedGroups.enumerated() {
-                let outward = direction(group, from: fitted.chassis.assemblyPivots, center: hero)
-                if sharesCarrier {
-                    let q = Self.inOutCubic(Self.segment(t, removeAt, state.commitTime))
-                    let oldSeat = prior.chassis.assemblyPivots[group] ?? hero
-                    let fittedSeat = fitted.chassis.assemblyPivots[group] ?? oldSeat
-                    let dx = fittedSeat.x - oldSeat.x, dy = fittedSeat.y - oldSeat.y
-                    // The carrier, mount and equipment pivot about the same physical saddle.
-                    let travel = sin(q * .pi)
-                    let camber = state.compact ? 0 : travel * 0.19
-                    let lift = state.compact ? 0 : travel * 2.8
-                    let bearing = SIMD3(1.0, group == .leftArm ? -0.5 : 0.5, 0.25)
-                    oldPieces[group] = Piece(shift: CGPoint(x: dx * q, y: dy * q), lift: lift, axis: bearing,
-                                             angle: camber, alpha: CGFloat(1 - q))
-                    newPieces[group] = Piece(shift: CGPoint(x: dx * (q - 1), y: dy * (q - 1)), lift: lift,
-                                             axis: bearing, angle: camber)
-                    movingSeats.append(CGPoint(x: oldSeat.x + dx * q, y: oldSeat.y + dy * q + lift * cos(0.42) * afterScale))
-                    newOpacity[group] = CGFloat(q)
-                    continue
-                }
-                let outDelay = Double(removedGroups.count - 1 - index) * (state.compact ? 0.035 : 0.22)
-                let inDelay = Double(index) * (state.compact ? 0.065 : 0.55)
-                let gone = Self.segment(t, removeAt + outDelay, removeAt + outDelay + beforeDuration)
-                let arrival = Self.segment(t, installAt + inDelay, installAt + inDelay + afterDuration)
-                let seed = Double(newPart.rank * 7 + 1)
-                let sign = Self.modelHash(Double(group.rawValue + 7), seed + 3) < 0.5 ? -1.0 : 1.0
-                let outwardDistance = CGFloat((state.compact ? 5.0 : 22.0) * Self.outCubic(gone)) * beforeScale
-                let incomingDistance = CGFloat((state.compact ? 8.0 : 20.0) * (1 - Self.outBack(arrival))) * afterScale
-                let drop = state.compact ? 0 : 9 * Self.outCubic(gone) - 30 * gone * gone
-                oldPieces[group] = Piece(shift: CGPoint(x: outward.x * outwardDistance, y: outward.y * outwardDistance),
-                                         lift: drop, axis: SIMD3(0.3, sign * 0.4, 1),
-                                         angle: state.compact ? 0 : sign * 3.9 * gone,
-                                         scale: state.compact ? 1 : CGFloat(1 - 0.3 * gone), alpha: CGFloat(1 - gone * gone))
-                newPieces[group] = Piece(shift: CGPoint(x: outward.x * incomingDistance, y: outward.y * incomingDistance),
-                                         lift: state.compact ? 0 : 6 * (1 - Self.outBack(arrival)),
-                                         axis: SIMD3(0.4, sign * 0.3, 1),
-                                         angle: state.compact ? 0 : sign * 2.8 * (1 - Self.outCubic(arrival)),
-                                         scale: state.compact ? 1 : CGFloat(0.7 + 0.3 * Self.outCubic(arrival)))
-                newOpacity[group] = CGFloat(min(1, arrival * 2.5))
-            }
-            if beforeVisible { apply(oldPieces, to: prior, scale: beforeScale, opacity: oldPieces.mapValues(\.alpha)) }
-            apply(newPieces, to: fitted, scale: afterScale, opacity: newOpacity)
-        }
-        installationAnchor = center(of: movingSeats) ?? center(of: removedGroups, in: fitted, fallback: hero)
-        if let anchor = installationAnchor {
-            let show = state.compact ? Self.segment(t, 0.12, 0.28) : Self.segment(t, 0.52, 0.92)
-            let hide = 1 - Self.segment(t, state.duration - (state.compact ? 0.195 : 0.35), state.duration)
-            drawCallout(part, module: newPart, at: anchor, alpha: CGFloat(show * hide), depth: depth)
-            let grip = Self.segment(t, removeAt, state.commitTime)
-            let gate = Self.segment(t, removeAt, installAt) * (1 - Self.segment(t, state.commitTime, state.commitTime + 0.17))
-            drawSocket(at: anchor, scale: afterScale, progress: grip,
-                       alpha: CGFloat(gate * (state.compact ? 0.54 : 1)), depth: depth)
-            if committed {
-                let glow = 1 - Self.outCubic(Self.segment(t, state.commitTime, state.commitTime + 0.35))
-                drawSeal(at: anchor, radius: 11 * afterScale, alpha: CGFloat(glow * (state.compact ? 0.56 : 0.9)), depth: depth)
-                lightRig(fitted, amount: glow * (state.compact ? 0.22 : 0.43), focus: anchor, radius: 21 * afterScale)
-            }
-        }
-        return true
     }
 
-    private func renderForm(_ state: ChassisAssembly, t: Double, hero: CGPoint, depth: CGFloat,
-                            heading: (torso: Double, legs: Double), loadout: RobotLoadout?,
-                            texture: (String) -> SKTexture?) -> Bool {
-        let lift = state.compact ? 0 : Self.formLift(t)
-        let raised = CGPoint(x: hero.x, y: hero.y + lift)
-        let rig = state.hasCommitted ? fitted : prior
-        let unused = state.hasCommitted ? prior : fitted
-        unused.root.isHidden = true
-        let form = state.displayForm
-        guard draw(rig, build: state.displayChassis, form: form, at: raised, depth: depth,
-                   heading: heading, loadout: loadout, texture: texture) else { isHidden = true; return false }
-        let amount: Double
-        if state.compact {
-            amount = t < state.commitTime ? 0.2 * Self.segment(t, 0.09, 0.32)
-                : 0.2 * (1 - Self.outCubic(Self.segment(t, state.commitTime, 0.7)))
-        } else if t < state.commitTime {
-            amount = 1.05 * Self.outCubic(Self.segment(t, 0.25, 1.15)) * (1 - pow(Self.segment(t, 1.3, 1.6), 3))
-        } else {
-            amount = max(0, 0.55 * (1 - Self.outBack(Self.segment(t, 1.62, 2.45))))
-        }
-
-        let sine: CGFloat = sin(0.42), cosine: CGFloat = cos(0.42)
-        let scale = max(CGFloat(ChassisGait.projectedHeight(1, robot: robot, formScale: form.scale)) / cosine, 0.01)
-        let pivots = rig.chassis.assemblyPivots
-        let axis = CGPoint(x: raised.x, y: raised.y + 23 * scale)
-        var pieces: [PhaseBlinkGroup: Piece] = [:]
-        var displaced: [PhaseBlinkGroup: CGPoint] = [:]
-        for group in PhaseBlinkGroup.allCases {
-            guard let hinge = pivots[group] else { continue }
-            // Separate height and foreshortened forward travel before applying the source's radial spread.
-            let altitude = Self.height(of: group) - 21
-            let front = (CGFloat(hinge.y - axis.y) / scale - altitude * cosine) / sine
-            let direction = SIMD3(Double((hinge.x - axis.x) / scale), Double(front), Double(altitude * 0.9))
-            let length = max(1, sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z))
-            let delta = direction * (amount * (4 + 0.6 * length) / length)
-            let shift = CGPoint(x: CGFloat(delta.x) * scale, y: CGFloat(delta.y) * sine * scale)
-            let h = Self.modelHash(Double(group.rawValue + 3), 7)
-            let sign = group.rawValue.isMultiple(of: 2) ? 1.0 : -1.0
-            pieces[group] = Piece(shift: shift, lift: delta.z, axis: SIMD3(0.65, (h - 0.5) * 1.5, 0.18),
-                                  angle: state.compact ? 0 : sign * amount * (0.25 + 0.34 * h))
-            displaced[group] = CGPoint(x: hinge.x + shift.x, y: hinge.y + shift.y + CGFloat(delta.z) * cosine * scale)
-        }
-        apply(pieces, to: rig, scale: scale, opacity: Self.allVisible)
-        installationAnchor = displaced[.core] ?? pivots[.core] ?? axis
-        let white = state.hasCommitted ? 1 - Self.outCubic(Self.segment(t, 1.6, 2.3)) : pow(Self.segment(t, 0.7, 1.6), 2)
-        if !state.compact, amount > 0.05 {
-            drawFormGuides(pivots: pivots, displaced: displaced, center: axis, depth: depth,
-                           alpha: CGFloat(min(1, amount * 1.4) * (1 - 0.7 * white)))
-        }
-        if !state.compact, t >= 0.3, t < state.commitTime {
+    private func renderForm(_ state: ChassisAssembly, t: Double, raised: CGPoint, axis: CGPoint,
+                            scale: CGFloat, white: CGFloat, depth: CGFloat) {
+        if t >= 0.3, t < state.commitTime {
             for (index, orbit) in orbits.enumerated() {
                 let i = CGFloat(index)
                 let r = (34 + i * 8) * scale, h = (12 + i * 3) * scale
@@ -377,77 +381,10 @@ final class AssemblyArt: SKNode {
                 halo.alpha = fade * (0.07 + CGFloat(white) * 0.15)
             }
         }
-        if !state.compact {
-            lightRig(rig, amount: white * (state.hasCommitted ? 0.66 : 0.88))
-            if state.hasCommitted { drawSeal(at: axis, radius: 27 * scale, alpha: CGFloat(white * 0.78), depth: depth) }
-        }
-        return true
+        if state.hasCommitted { drawSeal(at: axis, radius: 27 * scale, alpha: white, depth: depth) }
     }
 
-    private func makeRig() -> FittedRig {
-        let rig = FittedRig(robot: robot, groundScale: groundScale)
-        addChild(rig.root)
-        return rig
-    }
-
-    private func draw(_ rig: FittedRig, build: ChassisBuild, form: ChassisForm, at point: CGPoint, depth: CGFloat,
-                      heading: (torso: Double, legs: Double), loadout: RobotLoadout?,
-                      texture: (String) -> SKTexture?) -> Bool {
-        let torso = Self.facing(heading.torso), legs = Self.facing(heading.legs)
-        guard let layout = rig.chassis.renderRig(build, loadout: loadout, at: point, heading: torso,
-            poseSuffixes: [], time: 0, airborne: 0, depth: depth, reduceMotion: true, legsHeading: legs,
-            headFacing: .init(angle: heading.torso, torsoAngle: heading.torso), phaseBlinkActive: true,
-            assemblyForm: form, texture: texture), layout.usesNeutralMountPose else {
-            rig.root.isHidden = true
-            return false
-        }
-        rig.root.isHidden = false
-        rig.armory.renderLoadout(loadout, heroAt: layout.upperOrigin, bodyPose: ArmoryArt.bodyKey(robot: robot, heading: torso),
-                                 heading: torso, time: 0, depth: depth, reduceMotion: true, modelScale: layout.scale,
-                                 seatOffsets: layout.offsets, customArms: layout.customArms, customWeapons: layout.weapons,
-                                 texture: texture)
-        rig.chassis.setAssemblyAppearance(Self.allVisible)
-        rig.armory.setAssemblyAppearance(Self.allVisible)
-        return true
-    }
-
-    private func apply(_ pieces: [PhaseBlinkGroup: Piece], to rig: FittedRig, scale: CGFloat,
-                       opacity: [PhaseBlinkGroup: CGFloat]) {
-        let transforms = pieces.mapValues { piece in
-            PhaseBlinkArt.GroupTransform(groundShift: piece.shift, lift: piece.lift, axis: piece.axis,
-                                         angle: piece.angle, artScale: scale, modelScale: piece.scale)
-        }
-        let pose = PhaseBlinkArt.Pose(transforms: transforms)
-        let pivots = rig.chassis.applyPhaseBlink(pose)
-        rig.armory.applyPhaseBlink(pose, pivots: pivots)
-        rig.chassis.setAssemblyAppearance(opacity)
-        rig.armory.setAssemblyAppearance(opacity)
-    }
-
-    private func center(of groups: [PhaseBlinkGroup], in rig: FittedRig, fallback: CGPoint) -> CGPoint {
-        center(of: groups.compactMap { rig.chassis.assemblyPivots[$0] }) ?? fallback
-    }
-
-    private func center(of points: [CGPoint]) -> CGPoint? {
-        guard !points.isEmpty else { return nil }
-        return CGPoint(x: points.reduce(0) { $0 + $1.x } / CGFloat(points.count),
-                       y: points.reduce(0) { $0 + $1.y } / CGFloat(points.count))
-    }
-
-    private func direction(_ group: PhaseBlinkGroup, from pivots: [PhaseBlinkGroup: CGPoint], center: CGPoint) -> CGPoint {
-        switch group {
-        case .legs: return CGPoint(x: 0.12, y: -0.99)
-        case .head: return CGPoint(x: 0.15, y: 0.98)
-        case .core: return CGPoint(x: 0.74, y: 0.67)
-        case .leftArm, .rightArm, .back:
-            guard let point = pivots[group] else { return CGPoint(x: 0.6, y: 0.8) }
-            let torso = pivots[.core] ?? center
-            let angle = atan2(point.y - torso.y, point.x - torso.x)
-            return CGPoint(x: cos(angle), y: sin(angle))
-        }
-    }
-
-    private func angles(_ state: ChassisAssembly, t: Double, torsoHeading: Double, legsHeading: Double) -> (Double, Double) {
+    private func angles(_ state: ChassisAssembly, t: Double, torsoHeading: Double, legsHeading: Double) -> (torso: Double, legs: Double) {
         switch state.kind {
         case .form:
             let turn = state.compact ? 0 : Self.inOutCubic(Self.segment(t, 0.2, 2.7)) * 2 * .pi
@@ -567,35 +504,9 @@ final class AssemblyArt: SKNode {
         jointGuides.isHidden = false
     }
 
-    private func restorePaint() {
-        for entry in paint {
-            entry.sprite.color = entry.color
-            entry.sprite.colorBlendFactor = entry.blend
-        }
-        paint.removeAll(keepingCapacity: true)
-    }
-
-    private func lightRig(_ rig: FittedRig, amount: Double, focus: CGPoint? = nil, radius: CGFloat = 0) {
-        guard amount > 0.01 else { return }
-        func light(_ node: SKNode) {
-            guard !node.isHidden else { return }
-            if let sprite = node as? SKSpriteNode, sprite.texture != nil {
-                let distance = focus.map { hypot(sprite.position.x - $0.x, sprite.position.y - $0.y) } ?? 0
-                let strength = focus == nil ? 1 : max(0, 1 - distance / max(radius, 1))
-                if strength > 0 {
-                    paint.append(Paint(sprite: sprite, color: sprite.color, blend: sprite.colorBlendFactor))
-                    sprite.color = .iskra(0xEAF6FF)
-                    sprite.colorBlendFactor += (1 - sprite.colorBlendFactor) * CGFloat(amount) * strength
-                }
-            }
-            for child in node.children { light(child) }
-        }
-        light(rig.root)
-    }
-
-    private func drawCallout(_ part: ChassisPart, module: ChassisModule, at anchor: CGPoint, alpha: CGFloat, depth: CGFloat) {
+    private func drawCallout(_ part: ChassisPart, module: ChassisModule, at anchor: CGPoint, elbow: CGPoint,
+                             alpha: CGFloat, depth: CGFloat) {
         guard alpha > 0.01 else { return }
-        let elbow = CGPoint(x: anchor.x + 24, y: anchor.y + 22)
         let line = CGMutablePath()
         line.move(to: anchor)
         line.addLine(to: elbow)
@@ -631,16 +542,6 @@ final class AssemblyArt: SKNode {
         }
     }
 
-    private static func height(of group: PhaseBlinkGroup) -> CGFloat {
-        switch group {
-        case .legs: 8
-        case .back: 28
-        case .core: 24
-        case .leftArm, .rightArm: 30
-        case .head: 39
-        }
-    }
-
     private static func formLift(_ t: Double) -> CGFloat {
         CGFloat(12 * outCubic(segment(t, 0.1, 0.9)) * (1 - inOutCubic(segment(t, 1.9, 2.8))))
     }
@@ -657,11 +558,6 @@ final class AssemblyArt: SKNode {
 
     private static let backYaw: [ChassisBranchID: Double] = [.a: 3.10, .b: 2.97, .c: 3.05, .f: 3.07,
                                                             .g: 3.04, .h: 3.01, .i: 3.05, .j: 3.02]
-
-    private static func facing(_ angle: Double) -> Int {
-        let index = Int((angle * 4 / .pi).rounded())
-        return (index % 8 + 8) % 8
-    }
 
     private static func turn(_ angle: Double, toward target: Double, progress: Double) -> Double {
         angle + atan2(sin(target - angle), cos(target - angle)) * progress

@@ -10,7 +10,7 @@ const catalog = process.env.ISKRA_LIVE_MESH_OUTPUT || path.resolve(__dirname, '.
 function exportMixedModels({ mode, carrier }) {
   // Split only the interchangeable wrist samples. A ready build is still a
   // single complete mesh, with the original component names and animations.
-  const wrist = mode === 'modules' && (carrier === 'armL' || carrier === 'armR') ? carrier : null;
+  let wrist = mode === 'modules' && (carrier === 'armL' || carrier === 'armR') ? carrier : null;
   const heading = -Math.PI / 2;
   const stepCount = 12;
   const poseTime = 0.96;
@@ -34,6 +34,7 @@ function exportMixedModels({ mode, carrier }) {
     chest: 'chestSeat', back: 'waist' };
 
   function ownerOf(part) {
+    if (mode === 'run' && part.formTrim) return 'part_trim';
     if (wrist && part.slot === wrist) return `tool_${wrist}`;
     if (part.slot) return `slot_${part.slot}`;
     // The saddle spans from the torso to its shoulder fork. Keep its length
@@ -144,10 +145,10 @@ function exportMixedModels({ mode, carrier }) {
   function buildModel(id, fit) {
     const robot = ROBOTS.find(candidate => candidate.id === fit.base);
     if (!robot) throw new Error(`Unknown robot for ${id}`);
-    const form = formFor(Object.values(fit.parts).reduce((sum, part) => sum + part.rank, 0));
+    const form = fit.form ?? formFor(Object.values(fit.parts).reduce((sum, part) => sum + part.rank, 0));
     const look = makeLook(robot, fit.parts, form, 0);
-    look.workshopFamily = null;
-    look.workshopPath = 'A';
+    look.workshopFamily = fit.family ?? null;
+    look.workshopPath = fit.profile ?? 'A';
     const mounts = SLOTS.flatMap(slot => {
       const weapon = fit.slots[slot];
       if (!weapon) return [];
@@ -243,6 +244,7 @@ function exportMixedModels({ mode, carrier }) {
       // centreline of the undercarriage when the entire torso is exchanged.
       ...PART_ORDER.map(part => [`part_${part}`, { legs: 'pelvis', head: 'neck', core: 'waist', back: 'waist' }[part] ?? `part_${part}`]),
       ...SLOTS.map(slot => [`slot_${slot}`, mountSeats[slot] ?? `socket_${slot}`]),
+      ...(mode === 'run' ? [['part_trim', 'waist']] : []),
       ...(wrist ? [[`tool_${wrist}`, `socket_${wrist}`]] : []),
     ].map(([key, anchor]) => {
       const faces = faceOwners.flatMap((owner, index) => owner === key ? [index] : []);
@@ -440,6 +442,66 @@ function exportMixedModels({ mode, carrier }) {
     return item;
   }
 
+  // The campaign can reach arbitrary combinations, independently of the six
+  // curated builds. Sample one part at a time on the same anatomical anchors.
+  // Keep the starter's own castings until a specialised branch replaces them.
+  if (mode === 'run') {
+    const models = {};
+    const defaults = Object.fromEntries(PART_ORDER.map(part => [part, { rank: 0, branch: null }]));
+    const bare = { base: 'iskra', parts: defaults, slots: {}, form: 0 };
+    function add(part, module, base = 'iskra') {
+      const { rank, branch, variant, finish } = module;
+      const name = [branch || base, rank, variant, finish].filter(v => v != null).join('-');
+      const fit = { ...bare, base, parts: { ...defaults, [part]: module } };
+      if (part === 'arms') {
+        for (const slot of ['armL', 'armR']) {
+          const key = 'run-' + slot + '-' + name;
+          if (rank > 0) models[key + '-empty'] = compact(buildModel(key, fit), 'slot_' + slot);
+          wrist = slot;
+          const armed = { ...fit, slots: { [slot]: { id: 'blaster', stage: 1 } } };
+          models[key] = compact(buildModel(key, armed), 'slot_' + slot);
+          wrist = null;
+        }
+      } else {
+        const key = 'run-' + part + '-' + name;
+        models[key] = compact(buildModel(key, fit), 'part_' + part, part === 'core' ? torsoSeats : []);
+      }
+    }
+    if (carrier.startsWith('base-')) {
+      const base = carrier.slice(5);
+      const key = 'run-' + carrier;
+      models[key] = buildModel(key, { ...bare, base });
+      for (const part of PART_ORDER) {
+        for (const rank of part === 'arms' ? [0, 1, 2] : [1, 2]) add(part, { rank, branch: null }, base);
+      }
+    } else if (carrier === 'trim') {
+      for (const family of [null, ...Object.keys(WORKSHOP_FORM_CATALOG)]) {
+        for (const form of [2, 3, 4]) {
+          for (const profile of family && form >= 3 ? ['A', 'B'] : ['A']) {
+            const key = ['run-trim', family || 'base', form, profile].join('-');
+            const fit = { ...bare, form, family, profile, parts: { ...defaults, core: { rank: 2 } } };
+            models[key] = compact(buildModel(key, fit), 'part_trim');
+          }
+        }
+      }
+    } else if (carrier === 'finishes') {
+      for (const stage of workshopShellStages()) add('core', stage);
+      add('legs', { rank: 2, finish: 'speed' });
+      add('legs', { rank: 5, branch: 'A', finish: 'tank' });
+      add('back', { rank: 2, finish: 'tank' }, 'goliath');
+    } else {
+      const [part, branch] = carrier.split('-');
+      const group = MODULE_VARIANTS[partVariantGroup(part, branch)];
+      for (const rank of [3, 4, 5]) {
+        add(part, { rank, branch });
+        for (const variant of group?.variants || []) {
+          if (rank >= group.minRank) add(part, { rank, branch, variant: variant.id });
+        }
+      }
+    }
+    return { pitch: VIEW_PITCH.front, light: LIGHT, projectionCenter: ZC, models };
+  }
+
   if (mode === 'modules') {
     const models = {}, slot = carrier;
     if (wrist) {
@@ -612,7 +674,7 @@ function omitRigidCycle(model) {
 
 async function run() {
   await withLiveHeroExportPage(async page => {
-    const mode = process.argv.includes('--modules') ? 'modules' : process.argv.includes('--mounts') ? 'mounts'
+    const mode = process.argv.includes('--run') ? 'run' : process.argv.includes('--modules') ? 'modules' : process.argv.includes('--mounts') ? 'mounts'
       : process.argv.includes('--core-ranks') ? 'core-ranks'
       : process.argv.includes('--heads') ? 'heads' : process.argv.includes('--chassis') ? 'chassis' : 'all';
     const filename = 'LiveMixedHeroMesh.json';
@@ -631,6 +693,17 @@ async function run() {
       return Object.keys(models).length;
     }
     let count = 0;
+    if (mode === 'run' || mode === 'all') {
+      const sources = await page.evaluate(() => [
+        ...ROBOTS.map(r => 'base-' + r.id), 'finishes', 'trim',
+        ...PART_ORDER.flatMap(p => Object.keys(WORKSHOP_PARTS[p]).map(branch => p + '-' + branch)),
+      ]);
+      for (const carrier of sources) {
+        if (mode === 'run' && process.env.ISKRA_ONLY_PART && !carrier.startsWith(process.env.ISKRA_ONLY_PART)) continue;
+        count += await writeBatch({ mode: 'run', carrier });
+      }
+      if (mode === 'run') return console.log('Exported ' + count + ' live campaign rigs and parts');
+    }
     if (mode === 'modules' || mode === 'all') {
       const slots = await page.evaluate(() => [...SLOTS]);
       for (const carrier of slots) {

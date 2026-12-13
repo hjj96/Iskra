@@ -11,13 +11,19 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
         WorkshopReadyBuild.catalog.map { ($0.id.rawValue, $0.blueprint) }
             + [("bastion-snake", WorkshopReadyBuild.bastionSnake.blueprint)]
 
-    static func match(robot: RobotID, chassis: ChassisBuild?, loadout: RobotLoadout?) -> Self? {
-        guard let chassis, let loadout else { return nil }
+    static func match(robot: RobotID, chassis: ChassisBuild?, loadout: RobotLoadout?,
+                      displayForm: ChassisForm? = nil) -> Self? {
+        let chassis = chassis ?? ChassisBuild(robot: robot)
+        let loadout = loadout ?? RobotLoadout()
+        // The size transition is animated by the scene. The new armour stays
+        // packed until the separate form stage is committed.
+        let visibleForm = displayForm ?? chassis.form
         let scale = ChassisGait.modelScale(robot: robot, formScale: chassis.form.scale)
         let restLift = ChassisGait.hoverHeight(build: chassis, time: nil) ?? 0
         var nearest: Self?
         for (name, blueprint) in templates where blueprint.robot == robot {
-            guard chassis.resolvedFormAppearance == blueprint.chassis.resolvedFormAppearance else { continue }
+            guard visibleForm == blueprint.chassis.form,
+                  chassis.resolvedFormAppearance == blueprint.chassis.resolvedFormAppearance else { continue }
             var replacements: [String: String] = [:]
             if chassis[.core] != blueprint.chassis[.core] {
                 guard let donor = Self.donorID(part: .core, module: chassis[.core]) else { continue }
@@ -59,10 +65,7 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
                 let key = "slot_" + slot.rawValue
                 // Empty receivers carry real geometry too. Never discard an
                 // entire arm or the rear boom just to remove its payload.
-                let part = fitted.map { item in
-                    [item.weapon.rawValue, item.evolution?.rawValue ?? String(item.stage), item.variant]
-                        .compactMap { $0 }.joined(separator: "-")
-                } ?? "empty"
+                let part = payload(fitted)
                 switch slot {
                 case .shL, .shR, .chest:
                     replacements[key] = "mount-\(slot.rawValue)-\(part)"
@@ -96,7 +99,73 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
                 nearest = fit
             }
         }
-        return nearest
+        if let nearest { return nearest }
+
+        // A run has no template constraint. Keep the starter's silhouette on
+        // every unmodified part and attach each new module at its own pivot.
+        var parts: [String: String] = [:]
+        for part in [ChassisPart.core, .legs, .back, .head] {
+            let item = chassis[part]
+            guard item.rank > 0 || (part == .core && shell(item) != nil) else { continue }
+            parts["part_" + part.rawValue] = "run-\(part.rawValue)-" + casting(robot, item)
+        }
+        let appearance = chassis.resolvedFormAppearance
+        if visibleForm.rawValue >= ChassisForm.assault.rawValue {
+            let path: ChassisFormPath = visibleForm == .assault ? .a : appearance.profile
+            let family = appearance.family?.rawValue ?? "base"
+            parts["part_trim"] = "run-trim-\(family)-\(visibleForm.rawValue)-\(path.rawValue)"
+        }
+        for slot in MountSlot.allCases {
+            let item = loadout[slot]
+            let name = slot.rawValue
+            let key = "slot_" + name
+            switch slot {
+            case .armL, .armR:
+                guard item != nil || chassis[.arms].rank > 0 else { continue }
+                parts[key] = "run-\(name)-" + casting(robot, chassis[.arms]) + (item == nil ? "-empty" : "")
+                if item != nil { parts["tool_" + name] = "tool-\(name)-" + payload(item) }
+            case .shL, .shR, .chest:
+                if item != nil || shell(chassis[.core]) != nil {
+                    parts[key] = "mount-\(name)-" + payload(item)
+                }
+            case .back:
+                let left = loadout[.shR] != nil && loadout[.shL] == nil
+                let high = item?.weapon == .rail && loadout[.shL] != nil && loadout[.shR] != nil
+                if item != nil || left {
+                    parts[key] = "mount-back-" + payload(item) + (high ? "-centre" : left ? "-left" : "")
+                }
+            }
+        }
+        return Self(baseModel: "run-base-" + robot.rawValue, replacements: parts, scale: scale, restLift: restLift)
+    }
+
+    private static func payload(_ item: EquippedWeapon?) -> String {
+        guard let item else { return "empty" }
+        return [item.weapon.rawValue, item.evolution?.rawValue ?? String(item.stage), item.variant]
+            .compactMap { $0 }.joined(separator: "-")
+    }
+
+    private static func shell(_ item: ChassisModule) -> String? {
+        guard item.part == .core, let finish = item.finish, item.variant == nil else { return nil }
+        switch (finish, item.branch) {
+        case (.tank, .a?), (.fire, .b?), (.snake, .b?), (.rocket, .c?), (.pulse, .c?), (.speed, .e?),
+             (.rocket, nil), (.snake, nil), (.speed, nil):
+            return finish.rawValue
+        default: return nil
+        }
+    }
+
+    private static func casting(_ robot: RobotID, _ item: ChassisModule) -> String {
+        if let shell = shell(item) {
+            return "\(item.branch?.rawValue ?? "iskra")-\(item.rank)-\(shell)"
+        }
+        if item.part == .legs {
+            if item.rank == 2, item.finish != nil { return "iskra-2-speed" }
+            if item.rank == 5, item.branch == .a, item.finish == .tank, item.variant == nil { return "A-5-tank" }
+        }
+        if item.part == .back, robot == .goliath, item.rank == 2, item.finish == .tank { return "goliath-2-tank" }
+        return [item.branch?.rawValue ?? robot.rawValue, String(item.rank), item.variant]
+            .compactMap { $0 }.joined(separator: "-")
     }
 
     private static func donorID(part: ChassisPart, module: ChassisModule) -> String? {

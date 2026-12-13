@@ -1,0 +1,144 @@
+typealias Hero = LiveHeroMeshPresentation
+typealias Geometry = Hero.Geometry
+typealias Asset = Hero.MeshCatalog.Asset
+
+let catalogURL = URL(fileURLWithPath: CommandLine.arguments[1])
+let exportPath = CommandLine.arguments[2]
+let workshopOnly = CommandLine.arguments.contains("--workshop-only")
+let sweeping = CommandLine.arguments.contains("--sweep")
+
+struct Sample {
+    var name: String
+    var robot: RobotID
+    var chassis: ChassisBuild
+    var loadout: RobotLoadout
+
+    init(_ robot: RobotID) {
+        name = "start-" + robot.rawValue
+        self.robot = robot
+        let start = Battle(robot: robot, seed: 72, armoryEnabled: true).snapshot
+        chassis = start.chassis!
+        loadout = start.loadout!
+    }
+
+    init(_ name: String, _ blueprint: WorkshopBlueprint) {
+        self.name = name
+        robot = blueprint.robot
+        chassis = blueprint.chassis
+        loadout = blueprint.loadout
+    }
+}
+
+func cases() -> [Sample] {
+    let catalog = WorkshopReadyBuild.catalog
+    let ready = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0.blueprint) })
+    var samples = catalog.map { Sample($0.id.rawValue, $0.blueprint) }
+    samples.append(Sample("bastion-snake", WorkshopReadyBuild.bastionSnake.blueprint))
+    var hybrid = Sample("six-mount", ready[.tank]!)
+    for (part, finish) in [(ChassisPart.core, ChassisFinish.pulse), (.arms, .fire), (.legs, .speed), (.back, .rocket)] {
+        hybrid.chassis.fit(ready[finish]!.chassis[part])
+    }
+    hybrid.loadout = RobotLoadout(weapons: hybrid.loadout.weapons + ready[.rocket]!.loadout.weapons
+                                  + ready[.pulse]!.loadout.weapons)!
+    samples.append(hybrid)
+    var bare = Sample("bare", ready[.tank]!)
+    bare.loadout = RobotLoadout()
+    samples.append(bare)
+    var wrists = Sample("wrists", ready[.rocket]!)
+    precondition(wrists.loadout.equip(.cannon, in: .armR, level: 4))
+    precondition(wrists.loadout.equip(.beltgun, in: .armL, level: 8))
+    samples.append(wrists)
+    guard !workshopOnly else { return samples }
+    samples += RobotID.allCases.map { Sample($0) }
+    for build in catalog {
+        var advanced = Sample("advanced-" + build.id.rawValue, build.blueprint)
+        for part in advanced.chassis.modules { advanced.chassis.fit(part.withFinish(nil)) }
+        samples.append(advanced)
+    }
+    var family = Sample("fort", ready[.tank]!)
+    family.chassis.setFormAppearance(.init(family: .fort, profile: .b))
+    samples.append(family)
+    var spider = Sample("spider", ready[.fire]!)
+    for part in spider.chassis.modules { spider.chassis.fit(part.withFinish(nil)) }
+    spider.chassis.fit(ChassisModule(part: .legs, rank: 5, branch: .c)!)
+    samples.append(spider)
+    return samples
+}
+
+struct Failure: Error, CustomStringConvertible {
+    let description: String
+    init(_ reason: String) { description = reason }
+}
+
+func require(_ condition: Bool, _ reason: @autoclosure () -> String) throws {
+    if !condition { throw Failure(reason()) }
+}
+
+func run(_ sample: Sample, cache: inout [String: Asset]) throws {
+    let snapshot = Battle(robot: sample.robot, seed: 72, startingLoadout: sample.loadout,
+                          startingChassis: sample.chassis).snapshot
+    guard let fit = LiveMixedHeroFit.match(robot: sample.robot, chassis: snapshot.chassis, loadout: snapshot.loadout) else {
+        throw Failure("no matching live rig")
+    }
+    var assets = [String: Asset]()
+    for name in Set(fit.replacements.values).union([fit.baseModel]).sorted() where !name.isEmpty {
+        let path = catalogURL.appendingPathComponent("LiveMixedHeroMesh-\(name).dataset/LiveMixedHeroMesh.json")
+        if cache[name] == nil {
+            do {
+                cache[name] = try JSONDecoder().decode(Asset.self, from: Data(contentsOf: path))
+            } catch { throw Failure("\(name) asset: \(error)") }
+        }
+        assets[name] = cache[name]
+    }
+    guard let base = assets[fit.baseModel], let light = Hero.Mesh.point(base.light),
+          let model = Geometry.compose(fit: fit, assets: assets) else {
+        throw Failure("composition failed for \(fit.renderKey)")
+    }
+    func renderer(_ geometry: Geometry) throws -> Hero.Mesh {
+        guard let mesh = Hero.Mesh(geometry, pitch: base.pitch, light: light, family: .mixedHero,
+                                   referenceRadius: nil, framePeriod: nil, projectionCenter: base.projectionCenter,
+                                   canvas: base.canvas) else { throw Failure("renderer rejected \(fit.renderKey)") }
+        return mesh
+    }
+    let required = requiredMarkers(sample)
+    let mesh = try renderer(model)
+    try checkGeometry(model, sample: sample, required: required)
+    let frame = try checkMotion(sample, model: model, mesh: mesh, required: required)
+    if fit.replacements.isEmpty {
+        // Presets bypass composition in the app. Check both paths agree.
+        let direct = try checkMotion(sample, model: base.model, mesh: renderer(base.model), required: required)
+        for marker in required {
+            guard let a = direct.sockets[marker], let b = frame.sockets[marker],
+                  hypot(a.x - b.x, a.y - b.y) < 1e-6 else { throw Failure("direct asset disagrees at \(marker)") }
+        }
+    }
+    if !exportPath.isEmpty {
+        try exportJSON(sample, base: base, fit: fit, geometry: model, projected: frame)
+    }
+    if !sweeping {
+        print("ok \(sample.name): \(model.faces.count) faces, \(model.decals.count) decals, \(frame.visible.count) visible")
+    }
+}
+
+var failures = 0
+var cache = [String: Asset]()
+var samples = cases()
+if sweeping { samples += sweep(workshopOnly: workshopOnly) }
+for sample in samples {
+    do { try run(sample, cache: &cache) } catch {
+        failures += 1
+        print("FAIL \(sample.name): \(error)")
+    }
+}
+if sweeping && !workshopOnly {
+    let folders = try FileManager.default.contentsOfDirectory(atPath: catalogURL.path)
+    let available = Set(folders.filter { $0.hasPrefix("LiveMixedHeroMesh-run-") && $0.hasSuffix(".dataset") })
+    let checked = Set(cache.keys.map { "LiveMixedHeroMesh-\($0).dataset" })
+    let missed = available.subtracting(checked)
+    if !missed.isEmpty {
+        print("Unexercised campaign assets: \(missed.sorted().joined(separator: ", "))")
+    }
+}
+let campaignAssets = cache.keys.filter { $0.hasPrefix("run-") }.count
+print("\(samples.count - failures)/\(samples.count) rigs verified from \(cache.count) assets (\(campaignAssets) campaign)")
+if failures != 0 { exit(1) }

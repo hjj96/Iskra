@@ -728,6 +728,50 @@ function buildSpider3(m, L, ly, ps, r) {
 }
 
 /* ----- ядро (торс) ----- */
+// Starter cores share a belt seat at z=20.25. Keep each large aperture in
+// the upper casting, leaving the belt, arm sleeves and shoulder forks clear.
+// No separate badge layer: the rim, glass and light rotate with the hull.
+function prototypeAperture(m, style, span, rank, y, z, ink, pulse) {
+  const size = .84 + .08 * rank;
+  const w = Math.min(span * .68, 7.6) * size;
+  const h = 4.12 * size;
+  let outline, strokes;
+  switch (style) {
+    case 'oct': // Razryad: a tall accumulator in a diamond socket.
+      outline = [[0,h+1],[3.6*size,0],[0,-h],[-3.6*size,0]];
+      strokes = [[0,-h*.46,0,h*.62]];
+      break;
+    case 'wide': // Goliath: a broad shutter behind a heavy brow.
+      outline = [[-w,h*.85],[w,h*.85],[w,-h*.18],[w*.67,-h*.81],[-w*.67,-h*.81],[-w,-h*.18]];
+      strokes = [[-w*.66,h*.12,w*.66,h*.12]];
+      break;
+    case 'slim': // Osa: the taper echoes the narrow waist.
+      outline = [[-w,h*.85],[w,h*.85],[0,-h]];
+      strokes = [[-w*.42,h*.43,0,-h*.37],[0,-h*.37,w*.42,h*.43]];
+      break;
+    case 'grill': // Pepel: stacked heat exchangers grow with the core.
+      outline = [[-w*.84,h],[w*.84,h],[w,-h],[-w,-h]];
+      strokes = Array.from({length:rank===2?3:2}, (_,i) => {
+        const height = rank===2 ? (i-1)*h*.44 : (i-.5)*h*.6;
+        return [-w*.58,height,w*.58,height];
+      });
+      break;
+    case 'sleek': // Omega: split optics on a steeply folded breastplate.
+      outline = [[-w,h*.36],[0,h],[w,h*.36],[w*.62,-h*.44],[0,-h],[-w*.62,-h*.44]];
+      strokes = [[-w*.59,h*.13,-w*.16,-h*.18],[w*.16,-h*.18,w*.59,h*.13]];
+      break;
+    default: return false;
+  }
+  m.push(); m.t(0,y,z);
+  const lens = m.prism(outline,-.50,.90,'y','d');
+  for (const [x0,z0,x1,z1] of strokes) {
+    m.line(lens.t,x0,.92,z0,x1,.92,z1,ink,1.3,1).signal = true;
+  }
+  m.glow(lens.t,0,.94,0,h*.85,ink,.40*pulse);
+  m.pop();
+  return true;
+}
+
 function buildCore3(m, L, ly, ps) {
   const p = L.parts.core, r = p.rank, br = p.branch, tw = ly.tw, od = L.od || 0, pal = L.pal;
   const z0 = 16.5, z1 = 33;
@@ -773,8 +817,15 @@ function buildCore3(m, L, ly, ps) {
       // Разряд: восьмигранный корпус с кольцом-накопителем
       const oc = []; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + TAU / 16; oc.push([Math.cos(a) * tw, Math.sin(a) * 5.9]); }
       front = m.prism(oc, z0, z1, 'z', 'm').s[1]; cy = 5.6;
-      if (r >= 1) { m.cyl(tw + 0.7, tw + 0.7, z1 - 7, z1 - 5.6, 12, 'a'); }
-      if (r >= 2) for (let k = 0; k < 4; k++) m.line(front, -tw * 0.55 + k * tw * 0.37, 5.7, z0 + 2, -tw * 0.45 + k * tw * 0.37, 5.7, z0 + 6, pal.a, 0.9, 0.85);
+      if (r >= 1 && m.workshop) {
+        // Follow the octagonal shoulder belt above the accumulator. A round
+        // band at mid-height would pass through the glass and the rear socket.
+        const belt = oc.map(([x,y]) => [x * (1.04 + r * .02), y * 1.06]);
+        m.prism(belt, z1 - 1.17, z1 - .16, 'z', 'l');
+      } else if (r >= 1) {
+        m.cyl(tw + .7, tw + .7, z1 - 7, z1 - 5.6, 12, 'a');
+      }
+      if (!m.workshop && r >= 2) for (let k = 0; k < 4; k++) m.line(front, -tw * 0.55 + k * tw * 0.37, 5.7, z0 + 2, -tw * 0.45 + k * tw * 0.37, 5.7, z0 + 6, pal.a, 0.9, 0.85);
     } else if (st === 'wide') {
       // Голиаф: плечистый торс-трапеция, наплечники
       front = m.prism([[-tw - 2.2, z1], [tw + 2.2, z1], [tw + 1.4, z1 - 6], [tw * 0.72, z0], [-tw * 0.72, z0], [-tw - 1.4, z1 - 6]], -6.4, 6.4, 'y', 'm').t; cy = 6.4;
@@ -787,8 +838,11 @@ function buildCore3(m, L, ly, ps) {
       if (r >= 2) m.line(front, 0, 4.65, z1 - 1, 0, 4.65, z1 - 4.5, pal.a, 1.1, 0.9);
     } else if (st === 'grill') {
       // Пепел: решётка радиатора, отсвет огня изнутри
-      front = m.box(-tw, -5.6, z0, tw, 5.6, z1, 'm')[3]; cy = 5.6;
-      for (let k = 0; k < (r >= 1 ? 5 : 3); k++) m.line(front, -tw * 0.7, 5.65, z0 + 2 + k * 1.25, tw * 0.7, 5.65, z0 + 2 + k * 1.25, '#ff8a3d', 1, 0.75);
+      front = m.workshop ? m.prism([[-tw*.78,z1],[tw*.78,z1],[tw,z1-4],[tw,z0+4],
+        [tw*.71,z0],[-tw*.71,z0],[-tw,z0+4],[-tw,z1-4]],-5.6,5.6,'y','m').t :
+        m.box(-tw, -5.6, z0, tw, 5.6, z1, 'm')[3];
+      cy = 5.6;
+      if (!m.workshop) for (let k = 0; k < (r >= 1 ? 5 : 3); k++) m.line(front, -tw * 0.7, 5.65, z0 + 2 + k * 1.25, tw * 0.7, 5.65, z0 + 2 + k * 1.25, '#ff8a3d', 1, 0.75);
       if (r >= 2) for (const s2 of [-1, 1]) m.box(s2 * tw - 0.6, -3, z1 - 9, s2 * tw + 0.6, 3, z1 - 3, 'd');
     } else if (st === 'sleek') {
       // Омега: пятигранная кираса с золотым швом
@@ -800,14 +854,18 @@ function buildCore3(m, L, ly, ps) {
       else front = m.prism([[-tw, z1], [tw, z1], [tw * 0.8, z0], [-tw * 0.8, z0]], -5.5, 5.5, 'y', 'm').t;
       if (r >= 2) for (let k = 0; k < 3; k++) m.line(front, -tw * 0.85, 5.55, z0 + 2 + k * 1.6, -tw * 0.62, 5.55, z0 + 2 + k * 1.6, pal.ls, 0.8, 0.8);
     }
-    if (r >= 1 && (st === 'box' || st === 'grill')) { const pl = m.box(-tw * 0.62, 5.5, z1 - 11, tw * 0.62, 6.6, z1 - 1.5, 'l'); m.glow(pl[3], -tw * 0.5, 6.62, z1 - 2.6, 0.9, pal.a, 0.9); m.glow(pl[3], tw * 0.5, 6.62, z1 - 2.6, 0.9, pal.a, 0.9); cy = 6.6; }
+    if (r >= 1 && (st === 'box' || (st === 'grill' && !m.workshop))) { const pl = m.box(-tw * 0.62, 5.5, z1 - 11, tw * 0.62, 6.6, z1 - 1.5, 'l'); m.glow(pl[3], -tw * 0.5, 6.62, z1 - 2.6, 0.9, pal.a, 0.9); m.glow(pl[3], tw * 0.5, 6.62, z1 - 2.6, 0.9, pal.a, 0.9); cy = 6.6; }
   }
-  // реактор
-  m.push(); m.t(0, cy, cz); m.rx(-Math.PI / 2);
-  const ch = m.cyl(rr + 1.3, rr + 1.3, -0.4, 1, 10, 'd');
   const pulse = 0.75 + Math.sin((ps.t || 0) * 4.2) * 0.25 + od * 0.4;
-  if (ch.cap1) { m.glow(ch.cap1, 0, 0, 1.05, rr * 1.1, '#ffffff', 0.9); m.glow(ch.cap1, 0, 0, 1.05, rr * 2.4 + od * 6, rc, 0.5 * pulse); }
-  m.pop();
+  if (!m.workshop || r >= 3 || !prototypeAperture(m, styleOf(L).core, tw, r, cy, cz, pal.a, pulse)) {
+    m.push(); m.t(0, cy, cz); m.rx(-Math.PI / 2);
+    const ch = m.cyl(rr + 1.3, rr + 1.3, -0.4, 1, 10, 'd');
+    if (ch.cap1) {
+      m.glow(ch.cap1, 0, 0, 1.05, rr * 1.1, '#ffffff', 0.9);
+      m.glow(ch.cap1, 0, 0, 1.05, rr * 2.4 + od * 6, rc, 0.5 * pulse);
+    }
+    m.pop();
+  }
   m.mark('core', 0, 6, 24);
   m.coreFront = front;
   m.coreFy = r >= 3 ? (br === 'A' ? 6 : 5.2) : ({ oct: 5.45, wide: 6.4, slim: 4.6, grill: 5.6, sleek: 5.5 })[styleOf(L).core] || 5.5;

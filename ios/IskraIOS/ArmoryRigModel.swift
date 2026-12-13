@@ -305,15 +305,10 @@ struct WorkshopModuleSample: Equatable {
     let reduceMotion: Bool
     static let onset = 0.18
 
-    var headActivation: Double? {
-        if case .rocket = subject { return nil }
-        return time >= Self.onset ? time - Self.onset : nil
-    }
-
-    func weaponSignals(heading: Double) -> [WeaponMountSignal] {
-        guard case .rocket(let mount) = subject else { return [] }
-        return [WeaponMountSignal(slot: mount.slot, weapon: mount.weapon, evolution: mount.evolution,
-                                  action: .reloadTube(0), heading: heading, startedAt: Self.onset, duration: 0.46)]
+    func scanAngle(rank: Int) -> Double {
+        guard case .radar = subject, time >= Self.onset else { return 0 }
+        let sweep = rank >= 5 ? 0.40 : rank == 4 ? 0.28 : 0.12
+        return sweep * sin(.pi * min(1, time - Self.onset))
     }
 }
 
@@ -354,6 +349,7 @@ struct WorkshopAssemblySurface<Overlay: View>: View {
 
     @State private var scene = WorkshopAssemblyScene()
     @State private var projection: WorkshopAssemblyProjection?
+    @State private var unavailable = false
 
     static func portrait(robot: RobotID, chassis: ChassisBuild, loadout: RobotLoadout) -> UIImage? {
         let size = CGSize(width: 480, height: 420)
@@ -376,23 +372,22 @@ struct WorkshopAssemblySurface<Overlay: View>: View {
                 if let projection {
                     platform(at: projection.origin)
                 }
-                let isMoving = locomotion != nil || serpentinePreviewTime != nil || moduleSample?.reduceMotion == false
+                let isMoving = locomotion != nil || spiderMotion != nil
+                    || serpentinePreviewTime != nil || moduleSample?.reduceMotion == false
                 SpriteView(scene: scene, preferredFramesPerSecond: isMoving ? 60 : 15,
                            options: [.allowsTransparency, .ignoresSiblingOrder])
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
                 if let projection {
                     overlay(size, projection)
-                } else {
-                    Image("robot-\(robot.rawValue)")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: size.width * 0.78, maxHeight: size.height * 0.85)
-                        .accessibilityHidden(true)
+                } else if unavailable {
+                    Text("Вид модели недоступен")
+                        .font(.subheadline)
+                        .foregroundStyle(IskraStyle.secondary)
                 }
             }
-            .onChange(of: input, initial: true) { _, value in projection = scene.show(value, size: size) }
-            .onChange(of: size) { _, value in projection = scene.show(input, size: value) }
+            .onChange(of: input, initial: true) { _, value in show(value, size: size) }
+            .onChange(of: size) { _, value in show(input, size: value) }
         }
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay {
@@ -400,6 +395,11 @@ struct WorkshopAssemblySurface<Overlay: View>: View {
                 .strokeBorder(IskraStyle.line, lineWidth: 1)
                 .allowsHitTesting(false)
         }
+    }
+
+    private func show(_ input: WorkshopAssemblyScene.Input, size: CGSize) {
+        projection = scene.show(input, size: size)
+        unavailable = projection == nil && size.width > 24 && size.height > 32
     }
 
     private func platform(at origin: CGPoint) -> some View {
@@ -429,6 +429,11 @@ private final class WorkshopAssemblyScene: SKScene {
         var onlySerpentine = false
         var fitsAllHeadings = false
         var moduleSample: WorkshopModuleSample? = nil
+
+        var fitting: Input {
+            Input(robot: robot, chassis: chassis, loadout: loadout, heading: 0,
+                  locomotion: nil, spiderMotion: nil, onlySerpentine: onlySerpentine)
+        }
     }
 
     private struct FittingBounds {
@@ -439,15 +444,15 @@ private final class WorkshopAssemblyScene: SKScene {
     private static let liveMountKeys = MountSlot.allCases.map { ($0, "socket_\($0.rawValue)") }
     private static let livePartKeys: [(ChassisPart, String)] = [(.core, "core"), (.head, "head"), (.legs, "part_legs"), (.back, "part_back")]
     private static let liveRequiredSockets = Set(liveMountKeys.map(\.1) + livePartKeys.map(\.1))
+        .union(["jL", "jR", "bearing_shL", "bearing_shR"])
 
     private let assembly = SKNode()
     private lazy var isolatedTail = SerpentineChassisArt()
-    private var mixedRenderer: LiveHeroMeshPresentation?
+    private let mixedRenderer = LiveHeroMeshPresentation(family: .mixedHero)
+    private var fit: LiveMixedHeroFit?
     private let hammerDriveArt = HammerDriveArt()
     private let snakeDriveArt = SnakeDriveArt()
     private let spiderDriveArt = SpiderDriveArt()
-    private var chassisRenderer: BattleChassisPresentation?
-    private var armoryRenderer: BattleArmoryPresentation?
     private var effectRenderer: BattleArmoryPresentation?
     private let rocketBody = SKShapeNode()
     private let rocketWake = SKShapeNode()
@@ -457,15 +462,11 @@ private final class WorkshopAssemblyScene: SKScene {
     private var weaponPoints: [MountSlot: CGPoint] = [:]
     private var partPoints: [ChassisPart: CGPoint] = [:]
     private var shoulderPoints: [CGPoint] = []
-    private let textures = NSCache<NSString, SKTexture>()
-    private lazy var rosterSockets = load("RosterSockets")
-    private lazy var rosterScales = load("RosterScales")
 
     init() {
         super.init(size: CGSize(width: 320, height: 290))
         backgroundColor = .clear
         scaleMode = .resizeFill
-        textures.countLimit = 72
         addChild(assembly)
     }
 
@@ -481,10 +482,9 @@ private final class WorkshopAssemblyScene: SKScene {
 
     func show(_ input: Input, size: CGSize) -> WorkshopAssemblyProjection? {
         guard size.width > 24, size.height > 32 else { return nil }
-        let allHeadings = input.fitsAllHeadings ? measureAllHeadings(for: input) : nil
-        if rendered != input { assemble(input) }
-        guard let artworkBounds else { return nil }
-        let bounds = allHeadings?.union(artworkBounds) ?? artworkBounds
+        if rendered != input || artworkBounds == nil { assemble(input) }
+        assembly.isHidden = artworkBounds == nil
+        guard let bounds = artworkBounds else { return nil }
         self.size = size
         let centerX = size.width / 2
         let horizontal = (centerX - 12) / max(1, -bounds.minX, bounds.maxX)
@@ -498,159 +498,150 @@ private final class WorkshopAssemblyScene: SKScene {
         } else {
             let floor = size.height * 0.13
             let overhead = (size.height - floor - 15) / max(1, bounds.maxY)
-            let below = (floor - 5) / max(1, -bounds.minY)
-            scale = min(horizontal, overhead, below)
-            originY = floor
+            // Raise the platform for a long tail or forward spider feet.
+            let available = (size.height - 20) / max(1, bounds.maxY - min(0, bounds.minY))
+            scale = min(horizontal, overhead, available)
+            originY = max(floor, 5 - bounds.minY * scale)
         }
         let sceneOrigin = CGPoint(x: centerX, y: originY)
         assembly.setScale(scale)
         assembly.position = sceneOrigin
+        let live = mixedRenderer.parent === assembly && !mixedRenderer.isHidden
         return WorkshopAssemblyProjection(origin: CGPoint(x: sceneOrigin.x, y: size.height - sceneOrigin.y),
                                           scale: scale, weapons: weaponPoints, parts: partPoints,
-                                          shoulders: shoulderPoints, usesLiveMesh: mixedRenderer?.isHidden == false)
+                                          shoulders: shoulderPoints, usesLiveMesh: live)
     }
 
     private func measureAllHeadings(for input: Input) -> CGRect? {
-        var sample = input
-        sample.heading = 0
-        sample.serpentinePreviewTime = nil
-        sample.moduleSample = nil
-        let fitting = sample
+        guard input.fitsAllHeadings else { return nil }
+        let fitting = input.fitting
         if let cached = turntableBounds.first(where: { $0.fitting == fitting }) { return cached.bounds }
 
-        // Measure the installed parts at each heading without rasterizing hidden views.
-        var bounds = CGRect.null
-        for heading in 0..<8 where heading != input.heading {
-            sample.heading = heading
-            assemble(sample, showsLivePreview: false)
-            if let artworkBounds { bounds = bounds.union(artworkBounds) }
+        // Measure the actual fitted geometry without painting seven unused textures.
+        // Restore the visible drive attachments after measuring their other angles.
+        let bounds: CGRect
+        if input.onlySerpentine {
+            var tailBounds = CGRect.null
+            for index in 0..<8 {
+                tailBounds = tailBounds.union(renderTail(fitting, heading: Double(index) * .pi / 4))
+            }
+            bounds = tailBounds
+        } else if let projected = mixedRenderer.previewTurntableBounds(including: { angle, sockets in
+            self.renderDrives(fitting, heading: angle, sockets: sockets)
+        }) {
+            bounds = projected
+        } else {
+            return nil
         }
-        assemble(input)
-        if let artworkBounds { bounds = bounds.union(artworkBounds) }
-        guard !bounds.isNull else { return nil }
+        guard !bounds.isEmpty else { return nil }
         turntableBounds.append(FittingBounds(fitting: fitting, bounds: bounds))
         if turntableBounds.count > 2 { turntableBounds.removeFirst() }
         return bounds
     }
 
-    private func assemble(_ input: Input, showsLivePreview: Bool = true) {
-        let keepsFit = rendered?.robot == input.robot && rendered?.chassis == input.chassis
-            && rendered?.loadout == input.loadout && rendered?.heading == input.heading
-            && rendered?.onlySerpentine == input.onlySerpentine
-        if rendered?.robot != input.robot || rendered?.onlySerpentine != input.onlySerpentine {
-            let chassis = BattleChassisPresentation(robot: input.robot, groundScale: 1)
-            let armory = BattleArmoryPresentation(robot: input.robot, groundScale: 1)
-            let effects = BattleArmoryPresentation(robot: input.robot, groundScale: 0.52)
-            assembly.removeAllChildren()
-            assembly.addChild(chassis)
-            assembly.addChild(armory)
-            assembly.addChild(effects)
-            assembly.addChild(effects.groundCueLayer)
-            effects.groundCueLayer.zPosition = -0.5
-            assembly.addChild(rocketWake)
-            assembly.addChild(rocketBody)
-            assembly.addChild(hammerDriveArt)
-            assembly.addChild(snakeDriveArt)
-            assembly.addChild(spiderDriveArt)
-            rocketWake.zPosition = 0.9
-            rocketBody.zPosition = 1
-            chassisRenderer = chassis
-            armoryRenderer = armory
-            effectRenderer = effects
+    private func assemble(_ input: Input) {
+        let sameFitting = rendered?.fitting == input.fitting
+        if !sameFitting || rendered?.heading != input.heading || rendered?.fitsAllHeadings != input.fitsAllHeadings {
+            artworkBounds = nil
         }
+        if !sameFitting {
+            fit = input.onlySerpentine ? nil : LiveMixedHeroFit.match(robot: input.robot, chassis: input.chassis, loadout: input.loadout)
+        }
+        if rendered?.robot != input.robot || rendered?.onlySerpentine != input.onlySerpentine {
+            assembly.removeAllChildren()
+            if input.onlySerpentine {
+                assembly.addChild(isolatedTail)
+            } else {
+                let effects = BattleArmoryPresentation(robot: input.robot, groundScale: 0.52)
+                effectRenderer = effects
+                assembly.addChild(mixedRenderer)
+                assembly.addChild(effects)
+                assembly.addChild(effects.groundCueLayer)
+                effects.groundCueLayer.zPosition = -0.5
+                assembly.addChild(rocketWake)
+                assembly.addChild(rocketBody)
+                assembly.addChild(hammerDriveArt)
+                assembly.addChild(snakeDriveArt)
+                assembly.addChild(spiderDriveArt)
+                rocketWake.zPosition = 0.9
+                rocketBody.zPosition = 1
+            }
+        }
+        let hadSample = rendered?.moduleSample != nil
         rendered = input
         assembly.setScale(1)
         assembly.position = .zero
-        if !keepsFit { artworkBounds = nil }
-        weaponPoints = [:]
-        partPoints = [:]
-        shoulderPoints = []
-        mixedRenderer?.isHidden = true
-        hammerDriveArt.isHidden = true
-        snakeDriveArt.isHidden = true
-        spiderDriveArt.isHidden = true
+        let heading = Double(input.heading) * .pi / 4
         if input.onlySerpentine {
-            if isolatedTail.parent == nil {
-                assembly.removeAllChildren()
-                assembly.addChild(isolatedTail)
+            weaponPoints = [:]
+            partPoints = [:]
+            shoulderPoints = []
+            let turntable = measureAllHeadings(for: input)
+            let current = renderTail(input, heading: heading)
+            if artworkBounds == nil { artworkBounds = turntable?.union(current) ?? current }
+            return
+        }
+
+        guard let fit else { return }
+        let pose = previewPose(input, heading: heading)
+        let hover = input.locomotion?.hoverHeight.map { height in
+            CGFloat(ChassisGait.projectedHeight(height - fit.restLift, robot: input.robot, formScale: input.chassis.form.scale))
+        } ?? 0
+        var requiredSockets = Self.liveRequiredSockets
+        if let sample = input.moduleSample {
+            switch sample.subject {
+            case .rocket(let mount): requiredSockets.insert(mount.slot.rawValue)
+            case .hacker: requiredSockets.insert("hackEmitter")
+            case .radar: break
             }
-            let scale = SerpentineChassisArt.scale(robot: input.robot, formScale: 1)
-            let heading = Double(input.heading) * .pi / 4
-            isolatedTail.apply(module: input.chassis[.legs],
-                               joints: SerpentineTail.rest(heading: heading, scale: scale, time: input.serpentinePreviewTime),
-                               modelScale: scale, groundScale: 0.58, lift: 0)
-            if artworkBounds == nil { artworkBounds = isolatedTail.calculateAccumulatedFrame().insetBy(dx: -2, dy: -2) }
+        }
+        guard mixedRenderer.renderPreview(fit: fit, pose: pose, at: CGPoint(x: 0, y: hover), depth: 0,
+                                         requiredSockets: requiredSockets),
+              let bounds = mixedRenderer.previewBounds, !bounds.isEmpty else {
+            artworkBounds = nil
             return
         }
-        guard let chassisRenderer, let armoryRenderer else { return }
-        let sample = input.moduleSample
-        let time = sample?.time ?? 0
-        let angle = Double(input.heading) * .pi / 4
-        if showsLivePreview, assembleLivePreview(input, heading: angle, reusesBounds: chassisRenderer.isHidden) {
-            chassisRenderer.isHidden = true
-            armoryRenderer.isHidden = true
-            renderSample(sample, heading: angle, chassis: chassisRenderer, armory: armoryRenderer) { slot in
-                self.mixedRenderer?.socket(named: slot.rawValue)
-            }
-            renderHammerDrive(input, heading: angle)
-            renderSnakeDrive(input, heading: angle)
-            renderSpiderDrive(input, heading: angle)
-            return
-        }
-        if chassisRenderer.isHidden { artworkBounds = nil }
-        chassisRenderer.isHidden = false
-        armoryRenderer.isHidden = false
-        let headActivation = sample?.headActivation
-        let suffixes = input.locomotion?.walkFrame.map { ["-walk-\($0)"] } ?? []
-        guard let layout = chassisRenderer.renderRig(input.chassis, loadout: input.loadout, at: .zero,
-                                                      heading: input.heading, poseSuffixes: suffixes, time: 0,
-                                                      airborne: 0, depth: 0, reduceMotion: headActivation == nil,
-                                                      locomotion: input.locomotion, spiderMotion: input.spiderMotion,
-                                                      serpentinePreviewTime: input.serpentinePreviewTime,
-                                                      headTime: headActivation == nil ? nil : time, headPulseAge: headActivation,
-                                                      tracksArmAxles: true, texture: texture) else {
-            armoryRenderer.renderLoadout(nil, heroAt: .zero, bodyPose: nil, heading: input.heading,
-                                        time: 0, depth: 0, reduceMotion: true, texture: texture)
-            renderSample(nil, heading: angle, chassis: chassisRenderer, armory: armoryRenderer)
-            return
-        }
-        let body = ArmoryArt.bodyKey(robot: input.robot, heading: input.heading)
-        armoryRenderer.renderLoadout(input.loadout, heroAt: layout.upperOrigin, bodyPose: body,
-                                    heading: input.heading, time: time, depth: 0, reduceMotion: sample?.reduceMotion ?? true,
-                                    modelScale: layout.scale, seatOffsets: layout.offsets,
-                                    customArms: layout.customArms, customWeapons: layout.weapons,
-                                    signals: sample?.weaponSignals(heading: angle) ?? [], texture: texture)
+        let turntable = measureAllHeadings(for: input)
+        let sockets = mixedRenderer.sockets()
+        let drives = renderDrives(input, heading: heading, sockets: sockets)
         if artworkBounds == nil {
-            let bounds = chassisRenderer.calculateAccumulatedFrame().union(armoryRenderer.calculateAccumulatedFrame())
-            guard !bounds.isEmpty else { return }
-            artworkBounds = input.chassis.hovers || input.chassis.hasBranch(.legs, .b) || input.chassis.hasBranch(.legs, .e)
-                ? bounds.insetBy(dx: 0, dy: -4) : bounds
+            let current = bounds.union(drives)
+            artworkBounds = turntable?.union(current) ?? current
         }
-        weaponPoints = mountPoints(input, layout: layout)
-        partPoints = chassisPoints(input, layout: layout)
-        shoulderPoints = [MountSlot.armL, .armR].compactMap { layout.armAxles[$0] }
-        renderHammerDrive(input, heading: angle)
-        renderSnakeDrive(input, heading: angle)
-        renderSpiderDrive(input, heading: angle)
-        renderSample(sample, heading: angle, chassis: chassisRenderer, armory: armoryRenderer)
+        weaponPoints = Dictionary(uniqueKeysWithValues: Self.liveMountKeys.compactMap { slot, key in
+            // Point to the shoulder axle, including when its cradle is empty.
+            let bearing = slot == .shL || slot == .shR ? sockets["bearing_" + slot.rawValue] : nil
+            return (bearing ?? sockets[key]).map { (slot, $0) }
+        })
+        partPoints = Dictionary(uniqueKeysWithValues: Self.livePartKeys.compactMap { part, key in sockets[key].map { (part, $0) } })
+        partPoints[.arms] = weaponPoints[.armL]
+        shoulderPoints = ["jL", "jR"].compactMap { sockets[$0] }
+        if hadSample || input.moduleSample != nil {
+            renderSample(input.moduleSample, heading: heading, sockets: sockets)
+        } else {
+            rocketBody.isHidden = true
+            rocketWake.isHidden = true
+        }
     }
 
-    private func assembleLivePreview(_ input: Input, heading: Double, reusesBounds: Bool) -> Bool {
-        let demoRocket: EquippedWeapon?
-        if let sample = input.moduleSample, case .rocket(let mount) = sample.subject {
-            demoRocket = mount
-        } else {
-            demoRocket = nil
-        }
-        guard (input.moduleSample == nil || demoRocket != nil), input.spiderMotion == nil,
-              let fit = LiveMixedHeroFit.match(robot: input.robot, chassis: input.chassis, loadout: input.loadout) else { return false }
-        let renderer = mixedRenderer ?? LiveHeroMeshPresentation(family: .mixedHero)
-        mixedRenderer = renderer
+    private func renderTail(_ input: Input, heading: Double) -> CGRect {
+        let scale = SerpentineChassisArt.scale(robot: input.robot, formScale: 1)
+        isolatedTail.apply(module: input.chassis[.legs],
+                           joints: SerpentineTail.rest(heading: heading, scale: scale, time: input.serpentinePreviewTime),
+                           modelScale: scale, groundScale: 0.58, lift: 0)
+        return isolatedTail.calculateAccumulatedFrame().insetBy(dx: -2, dy: -2)
+    }
+
+    private func previewPose(_ input: Input, heading: Double) -> LiveHeroMeshPresentation.Pose {
         let stride = input.locomotion?.walkFrame
         let frameCount = Double(ChassisGait.frameCount)
-        var pose = LiveHeroMeshPresentation.Pose(torsoHeading: heading, legsHeading: heading, headHeading: heading,
-                                                 stridePhase: Double(stride ?? 0) / frameCount,
-                                                 strideWeight: stride == nil ? 0 : 1, recoil: 0)
+        let spider = input.chassis.hovers ? nil : input.spiderMotion
+        let phase = spider.map { $0.travel / SpiderGaitPose.stepLength } ?? Double(stride ?? 0) / frameCount
+        let weight = spider?.weight ?? (stride == nil ? 0 : 1)
+        let scan = input.moduleSample?.scanAngle(rank: input.chassis[.head].rank) ?? 0
+        var pose = LiveHeroMeshPresentation.Pose(torsoHeading: heading, legsHeading: heading, headHeading: heading + scan,
+                                                 stridePhase: phase, strideWeight: weight, recoil: 0)
+        if input.robot == .goliath { pose.mixedHeadLift = 0.65 * min(2 * abs(scan), 1) }
         if input.chassis.hasBranch(.legs, .a), let tread = input.locomotion?.legFrame {
             pose.mixedTreadPhase = Double(tread) / frameCount
         }
@@ -660,78 +651,52 @@ private final class WorkshopAssemblyScene: SKScene {
                 SIMD2($0.x, $0.y * Double(BattleScene.groundScale))
             }
         }
-        var requiredSockets = Self.liveRequiredSockets
-        if let mount = demoRocket, let sample = input.moduleSample {
+        if let sample = input.moduleSample, case .rocket(let mount) = sample.subject {
             let port = mount.slot.rawValue
-            requiredSockets.insert(port)
             let flightTime = sample.time - WorkshopModuleSample.onset
             if (0..<0.25).contains(flightTime) {
                 pose.hiddenMountParts.insert(.rocket(slot: port, port: 0))
             }
             if !sample.reduceMotion, (0..<0.30).contains(flightTime) {
-                let phase = flightTime / 0.30
-                pose.weaponRecoil[port] = sin(.pi * phase)
+                pose.weaponRecoil[port] = sin(.pi * flightTime / 0.30)
             }
         }
-        let hover = input.locomotion?.hoverHeight.flatMap { height in
-            ChassisGait.hoverHeight(build: input.chassis, time: nil).map { rest in
-                CGFloat(ChassisGait.projectedHeight(height - rest, robot: input.robot, formScale: input.chassis.form.scale))
-            }
-        } ?? 0
-        let origin = CGPoint(x: 0, y: hover)
-        guard renderer.renderPreview(fit: fit, pose: pose, at: origin, depth: 0, requiredSockets: requiredSockets),
-              let bounds = renderer.previewBounds, !bounds.isEmpty else {
-            renderer.hide()
-            return false
+        return pose
+    }
+
+    private func renderDrives(_ input: Input, heading: Double, sockets: [String: CGPoint]) -> CGRect {
+        hammerDriveArt.isHidden = true
+        snakeDriveArt.isHidden = true
+        spiderDriveArt.isHidden = true
+        let scale = CGFloat(ChassisGait.modelScale(robot: input.robot, formScale: input.chassis.form.scale))
+        if let drive = input.chassis.hammerDrive,
+           let anchor = sockets[drive == .arms ? "socket_armL" : "part_legs"] {
+            hammerDriveArt.position = CGPoint(x: anchor.x, y: anchor.y + 4 * scale)
+            hammerDriveArt.zPosition = 0.8
+            hammerDriveArt.isHidden = false
+            hammerDriveArt.render(heading: heading, scale: scale * 0.88)
+            return hammerDriveArt.calculateAccumulatedFrame()
         }
-        if renderer.parent !== assembly { assembly.addChild(renderer) }
-        let sockets = renderer.sockets()
-        weaponPoints = Dictionary(uniqueKeysWithValues: Self.liveMountKeys.compactMap { slot, key in
-            // The payload origin sits above the cradle. Point to the actual
-            // axle on the shoulder, including when the cradle is empty.
-            let bearing = slot == .shL || slot == .shR ? sockets["bearing_" + slot.rawValue] : nil
-            return (bearing ?? sockets[key]).map { (slot, $0) }
-        })
-        partPoints = Dictionary(uniqueKeysWithValues: Self.livePartKeys.compactMap { part, key in sockets[key].map { (part, $0) } })
-        partPoints[.arms] = weaponPoints[.armL]
-        shoulderPoints = ["jL", "jR"].compactMap { sockets[$0] }
-        if artworkBounds == nil || !reusesBounds { artworkBounds = bounds }
-        return true
+        if let mount = input.chassis.snakeDrive,
+           let anchor = sockets[mount == .back ? "part_back" : "part_legs"] {
+            snakeDriveArt.position = SnakeDriveArt.attachment(at: anchor, heading: heading, scale: scale, dorsal: mount == .back)
+            snakeDriveArt.zPosition = sin(heading + .pi) > 0.24 ? -0.001 : 0.8
+            snakeDriveArt.isHidden = false
+            snakeDriveArt.render(rearHeading: heading + .pi, scale: scale, dorsal: mount == .back, phase: 0)
+            return snakeDriveArt.calculateAccumulatedFrame()
+        }
+        if let mount = input.chassis.spiderDrive,
+           let anchor = sockets[mount == .back ? "part_back" : "part_legs"] {
+            spiderDriveArt.position = SpiderDriveArt.attachment(at: anchor, heading: heading, scale: scale, mount: mount)
+            spiderDriveArt.zPosition = sin(heading) < -0.24 ? -0.001 : 0.8
+            spiderDriveArt.isHidden = false
+            spiderDriveArt.render(heading: heading, scale: scale, mount: mount)
+            return spiderDriveArt.calculateAccumulatedFrame()
+        }
+        return .null
     }
 
-    private func renderHammerDrive(_ input: Input, heading: Double) {
-        guard let drive = input.chassis.hammerDrive,
-              let anchor = drive == .arms ? weaponPoints[.armL] : partPoints[.legs] else { return }
-        let scale = CGFloat(ChassisGait.modelScale(robot: input.robot, formScale: input.chassis.form.scale))
-        hammerDriveArt.position = CGPoint(x: anchor.x, y: anchor.y + 4 * scale)
-        hammerDriveArt.zPosition = 0.8
-        hammerDriveArt.isHidden = false
-        hammerDriveArt.render(heading: heading, scale: scale * 0.88)
-    }
-
-    private func renderSnakeDrive(_ input: Input, heading: Double) {
-        guard let mount = input.chassis.snakeDrive,
-              let anchor = partPoints[mount == .back ? .back : .legs] else { return }
-        let scale = CGFloat(ChassisGait.modelScale(robot: input.robot, formScale: input.chassis.form.scale))
-        snakeDriveArt.position = SnakeDriveArt.attachment(at: anchor, heading: heading, scale: scale, dorsal: mount == .back)
-        snakeDriveArt.zPosition = sin(heading + .pi) > 0.24 ? -0.001 : 0.8
-        snakeDriveArt.isHidden = false
-        snakeDriveArt.render(rearHeading: heading + .pi, scale: scale, dorsal: mount == .back, phase: 0)
-    }
-
-    private func renderSpiderDrive(_ input: Input, heading: Double) {
-        guard let mount = input.chassis.spiderDrive,
-              let anchor = partPoints[mount == .back ? .back : .legs] else { return }
-        let scale = CGFloat(ChassisGait.modelScale(robot: input.robot, formScale: input.chassis.form.scale))
-        spiderDriveArt.position = SpiderDriveArt.attachment(at: anchor, heading: heading, scale: scale, mount: mount)
-        spiderDriveArt.zPosition = sin(heading) < -0.24 ? -0.001 : 0.8
-        spiderDriveArt.isHidden = false
-        spiderDriveArt.render(heading: heading, scale: scale, mount: mount)
-    }
-
-    private func renderSample(_ sample: WorkshopModuleSample?, heading: Double,
-                              chassis: BattleChassisPresentation, armory: BattleArmoryPresentation,
-                              liveSocket: ((MountSlot) -> CGPoint?)? = nil) {
+    private func renderSample(_ sample: WorkshopModuleSample?, heading: Double, sockets: [String: CGPoint]) {
         let time = sample?.time ?? 0
         let onset = WorkshopModuleSample.onset
         var effects: [ChassisEffectState] = []
@@ -747,7 +712,7 @@ private final class WorkshopAssemblyScene: SKScene {
                                                  time: onset, duration: 0.78, colorHex: tint)]
                 }
             case .hacker:
-                if let emitter = chassis.emitter(named: "hackEmitter") {
+                if let emitter = sockets["hackEmitter"] {
                     let target = Vector2(x: Double(emitter.x) + 32 * cos(heading),
                                          y: Double(emitter.y) / 0.52 + 22 * sin(heading))
                     effects = [ChassisEffectState(id: 2, mechanic: .hacker, kind: .beam, emitter: "hackEmitter",
@@ -755,14 +720,13 @@ private final class WorkshopAssemblyScene: SKScene {
                                                  time: onset, duration: sample.reduceMotion ? 0.5 : 0.23, colorHex: tint)]
                 }
             case .rocket(let mount):
-                if let emitter = liveSocket?(mount.slot) ?? armory.emitter(at: mount.slot, port: .rocket(0)),
-                   time - onset < 0.44 {
+                if let emitter = sockets[mount.slot.rawValue], time - onset < 0.44 {
                     renderRocket(from: emitter, heading: heading, age: time - onset)
                 }
             }
         }
         effectRenderer?.renderEffects([], chassis: effects, editions: [], time: time, reducedMotion: sample?.reduceMotion ?? true,
-                                      zoom: 1, chassisEmitter: { chassis.emitter(named: $0) })
+                                      zoom: 1, chassisEmitter: { sockets[$0] })
     }
 
     private func renderRocket(from emitter: CGPoint, heading: Double, age: Double) {
@@ -789,103 +753,5 @@ private final class WorkshopAssemblyScene: SKScene {
             node.zRotation = angle
             node.isHidden = false
         }
-    }
-
-    private func texture(_ key: String) -> SKTexture? {
-        if let existing = textures.object(forKey: key as NSString) { return existing }
-        guard let image = UIImage(named: key) else { return nil }
-        let texture = SKTexture(image: image)
-        texture.filteringMode = .linear
-        textures.setObject(texture, forKey: key as NSString)
-        return texture
-    }
-
-    private func mountPoints(_ input: Input, layout: BattleChassisPresentation.Layout) -> [MountSlot: CGPoint] {
-        var points: [MountSlot: CGPoint] = [:]
-        let body = ArmoryArt.bodyKey(robot: input.robot, heading: input.heading)
-        let donor = ChassisArt.donorRobot(for: input.robot)
-        let nativeScale = nativeScale(for: input.robot)
-        for slot in MountSlot.allCases {
-            if let socket = layout.armSockets[slot] ?? layout.weapons[slot]?.shoulderSocket ?? layout.coreSockets[slot] {
-                points[slot] = position(socket, at: layout.upperOrigin, scale: layout.scale)
-                continue
-            }
-            let tag = "#" + slot.rawValue
-            let correction = layout.weapons[slot]?.offset ?? layout.offsets[slot] ?? .zero
-            let source: CGPoint?
-            if let seat = layout.weapons[slot] {
-                source = ChassisArt.mountSocket(in: seat.textureKey, slot: slot) ?? point(rosterSockets, seat.textureKey + tag)
-            } else if let fitted = input.loadout[slot] {
-                let mount = ArmoryArt.mountKey(robot: input.robot, weapon: fitted, heading: input.heading)
-                source = ArmoryArt.socket(in: mount, slot: slot) ?? ArmoryArt.socket(in: body, slot: slot)
-            } else if slot == .armL || slot == .armR {
-                let arm = input.chassis[.arms]
-                let token = "\(arm.rank)\(arm.branch?.rawValue ?? "")"
-                let plain = "chassis-arm-\(donor.rawValue)-\(token)-\(slot.rawValue)-\(input.heading)"
-                let chosen = input.chassis.hasBranch(.legs, .c) ? plain + "-spider" : plain
-                source = ChassisArt.mountSocket(in: chosen, slot: slot) ?? ChassisArt.mountSocket(in: plain, slot: slot)
-                    ?? ArmoryArt.socket(in: body, slot: slot)
-            } else {
-                let part: ChassisPart = slot == .back ? .back : .core
-                let module = input.chassis[part]
-                let key = ChassisArt.previewPartKey(robot: input.robot, module: module, heading: input.heading)
-                if let value = point(rosterSockets, key + tag) {
-                    let local = CGPoint(x: value.x / nativeScale, y: value.y / nativeScale)
-                    points[slot] = position(local, at: layout.upperOrigin, scale: layout.scale)
-                    continue
-                }
-                if let active = ChassisArt.mountSocket(in: key, slot: slot) {
-                    points[slot] = position(active, at: layout.upperOrigin, scale: layout.scale)
-                    continue
-                }
-                source = ArmoryArt.socket(in: body, slot: slot)
-            }
-            guard let source else { continue }
-            points[slot] = position(CGPoint(x: source.x + correction.x, y: source.y + correction.y),
-                                    at: layout.upperOrigin, scale: layout.scale)
-        }
-        return points
-    }
-
-    private func chassisPoints(_ input: Input, layout: BattleChassisPresentation.Layout) -> [ChassisPart: CGPoint] {
-        var points: [ChassisPart: CGPoint] = [:]
-        for part in ChassisPart.allCases {
-            if part == .arms, let joint = weaponPoints[.armL] ?? weaponPoints[.armR] {
-                points[part] = joint
-                continue
-            }
-            let module = input.chassis[part]
-            if part == .legs, input.chassis.hasBranch(.legs, .g) {
-                let height = ChassisGait.projectedHeight(SerpentineChassisArt.waistHeight - 2,
-                                                          robot: input.robot, formScale: input.chassis.form.scale)
-                points[part] = CGPoint(x: layout.upperOrigin.x, y: layout.upperOrigin.y + height)
-                continue
-            }
-            let key = ChassisArt.previewPartKey(robot: input.robot, module: module, heading: input.heading,
-                                               repulsor: part == .legs && input.chassis.hovers, useStock: part != .legs)
-            guard let bounds = BattleChassisPresentation.frame(named: key)?.bounds else { continue }
-            let point = CGPoint(x: bounds.midX, y: bounds.midY)
-            let scale = key.hasPrefix("roster-part-") ? CGFloat(input.chassis.form.scale) : layout.scale
-            points[part] = position(point, at: part == .legs ? .zero : layout.upperOrigin, scale: scale)
-        }
-        return points
-    }
-
-    private func nativeScale(for robot: RobotID) -> CGFloat {
-        (rosterScales[robot.rawValue]?.first ?? 1) / CGFloat(ChassisBuild(robot: robot).form.scale)
-    }
-
-    private func point(_ metrics: [String: [CGFloat]], _ name: String) -> CGPoint? {
-        guard let values = metrics[name], values.count == 2 else { return nil }
-        return CGPoint(x: values[0], y: values[1])
-    }
-
-    private func position(_ point: CGPoint, at origin: CGPoint, scale: CGFloat) -> CGPoint {
-        CGPoint(x: origin.x + point.x * scale, y: origin.y + point.y * scale)
-    }
-
-    private func load(_ name: String) -> [String: [CGFloat]] {
-        guard let data = NSDataAsset(name: name)?.data else { return [:] }
-        return (try? JSONDecoder().decode([String: [CGFloat]].self, from: data)) ?? [:]
     }
 }

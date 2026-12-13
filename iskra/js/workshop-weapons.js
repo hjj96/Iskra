@@ -137,10 +137,22 @@ function workshopPort(m, face, x, y, z, color, fire, radius) {
 
 function workshopBlaster(m, stage, a) {
   const needle = a.weaponId === 'needleline';
+  const variant = a.blasterVariant?.id;
+  const heavy = variant === 'heavy-kernel';
+  const far = variant === 'far-lens';
+  const quick = variant === 'quick-rectifier';
   const length = needle ? 17.2 : [0, 7.3, 9.2, 11.6, 12.9][stage];
   const width = needle ? 2.2 : [0, 1.94, 2.39, 2.8, 3.6][stage];
-  const body = m.prism(workshopArmSection(width, 1.82, .64), -.26, 3.82, 'y', 'm');
-  paintModuleRarity(m, body.s[4], a.blasterVariant, [0,1.8,1.82], [width*.62,0,0], [0,1.4,0]);
+  // The high rear facet tapers towards a small, vertical pulse lens.
+  const roof = heavy ? 3.06 : quick ? 1.44 : stage < 4 ? 2.26 : 1.82;
+  const body = m.prism(workshopArmSection(width, roof, .68), -.26, 3.82, 'y', 'm');
+  paintModuleRarity(m, body.s[a.side > 0 ? 2 : 6], a.blasterVariant,
+    [a.side*width,1.8,0], [0,1.4,0], [0,0,roof*.45]);
+  if (!needle && stage < 4) {
+    const tip = far ? length - 2.9 : quick ? 4.65 : 5.34;
+    m.prism([[.24,roof-.08],[.24,roof+1.44],[2.43,roof+.9],[tip,1.04],[3.5,1.02]],
+      -.84, .84, 'x', 'l');
+  }
   m.push();
   m.t(0, -.64 * a.fire, 0);
   if (needle) {
@@ -150,20 +162,20 @@ function workshopBlaster(m, stage, a) {
       m.line(rail.t, sign*1.76, 5.2, .96, sign*1.76, 13.7, .96, a.color, .8, .74).signal = true;
     }
   }
-  const span = needle ? .92 : width * .74;
+  const span = needle ? .92 : width * .63;
   m.prism(workshopArmSection(span, 1.06, .37), 3.65, length - 1.8, 'y', 'd');
   if (stage >= 2 && !needle) {
     for (const sign of [-1, 1]) {
-      const x = width * (stage === 4 ? 1.14 : .93);
+      const x = width * (stage === 4 || quick ? 1.14 : .94);
       const cheek = m.prism([[width*.6,3.54], [width*.9,3.54], [x,5.08], [x,length-2.51],
         [width*.62,length-1.6]].map(([u,v]) => [sign*u,v]), -1.32, 1.32, 'z', 'l');
       if (stage >= 3) m.line(cheek.t, sign*x*.84, 5.44, 1.33, sign*x*.84, length-3, 1.33, a.color, 1.04, .72).signal = true;
     }
   }
-  const face = needle ? 1.33 : width;
-  const height = needle ? 1.16 : stage === 4 ? 2.75 : 1.65;
-  m.prism(workshopArmSection(face, height, face*.31), length-2, length, 'y', 'm');
-  const optic = m.prism(workshopArmSection(face*.69, height*.58, .25), length-.1, length+.045, 'y', 'r');
+  const face = (needle ? 1.33 : stage === 4 ? width : width*.66) * (heavy ? 1.2 : far ? .82 : 1);
+  const height = (needle ? 1.16 : stage === 4 ? 2.75 : 1.72) * (heavy ? 1.17 : 1);
+  m.prism(workshopArmSection(face, height, Math.min(face, height)*.55), length-(far ? 3 : 2), length, 'y', 'm');
+  const optic = m.prism(workshopArmSection(face*.63, height*.69, .36), length-.1, length+.045, 'y', 'r');
   workshopPort(m, optic.t, 0, length+.06, 0, a.color, a.fire, face*.68);
   m.anchor(a.slot, 0, length+.06, 0, 0, 1, 0, optic.t);
   m.pop();
@@ -174,8 +186,8 @@ function workshopBlaster(m, stage, a) {
 function workshopBastionCannon(m, stage, a) {
   const siege = a.weaponId === 'siegeSlug';
   const length = siege ? 15.2 : [0, 8.4, 10.4, 12.1, 13.2][stage];
-  const radius = [0, 2.45, 2.86, 3.48, 3.68][stage];
-  const rim = [0, 1.65, 2.2, 3.15, 3.45][stage];
+  const radius = [0, 3.09, 3.3, 3.48, 3.68][stage];
+  const rim = siege ? 4.46 : [0, 2.35, 2.84, 3.15, 3.45][stage];
   const charge = a.cannonCharge || 0;
   m.prism(workshopArmSection(radius + .35, radius * .87, 1.08), -.26, 3.34, 'y', 'm');
   m.mark('cannonBearing' + a.slot, 0, 1.54, 0);
@@ -191,10 +203,21 @@ function workshopBastionCannon(m, stage, a) {
   }
   m.push();
   m.t(0, -a.cannonRecoil * [0, .51, .88, 1.17, 1.35][stage], 0);
-  // A single step and a broad octagonal end stay visible in a short projection.
-  m.barrel(radius * .78, radius * .69, 3.2, length - rim + .15, 8, 'm', true);
-  m.barrel(radius * .94, radius, length - rim, length, 8, 'l', true);
-  const bore = m.barrel(radius * .68, radius * .68, length - .1, length + .04, 8, 'd');
+  // A single broad block for the heavy evolution, two swept flanges for the pair.
+  const front = length - rim;
+  const aperture = siege ? 2.85 : radius * .76;
+  m.barrel(radius * .78, radius * .64, 3.2, front + .15, 8, 'm', true);
+  if (siege) {
+    m.prism(workshopArmSection(5.62, 3.58, 1.31), front, length, 'y', 'l');
+  } else {
+    m.barrel(radius * 1.12, radius * 1.06, front, length, 8, 'l', true);
+    if (stage === 4) for (const sign of [-1, 1]) {
+      const x = 2.69 * sign;
+      m.prism([[4.72,.24],[4.72,5.62],[6.4,5.62],[9.65,1.77],[9.65,.24]],
+        x-1.07,x+1.07, 'x', 'm');
+    }
+  }
+  const bore = m.barrel(aperture, aperture, length - .1, length + .04, 8, 'd');
   const tip = length + .06;
   m.glow(bore.cap1, 0, tip, 0, radius * (.74 + .44 * charge + 1.3 * a.cannonFlash),
     a.color, Math.min(1, .56 * charge + a.cannonFlash));
@@ -205,6 +228,7 @@ function workshopBastionCannon(m, stage, a) {
 
 function workshopBastionBeltgun(m, stage, a) {
   const twin = stage >= 3 && a.weaponId !== 'burstBelt';
+  const bursts = a.weaponId === 'burstBelt';
   const columns = twin ? [-1.76, 1.76] : [0];
   const length = [0, 9.2, 12.7, 13.6, 14.2][stage];
   const half = twin ? 3.28 : 2.38;
@@ -214,9 +238,14 @@ function workshopBastionBeltgun(m, stage, a) {
   const slide = a.beltReload === undefined ? 0 : ease.outCubic(seg(a.beltReload, 0, .32)) *
     (1 - ease.inOutCubic(seg(a.beltReload, .57, 1)));
   const x = a.side * (half + .85 + slide * 1.48);
-  const top = stage === 1 ? .9 : 2.08;
+  const dense = a.beltVariant?.id === 'dense-belt';
+  const long = a.beltVariant?.id === 'long-box';
+  const marked = a.beltVariant?.id === 'designation';
+  const top = dense ? 2.94 : marked ? 3.6 : stage === 1 ? .9 : 2.08;
   m.box(Math.min(0,x), 1.2, -.8, Math.max(0,x), 2.8, .48, 'd');
-  const cell = workshopHousing(m, x, 2, 2.1, stage === 4 ? 5.4 : 4.04, -1.6, top, 'l');
+  const depth = stage === 4 ? 6.42 : 4.04;
+  const cell = workshopHousing(m, x, 2, dense ? 3.04 : 2.1, long ? depth+2.35 : depth,
+    bursts ? -4.18 : -1.6, top, 'l');
   m.mark('beltCassette' + a.slot, x, 2, 0);
   m.line(cell.t, x, .9, top + .02, x, 3.1, top + .02, a.color, 1.1, .8 - .55 * a.beltFeed).signal = true;
   const r = twin ? 1.29 : stage === 1 ? 1.41 : 1.78;
@@ -224,7 +253,13 @@ function workshopBastionBeltgun(m, stage, a) {
     const shot = i ? a.beltShot1 : a.beltShot0;
     m.push();
     m.t(center, -shot * .52, 0);
-    m.prism(workshopArmSection(r * .83, r * .78, .35), 4.08, length - 1.57, 'y', 'm');
+    if (bursts) {
+      // The short burst evolution carries a single stepped dorsal shroud.
+      m.prism([[3.98,-1.27],[3.98,4.52],[7.38,4.52],[12.68,1.35],[12.68,-1.27]],
+        -1.5,1.5,'x','m');
+    } else {
+      m.prism(workshopArmSection(r * .83, r * .78, .35), 4.08, length - 1.57, 'y', 'm');
+    }
     m.prism(workshopArmSection(r, r, .52), length - 1.69, length, 'y', 'l');
     const tip = m.barrel(r * .62, r * .62, length - .1, length + .04, 6, 'd');
     m.glow(tip.cap1, 0, length + .06, 0, r * 1.38, a.color, shot * .94);
@@ -485,9 +520,11 @@ function workshopFlamer(m, stage, a) {
   const forge = a.weaponId === 'forgejet';
   const rotary = stage === 4 && !forge;
   const power = Math.max(a.fire, a.plume);
-  const width = [0, 3.96, 4.62, 5.32, 5.82][stage];
-  const base = workshopHousing(m, 0, 1.64, width, 3.8, -1.73, 1.74, 'm');
-  paintModuleRarity(m, base.t, a.projectionEdition, [0,1.64,1.75], [width*.33,0,0], [0,1.19,0]);
+  const width = [0, 3.36, 4.1, 5.32, 5.82][stage];
+  const reserve = a.projectionEdition?.id === 'hot-reserve';
+  const height = reserve ? 2.7 : stage <= 2 ? 1.21 : 1.74;
+  const base = workshopHousing(m, 0, 1.64, width, 3.8, -height, height, 'm');
+  paintModuleRarity(m, base.t, a.projectionEdition, [0,1.64,height+.01], [width*.33,0,0], [0,1.19,0]);
   const vent = a.projectionEdition?.id === 'rear-dump';
   if (stage === 3 || vent) {
     // The small return face sits above the sleeve rather than through it.
@@ -505,10 +542,11 @@ function workshopFlamer(m, stage, a) {
     m.pop();
   }
   function bell(length, radius, key, start) {
-    const throat = radius * .59;
-    m.barrel(throat*.9, throat, start, length * .56, 8, 'd');
-    m.barrel(throat, radius, length * .54, length, 8, 'l', true);
-    const mouth = m.barrel(radius*.73, radius*.73, length-.12, length+.04, 8, 'r');
+    const throat = radius * .47;
+    const edge = radius * (a.projectionEdition?.id === 'nozzle-lips' ? .74 : stage < 3 ? 1.31 : 1.14);
+    m.barrel(throat*.9, throat, start, length * .58, 8, 'd');
+    m.barrel(throat, edge, length * .56, length, 8, 'l', true);
+    const mouth = m.barrel(edge*.74, edge*.74, length-.12, length+.04, 8, 'r');
     m.glow(mouth.cap1, 0,length+.06,0, radius*(.66 + power*.32), a.color, .14 + power*.79);
     m.anchor(key, 0,length+.06,0, 0,1,0, mouth.cap1);
     if (a.plume > 0) {
@@ -551,7 +589,7 @@ function workshopFlamer(m, stage, a) {
     return;
   }
   const length = forge ? 13.35 : [0, 7.68, 8.86, 10.1][stage];
-  const radius = forge ? 2.48 : [0, 2.19, 2.84, 3.56][stage];
+  const radius = forge ? 2.48 : [0, 2.68, 3.03, 3.56][stage];
   bell(length, radius, a.slot, 3.34);
   if (stage >= 2) for (const sign of [-1, 1]) {
     // The broad shutters open around the bell. Keep their hinges embedded
@@ -647,18 +685,25 @@ function workshopCryo(m, s, a) {
     return;
   }
   const length = [0, 7.7, 9.28, 10.74][s];
-  const width = [0, 4.12, 5.37, 7.52][s];
+  const narrow = a.edition?.id === 'narrow-optic';
+  const frost = a.edition?.id === 'frost-latch';
+  const width = [0, 5.45, 6.62, 8.18][s] * (narrow ? .69 : frost ? 1.12 : 1);
   const extension = a.cryoActive * (s < 2 ? .18 : .82);
-  m.prism(workshopArmSection(1.47, 1.04, .42), 2.74, length - 2, 'y', 'd');
+  // Open frame. The two leaves overlap the wrist even at full extension.
   m.push();
   m.t(0, extension, 0);
   for (const sign of [-1, 1]) {
-    const x = width * .44;
-    const cheek = m.prism([[.71, length-4.19], [1.32, length-4.19], [x, length-2.21],
-      [x, length-1.42], [.71, length-1.42]].map(([u,v]) => [sign*u,v]), -.87, .87, 'z', 'm');
-    if (s >= 3) m.line(cheek.t, sign*1.25, length-3.24, .88, sign*(x-.43), length-1.62, .88, a.color, 1, .73).signal = true;
+    const outer = frost ? 1.71 : 1.39;
+    const x = a.edition?.id === 'fast-charge' ? 1.68 : .92;
+    m.prism([[1.88,.75],[1.88,outer],[length-2.8,outer],[length-1.38,.8],[length-1.38,.27]]
+      .map(([y,z]) => [y,sign*z]), -x, x, 'x', 'm');
+    if (s >= 3) {
+      const cheek = m.prism([[.63, length-5.22], [1.31, length-5.22], [width*.47, length-1.42],
+        [width*.28, length-1.42]].map(([u,v]) => [sign*u,v]), -.52,.52, 'z', 'm');
+      m.line(cheek.t, sign*1.19,length-4.31,.53, sign*width*.34,length-1.88,.53, a.color,1,.73).signal = true;
+    }
   }
-  workshopCryoLens(m, width, s === 1 ? 2.54 : 2.94, length, a, a.cryoActive, 'CryoMain');
+  workshopCryoLens(m, width, frost ? 2.85 : s === 1 ? 1.69 : 2.12, length, a, a.cryoActive, 'CryoMain');
   m.pop();
 }
 
@@ -1030,6 +1075,53 @@ function workshopMissileRackPitch(shots, time, interceptor = false) {
   return (interceptor ? -.60 : -.33) - Math.sin(progress*Math.PI)*(1-progress)*.17;
 }
 
+// Edition shapes travel with the shared pivot. Keep them outside the cups so
+// the same rounds can disappear, reload and leave through the same sockets.
+function workshopRackProfile(m, variant, first, end, radius, length, shots, time) {
+  const left = first - radius * 1.18, right = end + radius * 1.18;
+  const top = length * .53, edge = radius * 1.23;
+  // Use the same impulse as the cradle. The jaws open on the outer side,
+  // while the two ledges advance independently for alternating stations.
+  const impulse = Array.from(shots, shot => {
+    const age = shot ? time - shot.time : -1;
+    return age <= 0 || age >= .3 ? 0 : Math.sin(Math.PI*age/.3);
+  });
+  const travel = Math.max(0, ...impulse);
+  if (variant === 'quick') {
+    // A single swept cassette, broad at the axle and low at the leading edge.
+    const nose = edge + 3.42 + 1.58 * travel;
+    m.prism([[-1.88,.16],[nose,.16],[nose,1.45],[.42,top],[-1.88,top]],
+      right-.22,right+1.22,'x','m');
+    m.prism([[left,1.92],[right,1.92],[right,nose],[right-1.72,nose],[left,edge+.26]],
+      .21,1.53,'z','l');
+  } else if (variant === 'fan') {
+    // Splayed fins, with the short inboard fin kept clear of the helmet.
+    for (const sign of [-1,1]) {
+      const outward = sign === 1;
+      const reach = outward ? 4.12 : 1.93;
+      m.push();
+      m.t(outward ? right : left,0,.24);
+      m.sc(sign,1,1);
+      m.ry(travel * (outward ? .31 : .085));
+      m.prism([[-.17,0],[1.14,0],[reach+1.16,top-.24],[reach,top+1.11],[.14,2.49]],
+        -1.02,1.02,'y','l');
+      m.pop();
+    }
+  } else if (variant === 'second') {
+    // Two offset ledges on a deep end plate, one step per wave.
+    m.prism([[-1.95,.28],[edge+.58,.28],[edge+.58,top-.61],[1.37,top+.72],[-1.95,top+.72]],
+      right-.12,right+1.24,'x','m');
+    const mid = (left+right)*.5;
+    const steps = [[mid,right+4.62,.31,1.86],[mid+.81,right+3.52,top-1.72,edge-.12]];
+    for (const [i,[x0,x1,z,y]] of steps.entries()) {
+      m.push();
+      m.t(1.48*Math.max(impulse[i] || 0, impulse[i+2] || 0),0,0);
+      m.prism([[x0,z],[x1-.57,z],[x1,z+.57],[x1,z+1.68],[x0,z+1.68]],y,edge+1.06,'y','l');
+      m.pop();
+    }
+  }
+}
+
 function workshopMissiles(m, s, a) {
   const interceptor = a.weaponId === 'skyguard';
   const {stations,radius,length} = interceptor ? WORKSHOP_INTERCEPTOR_RACK : WORKSHOP_MISSILE_RACKS[s];
@@ -1043,6 +1135,7 @@ function workshopMissiles(m, s, a) {
   if (!m.sharedShoulderAxle) m.rx(workshopMissileRackPitch(shots,a.t,interceptor));
   const base = workshopHousing(m, (first + end) / 2, 0, end - first + radius * 2.48, 4.55, -.58, .78, 'm');
   base.t.signalColor = '#566c76';
+  if (a.edition) workshopRackProfile(m, a.edition.id, first, end, radius, length, shots, a.t);
   if (interceptor) {
     const eye = workshopHousing(m,0,.76,1.66,1.74,.71,2.28,'l');
     eye.s[4].signalColor = mixHex('#203749', a.color, .72 + .28 * a.fire);
@@ -1268,8 +1361,11 @@ function workshopRail(m,s,a) {
     m.push(); m.sc(sign,1,1);
     m.prism([[gap-.88,1.78],[gap+.88,1.78],[gap+.88,length-.76],
       [gap+.18,length],[gap-.88,length]],-.82,.92,'z','l');
-    if(s===4) m.prism([[gap+.58,length-4.1],[gap+2.12,length-.66],[gap+.68,length-.13]],
-      -.76,.81,'z','m');
+    if(s===4) {
+      // Broad, split lance tips leave the centreline visibly open.
+      m.prism([[gap+.61,length-7.35],[gap+3.46,length-4.21],[gap+2.82,length-.91],[gap+.61,length]],
+        -1.98,2.28,'z','m');
+    }
     m.pop();
   }
   m.glow(null,0,length-.15,0,a.charge?2.6:1.8,a.color,a.charge ? .8 : a.fire * .8).auto=true;

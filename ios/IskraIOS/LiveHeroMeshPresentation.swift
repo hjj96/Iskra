@@ -157,6 +157,14 @@ final class LiveHeroMeshPresentation: SKNode {
         var mixedHeadLift = 0.0
         var blueprint = false
         var mixedSawAngle = 0.0
+        // Displacements use scene x/y/depth. Rotations use a world-space
+        // axis and radians. The receiver and payload move as one assembly.
+        var attachmentOffsets: [String: SIMD3<Double>] = [:]
+        var attachmentRotations: [String: SIMD4<Double>] = [:]
+        var attachmentMargin = 0.0
+        var dashLean = 0.0
+        var driveBoost = 0.0
+        var spiderFold = 0.0
     }
 
     enum MountPart: Hashable, Sendable {
@@ -340,6 +348,23 @@ final class LiveHeroMeshPresentation: SKNode {
                requiredSockets: requiredSockets, preview: true, fit: fit)
     }
 
+    /// Frame the turntable from the same three-dimensional geometry as battle.
+    /// No intermediate images or texture uploads are needed for measurement.
+    func previewTurntableBounds(including extra: ((Double, [String: CGPoint]) -> CGRect)? = nil) -> CGRect? {
+        guard let mesh else { return nil }
+        var bounds = CGRect.null
+        for step in 0..<8 {
+            let angle = Double(step) * .pi / 4
+            var pose = Pose(torsoHeading: angle, legsHeading: angle, headHeading: angle,
+                            stridePhase: 0, strideWeight: 0, recoil: 0)
+            pose.blueprint = true
+            let frame = mesh.project(pose)
+            if let body = frame.geometryBounds { bounds = bounds.union(body) }
+            if let extra { bounds = bounds.union(extra(angle, frame.sockets)) }
+        }
+        return bounds.isNull ? nil : bounds
+    }
+
     private func render(model key: String, pose requestedPose: Pose, at origin: CGPoint, depth: CGFloat, scale: CGFloat,
                         requiredSockets: Set<String>, preview: Bool, fit: LiveMixedHeroFit? = nil) -> Bool {
         var pose = requestedPose
@@ -355,13 +380,24 @@ final class LiveHeroMeshPresentation: SKNode {
             return false
         }
         if fittedKey != currentKey || mesh == nil {
+            let next: Mesh?
+            if let composed {
+                next = MeshCatalog.mixedHero(for: composed, immediate: preview || mesh == nil)
+            } else {
+                next = MeshCatalog.mesh(for: key, family: family, allowPending: preview || (family == .mixedHero && mesh == nil))
+            }
+            // Prewarming an upgrade can span a display frame. Keep the last
+            // complete 3D pose (including sockets) until its successor is ready.
+            if family == .mixedHero, next == nil, !preview, mesh != nil, paintedFrame != nil {
+                position = origin
+                zPosition = depth
+                setScale(scale)
+                isHidden = false
+                return true
+            }
+            mesh = next
             currentKey = fittedKey
             currentPose = nil
-            if let composed {
-                mesh = MeshCatalog.mixedHero(for: composed, immediate: preview)
-            } else {
-                mesh = MeshCatalog.mesh(for: key, family: family, allowPending: preview)
-            }
             if family != .hammer {
                 surface = nil
                 present(nil)
@@ -382,10 +418,12 @@ final class LiveHeroMeshPresentation: SKNode {
             hide()
             return false
         }
-        let bounds = mesh.canvas(for: pose.pieceAnimation)
+        let margin = CGFloat(min(256, max(0, pose.attachmentMargin)))
+        let bounds = mesh.canvas(for: pose.pieceAnimation).insetBy(dx: -margin, dy: -margin)
         if surface?.bounds != bounds {
             surface = Surface(bounds: bounds, family: family, animation: pose.pieceAnimation?.kind,
-                              isSerpentHead: family == .serpent && key.hasSuffix("-head"))
+                              isSerpentHead: family == .serpent && key.hasSuffix("-head"),
+                              detailedHero: preview || margin > 0)
             currentPose = nil
         }
         guard let surface else { return false }
@@ -408,7 +446,7 @@ final class LiveHeroMeshPresentation: SKNode {
             return true
         }
         if currentPose != pose {
-            if composed != nil, paintedFrame == nil,
+            if family == .mixedHero, paintedFrame == nil,
                let (texture, frame) = surface.paintNow(mesh, pose: pose, visibility: visibility) {
                 takeImmediate(texture, frame: frame, bounds: surface.bounds)
             }
@@ -534,7 +572,7 @@ private extension LiveHeroMeshPresentation {
         static func socket(_ name: String) -> Group {
             let isLower = name == "legs" || name == "part_legs" || name == "pelvis" || name == "gimbal"
                 || name.hasPrefix("hip") || name.hasPrefix("knee") || name.hasPrefix("ankle")
-                || name.hasPrefix("snake") || name.hasPrefix("track") || name.hasPrefix("jet")
+                || name.hasPrefix("snake") || name.hasPrefix("track") || name.hasPrefix("jet") || name.hasPrefix("interrupt")
             if isLower { return .legs }
             if name.hasPrefix("hiveBay") { return .head }
             return switch name {
@@ -714,6 +752,7 @@ private extension LiveHeroMeshPresentation {
         let weaponRecoil: [WeaponRecoil]?
         let snakeLinks: [SnakeLink]?
         struct Component: Decodable {
+            let vertices: [Int]?
             let faces: [Int]
             let decals: [Int]
             let sockets: [String]
@@ -986,6 +1025,11 @@ private extension LiveHeroMeshPresentation {
         var canAnimatePieces: Bool { !primitives.isEmpty }
         let canCaptureWreck: Bool
         private let vertexGroups: [Group]
+        private struct Attachment {
+            var vertices: [Int] = []
+            var sockets: [String] = []
+        }
+        private let attachments: [String: Attachment]
         private let idle: Frame
         private let walk: [Frame]
         private let fire: Frame
@@ -1032,6 +1076,12 @@ private extension LiveHeroMeshPresentation {
             guard isMixedHero else { return true }
             return pose.weaponRecoil.allSatisfy { weaponTracks[$0.key] != nil && $0.value.isFinite }
                 && pose.hiddenMountParts.allSatisfy { mountParts[$0] != nil }
+                && pose.attachmentMargin.isFinite && pose.dashLean.isFinite && pose.spiderFold.isFinite && pose.driveBoost.isFinite
+                && pose.attachmentOffsets.values.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite }
+                && pose.attachmentRotations.values.allSatisfy {
+                    $0.x.isFinite && $0.y.isFinite && $0.z.isFinite && $0.w.isFinite
+                        && ($0.w == 0 || hypot(hypot($0.x, $0.y), $0.z) > 1e-6)
+                }
                 && pose.mixedTreadPhase?.isFinite != false && pose.mixedHeadLift.isFinite && pose.mixedSawAngle.isFinite
                 && (pose.mixedTailJoints.isEmpty || (!tailLinks.isEmpty && pose.mixedTailJoints.count == tailLinks.count + 1
                     && pose.mixedTailJoints.allSatisfy { $0.x.isFinite && $0.y.isFinite }))
@@ -1152,6 +1202,14 @@ private extension LiveHeroMeshPresentation {
             foregroundDecals = foreground
             automaticDecals = automatic
             vertexGroups = groups
+            var movable: [String: Attachment] = [:]
+            for (key, part) in geometry.components ?? [:] {
+                let name = key.hasPrefix("tool_") ? "slot_" + String(key.dropFirst(5)) : key == "part_trim" ? "part_core" : key
+                guard let vertices = part.vertices, vertices.allSatisfy(vertexIndex) else { continue }
+                movable[name, default: Attachment()].vertices += vertices
+                movable[name, default: Attachment()].sockets += part.sockets
+            }
+            attachments = movable
 
             var parts: [Primitive] = []
             var envelope = PieceEnvelope()
@@ -1433,10 +1491,24 @@ private extension LiveHeroMeshPresentation {
             let reaper = pose.reaperMotion
             let reaperRig = reaper.map(ReaperRig.init)
             let scytheMask = reaper?.scytheMask ?? 0
+            let lean = min(1, max(0, pose.dashLean)) * 0.20
+            let leanSine = sin(lean), leanCosine = cos(lean)
+            func upper(_ point: Point3) -> Point3 {
+                guard lean > 0 else { return torso.apply(point) }
+                let d = point - waist
+                return torso.apply(waist + Point3(d.x, d.y * leanCosine + d.z * leanSine, d.z * leanCosine - d.y * leanSine))
+            }
+            let fold = min(1, max(0, pose.spiderFold))
+            let pelvis = idle.sockets["pelvis"] ?? waist
             func rotate(_ point: Point3, _ group: Group) -> Point3 {
                 if let reaperRig { return torso.apply(reaperRig.turn(point, in: group)) }
                 switch group {
-                case .legs: return legs.apply(point)
+                case .legs:
+                    guard fold > 0 else { return legs.apply(point) }
+                    let d = point - pelvis
+                    let tuck = fold * min(1, hypot(d.x, d.y) / 22)
+                    return legs.apply(pelvis + Point3(d.x * (1 - 0.32 * tuck), d.y * (1 - 0.32 * tuck),
+                                                      d.z * (1 - 0.48 * tuck)))
                 case .head:
                     let offset = point - neck
                     let turn = Point3(axis.y * offset.z - axis.z * offset.y,
@@ -1445,8 +1517,8 @@ private extension LiveHeroMeshPresentation {
                     let parallel = (axis.x * offset.x + axis.y * offset.y + axis.z * offset.z) * (1 - headCosine)
                     let sweep: Point3 = offset * headCosine + turn * headSine
                     let rotated: Point3 = sweep + axis * parallel
-                    return torso.apply(neck + rotated + headLift)
-                default: return torso.apply(point)
+                    return upper(neck + rotated + headLift)
+                default: return upper(point)
                 }
             }
             func screen(_ point: Point3) -> CGPoint {
@@ -1541,10 +1613,42 @@ private extension LiveHeroMeshPresentation {
             }
             if bob != 0 { for index in world.indices { world[index].z += bob } }
             let pieces = pose.pieceAnimation.map { animatePieces($0, bob: bob, rotate: rotate, world: &world) }
+            // Apply after articulated motion, before depth sorting. The
+            // inverse projection preserves the authored assembly path for
+            // every heading, including the moving muzzle and rotating saw.
+            var portTransforms: [String: LiveMeshPieceAnimation.Transform] = [:]
+            if !pose.attachmentOffsets.isEmpty || !pose.attachmentRotations.isEmpty {
+                // A bolted-on rack shares the parent pivot during a phase
+                // split, but uses its own pivot when it is being fitted.
+                var moving = attachments
+                for (child, parent) in [("slot_shL", "part_core"), ("slot_shR", "part_core"),
+                                        ("slot_chest", "part_core"), ("slot_back", "part_back")] {
+                    if let turn = pose.attachmentRotations[child], turn.w != 0,
+                       turn == pose.attachmentRotations[parent],
+                       pose.attachmentOffsets[child] == pose.attachmentOffsets[parent],
+                       let payload = moving.removeValue(forKey: child) {
+                        moving[parent, default: Attachment()].vertices += payload.vertices
+                        moving[parent, default: Attachment()].sockets += payload.sockets
+                    }
+                }
+                for (key, part) in moving {
+                    let delta = pose.attachmentOffsets[key] ?? .zero
+                    let turn = part.vertices.isEmpty ? SIMD4<Double>.zero : pose.attachmentRotations[key] ?? .zero
+                    guard delta != .zero || turn.w != 0 else { continue }
+                    let movement = Point3(delta.x, delta.y * screenSine - delta.z * screenCosine,
+                                          delta.y * screenCosine + delta.z * screenSine) / scale
+                    let center = turn.w == 0 ? Point3.zero :
+                        part.vertices.reduce(Point3.zero) { $0 + world[$1] } / Double(part.vertices.count)
+                    let axis = turn.w == 0 ? Point3(0, 0, 1) : Point3(turn.x, turn.y, turn.z)
+                    let transform = LiveMeshPieceAnimation.Transform(center: center, offset: movement, axis: axis, angle: turn.w)
+                    for index in part.vertices { world[index] = transform.apply(world[index]) }
+                    for port in part.sockets { portTransforms[port] = transform }
+                }
+            }
             let drawing = world.map(screen)
             let sockets: [String: CGPoint] = pieces == nil ? Dictionary(uniqueKeysWithValues: idle.sockets.map { name, rest in
                 let anchor = tailSockets[name] ?? rotate(animatedSocket(name, rest), Group.socket(name))
-                let point = anchor + Point3(0, 0, bob)
+                let point = (portTransforms[name]?.apply(anchor) ?? anchor) + Point3(0, 0, bob)
                 return (name, screen(point))
             }) : [:]
 
@@ -1618,6 +1722,9 @@ private extension LiveHeroMeshPresentation {
                     let facing = max(0, min(1, (-n.y * screenCosine + n.z * screenSine) / 0.62))
                     alpha *= facing * facing * (3 - 2 * facing)
                     radius *= 0.68 + 0.32 * facing
+                    let boost = max(0, min(1, pose.driveBoost))
+                    alpha = min(1, alpha * (1 + boost * 0.6))
+                    radius *= 1 + boost * 0.25
                 case .reactor: alpha = pose.reactorOpacity ?? alpha
                 case .turret: radius = pose.turretRadius ?? radius
                 case .wardenLensLine: alpha = 0.5 + charge * 0.45
@@ -2225,11 +2332,12 @@ private extension LiveHeroMeshPresentation {
         var paintedFrame: PaintedFrame? { mailbox.paintedFrame }
         var hasPaintedFrame: Bool { paintedFrame != nil }
 
-        init(bounds: CGRect, family: AssetFamily, animation: LiveMeshPieceAnimation.Kind?, isSerpentHead: Bool) {
+        init(bounds: CGRect, family: AssetFamily, animation: LiveMeshPieceAnimation.Kind?,
+             isSerpentHead: Bool, detailedHero: Bool = false) {
             self.bounds = bounds
             let longestSide = max(bounds.width, bounds.height)
             let texels: CGFloat = switch family {
-            case .hero, .mixedHero: min(3, 384 / longestSide)
+            case .hero, .mixedHero: detailedHero ? min(5, 640 / longestSide) : min(3, 384 / longestSide)
             case .enemy: min(2, 128 / longestSide)
             case .hammer: min(2.5, (animation == .arrival ? 672 : 448) / longestSide)
             case .serpent: Self.serpentDensity(longestSide: longestSide, head: isSerpentHead, animation: animation)
@@ -2680,10 +2788,23 @@ private extension LiveHeroMeshPresentation.Geometry {
             return slice.snakeLinks(offset: offset)
         }
         let groups = slices.flatMap(\.groups)
+        // Retain part ownership through the index remap. A swapped wrist,
+        // for example, has a different vertex range from its original tool.
+        var assembled: [String: Component] = [:]
+        func register(_ key: String, _ part: Component, _ slice: Slice) {
+            assembled[key] = Component(vertices: part.vertices?.compactMap { slice.vertexMap[$0] },
+                                       faces: part.faces.compactMap { slice.faceMap[$0] },
+                                       decals: part.decals.compactMap { slice.decalMap[$0] },
+                                       sockets: part.sockets.filter(slice.socketNames.contains), anchor: part.anchor)
+        }
+        for (key, part) in components where placements[key] == nil { register(key, part, slices[0]) }
+        for ((key, _), slice) in zip(replacements.filter({ !$0.value.isEmpty }), slices.dropFirst()) {
+            if let part = slice.geometry.components?[key] { register(key, part, slice) }
+        }
         return Self(scale: fit.scale, materials: slices.flatMap(\.materials), faces: slices.flatMap(\.faces),
                     decals: slices.flatMap(\.decals), idle: idle, walk: walk, fire: fire,
                     primitives: nil, secondaryCycle: nil, ventFaces: nil, lensFace: nil, driveFace: nil, driveOpenColor: nil,
                     hoistFaces: nil, linkages: nil, hinges: nil, hiveSpokes: nil, hiveBayFaces: nil, reaperCloaks: nil,
-                    weaponRecoil: recoil, snakeLinks: snake, visibilityGroups: groups, components: nil)
+                    weaponRecoil: recoil, snakeLinks: snake, visibilityGroups: groups, components: assembled)
     }
 }
