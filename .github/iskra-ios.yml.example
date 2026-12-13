@@ -1,0 +1,67 @@
+name: Iskra iOS
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ios/**
+      - services/iskra-gallery/**
+      - .github/workflows/iskra-ios.yml
+  push:
+    paths:
+      - ios/**
+      - services/iskra-gallery/**
+      - .github/workflows/iskra-ios.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iskra-ios-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gallery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/iskra-gallery
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test release gallery image
+        run: |
+          docker build --tag iskra-gallery:ci .
+          docker run --detach --name iskra-gallery-ci --read-only --cap-drop ALL \
+            --security-opt no-new-privileges:true --mount source=iskra_gallery_ci,target=/data \
+            --publish 127.0.0.1:18080:8080 --env ISKRA_SUPPORT_EMAIL=support@example.com \
+            iskra-gallery:ci --db /data/gallery.sqlite --require-rules serve --host 0.0.0.0
+          curl --fail --retry 15 --retry-connrefused --retry-delay 1 --max-time 4 http://127.0.0.1:18080/healthz
+          curl --fail --max-time 5 http://127.0.0.1:18080/privacy --output /dev/null
+          curl --fail --max-time 5 http://127.0.0.1:18080/v1/builds --output /dev/null
+      - name: Release test container
+        if: always()
+        run: |
+          docker logs iskra-gallery-ci || true
+          docker rm --force iskra-gallery-ci || true
+          docker volume rm iskra_gallery_ci || true
+
+  native:
+    runs-on: macos-26
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate, archive and test
+        run: python3 ios/Tools/release-preflight.py --native --results "${RUNNER_TEMP}/iskra-results"
+      - name: Preserve Xcode results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iskra-ios-xcresults
+          path: ${{ runner.temp }}/iskra-results
+          if-no-files-found: ignore
+          retention-days: 7

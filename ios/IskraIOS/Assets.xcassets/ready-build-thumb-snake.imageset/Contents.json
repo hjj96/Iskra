@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "ready-build-thumb-snake.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

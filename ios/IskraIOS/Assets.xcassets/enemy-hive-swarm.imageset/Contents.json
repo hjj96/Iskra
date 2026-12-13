@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "enemy-hive-swarm.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

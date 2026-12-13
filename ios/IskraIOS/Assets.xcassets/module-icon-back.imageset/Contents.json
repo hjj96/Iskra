@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "module-icon-back.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

@@ -1,0 +1,386 @@
+{
+  "boss-hive-reaper-routine-0-idle": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-1-idle": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-2-idle": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-3-idle": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-4-idle": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-5-idle": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-6-idle": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-7-idle": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-0-dash": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-1-dash": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-2-dash": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-3-dash": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-4-dash": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-5-dash": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-6-dash": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-7-dash": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-0-wind": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-1-wind": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-2-wind": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-3-wind": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-4-wind": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-5-wind": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-6-wind": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-7-wind": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-0-throw": [
+    384,
+    384,
+    8,
+    0.17
+  ],
+  "boss-hive-reaper-routine-1-throw": [
+    384,
+    384,
+    8,
+    0.17
+  ],
+  "boss-hive-reaper-routine-2-throw": [
+    384,
+    384,
+    8,
+    0.17
+  ],
+  "boss-hive-reaper-routine-3-throw": [
+    384,
+    384,
+    8,
+    0.17
+  ],
+  "boss-hive-reaper-routine-4-throw": [
+    384,
+    384,
+    8,
+    0.17
+  ],
+  "boss-hive-reaper-routine-5-throw": [
+    384,
+    384,
+    8,
+    0.17
+  ],
+  "boss-hive-reaper-routine-6-throw": [
+    384,
+    384,
+    8,
+    0.17
+  ],
+  "boss-hive-reaper-routine-7-throw": [
+    384,
+    384,
+    8,
+    0.17
+  ],
+  "boss-hive-reaper-routine-0-brake": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-1-brake": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-2-brake": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-3-brake": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-4-brake": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-5-brake": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-6-brake": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-7-brake": [
+    384,
+    384,
+    8,
+    0.27
+  ],
+  "boss-hive-reaper-routine-0-signature-recover": [
+    384,
+    384,
+    6,
+    0.27
+  ],
+  "boss-hive-reaper-routine-1-signature-recover": [
+    384,
+    384,
+    6,
+    0.27
+  ],
+  "boss-hive-reaper-routine-2-signature-recover": [
+    384,
+    384,
+    6,
+    0.27
+  ],
+  "boss-hive-reaper-routine-3-signature-recover": [
+    384,
+    384,
+    6,
+    0.27
+  ],
+  "boss-hive-reaper-routine-4-signature-recover": [
+    384,
+    384,
+    6,
+    0.27
+  ],
+  "boss-hive-reaper-routine-5-signature-recover": [
+    384,
+    384,
+    6,
+    0.27
+  ],
+  "boss-hive-reaper-routine-6-signature-recover": [
+    384,
+    384,
+    6,
+    0.27
+  ],
+  "boss-hive-reaper-routine-7-signature-recover": [
+    384,
+    384,
+    6,
+    0.27
+  ],
+  "boss-hive-reaper-routine-0-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-1-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-2-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-3-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-4-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-5-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-6-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-7-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-8-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-9-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-10-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-11-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-12-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-13-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-14-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ],
+  "boss-hive-reaper-routine-15-whirl": [
+    384,
+    384,
+    2,
+    0.27
+  ]
+}

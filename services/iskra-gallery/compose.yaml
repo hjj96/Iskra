@@ -1,0 +1,46 @@
+services:
+  gallery:
+    build: .
+    command: ["--db", "/data/gallery.sqlite", "--require-rules", "serve", "--host", "0.0.0.0", "--behind-proxy"]
+    environment:
+      ISKRA_SUPPORT_EMAIL: "${ISKRA_SUPPORT_EMAIL:?Set the support email in .env}"
+    volumes:
+      - database:/data
+    networks:
+      - private
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/healthz', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  https:
+    image: caddy:2.10-alpine
+    environment:
+      ISKRA_GALLERY_DOMAIN: "${ISKRA_GALLERY_DOMAIN:?Set the public DNS hostname in .env}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy-config:/config
+    networks:
+      - public
+      - private
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      gallery:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  database:
+  certificates:
+  caddy-config:
+networks:
+  public:
+  private:
+    internal: true

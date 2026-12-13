@@ -1,0 +1,535 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		10FC25000000000000000363 /* RunRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000364 /* RunRecovery.swift */; };
+		10FC25000000000000000361 /* RunBuildShowcase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000362 /* RunBuildShowcase.swift */; };
+		10FC25000000000000000351 /* IskraGalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000352 /* IskraGalleryView.swift */; };
+		10FC25000000000000000001 /* IskraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000011 /* IskraApp.swift */; };
+		10FC25000000000000000002 /* HangarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000012 /* HangarView.swift */; };
+		10FC25000000000000000003 /* RunView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000013 /* RunView.swift */; };
+		10FC25000000000000000004 /* InterfaceStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000014 /* InterfaceStyle.swift */; };
+		10FC25000000000000000005 /* BattleScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000015 /* BattleScene.swift */; };
+		10FC250000000000000000EB /* LiveHeroMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000FB /* LiveHeroMeshPresentation.swift */; };
+		10FC250000000000000000EC /* LiveEnemyMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000FC /* LiveEnemyMeshPresentation.swift */; };
+		10FC250000000000000000ED /* LiveHammerMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000FD /* LiveHammerMeshPresentation.swift */; };
+		10FC250000000000000000EE /* LiveSerpentMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000FE /* LiveSerpentMeshPresentation.swift */; };
+		10FC250000000000000000EF /* LiveWardenMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000FF /* LiveWardenMeshPresentation.swift */; };
+		10FC250000000000000001EF /* LiveSluiceMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000001FF /* LiveSluiceMeshPresentation.swift */; };
+		10FC250000000000000002EF /* LiveDockkeeperMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000002FF /* LiveDockkeeperMeshPresentation.swift */; };
+		10FC250000000000000003EF /* LiveHiveMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000003FF /* LiveHiveMeshPresentation.swift */; };
+		10FC250000000000000004EF /* LiveReaperMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000004FF /* LiveReaperMeshPresentation.swift */; };
+		10FC250000000000000005EF /* HiveShieldNodeArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000005FF /* HiveShieldNodeArt.swift */; };
+		10FC250000000000000006EF /* LiveMixedHeroFit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000006FF /* LiveMixedHeroFit.swift */; };
+		10FC250000000000000007EF /* BattleBossWreckPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000007FF /* BattleBossWreckPresentation.swift */; };
+		10FC25000000000000000006 /* PilotProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000016 /* PilotProfile.swift */; };
+		10FC25000000000000000007 /* BattleFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000017 /* BattleFeedback.swift */; };
+		10FC25000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000018 /* Assets.xcassets */; };
+		10FC25000000000000000009 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000019 /* PrivacyInfo.xcprivacy */; };
+		10FC25000000000000000412 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000413 /* InfoPlist.xcstrings */; };
+		10FC25000000000000000410 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000411 /* Localizable.xcstrings */; };
+		10FC2500000000000000000A /* IskraCore in Frameworks */ = {isa = PBXBuildFile; productRef = 10FC25000000000000000043 /* IskraCore */; };
+		10FC2500000000000000000B /* IskraIOSUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000001C /* IskraIOSUITests.swift */; };
+		10FC2500000000000000000C /* BattleEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000001E /* BattleEffects.swift */; };
+		10FC2500000000000000000D /* BattleMusic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000001F /* BattleMusic.swift */; };
+		10FC25000000000000000070 /* ArmoryRigModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000080 /* ArmoryRigModel.swift */; };
+		10FC25000000000000000071 /* WorkshopView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000081 /* WorkshopView.swift */; };
+		10FC25000000000000000072 /* PermanentUpgradesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000082 /* PermanentUpgradesView.swift */; };
+		10FC25000000000000000073 /* BattleArmoryPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000083 /* BattleArmoryPresentation.swift */; };
+		10FC25000000000000000074 /* BattleWorldPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000084 /* BattleWorldPresentation.swift */; };
+		10FC25000000000000000075 /* ChassisWorkshopView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000085 /* ChassisWorkshopView.swift */; };
+		10FC25000000000000000076 /* BattleChassisPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000086 /* BattleChassisPresentation.swift */; };
+		10FC25000000000000000077 /* EditionReserveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000087 /* EditionReserveView.swift */; };
+		10FC25000000000000000078 /* WorkshopLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000088 /* WorkshopLibraryView.swift */; };
+		10FC25000000000000000291 /* WorkshopFriendChallengeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000292 /* WorkshopFriendChallengeView.swift */; };
+		10FC25000000000000000079 /* OperationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000089 /* OperationsView.swift */; };
+		10FC2500000000000000007A /* AbilityIndexView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000008A /* AbilityIndexView.swift */; };
+		10FC2500000000000000007B /* BattleTrigonPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000008B /* BattleTrigonPresentation.swift */; };
+		10FC2500000000000000007C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000008C /* SettingsView.swift */; };
+		10FC2500000000000000007E /* CombatEquipmentHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000008E /* CombatEquipmentHUD.swift */; };
+		10FC2500000000000000007D /* BuildGoalPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000008D /* BuildGoalPicker.swift */; };
+		10FC2500000000000000007F /* EncounterNotebookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000008F /* EncounterNotebookView.swift */; };
+		10FC25000000000000000090 /* CampaignProtocolPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A0 /* CampaignProtocolPicker.swift */; };
+		10FC25000000000000000091 /* WorkshopAbilityTrialsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A1 /* WorkshopAbilityTrialsView.swift */; };
+		10FC25000000000000000092 /* DevelopmentTreeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A2 /* DevelopmentTreeView.swift */; };
+		10FC25000000000000000093 /* ProgressionPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A3 /* ProgressionPreviewView.swift */; };
+		10FC25000000000000000094 /* CampaignFieldGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A4 /* CampaignFieldGuideView.swift */; };
+		10FC25000000000000000095 /* RunBuildSaveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A5 /* RunBuildSaveView.swift */; };
+		10FC25000000000000000096 /* WorkshopArenaPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A6 /* WorkshopArenaPickerView.swift */; };
+		10FC25000000000000000097 /* SupplementalExpeditionPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A7 /* SupplementalExpeditionPickerView.swift */; };
+		10FC25000000000000000098 /* WorkshopTrialMetricsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A8 /* WorkshopTrialMetricsCard.swift */; };
+		10FC25000000000000000099 /* HiveCoreArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A9 /* HiveCoreArt.swift */; };
+		10FC2500000000000000009A /* SpiderChassisArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AA /* SpiderChassisArt.swift */; };
+		10FC250000000000000000EA /* SerpentineChassisArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000FA /* SerpentineChassisArt.swift */; };
+		10FC2500000000000000009B /* ArachnaWalkArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AB /* ArachnaWalkArt.swift */; };
+		10FC2500000000000000009C /* DashSilhouetteArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AC /* DashSilhouetteArt.swift */; };
+		10FC2500000000000000009D /* PhaseBlinkArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AD /* PhaseBlinkArt.swift */; };
+		10FC2500000000000000009E /* PhaseBlinkEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AE /* PhaseBlinkEffects.swift */; };
+		10FC2500000000000000009F /* AssemblyArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AF /* AssemblyArt.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		10FC25000000000000000046 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 10FC25000000000000000041 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 10FC25000000000000000040;
+			remoteInfo = Iskra;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		10FC25000000000000000364 /* RunRecovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunRecovery.swift; sourceTree = "<group>"; };
+		10FC25000000000000000362 /* RunBuildShowcase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunBuildShowcase.swift; sourceTree = "<group>"; };
+		10FC25000000000000000352 /* IskraGalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IskraGalleryView.swift; sourceTree = "<group>"; };
+		10FC25000000000000000011 /* IskraApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IskraApp.swift; sourceTree = "<group>"; };
+		10FC25000000000000000012 /* HangarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HangarView.swift; sourceTree = "<group>"; };
+		10FC25000000000000000013 /* RunView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunView.swift; sourceTree = "<group>"; };
+		10FC25000000000000000014 /* InterfaceStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceStyle.swift; sourceTree = "<group>"; };
+		10FC25000000000000000015 /* BattleScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleScene.swift; sourceTree = "<group>"; };
+		10FC250000000000000000FB /* LiveHeroMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveHeroMeshPresentation.swift; sourceTree = "<group>"; };
+		10FC250000000000000000FC /* LiveEnemyMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveEnemyMeshPresentation.swift; sourceTree = "<group>"; };
+		10FC250000000000000000FD /* LiveHammerMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveHammerMeshPresentation.swift; sourceTree = "<group>"; };
+		10FC250000000000000000FE /* LiveSerpentMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSerpentMeshPresentation.swift; sourceTree = "<group>"; };
+		10FC250000000000000000FF /* LiveWardenMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveWardenMeshPresentation.swift; sourceTree = "<group>"; };
+		10FC250000000000000001FF /* LiveSluiceMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSluiceMeshPresentation.swift; sourceTree = "<group>"; };
+		10FC250000000000000002FF /* LiveDockkeeperMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDockkeeperMeshPresentation.swift; sourceTree = "<group>"; };
+		10FC250000000000000003FF /* LiveHiveMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveHiveMeshPresentation.swift; sourceTree = "<group>"; };
+		10FC250000000000000004FF /* LiveReaperMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveReaperMeshPresentation.swift; sourceTree = "<group>"; };
+		10FC250000000000000005FF /* HiveShieldNodeArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiveShieldNodeArt.swift; sourceTree = "<group>"; };
+		10FC250000000000000006FF /* LiveMixedHeroFit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveMixedHeroFit.swift; sourceTree = "<group>"; };
+		10FC250000000000000007FF /* BattleBossWreckPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleBossWreckPresentation.swift; sourceTree = "<group>"; };
+		10FC25000000000000000016 /* PilotProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PilotProfile.swift; sourceTree = "<group>"; };
+		10FC25000000000000000017 /* BattleFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleFeedback.swift; sourceTree = "<group>"; };
+		10FC25000000000000000018 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		10FC25000000000000000019 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		10FC25000000000000000413 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		10FC25000000000000000411 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		10FC2500000000000000001A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		10FC2500000000000000001B /* Iskra.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Iskra.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		10FC2500000000000000001C /* IskraIOSUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IskraIOSUITests.swift; sourceTree = "<group>"; };
+		10FC2500000000000000001D /* IskraIOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IskraIOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		10FC2500000000000000001E /* BattleEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleEffects.swift; sourceTree = "<group>"; };
+		10FC2500000000000000001F /* BattleMusic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleMusic.swift; sourceTree = "<group>"; };
+		10FC25000000000000000080 /* ArmoryRigModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArmoryRigModel.swift; sourceTree = "<group>"; };
+		10FC25000000000000000081 /* WorkshopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopView.swift; sourceTree = "<group>"; };
+		10FC25000000000000000082 /* PermanentUpgradesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermanentUpgradesView.swift; sourceTree = "<group>"; };
+		10FC25000000000000000083 /* BattleArmoryPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleArmoryPresentation.swift; sourceTree = "<group>"; };
+		10FC25000000000000000084 /* BattleWorldPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleWorldPresentation.swift; sourceTree = "<group>"; };
+		10FC25000000000000000085 /* ChassisWorkshopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChassisWorkshopView.swift; sourceTree = "<group>"; };
+		10FC25000000000000000086 /* BattleChassisPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleChassisPresentation.swift; sourceTree = "<group>"; };
+		10FC25000000000000000087 /* EditionReserveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditionReserveView.swift; sourceTree = "<group>"; };
+		10FC25000000000000000088 /* WorkshopLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopLibraryView.swift; sourceTree = "<group>"; };
+		10FC25000000000000000292 /* WorkshopFriendChallengeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopFriendChallengeView.swift; sourceTree = "<group>"; };
+		10FC25000000000000000089 /* OperationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperationsView.swift; sourceTree = "<group>"; };
+		10FC2500000000000000008A /* AbilityIndexView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AbilityIndexView.swift; sourceTree = "<group>"; };
+		10FC2500000000000000008B /* BattleTrigonPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleTrigonPresentation.swift; sourceTree = "<group>"; };
+		10FC2500000000000000008C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		10FC2500000000000000008E /* CombatEquipmentHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CombatEquipmentHUD.swift; sourceTree = "<group>"; };
+		10FC2500000000000000008D /* BuildGoalPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildGoalPicker.swift; sourceTree = "<group>"; };
+		10FC2500000000000000008F /* EncounterNotebookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncounterNotebookView.swift; sourceTree = "<group>"; };
+		10FC250000000000000000A0 /* CampaignProtocolPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignProtocolPicker.swift; sourceTree = "<group>"; };
+		10FC250000000000000000A1 /* WorkshopAbilityTrialsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopAbilityTrialsView.swift; sourceTree = "<group>"; };
+		10FC250000000000000000A2 /* DevelopmentTreeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopmentTreeView.swift; sourceTree = "<group>"; };
+		10FC250000000000000000A3 /* ProgressionPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressionPreviewView.swift; sourceTree = "<group>"; };
+		10FC250000000000000000A4 /* CampaignFieldGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampaignFieldGuideView.swift; sourceTree = "<group>"; };
+		10FC250000000000000000A5 /* RunBuildSaveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunBuildSaveView.swift; sourceTree = "<group>"; };
+		10FC250000000000000000A6 /* WorkshopArenaPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopArenaPickerView.swift; sourceTree = "<group>"; };
+		10FC250000000000000000A7 /* SupplementalExpeditionPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupplementalExpeditionPickerView.swift; sourceTree = "<group>"; };
+		10FC250000000000000000A8 /* WorkshopTrialMetricsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopTrialMetricsCard.swift; sourceTree = "<group>"; };
+		10FC250000000000000000A9 /* HiveCoreArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiveCoreArt.swift; sourceTree = "<group>"; };
+		10FC250000000000000000AA /* SpiderChassisArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpiderChassisArt.swift; sourceTree = "<group>"; };
+		10FC250000000000000000FA /* SerpentineChassisArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SerpentineChassisArt.swift; sourceTree = "<group>"; };
+		10FC250000000000000000AB /* ArachnaWalkArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArachnaWalkArt.swift; sourceTree = "<group>"; };
+		10FC250000000000000000AC /* DashSilhouetteArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashSilhouetteArt.swift; sourceTree = "<group>"; };
+		10FC250000000000000000AD /* PhaseBlinkArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseBlinkArt.swift; sourceTree = "<group>"; };
+		10FC250000000000000000AE /* PhaseBlinkEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseBlinkEffects.swift; sourceTree = "<group>"; };
+		10FC250000000000000000AF /* AssemblyArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssemblyArt.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		10FC25000000000000000032 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (10FC2500000000000000000A /* IskraCore in Frameworks */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		10FC25000000000000000035 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		10FC25000000000000000021 = {
+			isa = PBXGroup;
+			children = (10FC25000000000000000022 /* IskraIOS */, 10FC25000000000000000023 /* Products */, 10FC25000000000000000024 /* IskraIOSUITests */,);
+			sourceTree = "<group>";
+		};
+		10FC25000000000000000022 /* IskraIOS */ = {
+			isa = PBXGroup;
+			children = (
+				10FC25000000000000000011 /* IskraApp.swift */,
+				10FC25000000000000000012 /* HangarView.swift */,
+				10FC25000000000000000013 /* RunView.swift */,
+				10FC25000000000000000014 /* InterfaceStyle.swift */,
+				10FC25000000000000000015 /* BattleScene.swift */,
+				10FC250000000000000000FB /* LiveHeroMeshPresentation.swift */,
+				10FC250000000000000000FC /* LiveEnemyMeshPresentation.swift */,
+				10FC250000000000000000FD /* LiveHammerMeshPresentation.swift */,
+				10FC250000000000000000FE /* LiveSerpentMeshPresentation.swift */,
+				10FC250000000000000000FF /* LiveWardenMeshPresentation.swift */,
+				10FC250000000000000001FF /* LiveSluiceMeshPresentation.swift */,
+				10FC250000000000000002FF /* LiveDockkeeperMeshPresentation.swift */,
+				10FC250000000000000003FF /* LiveHiveMeshPresentation.swift */,
+				10FC250000000000000004FF /* LiveReaperMeshPresentation.swift */,
+				10FC250000000000000005FF /* HiveShieldNodeArt.swift */,
+				10FC250000000000000006FF /* LiveMixedHeroFit.swift */,
+				10FC250000000000000007FF /* BattleBossWreckPresentation.swift */,
+				10FC25000000000000000016 /* PilotProfile.swift */,
+				10FC25000000000000000017 /* BattleFeedback.swift */,
+				10FC2500000000000000001E /* BattleEffects.swift */,
+				10FC250000000000000000A9 /* HiveCoreArt.swift */,
+				10FC250000000000000000AA /* SpiderChassisArt.swift */,
+				10FC250000000000000000FA /* SerpentineChassisArt.swift */,
+				10FC250000000000000000AB /* ArachnaWalkArt.swift */,
+				10FC250000000000000000AC /* DashSilhouetteArt.swift */,
+				10FC250000000000000000AD /* PhaseBlinkArt.swift */,
+				10FC250000000000000000AE /* PhaseBlinkEffects.swift */,
+				10FC250000000000000000AF /* AssemblyArt.swift */,
+				10FC2500000000000000001F /* BattleMusic.swift */,
+				10FC25000000000000000080 /* ArmoryRigModel.swift */,
+				10FC25000000000000000081 /* WorkshopView.swift */,
+				10FC25000000000000000082 /* PermanentUpgradesView.swift */,
+				10FC25000000000000000083 /* BattleArmoryPresentation.swift */,
+				10FC25000000000000000084 /* BattleWorldPresentation.swift */,
+				10FC25000000000000000085 /* ChassisWorkshopView.swift */,
+				10FC25000000000000000086 /* BattleChassisPresentation.swift */,
+				10FC25000000000000000087 /* EditionReserveView.swift */,
+				10FC25000000000000000088 /* WorkshopLibraryView.swift */,
+				10FC25000000000000000292 /* WorkshopFriendChallengeView.swift */,
+				10FC25000000000000000352 /* IskraGalleryView.swift */,
+				10FC25000000000000000089 /* OperationsView.swift */,
+				10FC2500000000000000008A /* AbilityIndexView.swift */,
+				10FC2500000000000000008B /* BattleTrigonPresentation.swift */,
+				10FC2500000000000000008C /* SettingsView.swift */,
+				10FC2500000000000000008E /* CombatEquipmentHUD.swift */,
+				10FC2500000000000000008D /* BuildGoalPicker.swift */,
+				10FC2500000000000000008F /* EncounterNotebookView.swift */,
+				10FC250000000000000000A0 /* CampaignProtocolPicker.swift */,
+				10FC250000000000000000A1 /* WorkshopAbilityTrialsView.swift */,
+				10FC250000000000000000A2 /* DevelopmentTreeView.swift */,
+				10FC250000000000000000A3 /* ProgressionPreviewView.swift */,
+				10FC250000000000000000A4 /* CampaignFieldGuideView.swift */,
+				10FC250000000000000000A5 /* RunBuildSaveView.swift */,
+				10FC25000000000000000362 /* RunBuildShowcase.swift */,
+				10FC25000000000000000364 /* RunRecovery.swift */,
+				10FC250000000000000000A6 /* WorkshopArenaPickerView.swift */,
+				10FC250000000000000000A7 /* SupplementalExpeditionPickerView.swift */,
+				10FC250000000000000000A8 /* WorkshopTrialMetricsCard.swift */,
+				10FC25000000000000000018 /* Assets.xcassets */,
+				10FC25000000000000000019 /* PrivacyInfo.xcprivacy */,
+				10FC25000000000000000413 /* InfoPlist.xcstrings */,
+				10FC25000000000000000411 /* Localizable.xcstrings */,
+				10FC2500000000000000001A /* Info.plist */,
+			);
+			path = IskraIOS;
+			sourceTree = "<group>";
+		};
+		10FC25000000000000000023 /* Products */ = {
+			isa = PBXGroup;
+			children = (10FC2500000000000000001B /* Iskra.app */, 10FC2500000000000000001D /* IskraIOSUITests.xctest */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		10FC25000000000000000024 /* IskraIOSUITests */ = {
+			isa = PBXGroup;
+			children = (10FC2500000000000000001C /* IskraIOSUITests.swift */,);
+			path = IskraIOSUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		10FC25000000000000000040 /* Iskra */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 10FC25000000000000000051 /* Build configuration list for PBXNativeTarget "Iskra" */;
+			buildPhases = (
+				10FC25000000000000000031 /* Sources */,
+				10FC25000000000000000032 /* Frameworks */,
+				10FC25000000000000000033 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = Iskra;
+			packageProductDependencies = (10FC25000000000000000043 /* IskraCore */,);
+			productName = Iskra;
+			productReference = 10FC2500000000000000001B /* Iskra.app */;
+			productType = "com.apple.product-type.application";
+		};
+		10FC25000000000000000045 /* IskraIOSUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 10FC25000000000000000052 /* Build configuration list for PBXNativeTarget "IskraIOSUITests" */;
+			buildPhases = (10FC25000000000000000034 /* Sources */, 10FC25000000000000000035 /* Frameworks */, 10FC25000000000000000036 /* Resources */,);
+			buildRules = ();
+			dependencies = (10FC25000000000000000047 /* PBXTargetDependency */,);
+			name = IskraIOSUITests;
+			productName = IskraIOSUITests;
+			productReference = 10FC2500000000000000001D /* IskraIOSUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		10FC25000000000000000041 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					10FC25000000000000000040 = {CreatedOnToolsVersion = 16.0; };
+					10FC25000000000000000045 = {CreatedOnToolsVersion = 16.0; TestTargetID = 10FC25000000000000000040; };
+				};
+			};
+			buildConfigurationList = 10FC25000000000000000050 /* Build configuration list for PBXProject "Iskra" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ru;
+			hasScannedForEncodings = 0;
+			knownRegions = (ru, en, Base,);
+			mainGroup = 10FC25000000000000000021;
+			packageReferences = (10FC25000000000000000042 /* XCLocalSwiftPackageReference "." */,);
+			productRefGroup = 10FC25000000000000000023 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (10FC25000000000000000040 /* Iskra */, 10FC25000000000000000045 /* IskraIOSUITests */,);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		10FC25000000000000000033 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				10FC25000000000000000008 /* Assets.xcassets in Resources */,
+				10FC25000000000000000009 /* PrivacyInfo.xcprivacy in Resources */,
+				10FC25000000000000000412 /* InfoPlist.xcstrings in Resources */,
+				10FC25000000000000000410 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		10FC25000000000000000036 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		10FC25000000000000000031 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				10FC25000000000000000001 /* IskraApp.swift in Sources */,
+				10FC25000000000000000002 /* HangarView.swift in Sources */,
+				10FC25000000000000000003 /* RunView.swift in Sources */,
+				10FC25000000000000000004 /* InterfaceStyle.swift in Sources */,
+				10FC25000000000000000005 /* BattleScene.swift in Sources */,
+				10FC250000000000000000EB /* LiveHeroMeshPresentation.swift in Sources */,
+				10FC250000000000000000EC /* LiveEnemyMeshPresentation.swift in Sources */,
+				10FC250000000000000000ED /* LiveHammerMeshPresentation.swift in Sources */,
+				10FC250000000000000000EE /* LiveSerpentMeshPresentation.swift in Sources */,
+				10FC250000000000000000EF /* LiveWardenMeshPresentation.swift in Sources */,
+				10FC250000000000000001EF /* LiveSluiceMeshPresentation.swift in Sources */,
+				10FC250000000000000002EF /* LiveDockkeeperMeshPresentation.swift in Sources */,
+				10FC250000000000000003EF /* LiveHiveMeshPresentation.swift in Sources */,
+				10FC250000000000000004EF /* LiveReaperMeshPresentation.swift in Sources */,
+				10FC250000000000000005EF /* HiveShieldNodeArt.swift in Sources */,
+				10FC250000000000000006EF /* LiveMixedHeroFit.swift in Sources */,
+				10FC250000000000000007EF /* BattleBossWreckPresentation.swift in Sources */,
+				10FC25000000000000000006 /* PilotProfile.swift in Sources */,
+				10FC2500000000000000000C /* BattleEffects.swift in Sources */,
+				10FC25000000000000000099 /* HiveCoreArt.swift in Sources */,
+				10FC2500000000000000009A /* SpiderChassisArt.swift in Sources */,
+				10FC250000000000000000EA /* SerpentineChassisArt.swift in Sources */,
+				10FC2500000000000000009B /* ArachnaWalkArt.swift in Sources */,
+				10FC2500000000000000009C /* DashSilhouetteArt.swift in Sources */,
+				10FC2500000000000000009D /* PhaseBlinkArt.swift in Sources */,
+				10FC2500000000000000009E /* PhaseBlinkEffects.swift in Sources */,
+				10FC2500000000000000009F /* AssemblyArt.swift in Sources */,
+				10FC2500000000000000000D /* BattleMusic.swift in Sources */,
+				10FC25000000000000000070 /* ArmoryRigModel.swift in Sources */,
+				10FC25000000000000000071 /* WorkshopView.swift in Sources */,
+				10FC25000000000000000072 /* PermanentUpgradesView.swift in Sources */,
+				10FC25000000000000000073 /* BattleArmoryPresentation.swift in Sources */,
+				10FC25000000000000000074 /* BattleWorldPresentation.swift in Sources */,
+				10FC25000000000000000075 /* ChassisWorkshopView.swift in Sources */,
+				10FC25000000000000000076 /* BattleChassisPresentation.swift in Sources */,
+				10FC25000000000000000077 /* EditionReserveView.swift in Sources */,
+				10FC25000000000000000078 /* WorkshopLibraryView.swift in Sources */,
+				10FC25000000000000000291 /* WorkshopFriendChallengeView.swift in Sources */,
+				10FC25000000000000000351 /* IskraGalleryView.swift in Sources */,
+				10FC25000000000000000079 /* OperationsView.swift in Sources */,
+				10FC2500000000000000007A /* AbilityIndexView.swift in Sources */,
+				10FC2500000000000000007B /* BattleTrigonPresentation.swift in Sources */,
+				10FC2500000000000000007C /* SettingsView.swift in Sources */,
+				10FC2500000000000000007E /* CombatEquipmentHUD.swift in Sources */,
+				10FC2500000000000000007D /* BuildGoalPicker.swift in Sources */,
+				10FC2500000000000000007F /* EncounterNotebookView.swift in Sources */,
+				10FC25000000000000000090 /* CampaignProtocolPicker.swift in Sources */,
+				10FC25000000000000000091 /* WorkshopAbilityTrialsView.swift in Sources */,
+				10FC25000000000000000092 /* DevelopmentTreeView.swift in Sources */,
+				10FC25000000000000000093 /* ProgressionPreviewView.swift in Sources */,
+				10FC25000000000000000094 /* CampaignFieldGuideView.swift in Sources */,
+				10FC25000000000000000095 /* RunBuildSaveView.swift in Sources */,
+				10FC25000000000000000361 /* RunBuildShowcase.swift in Sources */,
+				10FC25000000000000000363 /* RunRecovery.swift in Sources */,
+				10FC25000000000000000096 /* WorkshopArenaPickerView.swift in Sources */,
+				10FC25000000000000000097 /* SupplementalExpeditionPickerView.swift in Sources */,
+				10FC25000000000000000098 /* WorkshopTrialMetricsCard.swift in Sources */,
+				10FC25000000000000000007 /* BattleFeedback.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		10FC25000000000000000034 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (10FC2500000000000000000B /* IskraIOSUITests.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		10FC25000000000000000047 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = 10FC25000000000000000040 /* Iskra */; targetProxy = 10FC25000000000000000046 /* PBXContainerItemProxy */; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		10FC25000000000000000061 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		10FC25000000000000000062 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		10FC25000000000000000063 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 102;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = IskraIOS/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+				MARKETING_VERSION = 0.71.0;
+				ISKRA_GALLERY_URL = "";
+				PRODUCT_BUNDLE_IDENTIFIER = com.verbario.iskra;
+				PRODUCT_NAME = Iskra;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		10FC25000000000000000064 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 102;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = IskraIOS/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+				MARKETING_VERSION = 0.71.0;
+				ISKRA_GALLERY_URL = "";
+				PRODUCT_BUNDLE_IDENTIFIER = com.verbario.iskra;
+				PRODUCT_NAME = Iskra;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		10FC25000000000000000065 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.verbario.iskra.uitests;
+				PRODUCT_NAME = IskraIOSUITests;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Iskra;
+			};
+			name = Debug;
+		};
+		10FC25000000000000000066 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.verbario.iskra.uitests;
+				PRODUCT_NAME = IskraIOSUITests;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Iskra;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		10FC25000000000000000050 /* Build configuration list for PBXProject "Iskra" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (10FC25000000000000000061 /* Debug */, 10FC25000000000000000062 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		10FC25000000000000000051 /* Build configuration list for PBXNativeTarget "Iskra" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (10FC25000000000000000063 /* Debug */, 10FC25000000000000000064 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		10FC25000000000000000052 /* Build configuration list for PBXNativeTarget "IskraIOSUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (10FC25000000000000000065 /* Debug */, 10FC25000000000000000066 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		10FC25000000000000000042 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ".";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		10FC25000000000000000043 /* IskraCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 10FC25000000000000000042 /* XCLocalSwiftPackageReference "." */;
+			productName = IskraCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 10FC25000000000000000041 /* Project object */;
+}

@@ -1,0 +1,230 @@
+{
+  "supplemental-foundry-obstacle-1": [
+    18.666667,
+    94.333333,
+    0.5,
+    0.321555
+  ],
+  "supplemental-foundry-obstacle-2": [
+    65.666667,
+    93,
+    0.406091,
+    0.229391
+  ],
+  "supplemental-foundry-obstacle-3": [
+    46.666667,
+    55.333333,
+    0.5,
+    0.192771
+  ],
+  "supplemental-foundry-obstacle-4": [
+    34.666667,
+    72.333333,
+    0.5,
+    0.373272
+  ],
+  "supplemental-foundry-obstacle-5": [
+    56.666667,
+    87.333333,
+    0.5,
+    0.232824
+  ],
+  "supplemental-foundry-obstacle-6": [
+    47.333333,
+    108.666667,
+    0.5,
+    0.156442
+  ],
+  "supplemental-foundry-induction-post": [
+    19.333333,
+    25,
+    0.5,
+    0.186667
+  ],
+  "supplemental-route-beacon": [
+    36.666667,
+    54.333333,
+    0.5,
+    0.147239
+  ],
+  "supplemental-route-linked": [
+    36.666667,
+    54.333333,
+    0.5,
+    0.147239
+  ],
+  "supplemental-route-cache": [
+    19.333333,
+    16.333333,
+    0.5,
+    0.22449
+  ],
+  "supplemental-dock-obstacle-1": [
+    28.666667,
+    79.666667,
+    0.5,
+    0.16318
+  ],
+  "supplemental-dock-obstacle-2": [
+    28.666667,
+    79.666667,
+    0.5,
+    0.16318
+  ],
+  "supplemental-dock-obstacle-3": [
+    28.666667,
+    79.666667,
+    0.5,
+    0.16318
+  ],
+  "supplemental-dock-obstacle-4": [
+    25.666667,
+    110,
+    0.324675,
+    0.390909
+  ],
+  "supplemental-dock-obstacle-5": [
+    30.666667,
+    96.333333,
+    0.5,
+    0.377163
+  ],
+  "supplemental-dock-obstacle-6": [
+    46.666667,
+    55.333333,
+    0.5,
+    0.192771
+  ],
+  "supplemental-dock-cell--3--2": [
+    25.666667,
+    102,
+    0.324675,
+    0.382353
+  ],
+  "supplemental-dock-cell--2--2": [
+    100,
+    38,
+    0.5,
+    0.166667
+  ],
+  "supplemental-dock-cell--2-1": [
+    25.666667,
+    111,
+    0.324675,
+    0.393393
+  ],
+  "supplemental-dock-cell--1--3": [
+    102,
+    50.333333,
+    0.5,
+    0.258278
+  ],
+  "supplemental-dock-cell--1-2": [
+    116,
+    50.333333,
+    0.5,
+    0.258278
+  ],
+  "supplemental-dock-cell-0--3": [
+    112.666667,
+    38,
+    0.5,
+    0.166667
+  ],
+  "supplemental-dock-cell-0-0": [
+    18.666667,
+    89,
+    0.5,
+    0.314607
+  ],
+  "supplemental-dock-cell-0-1": [
+    30.666667,
+    98.333333,
+    0.5,
+    0.379661
+  ],
+  "supplemental-dock-cell-1-1": [
+    46.666667,
+    55.333333,
+    0.5,
+    0.192771
+  ],
+  "supplemental-dock-cell-2-1": [
+    46.666667,
+    55.333333,
+    0.5,
+    0.192771
+  ],
+  "supplemental-dock-cell-2-2": [
+    100,
+    38,
+    0.5,
+    0.166667
+  ],
+  "supplemental-dock-shutter-open": [
+    112.666667,
+    23,
+    0.5,
+    -1.666667
+  ],
+  "supplemental-dock-shutter-closed": [
+    112.666667,
+    67,
+    0.5,
+    0.084577
+  ],
+  "supplemental-dock-shutter-warning-0": [
+    112.666667,
+    23,
+    0.5,
+    -1.666667
+  ],
+  "supplemental-dock-shutter-warning-1": [
+    112.666667,
+    23.333333,
+    0.5,
+    -1.628571
+  ],
+  "supplemental-dock-shutter-warning-2": [
+    112.666667,
+    24.333333,
+    0.5,
+    -1.520548
+  ],
+  "supplemental-dock-shutter-warning-3": [
+    112.666667,
+    25.666667,
+    0.5,
+    -1.38961
+  ],
+  "supplemental-dock-shutter-warning-4": [
+    112.666667,
+    27.333333,
+    0.5,
+    -1.243902
+  ],
+  "supplemental-dock-shutter-warning-5": [
+    112.666667,
+    28.666667,
+    0.5,
+    -1.139535
+  ],
+  "supplemental-dock-shutter-warning-6": [
+    112.666667,
+    30,
+    0.5,
+    -1.044444
+  ],
+  "supplemental-dock-shutter-warning-7": [
+    112.666667,
+    31,
+    0.5,
+    -0.978495
+  ],
+  "supplemental-dock-shutter-warning-8": [
+    112.666667,
+    31.333333,
+    0.5,
+    -0.957447
+  ]
+}

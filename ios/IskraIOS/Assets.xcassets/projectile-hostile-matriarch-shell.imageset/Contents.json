@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "projectile-hostile-matriarch-shell.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

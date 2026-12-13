@@ -1,0 +1,8322 @@
+{
+  "roster-body-razryad-0#shL#drones": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shL#halo": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shL#wingpair": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shR#drones": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shR#halo": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shR#wingpair": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shR#arc": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shR#stormdome": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shR#circuitbreaker": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shL#arc": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shL#stormdome": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shL#circuitbreaker": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shR#missiles": [
+    0.114029,
+    40.490946
+  ],
+  "roster-body-razryad-0#shR#carpet": [
+    0.114029,
+    40.490946
+  ],
+  "roster-body-razryad-0#shR#skyguard": [
+    1.307081,
+    39.944422
+  ],
+  "roster-body-razryad-0#shL#missiles": [
+    0.114029,
+    56.899422
+  ],
+  "roster-body-razryad-0#shL#carpet": [
+    0.114029,
+    56.899422
+  ],
+  "roster-body-razryad-0#shL#skyguard": [
+    1.307081,
+    56.352898
+  ],
+  "roster-body-razryad-0#back#mines": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#back#cluster": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#back#trailmine": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#chest#mines": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#chest#cluster": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#chest#trailmine": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#chest#gravity": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#chest#horizon": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#chest#anchorwell": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#back#gravity": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#back#horizon": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#back#anchorwell": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#back#rail": [
+    -13.435128,
+    43.743057
+  ],
+  "roster-body-razryad-0#back#lance": [
+    -13.435128,
+    43.743057
+  ],
+  "roster-body-razryad-0#back#longrail": [
+    -13.435128,
+    43.743057
+  ],
+  "roster-body-razryad-0#shR#rail": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shR#lance": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shR#longrail": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shL#rail": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shL#lance": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shL#longrail": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#chest#nanites": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#chest#goo": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#chest#repairSwarm": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#back#nanites": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#back#goo": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#back#repairSwarm": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#chest#shock": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#chest#seismic": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#chest#faultline": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#back#shock": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#back#seismic": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#back#faultline": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#shL#grenadeLauncher": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shL#barrage": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shL#pinpoint": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shR#grenadeLauncher": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shR#barrage": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shR#pinpoint": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#chest#deflector": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#chest#returnshield": [
+    12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-0#shL#deflector": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shL#returnshield": [
+    -1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-0#shR#deflector": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#shR#returnshield": [
+    -1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-0#back#deflector": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-0#back#returnshield": [
+    -18.562544,
+    41.250719
+  ],
+  "roster-body-razryad-1#shL#drones": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shL#halo": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shL#wingpair": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shR#drones": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shR#halo": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shR#wingpair": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shR#arc": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shR#stormdome": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shR#circuitbreaker": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shL#arc": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shL#stormdome": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shL#circuitbreaker": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shR#missiles": [
+    14.307789,
+    42.92679
+  ],
+  "roster-body-razryad-1#shR#carpet": [
+    14.307789,
+    42.92679
+  ],
+  "roster-body-razryad-1#shR#skyguard": [
+    15.151404,
+    42.724258
+  ],
+  "roster-body-razryad-1#shL#missiles": [
+    -14.146527,
+    54.529335
+  ],
+  "roster-body-razryad-1#shL#carpet": [
+    -14.146527,
+    54.529335
+  ],
+  "roster-body-razryad-1#shL#skyguard": [
+    -13.302912,
+    54.326803
+  ],
+  "roster-body-razryad-1#back#mines": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#back#cluster": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#back#trailmine": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#chest#mines": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#chest#cluster": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#chest#trailmine": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#chest#gravity": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#chest#horizon": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#chest#anchorwell": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#back#gravity": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#back#horizon": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#back#anchorwell": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#back#rail": [
+    4.772982,
+    42.280021
+  ],
+  "roster-body-razryad-1#back#lance": [
+    4.772982,
+    42.280021
+  ],
+  "roster-body-razryad-1#back#longrail": [
+    4.772982,
+    42.280021
+  ],
+  "roster-body-razryad-1#shR#rail": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shR#lance": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shR#longrail": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shL#rail": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shL#lance": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shL#longrail": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#chest#nanites": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#chest#goo": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#chest#repairSwarm": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#back#nanites": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#back#goo": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#back#repairSwarm": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#chest#shock": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#chest#seismic": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#chest#faultline": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#back#shock": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#back#seismic": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#back#faultline": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#shL#grenadeLauncher": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shL#barrage": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shL#pinpoint": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shR#grenadeLauncher": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shR#barrage": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shR#pinpoint": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#chest#deflector": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#chest#returnshield": [
+    8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-1#shL#deflector": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shL#returnshield": [
+    -15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-1#shR#deflector": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#shR#returnshield": [
+    13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-1#back#deflector": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-1#back#returnshield": [
+    -9.637752,
+    36.487692
+  ],
+  "roster-body-razryad-2#shL#drones": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shL#halo": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shL#wingpair": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#drones": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#halo": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#wingpair": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#arc": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#stormdome": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#circuitbreaker": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shL#arc": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shL#stormdome": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shL#circuitbreaker": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#missiles": [
+    20.12024,
+    48.741681
+  ],
+  "roster-body-razryad-2#shR#carpet": [
+    20.12024,
+    48.741681
+  ],
+  "roster-body-razryad-2#shR#skyguard": [
+    20.12024,
+    48.681636
+  ],
+  "roster-body-razryad-2#shL#missiles": [
+    -20.12024,
+    48.741681
+  ],
+  "roster-body-razryad-2#shL#carpet": [
+    -20.12024,
+    48.741681
+  ],
+  "roster-body-razryad-2#shL#skyguard": [
+    -20.12024,
+    48.681636
+  ],
+  "roster-body-razryad-2#back#mines": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#back#cluster": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#back#trailmine": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#chest#mines": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#chest#cluster": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#chest#trailmine": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#chest#gravity": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#chest#horizon": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#chest#anchorwell": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#back#gravity": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#back#horizon": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#back#anchorwell": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#back#rail": [
+    20.185144,
+    46.495446
+  ],
+  "roster-body-razryad-2#back#lance": [
+    20.185144,
+    46.495446
+  ],
+  "roster-body-razryad-2#back#longrail": [
+    20.185144,
+    46.495446
+  ],
+  "roster-body-razryad-2#shR#rail": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#lance": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#longrail": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shL#rail": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shL#lance": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shL#longrail": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#chest#nanites": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#chest#goo": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#chest#repairSwarm": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#back#nanites": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#back#goo": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#back#repairSwarm": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#chest#shock": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#chest#seismic": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#chest#faultline": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#back#shock": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#back#seismic": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#back#faultline": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#shL#grenadeLauncher": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shL#barrage": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shL#pinpoint": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#grenadeLauncher": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#barrage": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#pinpoint": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#chest#deflector": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#chest#returnshield": [
+    0,
+    29.135831
+  ],
+  "roster-body-razryad-2#shL#deflector": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shL#returnshield": [
+    -20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#deflector": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#shR#returnshield": [
+    20.12024,
+    48.330787
+  ],
+  "roster-body-razryad-2#back#deflector": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-2#back#returnshield": [
+    4.932704,
+    35.69301
+  ],
+  "roster-body-razryad-3#shL#drones": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shL#halo": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shL#wingpair": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shR#drones": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shR#halo": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shR#wingpair": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shR#arc": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shR#stormdome": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shR#circuitbreaker": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shL#arc": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shL#stormdome": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shL#circuitbreaker": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shR#missiles": [
+    14.146527,
+    54.529335
+  ],
+  "roster-body-razryad-3#shR#carpet": [
+    14.146527,
+    54.529335
+  ],
+  "roster-body-razryad-3#shR#skyguard": [
+    13.302912,
+    54.326803
+  ],
+  "roster-body-razryad-3#shL#missiles": [
+    -14.307789,
+    42.92679
+  ],
+  "roster-body-razryad-3#shL#carpet": [
+    -14.307789,
+    42.92679
+  ],
+  "roster-body-razryad-3#shL#skyguard": [
+    -15.151404,
+    42.724258
+  ],
+  "roster-body-razryad-3#back#mines": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#back#cluster": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#back#trailmine": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#chest#mines": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#chest#cluster": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#chest#trailmine": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#chest#gravity": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#chest#horizon": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#chest#anchorwell": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#back#gravity": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#back#horizon": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#back#anchorwell": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#back#rail": [
+    23.773122,
+    53.919994
+  ],
+  "roster-body-razryad-3#back#lance": [
+    23.773122,
+    53.919994
+  ],
+  "roster-body-razryad-3#back#longrail": [
+    23.773122,
+    53.919994
+  ],
+  "roster-body-razryad-3#shR#rail": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shR#lance": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shR#longrail": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shL#rail": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shL#lance": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shL#longrail": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#chest#nanites": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#chest#goo": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#chest#repairSwarm": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#back#nanites": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#back#goo": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#back#repairSwarm": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#chest#shock": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#chest#seismic": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#chest#faultline": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#back#shock": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#back#seismic": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#back#faultline": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#shL#grenadeLauncher": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shL#barrage": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shL#pinpoint": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shR#grenadeLauncher": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shR#barrage": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shR#pinpoint": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#chest#deflector": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#chest#returnshield": [
+    -8.903447,
+    27.632039
+  ],
+  "roster-body-razryad-3#shL#deflector": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shL#returnshield": [
+    -13.171595,
+    42.707799
+  ],
+  "roster-body-razryad-3#shR#deflector": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#shR#returnshield": [
+    15.282721,
+    54.310344
+  ],
+  "roster-body-razryad-3#back#deflector": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-3#back#returnshield": [
+    16.613649,
+    39.332187
+  ],
+  "roster-body-razryad-4#shL#drones": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shL#halo": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shL#wingpair": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shR#drones": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shR#halo": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shR#wingpair": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shR#arc": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shR#stormdome": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shR#circuitbreaker": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shL#arc": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shL#stormdome": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shL#circuitbreaker": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shR#missiles": [
+    -0.114029,
+    56.899422
+  ],
+  "roster-body-razryad-4#shR#carpet": [
+    -0.114029,
+    56.899422
+  ],
+  "roster-body-razryad-4#shR#skyguard": [
+    -1.307081,
+    56.352898
+  ],
+  "roster-body-razryad-4#shL#missiles": [
+    -0.114029,
+    40.490946
+  ],
+  "roster-body-razryad-4#shL#carpet": [
+    -0.114029,
+    40.490946
+  ],
+  "roster-body-razryad-4#shL#skyguard": [
+    -1.307081,
+    39.944422
+  ],
+  "roster-body-razryad-4#back#mines": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#back#cluster": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#back#trailmine": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#chest#mines": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#chest#cluster": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#chest#trailmine": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#chest#gravity": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#chest#horizon": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#chest#anchorwell": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#back#gravity": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#back#horizon": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#back#anchorwell": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#back#rail": [
+    13.435128,
+    60.204464
+  ],
+  "roster-body-razryad-4#back#lance": [
+    13.435128,
+    60.204464
+  ],
+  "roster-body-razryad-4#back#longrail": [
+    13.435128,
+    60.204464
+  ],
+  "roster-body-razryad-4#shR#rail": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shR#lance": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shR#longrail": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shL#rail": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shL#lance": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shL#longrail": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#chest#nanites": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#chest#goo": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#chest#repairSwarm": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#back#nanites": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#back#goo": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#back#repairSwarm": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#chest#shock": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#chest#seismic": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#chest#faultline": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#back#shock": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#back#seismic": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#back#faultline": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#shL#grenadeLauncher": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shL#barrage": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shL#pinpoint": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shR#grenadeLauncher": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shR#barrage": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shR#pinpoint": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#chest#deflector": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#chest#returnshield": [
+    -12.591376,
+    24.001565
+  ],
+  "roster-body-razryad-4#shL#deflector": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shL#returnshield": [
+    1.492792,
+    40.73525
+  ],
+  "roster-body-razryad-4#shR#deflector": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#shR#returnshield": [
+    1.492792,
+    57.143726
+  ],
+  "roster-body-razryad-4#back#deflector": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-4#back#returnshield": [
+    18.562544,
+    45.273443
+  ],
+  "roster-body-razryad-5#shL#drones": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shL#halo": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shL#wingpair": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shR#drones": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shR#halo": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shR#wingpair": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shR#arc": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shR#stormdome": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shR#circuitbreaker": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shL#arc": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shL#stormdome": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shL#circuitbreaker": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shR#missiles": [
+    -14.307789,
+    54.463578
+  ],
+  "roster-body-razryad-5#shR#carpet": [
+    -14.307789,
+    54.463578
+  ],
+  "roster-body-razryad-5#shR#skyguard": [
+    -15.151404,
+    53.573061
+  ],
+  "roster-body-razryad-5#shL#missiles": [
+    14.146527,
+    42.861034
+  ],
+  "roster-body-razryad-5#shL#carpet": [
+    14.146527,
+    42.861034
+  ],
+  "roster-body-razryad-5#shL#skyguard": [
+    13.302912,
+    41.970516
+  ],
+  "roster-body-razryad-5#back#mines": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#back#cluster": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#back#trailmine": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#chest#mines": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#chest#cluster": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#chest#trailmine": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#chest#gravity": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#chest#horizon": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#chest#anchorwell": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#back#gravity": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#back#horizon": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#back#anchorwell": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#back#rail": [
+    -4.772982,
+    61.667499
+  ],
+  "roster-body-razryad-5#back#lance": [
+    -4.772982,
+    61.667499
+  ],
+  "roster-body-razryad-5#back#longrail": [
+    -4.772982,
+    61.667499
+  ],
+  "roster-body-razryad-5#shR#rail": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shR#lance": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shR#longrail": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shL#rail": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shL#lance": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shL#longrail": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#chest#nanites": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#chest#goo": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#chest#repairSwarm": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#back#nanites": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#back#goo": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#back#repairSwarm": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#chest#shock": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#chest#seismic": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#chest#faultline": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#back#shock": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#back#seismic": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#back#faultline": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#shL#grenadeLauncher": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shL#barrage": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shL#pinpoint": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shR#grenadeLauncher": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shR#barrage": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shR#pinpoint": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#chest#deflector": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#chest#returnshield": [
+    -8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-5#shL#deflector": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shL#returnshield": [
+    15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-5#shR#deflector": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#shR#returnshield": [
+    -13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-5#back#deflector": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-5#back#returnshield": [
+    9.637752,
+    50.03647
+  ],
+  "roster-body-razryad-6#shL#drones": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shL#halo": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shL#wingpair": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#drones": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#halo": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#wingpair": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#arc": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#stormdome": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#circuitbreaker": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shL#arc": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shL#stormdome": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shL#circuitbreaker": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#missiles": [
+    -20.12024,
+    48.648688
+  ],
+  "roster-body-razryad-6#shR#carpet": [
+    -20.12024,
+    48.648688
+  ],
+  "roster-body-razryad-6#shR#skyguard": [
+    -20.12024,
+    47.615684
+  ],
+  "roster-body-razryad-6#shL#missiles": [
+    20.12024,
+    48.648688
+  ],
+  "roster-body-razryad-6#shL#carpet": [
+    20.12024,
+    48.648688
+  ],
+  "roster-body-razryad-6#shL#skyguard": [
+    20.12024,
+    47.615684
+  ],
+  "roster-body-razryad-6#back#mines": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#back#cluster": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#back#trailmine": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#chest#mines": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#chest#cluster": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#chest#trailmine": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#chest#gravity": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#chest#horizon": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#chest#anchorwell": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#back#gravity": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#back#horizon": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#back#anchorwell": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#back#rail": [
+    -20.185144,
+    57.452074
+  ],
+  "roster-body-razryad-6#back#lance": [
+    -20.185144,
+    57.452074
+  ],
+  "roster-body-razryad-6#back#longrail": [
+    -20.185144,
+    57.452074
+  ],
+  "roster-body-razryad-6#shR#rail": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#lance": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#longrail": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shL#rail": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shL#lance": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shL#longrail": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#chest#nanites": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#chest#goo": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#chest#repairSwarm": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#back#nanites": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#back#goo": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#back#repairSwarm": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#chest#shock": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#chest#seismic": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#chest#faultline": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#back#shock": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#back#seismic": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#back#faultline": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#shL#grenadeLauncher": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shL#barrage": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shL#pinpoint": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#grenadeLauncher": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#barrage": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#pinpoint": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#chest#deflector": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#chest#returnshield": [
+    0,
+    18.8673
+  ],
+  "roster-body-razryad-6#shL#deflector": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shL#returnshield": [
+    20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#deflector": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#shR#returnshield": [
+    -20.12024,
+    49.54819
+  ],
+  "roster-body-razryad-6#back#deflector": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-6#back#returnshield": [
+    -4.932704,
+    50.831152
+  ],
+  "roster-body-razryad-7#shL#drones": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shL#halo": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shL#wingpair": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shR#drones": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shR#halo": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shR#wingpair": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shR#arc": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shR#stormdome": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shR#circuitbreaker": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shL#arc": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shL#stormdome": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shL#circuitbreaker": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shR#missiles": [
+    -14.146527,
+    42.861034
+  ],
+  "roster-body-razryad-7#shR#carpet": [
+    -14.146527,
+    42.861034
+  ],
+  "roster-body-razryad-7#shR#skyguard": [
+    -13.302912,
+    41.970516
+  ],
+  "roster-body-razryad-7#shL#missiles": [
+    14.307789,
+    54.463578
+  ],
+  "roster-body-razryad-7#shL#carpet": [
+    14.307789,
+    54.463578
+  ],
+  "roster-body-razryad-7#shL#skyguard": [
+    15.151404,
+    53.573061
+  ],
+  "roster-body-razryad-7#back#mines": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#back#cluster": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#back#trailmine": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#chest#mines": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#chest#cluster": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#chest#trailmine": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#chest#gravity": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#chest#horizon": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#chest#anchorwell": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#back#gravity": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#back#horizon": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#back#anchorwell": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#back#rail": [
+    -23.773122,
+    50.027527
+  ],
+  "roster-body-razryad-7#back#lance": [
+    -23.773122,
+    50.027527
+  ],
+  "roster-body-razryad-7#back#longrail": [
+    -23.773122,
+    50.027527
+  ],
+  "roster-body-razryad-7#shR#rail": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shR#lance": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shR#longrail": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shL#rail": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shL#lance": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shL#longrail": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#chest#nanites": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#chest#goo": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#chest#repairSwarm": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#back#nanites": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#back#goo": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#back#repairSwarm": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#chest#shock": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#chest#seismic": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#chest#faultline": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#back#shock": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#back#seismic": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#back#faultline": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#shL#grenadeLauncher": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shL#barrage": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shL#pinpoint": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shR#grenadeLauncher": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shR#barrage": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shR#pinpoint": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#chest#deflector": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#chest#returnshield": [
+    8.903447,
+    20.371092
+  ],
+  "roster-body-razryad-7#shL#deflector": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shL#returnshield": [
+    13.171595,
+    55.171178
+  ],
+  "roster-body-razryad-7#shR#deflector": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#shR#returnshield": [
+    -15.282721,
+    43.568633
+  ],
+  "roster-body-razryad-7#back#deflector": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-razryad-7#back#returnshield": [
+    -16.613649,
+    47.191975
+  ],
+  "roster-body-goliath-0#shL#drones": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shL#halo": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shL#wingpair": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shR#drones": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shR#halo": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shR#wingpair": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shR#arc": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shR#stormdome": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shR#circuitbreaker": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shL#arc": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shL#stormdome": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shL#circuitbreaker": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shR#missiles": [
+    0.134434,
+    47.736694
+  ],
+  "roster-body-goliath-0#shR#carpet": [
+    0.134434,
+    47.736694
+  ],
+  "roster-body-goliath-0#shR#skyguard": [
+    1.54098,
+    47.092371
+  ],
+  "roster-body-goliath-0#shL#missiles": [
+    0.134434,
+    67.081424
+  ],
+  "roster-body-goliath-0#shL#carpet": [
+    0.134434,
+    67.081424
+  ],
+  "roster-body-goliath-0#shL#skyguard": [
+    1.54098,
+    66.437101
+  ],
+  "roster-body-goliath-0#back#mines": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#back#cluster": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#back#trailmine": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#chest#mines": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#chest#cluster": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#chest#trailmine": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#chest#gravity": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#chest#horizon": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#chest#anchorwell": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#back#gravity": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#back#horizon": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#back#anchorwell": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#back#rail": [
+    -15.839309,
+    51.570762
+  ],
+  "roster-body-goliath-0#back#lance": [
+    -15.839309,
+    51.570762
+  ],
+  "roster-body-goliath-0#back#longrail": [
+    -15.839309,
+    51.570762
+  ],
+  "roster-body-goliath-0#shR#rail": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shR#lance": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shR#longrail": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shL#rail": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shL#lance": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shL#longrail": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#chest#nanites": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#chest#goo": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#chest#repairSwarm": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#back#nanites": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#back#goo": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#back#repairSwarm": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#chest#shock": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#chest#seismic": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#chest#faultline": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#back#shock": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#back#seismic": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#back#faultline": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#shL#grenadeLauncher": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shL#barrage": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shL#pinpoint": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shR#grenadeLauncher": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shR#barrage": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shR#pinpoint": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#chest#deflector": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#chest#returnshield": [
+    16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-0#shL#deflector": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shL#returnshield": [
+    -1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-0#shR#deflector": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#shR#returnshield": [
+    -1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-0#back#deflector": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-0#back#returnshield": [
+    -21.884262,
+    48.632427
+  ],
+  "roster-body-goliath-1#shL#drones": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shL#halo": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shL#wingpair": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shR#drones": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shR#halo": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shR#wingpair": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shR#arc": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shR#stormdome": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shR#circuitbreaker": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shL#arc": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shL#stormdome": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shL#circuitbreaker": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shR#missiles": [
+    16.86813,
+    50.608426
+  ],
+  "roster-body-goliath-1#shR#carpet": [
+    16.86813,
+    50.608426
+  ],
+  "roster-body-goliath-1#shR#skyguard": [
+    17.862708,
+    50.369652
+  ],
+  "roster-body-goliath-1#shL#missiles": [
+    -16.678011,
+    64.287215
+  ],
+  "roster-body-goliath-1#shL#carpet": [
+    -16.678011,
+    64.287215
+  ],
+  "roster-body-goliath-1#shL#skyguard": [
+    -15.683433,
+    64.048442
+  ],
+  "roster-body-goliath-1#back#mines": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#back#cluster": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#back#trailmine": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#chest#mines": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#chest#cluster": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#chest#trailmine": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#chest#gravity": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#chest#horizon": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#chest#anchorwell": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#back#gravity": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#back#horizon": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#back#anchorwell": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#back#rail": [
+    5.627095,
+    49.84592
+  ],
+  "roster-body-goliath-1#back#lance": [
+    5.627095,
+    49.84592
+  ],
+  "roster-body-goliath-1#back#longrail": [
+    5.627095,
+    49.84592
+  ],
+  "roster-body-goliath-1#shR#rail": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shR#lance": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shR#longrail": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shL#rail": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shL#lance": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shL#longrail": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#chest#nanites": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#chest#goo": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#chest#repairSwarm": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#back#nanites": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#back#goo": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#back#repairSwarm": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#chest#shock": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#chest#seismic": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#chest#faultline": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#back#shock": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#back#seismic": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#back#faultline": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#shL#grenadeLauncher": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shL#barrage": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shL#pinpoint": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shR#grenadeLauncher": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shR#barrage": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shR#pinpoint": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#chest#deflector": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#chest#returnshield": [
+    11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-1#shL#deflector": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shL#returnshield": [
+    -18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-1#shR#deflector": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#shR#returnshield": [
+    15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-1#back#deflector": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-1#back#returnshield": [
+    -11.362403,
+    43.017068
+  ],
+  "roster-body-goliath-2#shL#drones": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shL#halo": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shL#wingpair": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#drones": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#halo": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#wingpair": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#arc": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#stormdome": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#circuitbreaker": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shL#arc": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shL#stormdome": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shL#circuitbreaker": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#missiles": [
+    23.720704,
+    57.463876
+  ],
+  "roster-body-goliath-2#shR#carpet": [
+    23.720704,
+    57.463876
+  ],
+  "roster-body-goliath-2#shR#skyguard": [
+    23.720704,
+    57.393087
+  ],
+  "roster-body-goliath-2#shL#missiles": [
+    -23.720704,
+    57.463876
+  ],
+  "roster-body-goliath-2#shL#carpet": [
+    -23.720704,
+    57.463876
+  ],
+  "roster-body-goliath-2#shL#skyguard": [
+    -23.720704,
+    57.393087
+  ],
+  "roster-body-goliath-2#back#mines": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#back#cluster": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#back#trailmine": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#chest#mines": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#chest#cluster": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#chest#trailmine": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#chest#gravity": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#chest#horizon": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#chest#anchorwell": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#back#gravity": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#back#horizon": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#back#anchorwell": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#back#rail": [
+    23.797222,
+    54.815684
+  ],
+  "roster-body-goliath-2#back#lance": [
+    23.797222,
+    54.815684
+  ],
+  "roster-body-goliath-2#back#longrail": [
+    23.797222,
+    54.815684
+  ],
+  "roster-body-goliath-2#shR#rail": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#lance": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#longrail": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shL#rail": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shL#lance": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shL#longrail": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#chest#nanites": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#chest#goo": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#chest#repairSwarm": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#back#nanites": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#back#goo": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#back#repairSwarm": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#chest#shock": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#chest#seismic": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#chest#faultline": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#back#shock": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#back#seismic": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#back#faultline": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#shL#grenadeLauncher": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shL#barrage": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shL#pinpoint": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#grenadeLauncher": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#barrage": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#pinpoint": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#chest#deflector": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#chest#returnshield": [
+    0,
+    34.942433
+  ],
+  "roster-body-goliath-2#shL#deflector": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shL#returnshield": [
+    -23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#deflector": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#shR#returnshield": [
+    23.720704,
+    56.979454
+  ],
+  "roster-body-goliath-2#back#deflector": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-2#back#returnshield": [
+    5.815398,
+    42.08018
+  ],
+  "roster-body-goliath-3#shL#drones": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shL#halo": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shL#wingpair": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shR#drones": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shR#halo": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shR#wingpair": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shR#arc": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shR#stormdome": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shR#circuitbreaker": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shL#arc": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shL#stormdome": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shL#circuitbreaker": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shR#missiles": [
+    16.678011,
+    64.287215
+  ],
+  "roster-body-goliath-3#shR#carpet": [
+    16.678011,
+    64.287215
+  ],
+  "roster-body-goliath-3#shR#skyguard": [
+    15.683433,
+    64.048442
+  ],
+  "roster-body-goliath-3#shL#missiles": [
+    -16.86813,
+    50.608426
+  ],
+  "roster-body-goliath-3#shL#carpet": [
+    -16.86813,
+    50.608426
+  ],
+  "roster-body-goliath-3#shL#skyguard": [
+    -17.862708,
+    50.369652
+  ],
+  "roster-body-goliath-3#back#mines": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#back#cluster": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#back#trailmine": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#chest#mines": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#chest#cluster": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#chest#trailmine": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#chest#gravity": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#chest#horizon": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#chest#anchorwell": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#back#gravity": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#back#horizon": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#back#anchorwell": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#back#rail": [
+    28.02726,
+    63.568835
+  ],
+  "roster-body-goliath-3#back#lance": [
+    28.02726,
+    63.568835
+  ],
+  "roster-body-goliath-3#back#longrail": [
+    28.02726,
+    63.568835
+  ],
+  "roster-body-goliath-3#shR#rail": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shR#lance": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shR#longrail": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shL#rail": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shL#lance": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shL#longrail": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#chest#nanites": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#chest#goo": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#chest#repairSwarm": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#back#nanites": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#back#goo": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#back#repairSwarm": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#chest#shock": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#chest#seismic": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#chest#faultline": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#back#shock": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#back#seismic": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#back#faultline": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#shL#grenadeLauncher": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shL#barrage": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shL#pinpoint": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shR#grenadeLauncher": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shR#barrage": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shR#pinpoint": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#chest#deflector": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#chest#returnshield": [
+    -11.524723,
+    32.995909
+  ],
+  "roster-body-goliath-3#shL#deflector": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shL#returnshield": [
+    -15.528617,
+    50.350247
+  ],
+  "roster-body-goliath-3#shR#deflector": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#shR#returnshield": [
+    18.017524,
+    64.029037
+  ],
+  "roster-body-goliath-3#back#deflector": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-3#back#returnshield": [
+    19.586618,
+    46.370578
+  ],
+  "roster-body-goliath-4#shL#drones": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shL#halo": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shL#wingpair": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shR#drones": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shR#halo": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shR#wingpair": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shR#arc": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shR#stormdome": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shR#circuitbreaker": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shL#arc": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shL#stormdome": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shL#circuitbreaker": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shR#missiles": [
+    -0.134434,
+    67.081424
+  ],
+  "roster-body-goliath-4#shR#carpet": [
+    -0.134434,
+    67.081424
+  ],
+  "roster-body-goliath-4#shR#skyguard": [
+    -1.54098,
+    66.437101
+  ],
+  "roster-body-goliath-4#shL#missiles": [
+    -0.134434,
+    47.736694
+  ],
+  "roster-body-goliath-4#shL#carpet": [
+    -0.134434,
+    47.736694
+  ],
+  "roster-body-goliath-4#shL#skyguard": [
+    -1.54098,
+    47.092371
+  ],
+  "roster-body-goliath-4#back#mines": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#back#cluster": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#back#trailmine": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#chest#mines": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#chest#cluster": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#chest#trailmine": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#chest#gravity": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#chest#horizon": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#chest#anchorwell": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#back#gravity": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#back#horizon": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#back#anchorwell": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#back#rail": [
+    15.839309,
+    70.977894
+  ],
+  "roster-body-goliath-4#back#lance": [
+    15.839309,
+    70.977894
+  ],
+  "roster-body-goliath-4#back#longrail": [
+    15.839309,
+    70.977894
+  ],
+  "roster-body-goliath-4#shR#rail": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shR#lance": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shR#longrail": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shL#rail": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shL#lance": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shL#longrail": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#chest#nanites": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#chest#goo": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#chest#repairSwarm": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#back#nanites": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#back#goo": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#back#repairSwarm": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#chest#shock": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#chest#seismic": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#chest#faultline": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#back#shock": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#back#seismic": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#back#faultline": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#shL#grenadeLauncher": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shL#barrage": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shL#pinpoint": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shR#grenadeLauncher": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shR#barrage": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shR#pinpoint": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#chest#deflector": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#chest#returnshield": [
+    -16.298419,
+    28.296582
+  ],
+  "roster-body-goliath-4#shL#deflector": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shL#returnshield": [
+    1.759923,
+    48.024716
+  ],
+  "roster-body-goliath-4#shR#deflector": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#shR#returnshield": [
+    1.759923,
+    67.369446
+  ],
+  "roster-body-goliath-4#back#deflector": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-4#back#returnshield": [
+    21.884262,
+    53.375006
+  ],
+  "roster-body-goliath-5#shL#drones": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shL#halo": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shL#wingpair": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shR#drones": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shR#halo": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shR#wingpair": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shR#arc": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shR#stormdome": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shR#circuitbreaker": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shL#arc": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shL#stormdome": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shL#circuitbreaker": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shR#missiles": [
+    -16.86813,
+    64.209693
+  ],
+  "roster-body-goliath-5#shR#carpet": [
+    -16.86813,
+    64.209693
+  ],
+  "roster-body-goliath-5#shR#skyguard": [
+    -17.862708,
+    63.15982
+  ],
+  "roster-body-goliath-5#shL#missiles": [
+    16.678011,
+    50.530903
+  ],
+  "roster-body-goliath-5#shL#carpet": [
+    16.678011,
+    50.530903
+  ],
+  "roster-body-goliath-5#shL#skyguard": [
+    15.683433,
+    49.48103
+  ],
+  "roster-body-goliath-5#back#mines": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#back#cluster": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#back#trailmine": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#chest#mines": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#chest#cluster": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#chest#trailmine": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#chest#gravity": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#chest#horizon": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#chest#anchorwell": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#back#gravity": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#back#horizon": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#back#anchorwell": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#back#rail": [
+    -5.627095,
+    72.702736
+  ],
+  "roster-body-goliath-5#back#lance": [
+    -5.627095,
+    72.702736
+  ],
+  "roster-body-goliath-5#back#longrail": [
+    -5.627095,
+    72.702736
+  ],
+  "roster-body-goliath-5#shR#rail": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shR#lance": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shR#longrail": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shL#rail": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shL#lance": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shL#longrail": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#chest#nanites": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#chest#goo": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#chest#repairSwarm": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#back#nanites": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#back#goo": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#back#repairSwarm": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#chest#shock": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#chest#seismic": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#chest#faultline": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#back#shock": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#back#seismic": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#back#faultline": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#shL#grenadeLauncher": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shL#barrage": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shL#pinpoint": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shR#grenadeLauncher": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shR#barrage": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shR#pinpoint": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#chest#deflector": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#chest#returnshield": [
+    -11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-5#shL#deflector": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shL#returnshield": [
+    18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-5#shR#deflector": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#shR#returnshield": [
+    -15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-5#back#deflector": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-5#back#returnshield": [
+    11.362403,
+    58.990365
+  ],
+  "roster-body-goliath-6#shL#drones": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shL#halo": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shL#wingpair": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#drones": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#halo": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#wingpair": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#arc": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#stormdome": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#circuitbreaker": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shL#arc": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shL#stormdome": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shL#circuitbreaker": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#missiles": [
+    -23.720704,
+    57.354242
+  ],
+  "roster-body-goliath-6#shR#carpet": [
+    -23.720704,
+    57.354242
+  ],
+  "roster-body-goliath-6#shR#skyguard": [
+    -23.720704,
+    56.136385
+  ],
+  "roster-body-goliath-6#shL#missiles": [
+    23.720704,
+    57.354242
+  ],
+  "roster-body-goliath-6#shL#carpet": [
+    23.720704,
+    57.354242
+  ],
+  "roster-body-goliath-6#shL#skyguard": [
+    23.720704,
+    56.136385
+  ],
+  "roster-body-goliath-6#back#mines": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#back#cluster": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#back#trailmine": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#chest#mines": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#chest#cluster": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#chest#trailmine": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#chest#gravity": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#chest#horizon": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#chest#anchorwell": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#back#gravity": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#back#horizon": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#back#anchorwell": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#back#rail": [
+    -23.797222,
+    67.732972
+  ],
+  "roster-body-goliath-6#back#lance": [
+    -23.797222,
+    67.732972
+  ],
+  "roster-body-goliath-6#back#longrail": [
+    -23.797222,
+    67.732972
+  ],
+  "roster-body-goliath-6#shR#rail": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#lance": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#longrail": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shL#rail": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shL#lance": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shL#longrail": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#chest#nanites": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#chest#goo": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#chest#repairSwarm": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#back#nanites": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#back#goo": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#back#repairSwarm": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#chest#shock": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#chest#seismic": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#chest#faultline": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#back#shock": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#back#seismic": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#back#faultline": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#shL#grenadeLauncher": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shL#barrage": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shL#pinpoint": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#grenadeLauncher": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#barrage": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#pinpoint": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#chest#deflector": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#chest#returnshield": [
+    0,
+    21.650732
+  ],
+  "roster-body-goliath-6#shL#deflector": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shL#returnshield": [
+    23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#deflector": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#shR#returnshield": [
+    -23.720704,
+    58.414708
+  ],
+  "roster-body-goliath-6#back#deflector": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-6#back#returnshield": [
+    -5.815398,
+    59.927253
+  ],
+  "roster-body-goliath-7#shL#drones": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shL#halo": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shL#wingpair": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shR#drones": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shR#halo": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shR#wingpair": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shR#arc": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shR#stormdome": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shR#circuitbreaker": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shL#arc": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shL#stormdome": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shL#circuitbreaker": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shR#missiles": [
+    -16.678011,
+    50.530903
+  ],
+  "roster-body-goliath-7#shR#carpet": [
+    -16.678011,
+    50.530903
+  ],
+  "roster-body-goliath-7#shR#skyguard": [
+    -15.683433,
+    49.48103
+  ],
+  "roster-body-goliath-7#shL#missiles": [
+    16.86813,
+    64.209693
+  ],
+  "roster-body-goliath-7#shL#carpet": [
+    16.86813,
+    64.209693
+  ],
+  "roster-body-goliath-7#shL#skyguard": [
+    17.862708,
+    63.15982
+  ],
+  "roster-body-goliath-7#back#mines": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#back#cluster": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#back#trailmine": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#chest#mines": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#chest#cluster": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#chest#trailmine": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#chest#gravity": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#chest#horizon": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#chest#anchorwell": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#back#gravity": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#back#horizon": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#back#anchorwell": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#back#rail": [
+    -28.02726,
+    58.979821
+  ],
+  "roster-body-goliath-7#back#lance": [
+    -28.02726,
+    58.979821
+  ],
+  "roster-body-goliath-7#back#longrail": [
+    -28.02726,
+    58.979821
+  ],
+  "roster-body-goliath-7#shR#rail": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shR#lance": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shR#longrail": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shL#rail": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shL#lance": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shL#longrail": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#chest#nanites": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#chest#goo": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#chest#repairSwarm": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#back#nanites": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#back#goo": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#back#repairSwarm": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#chest#shock": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#chest#seismic": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#chest#faultline": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#back#shock": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#back#seismic": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#back#faultline": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#shL#grenadeLauncher": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shL#barrage": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shL#pinpoint": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shR#grenadeLauncher": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shR#barrage": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shR#pinpoint": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#chest#deflector": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#chest#returnshield": [
+    11.524723,
+    23.597256
+  ],
+  "roster-body-goliath-7#shL#deflector": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shL#returnshield": [
+    15.528617,
+    65.043915
+  ],
+  "roster-body-goliath-7#shR#deflector": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#shR#returnshield": [
+    -18.017524,
+    51.365125
+  ],
+  "roster-body-goliath-7#back#deflector": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-goliath-7#back#returnshield": [
+    -19.586618,
+    55.636855
+  ],
+  "roster-body-pepel-0#shL#drones": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shL#halo": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shL#wingpair": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shR#drones": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shR#halo": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shR#wingpair": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shR#arc": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shR#stormdome": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shR#circuitbreaker": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shL#arc": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shL#stormdome": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shL#circuitbreaker": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shR#missiles": [
+    0.120031,
+    42.622048
+  ],
+  "roster-body-pepel-0#shR#carpet": [
+    0.120031,
+    42.622048
+  ],
+  "roster-body-pepel-0#shR#skyguard": [
+    1.375875,
+    42.04676
+  ],
+  "roster-body-pepel-0#shL#missiles": [
+    0.120031,
+    59.894129
+  ],
+  "roster-body-pepel-0#shL#carpet": [
+    0.120031,
+    59.894129
+  ],
+  "roster-body-pepel-0#shL#skyguard": [
+    1.375875,
+    59.31884
+  ],
+  "roster-body-pepel-0#back#mines": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#back#cluster": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#back#trailmine": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#chest#mines": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#chest#cluster": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#chest#trailmine": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#chest#gravity": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#chest#horizon": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#chest#anchorwell": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#back#gravity": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#back#horizon": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#back#anchorwell": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#back#rail": [
+    -14.14224,
+    46.045323
+  ],
+  "roster-body-pepel-0#back#lance": [
+    -14.14224,
+    46.045323
+  ],
+  "roster-body-pepel-0#back#longrail": [
+    -14.14224,
+    46.045323
+  ],
+  "roster-body-pepel-0#shR#rail": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shR#lance": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shR#longrail": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shL#rail": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shL#lance": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shL#longrail": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#chest#nanites": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#chest#goo": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#chest#repairSwarm": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#back#nanites": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#back#goo": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#back#repairSwarm": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#chest#shock": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#chest#seismic": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#chest#faultline": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#back#shock": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#back#seismic": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#back#faultline": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#shL#grenadeLauncher": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shL#barrage": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shL#pinpoint": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shR#grenadeLauncher": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shR#barrage": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shR#pinpoint": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#chest#deflector": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#chest#returnshield": [
+    13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-0#shL#deflector": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shL#returnshield": [
+    -1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-0#shR#deflector": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#shR#returnshield": [
+    -1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-0#back#deflector": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-0#back#returnshield": [
+    -19.53952,
+    43.42181
+  ],
+  "roster-body-pepel-1#shL#drones": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shL#halo": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shL#wingpair": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shR#drones": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shR#halo": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shR#wingpair": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shR#arc": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shR#stormdome": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shR#circuitbreaker": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shL#arc": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shL#stormdome": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shL#circuitbreaker": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shR#missiles": [
+    15.06083,
+    45.186094
+  ],
+  "roster-body-pepel-1#shR#carpet": [
+    15.06083,
+    45.186094
+  ],
+  "roster-body-pepel-1#shR#skyguard": [
+    15.948846,
+    44.972904
+  ],
+  "roster-body-pepel-1#shL#missiles": [
+    -14.891082,
+    57.399299
+  ],
+  "roster-body-pepel-1#shL#carpet": [
+    -14.891082,
+    57.399299
+  ],
+  "roster-body-pepel-1#shL#skyguard": [
+    -14.003065,
+    57.186109
+  ],
+  "roster-body-pepel-1#back#mines": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#back#cluster": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#back#trailmine": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#chest#mines": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#chest#cluster": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#chest#trailmine": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#chest#gravity": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#chest#horizon": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#chest#anchorwell": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#back#gravity": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#back#horizon": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#back#anchorwell": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#back#rail": [
+    5.024192,
+    44.505285
+  ],
+  "roster-body-pepel-1#back#lance": [
+    5.024192,
+    44.505285
+  ],
+  "roster-body-pepel-1#back#longrail": [
+    5.024192,
+    44.505285
+  ],
+  "roster-body-pepel-1#shR#rail": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shR#lance": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shR#longrail": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shL#rail": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shL#lance": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shL#longrail": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#chest#nanites": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#chest#goo": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#chest#repairSwarm": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#back#nanites": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#back#goo": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#back#repairSwarm": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#chest#shock": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#chest#seismic": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#chest#faultline": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#back#shock": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#back#seismic": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#back#faultline": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#shL#grenadeLauncher": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shL#barrage": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shL#pinpoint": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shR#grenadeLauncher": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shR#barrage": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shR#pinpoint": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#chest#deflector": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#chest#returnshield": [
+    9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-1#shL#deflector": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shL#returnshield": [
+    -16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-1#shR#deflector": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#shR#returnshield": [
+    13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-1#back#deflector": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-1#back#returnshield": [
+    -10.145002,
+    38.408097
+  ],
+  "roster-body-pepel-2#shL#drones": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shL#halo": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shL#wingpair": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#drones": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#halo": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#wingpair": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#arc": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#stormdome": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#circuitbreaker": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shL#arc": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shL#stormdome": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shL#circuitbreaker": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#missiles": [
+    21.1792,
+    51.307032
+  ],
+  "roster-body-pepel-2#shR#carpet": [
+    21.1792,
+    51.307032
+  ],
+  "roster-body-pepel-2#shR#skyguard": [
+    21.1792,
+    51.243827
+  ],
+  "roster-body-pepel-2#shL#missiles": [
+    -21.1792,
+    51.307032
+  ],
+  "roster-body-pepel-2#shL#carpet": [
+    -21.1792,
+    51.307032
+  ],
+  "roster-body-pepel-2#shL#skyguard": [
+    -21.1792,
+    51.243827
+  ],
+  "roster-body-pepel-2#back#mines": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#back#cluster": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#back#trailmine": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#chest#mines": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#chest#cluster": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#chest#trailmine": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#chest#gravity": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#chest#horizon": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#chest#anchorwell": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#back#gravity": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#back#horizon": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#back#anchorwell": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#back#rail": [
+    21.24752,
+    48.942575
+  ],
+  "roster-body-pepel-2#back#lance": [
+    21.24752,
+    48.942575
+  ],
+  "roster-body-pepel-2#back#longrail": [
+    21.24752,
+    48.942575
+  ],
+  "roster-body-pepel-2#shR#rail": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#lance": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#longrail": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shL#rail": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shL#lance": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shL#longrail": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#chest#nanites": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#chest#goo": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#chest#repairSwarm": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#back#nanites": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#back#goo": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#back#repairSwarm": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#chest#shock": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#chest#seismic": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#chest#faultline": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#back#shock": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#back#seismic": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#back#faultline": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#shL#grenadeLauncher": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shL#barrage": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shL#pinpoint": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#grenadeLauncher": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#barrage": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#pinpoint": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#chest#deflector": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#chest#returnshield": [
+    0,
+    30.75287
+  ],
+  "roster-body-pepel-2#shL#deflector": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shL#returnshield": [
+    -21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#deflector": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#shR#returnshield": [
+    21.1792,
+    50.874512
+  ],
+  "roster-body-pepel-2#back#deflector": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-2#back#returnshield": [
+    5.19232,
+    37.571589
+  ],
+  "roster-body-pepel-3#shL#drones": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shL#halo": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shL#wingpair": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shR#drones": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shR#halo": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shR#wingpair": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shR#arc": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shR#stormdome": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shR#circuitbreaker": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shL#arc": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shL#stormdome": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shL#circuitbreaker": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shR#missiles": [
+    14.891082,
+    57.399299
+  ],
+  "roster-body-pepel-3#shR#carpet": [
+    14.891082,
+    57.399299
+  ],
+  "roster-body-pepel-3#shR#skyguard": [
+    14.003065,
+    57.186109
+  ],
+  "roster-body-pepel-3#shL#missiles": [
+    -15.06083,
+    45.186094
+  ],
+  "roster-body-pepel-3#shL#carpet": [
+    -15.06083,
+    45.186094
+  ],
+  "roster-body-pepel-3#shL#skyguard": [
+    -15.948846,
+    44.972904
+  ],
+  "roster-body-pepel-3#back#mines": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#back#cluster": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#back#trailmine": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#chest#mines": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#chest#cluster": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#chest#trailmine": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#chest#gravity": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#chest#horizon": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#chest#anchorwell": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#back#gravity": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#back#horizon": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#back#anchorwell": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#back#rail": [
+    25.024339,
+    56.757888
+  ],
+  "roster-body-pepel-3#back#lance": [
+    25.024339,
+    56.757888
+  ],
+  "roster-body-pepel-3#back#longrail": [
+    25.024339,
+    56.757888
+  ],
+  "roster-body-pepel-3#shR#rail": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shR#lance": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shR#longrail": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shL#rail": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shL#lance": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shL#longrail": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#chest#nanites": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#chest#goo": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#chest#repairSwarm": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#back#nanites": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#back#goo": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#back#repairSwarm": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#chest#shock": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#chest#seismic": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#chest#faultline": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#back#shock": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#back#seismic": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#back#faultline": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#shL#grenadeLauncher": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shL#barrage": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shL#pinpoint": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shR#grenadeLauncher": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shR#barrage": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shR#pinpoint": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#chest#deflector": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#chest#returnshield": [
+    -9.516978,
+    29.145453
+  ],
+  "roster-body-pepel-3#shL#deflector": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shL#returnshield": [
+    -13.864837,
+    44.955578
+  ],
+  "roster-body-pepel-3#shR#deflector": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#shR#returnshield": [
+    16.087075,
+    57.168783
+  ],
+  "roster-body-pepel-3#back#deflector": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-3#back#returnshield": [
+    17.488052,
+    41.402302
+  ],
+  "roster-body-pepel-4#shL#drones": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shL#halo": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shL#wingpair": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shR#drones": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shR#halo": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shR#wingpair": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shR#arc": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shR#stormdome": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shR#circuitbreaker": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shL#arc": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shL#stormdome": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shL#circuitbreaker": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shR#missiles": [
+    -0.120031,
+    59.894129
+  ],
+  "roster-body-pepel-4#shR#carpet": [
+    -0.120031,
+    59.894129
+  ],
+  "roster-body-pepel-4#shR#skyguard": [
+    -1.375875,
+    59.31884
+  ],
+  "roster-body-pepel-4#shL#missiles": [
+    -0.120031,
+    42.622048
+  ],
+  "roster-body-pepel-4#shL#carpet": [
+    -0.120031,
+    42.622048
+  ],
+  "roster-body-pepel-4#shL#skyguard": [
+    -1.375875,
+    42.04676
+  ],
+  "roster-body-pepel-4#back#mines": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#back#cluster": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#back#trailmine": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#chest#mines": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#chest#cluster": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#chest#trailmine": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#chest#gravity": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#chest#horizon": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#chest#anchorwell": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#back#gravity": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#back#horizon": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#back#anchorwell": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#back#rail": [
+    14.14224,
+    63.37312
+  ],
+  "roster-body-pepel-4#back#lance": [
+    14.14224,
+    63.37312
+  ],
+  "roster-body-pepel-4#back#longrail": [
+    14.14224,
+    63.37312
+  ],
+  "roster-body-pepel-4#shR#rail": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shR#lance": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shR#longrail": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shL#rail": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shL#lance": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shL#longrail": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#chest#nanites": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#chest#goo": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#chest#repairSwarm": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#back#nanites": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#back#goo": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#back#repairSwarm": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#chest#shock": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#chest#seismic": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#chest#faultline": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#back#shock": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#back#seismic": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#back#faultline": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#shL#grenadeLauncher": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shL#barrage": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shL#pinpoint": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shR#grenadeLauncher": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shR#barrage": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shR#pinpoint": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#chest#deflector": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#chest#returnshield": [
+    -13.45904,
+    25.264806
+  ],
+  "roster-body-pepel-4#shL#deflector": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shL#returnshield": [
+    1.57136,
+    42.879211
+  ],
+  "roster-body-pepel-4#shR#deflector": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#shR#returnshield": [
+    1.57136,
+    60.151291
+  ],
+  "roster-body-pepel-4#back#deflector": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-4#back#returnshield": [
+    19.53952,
+    47.656255
+  ],
+  "roster-body-pepel-5#shL#drones": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shL#halo": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shL#wingpair": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shR#drones": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shR#halo": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shR#wingpair": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shR#arc": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shR#stormdome": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shR#circuitbreaker": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shL#arc": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shL#stormdome": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shL#circuitbreaker": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shR#missiles": [
+    -15.06083,
+    57.330083
+  ],
+  "roster-body-pepel-5#shR#carpet": [
+    -15.06083,
+    57.330083
+  ],
+  "roster-body-pepel-5#shR#skyguard": [
+    -15.948846,
+    56.392696
+  ],
+  "roster-body-pepel-5#shL#missiles": [
+    14.891082,
+    45.116877
+  ],
+  "roster-body-pepel-5#shL#carpet": [
+    14.891082,
+    45.116877
+  ],
+  "roster-body-pepel-5#shL#skyguard": [
+    14.003065,
+    44.179491
+  ],
+  "roster-body-pepel-5#back#mines": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#back#cluster": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#back#trailmine": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#chest#mines": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#chest#cluster": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#chest#trailmine": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#chest#gravity": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#chest#horizon": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#chest#anchorwell": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#back#gravity": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#back#horizon": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#back#anchorwell": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#back#rail": [
+    -5.024192,
+    64.913157
+  ],
+  "roster-body-pepel-5#back#lance": [
+    -5.024192,
+    64.913157
+  ],
+  "roster-body-pepel-5#back#longrail": [
+    -5.024192,
+    64.913157
+  ],
+  "roster-body-pepel-5#shR#rail": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shR#lance": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shR#longrail": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shL#rail": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shL#lance": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shL#longrail": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#chest#nanites": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#chest#goo": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#chest#repairSwarm": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#back#nanites": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#back#goo": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#back#repairSwarm": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#chest#shock": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#chest#seismic": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#chest#faultline": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#back#shock": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#back#seismic": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#back#faultline": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#shL#grenadeLauncher": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shL#barrage": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shL#pinpoint": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shR#grenadeLauncher": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shR#barrage": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shR#pinpoint": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#chest#deflector": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#chest#returnshield": [
+    -9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-5#shL#deflector": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shL#returnshield": [
+    16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-5#shR#deflector": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#shR#returnshield": [
+    -13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-5#back#deflector": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-5#back#returnshield": [
+    10.145002,
+    52.669968
+  ],
+  "roster-body-pepel-6#shL#drones": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shL#halo": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shL#wingpair": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#drones": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#halo": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#wingpair": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#arc": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#stormdome": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#circuitbreaker": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shL#arc": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shL#stormdome": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shL#circuitbreaker": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#missiles": [
+    -21.1792,
+    51.209145
+  ],
+  "roster-body-pepel-6#shR#carpet": [
+    -21.1792,
+    51.209145
+  ],
+  "roster-body-pepel-6#shR#skyguard": [
+    -21.1792,
+    50.121772
+  ],
+  "roster-body-pepel-6#shL#missiles": [
+    21.1792,
+    51.209145
+  ],
+  "roster-body-pepel-6#shL#carpet": [
+    21.1792,
+    51.209145
+  ],
+  "roster-body-pepel-6#shL#skyguard": [
+    21.1792,
+    50.121772
+  ],
+  "roster-body-pepel-6#back#mines": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#back#cluster": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#back#trailmine": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#chest#mines": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#chest#cluster": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#chest#trailmine": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#chest#gravity": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#chest#horizon": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#chest#anchorwell": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#back#gravity": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#back#horizon": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#back#anchorwell": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#back#rail": [
+    -21.24752,
+    60.475868
+  ],
+  "roster-body-pepel-6#back#lance": [
+    -21.24752,
+    60.475868
+  ],
+  "roster-body-pepel-6#back#longrail": [
+    -21.24752,
+    60.475868
+  ],
+  "roster-body-pepel-6#shR#rail": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#lance": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#longrail": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shL#rail": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shL#lance": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shL#longrail": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#chest#nanites": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#chest#goo": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#chest#repairSwarm": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#back#nanites": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#back#goo": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#back#repairSwarm": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#chest#shock": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#chest#seismic": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#chest#faultline": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#back#shock": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#back#seismic": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#back#faultline": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#shL#grenadeLauncher": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shL#barrage": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shL#pinpoint": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#grenadeLauncher": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#barrage": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#pinpoint": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#chest#deflector": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#chest#returnshield": [
+    0,
+    19.776741
+  ],
+  "roster-body-pepel-6#shL#deflector": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shL#returnshield": [
+    21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#deflector": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#shR#returnshield": [
+    -21.1792,
+    52.155989
+  ],
+  "roster-body-pepel-6#back#deflector": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-6#back#returnshield": [
+    -5.19232,
+    53.506476
+  ],
+  "roster-body-pepel-7#shL#drones": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shL#halo": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shL#wingpair": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shR#drones": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shR#halo": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shR#wingpair": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shR#arc": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shR#stormdome": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shR#circuitbreaker": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shL#arc": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shL#stormdome": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shL#circuitbreaker": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shR#missiles": [
+    -14.891082,
+    45.116877
+  ],
+  "roster-body-pepel-7#shR#carpet": [
+    -14.891082,
+    45.116877
+  ],
+  "roster-body-pepel-7#shR#skyguard": [
+    -14.003065,
+    44.179491
+  ],
+  "roster-body-pepel-7#shL#missiles": [
+    15.06083,
+    57.330083
+  ],
+  "roster-body-pepel-7#shL#carpet": [
+    15.06083,
+    57.330083
+  ],
+  "roster-body-pepel-7#shL#skyguard": [
+    15.948846,
+    56.392696
+  ],
+  "roster-body-pepel-7#back#mines": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#back#cluster": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#back#trailmine": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#chest#mines": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#chest#cluster": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#chest#trailmine": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#chest#gravity": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#chest#horizon": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#chest#anchorwell": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#back#gravity": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#back#horizon": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#back#anchorwell": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#back#rail": [
+    -25.024339,
+    52.660555
+  ],
+  "roster-body-pepel-7#back#lance": [
+    -25.024339,
+    52.660555
+  ],
+  "roster-body-pepel-7#back#longrail": [
+    -25.024339,
+    52.660555
+  ],
+  "roster-body-pepel-7#shR#rail": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shR#lance": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shR#longrail": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shL#rail": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shL#lance": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shL#longrail": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#chest#nanites": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#chest#goo": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#chest#repairSwarm": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#back#nanites": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#back#goo": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#back#repairSwarm": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#chest#shock": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#chest#seismic": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#chest#faultline": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#back#shock": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#back#seismic": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#back#faultline": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#shL#grenadeLauncher": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shL#barrage": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shL#pinpoint": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shR#grenadeLauncher": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shR#barrage": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shR#pinpoint": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#chest#deflector": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#chest#returnshield": [
+    9.516978,
+    21.384158
+  ],
+  "roster-body-pepel-7#shL#deflector": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shL#returnshield": [
+    13.864837,
+    58.074924
+  ],
+  "roster-body-pepel-7#shR#deflector": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#shR#returnshield": [
+    -16.087075,
+    45.861719
+  ],
+  "roster-body-pepel-7#back#deflector": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-pepel-7#back#returnshield": [
+    -17.488052,
+    49.675763
+  ],
+  "roster-body-omega-0#shL#drones": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shL#halo": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shL#wingpair": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shR#drones": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shR#halo": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shR#wingpair": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shR#arc": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shR#stormdome": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shR#circuitbreaker": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shL#arc": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shL#stormdome": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shL#circuitbreaker": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shR#missiles": [
+    0.131001,
+    46.517704
+  ],
+  "roster-body-omega-0#shR#carpet": [
+    0.131001,
+    46.517704
+  ],
+  "roster-body-omega-0#shR#skyguard": [
+    1.50163,
+    45.889834
+  ],
+  "roster-body-omega-0#shL#missiles": [
+    0.131001,
+    65.368452
+  ],
+  "roster-body-omega-0#shL#carpet": [
+    0.131001,
+    65.368452
+  ],
+  "roster-body-omega-0#shL#skyguard": [
+    1.50163,
+    64.740582
+  ],
+  "roster-body-omega-0#back#mines": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#back#cluster": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#back#trailmine": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#chest#mines": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#chest#cluster": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#chest#trailmine": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#chest#gravity": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#chest#horizon": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#chest#anchorwell": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#back#gravity": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#back#horizon": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#back#anchorwell": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#back#rail": [
+    -15.434841,
+    50.253865
+  ],
+  "roster-body-omega-0#back#lance": [
+    -15.434841,
+    50.253865
+  ],
+  "roster-body-omega-0#back#longrail": [
+    -15.434841,
+    50.253865
+  ],
+  "roster-body-omega-0#shR#rail": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shR#lance": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shR#longrail": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shL#rail": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shL#lance": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shL#longrail": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#chest#nanites": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#chest#goo": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#chest#repairSwarm": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#back#nanites": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#back#goo": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#back#repairSwarm": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#chest#shock": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#chest#seismic": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#chest#faultline": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#back#shock": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#back#seismic": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#back#faultline": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#shL#grenadeLauncher": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shL#barrage": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shL#pinpoint": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shR#grenadeLauncher": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shR#barrage": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shR#pinpoint": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#chest#deflector": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#chest#returnshield": [
+    14.540067,
+    27.574009
+  ],
+  "roster-body-omega-0#shL#deflector": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shL#returnshield": [
+    -1.714982,
+    65.649119
+  ],
+  "roster-body-omega-0#shR#deflector": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#shR#returnshield": [
+    -1.714982,
+    46.79837
+  ],
+  "roster-body-omega-0#back#deflector": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-0#back#returnshield": [
+    -21.325432,
+    47.390563
+  ],
+  "roster-body-omega-1#shL#drones": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shL#halo": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shL#wingpair": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shR#drones": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shR#halo": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shR#wingpair": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shR#arc": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shR#stormdome": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shR#circuitbreaker": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shL#arc": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shL#stormdome": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shL#circuitbreaker": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shR#missiles": [
+    16.43739,
+    49.316103
+  ],
+  "roster-body-omega-1#shR#carpet": [
+    16.43739,
+    49.316103
+  ],
+  "roster-body-omega-1#shR#skyguard": [
+    17.406571,
+    49.083427
+  ],
+  "roster-body-omega-1#shL#missiles": [
+    -16.252126,
+    62.645595
+  ],
+  "roster-body-omega-1#shL#carpet": [
+    -16.252126,
+    62.645595
+  ],
+  "roster-body-omega-1#shL#skyguard": [
+    -15.282946,
+    62.412919
+  ],
+  "roster-body-omega-1#back#mines": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#back#cluster": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#back#trailmine": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#chest#mines": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#chest#cluster": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#chest#trailmine": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#chest#gravity": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#chest#horizon": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#chest#anchorwell": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#back#gravity": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#back#horizon": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#back#anchorwell": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#back#rail": [
+    5.483403,
+    48.573068
+  ],
+  "roster-body-omega-1#back#lance": [
+    5.483403,
+    48.573068
+  ],
+  "roster-body-omega-1#back#longrail": [
+    5.483403,
+    48.573068
+  ],
+  "roster-body-omega-1#shR#rail": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shR#lance": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shR#longrail": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shL#rail": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shL#lance": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shL#longrail": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#chest#nanites": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#chest#goo": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#chest#repairSwarm": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#back#nanites": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#back#goo": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#back#repairSwarm": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#chest#shock": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#chest#seismic": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#chest#faultline": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#back#shock": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#back#seismic": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#back#faultline": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#shL#grenadeLauncher": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shL#barrage": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shL#pinpoint": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shR#grenadeLauncher": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shR#barrage": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shR#pinpoint": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#chest#deflector": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#chest#returnshield": [
+    10.28138,
+    31.766349
+  ],
+  "roster-body-omega-1#shL#deflector": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shL#returnshield": [
+    -17.557434,
+    62.39401
+  ],
+  "roster-body-omega-1#shR#deflector": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#shR#returnshield": [
+    15.132083,
+    49.064518
+  ],
+  "roster-body-omega-1#back#deflector": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-1#back#returnshield": [
+    -11.072256,
+    41.918597
+  ],
+  "roster-body-omega-2#shL#drones": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shL#halo": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shL#wingpair": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#drones": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#halo": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#wingpair": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#arc": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#stormdome": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#circuitbreaker": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shL#arc": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shL#stormdome": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shL#circuitbreaker": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#missiles": [
+    23.114979,
+    55.996495
+  ],
+  "roster-body-omega-2#shR#carpet": [
+    23.114979,
+    55.996495
+  ],
+  "roster-body-omega-2#shR#skyguard": [
+    23.114979,
+    55.927513
+  ],
+  "roster-body-omega-2#shL#missiles": [
+    -23.114979,
+    55.996495
+  ],
+  "roster-body-omega-2#shL#carpet": [
+    -23.114979,
+    55.996495
+  ],
+  "roster-body-omega-2#shL#skyguard": [
+    -23.114979,
+    55.927513
+  ],
+  "roster-body-omega-2#back#mines": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#back#cluster": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#back#trailmine": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#chest#mines": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#chest#cluster": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#chest#trailmine": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#chest#gravity": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#chest#horizon": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#chest#anchorwell": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#back#gravity": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#back#horizon": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#back#anchorwell": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#back#rail": [
+    23.189543,
+    53.415927
+  ],
+  "roster-body-omega-2#back#lance": [
+    23.189543,
+    53.415927
+  ],
+  "roster-body-omega-2#back#longrail": [
+    23.189543,
+    53.415927
+  ],
+  "roster-body-omega-2#shR#rail": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#lance": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#longrail": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shL#rail": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shL#lance": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shL#longrail": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#chest#nanites": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#chest#goo": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#chest#repairSwarm": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#back#nanites": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#back#goo": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#back#repairSwarm": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#chest#shock": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#chest#seismic": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#chest#faultline": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#back#shock": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#back#seismic": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#back#faultline": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#shL#grenadeLauncher": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shL#barrage": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shL#pinpoint": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#grenadeLauncher": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#barrage": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#pinpoint": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#chest#deflector": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#chest#returnshield": [
+    0,
+    33.502873
+  ],
+  "roster-body-omega-2#shL#deflector": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shL#returnshield": [
+    -23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#deflector": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#shR#returnshield": [
+    23.114979,
+    55.524443
+  ],
+  "roster-body-omega-2#back#deflector": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-2#back#returnshield": [
+    5.666898,
+    41.005632
+  ],
+  "roster-body-omega-3#shL#drones": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shL#halo": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shL#wingpair": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shR#drones": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shR#halo": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shR#wingpair": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shR#arc": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shR#stormdome": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shR#circuitbreaker": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shL#arc": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shL#stormdome": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shL#circuitbreaker": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shR#missiles": [
+    16.252126,
+    62.645595
+  ],
+  "roster-body-omega-3#shR#carpet": [
+    16.252126,
+    62.645595
+  ],
+  "roster-body-omega-3#shR#skyguard": [
+    15.282946,
+    62.412919
+  ],
+  "roster-body-omega-3#shL#missiles": [
+    -16.43739,
+    49.316103
+  ],
+  "roster-body-omega-3#shL#carpet": [
+    -16.43739,
+    49.316103
+  ],
+  "roster-body-omega-3#shL#skyguard": [
+    -17.406571,
+    49.083427
+  ],
+  "roster-body-omega-3#back#mines": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#back#cluster": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#back#trailmine": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#chest#mines": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#chest#cluster": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#chest#trailmine": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#chest#gravity": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#chest#horizon": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#chest#anchorwell": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#back#gravity": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#back#horizon": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#back#anchorwell": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#back#rail": [
+    27.311564,
+    61.945559
+  ],
+  "roster-body-omega-3#back#lance": [
+    27.311564,
+    61.945559
+  ],
+  "roster-body-omega-3#back#longrail": [
+    27.311564,
+    61.945559
+  ],
+  "roster-body-omega-3#shR#rail": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shR#lance": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shR#longrail": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shL#rail": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shL#lance": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shL#longrail": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#chest#nanites": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#chest#goo": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#chest#repairSwarm": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#back#nanites": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#back#goo": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#back#repairSwarm": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#chest#shock": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#chest#seismic": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#chest#faultline": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#back#shock": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#back#seismic": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#back#faultline": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#shL#grenadeLauncher": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shL#barrage": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shL#pinpoint": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shR#grenadeLauncher": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shR#barrage": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shR#pinpoint": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#chest#deflector": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#chest#returnshield": [
+    -10.28138,
+    31.766349
+  ],
+  "roster-body-omega-3#shL#deflector": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shL#returnshield": [
+    -15.132083,
+    49.064518
+  ],
+  "roster-body-omega-3#shR#deflector": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#shR#returnshield": [
+    17.557434,
+    62.39401
+  ],
+  "roster-body-omega-3#back#deflector": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-3#back#returnshield": [
+    19.08646,
+    45.186472
+  ],
+  "roster-body-omega-4#shL#drones": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shL#halo": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shL#wingpair": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shR#drones": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shR#halo": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shR#wingpair": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shR#arc": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shR#stormdome": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shR#circuitbreaker": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shL#arc": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shL#stormdome": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shL#circuitbreaker": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shR#missiles": [
+    -0.131001,
+    65.368452
+  ],
+  "roster-body-omega-4#shR#carpet": [
+    -0.131001,
+    65.368452
+  ],
+  "roster-body-omega-4#shR#skyguard": [
+    -1.50163,
+    64.740582
+  ],
+  "roster-body-omega-4#shL#missiles": [
+    -0.131001,
+    46.517704
+  ],
+  "roster-body-omega-4#shL#carpet": [
+    -0.131001,
+    46.517704
+  ],
+  "roster-body-omega-4#shL#skyguard": [
+    -1.50163,
+    45.889834
+  ],
+  "roster-body-omega-4#back#mines": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#back#cluster": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#back#trailmine": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#chest#mines": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#chest#cluster": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#chest#trailmine": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#chest#gravity": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#chest#horizon": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#chest#anchorwell": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#back#gravity": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#back#horizon": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#back#anchorwell": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#back#rail": [
+    15.434841,
+    69.165423
+  ],
+  "roster-body-omega-4#back#lance": [
+    15.434841,
+    69.165423
+  ],
+  "roster-body-omega-4#back#longrail": [
+    15.434841,
+    69.165423
+  ],
+  "roster-body-omega-4#shR#rail": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shR#lance": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shR#longrail": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shL#rail": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shL#lance": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shL#longrail": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#chest#nanites": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#chest#goo": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#chest#repairSwarm": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#back#nanites": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#back#goo": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#back#repairSwarm": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#chest#shock": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#chest#seismic": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#chest#faultline": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#back#shock": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#back#seismic": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#back#faultline": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#shL#grenadeLauncher": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shL#barrage": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shL#pinpoint": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shR#grenadeLauncher": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shR#barrage": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shR#pinpoint": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#chest#deflector": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#chest#returnshield": [
+    -14.540067,
+    27.574009
+  ],
+  "roster-body-omega-4#shL#deflector": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shL#returnshield": [
+    1.714982,
+    46.79837
+  ],
+  "roster-body-omega-4#shR#deflector": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#shR#returnshield": [
+    1.714982,
+    65.649119
+  ],
+  "roster-body-omega-4#back#deflector": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-4#back#returnshield": [
+    21.325432,
+    52.012037
+  ],
+  "roster-body-omega-5#shL#drones": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shL#halo": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shL#wingpair": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shR#drones": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shR#halo": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shR#wingpair": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shR#arc": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shR#stormdome": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shR#circuitbreaker": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shL#arc": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shL#stormdome": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shL#circuitbreaker": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shR#missiles": [
+    -16.43739,
+    62.570052
+  ],
+  "roster-body-omega-5#shR#carpet": [
+    -16.43739,
+    62.570052
+  ],
+  "roster-body-omega-5#shR#skyguard": [
+    -17.406571,
+    61.546989
+  ],
+  "roster-body-omega-5#shL#missiles": [
+    16.252126,
+    49.24056
+  ],
+  "roster-body-omega-5#shL#carpet": [
+    16.252126,
+    49.24056
+  ],
+  "roster-body-omega-5#shL#skyguard": [
+    15.282946,
+    48.217496
+  ],
+  "roster-body-omega-5#back#mines": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#back#cluster": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#back#trailmine": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#chest#mines": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#chest#cluster": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#chest#trailmine": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#chest#gravity": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#chest#horizon": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#chest#anchorwell": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#back#gravity": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#back#horizon": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#back#anchorwell": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#back#rail": [
+    -5.483403,
+    70.84622
+  ],
+  "roster-body-omega-5#back#lance": [
+    -5.483403,
+    70.84622
+  ],
+  "roster-body-omega-5#back#longrail": [
+    -5.483403,
+    70.84622
+  ],
+  "roster-body-omega-5#shR#rail": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shR#lance": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shR#longrail": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shL#rail": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shL#lance": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shL#longrail": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#chest#nanites": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#chest#goo": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#chest#repairSwarm": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#back#nanites": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#back#goo": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#back#repairSwarm": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#chest#shock": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#chest#seismic": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#chest#faultline": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#back#shock": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#back#seismic": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#back#faultline": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#shL#grenadeLauncher": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shL#barrage": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shL#pinpoint": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shR#grenadeLauncher": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shR#barrage": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shR#pinpoint": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#chest#deflector": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#chest#returnshield": [
+    -10.28138,
+    23.381669
+  ],
+  "roster-body-omega-5#shL#deflector": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shL#returnshield": [
+    17.557434,
+    50.05348
+  ],
+  "roster-body-omega-5#shR#deflector": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#shR#returnshield": [
+    -15.132083,
+    63.382972
+  ],
+  "roster-body-omega-5#back#deflector": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-5#back#returnshield": [
+    11.072256,
+    57.484004
+  ],
+  "roster-body-omega-6#shL#drones": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shL#halo": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shL#wingpair": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#drones": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#halo": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#wingpair": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#arc": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#stormdome": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#circuitbreaker": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shL#arc": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shL#stormdome": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shL#circuitbreaker": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#missiles": [
+    -23.114979,
+    55.889661
+  ],
+  "roster-body-omega-6#shR#carpet": [
+    -23.114979,
+    55.889661
+  ],
+  "roster-body-omega-6#shR#skyguard": [
+    -23.114979,
+    54.702902
+  ],
+  "roster-body-omega-6#shL#missiles": [
+    23.114979,
+    55.889661
+  ],
+  "roster-body-omega-6#shL#carpet": [
+    23.114979,
+    55.889661
+  ],
+  "roster-body-omega-6#shL#skyguard": [
+    23.114979,
+    54.702902
+  ],
+  "roster-body-omega-6#back#mines": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#back#cluster": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#back#trailmine": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#chest#mines": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#chest#cluster": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#chest#trailmine": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#chest#gravity": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#chest#horizon": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#chest#anchorwell": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#back#gravity": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#back#horizon": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#back#anchorwell": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#back#rail": [
+    -23.189543,
+    66.003362
+  ],
+  "roster-body-omega-6#back#lance": [
+    -23.189543,
+    66.003362
+  ],
+  "roster-body-omega-6#back#longrail": [
+    -23.189543,
+    66.003362
+  ],
+  "roster-body-omega-6#shR#rail": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#lance": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#longrail": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shL#rail": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shL#lance": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shL#longrail": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#chest#nanites": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#chest#goo": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#chest#repairSwarm": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#back#nanites": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#back#goo": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#back#repairSwarm": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#chest#shock": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#chest#seismic": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#chest#faultline": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#back#shock": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#back#seismic": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#back#faultline": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#shL#grenadeLauncher": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shL#barrage": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shL#pinpoint": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#grenadeLauncher": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#barrage": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#pinpoint": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#chest#deflector": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#chest#returnshield": [
+    0,
+    21.645145
+  ],
+  "roster-body-omega-6#shL#deflector": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shL#returnshield": [
+    23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#deflector": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#shR#returnshield": [
+    -23.114979,
+    56.923047
+  ],
+  "roster-body-omega-6#back#deflector": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-6#back#returnshield": [
+    -5.666898,
+    58.396968
+  ],
+  "roster-body-omega-7#shL#drones": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shL#halo": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shL#wingpair": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shR#drones": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shR#halo": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shR#wingpair": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shR#arc": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shR#stormdome": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shR#circuitbreaker": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shL#arc": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shL#stormdome": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shL#circuitbreaker": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shR#missiles": [
+    -16.252126,
+    49.24056
+  ],
+  "roster-body-omega-7#shR#carpet": [
+    -16.252126,
+    49.24056
+  ],
+  "roster-body-omega-7#shR#skyguard": [
+    -15.282946,
+    48.217496
+  ],
+  "roster-body-omega-7#shL#missiles": [
+    16.43739,
+    62.570052
+  ],
+  "roster-body-omega-7#shL#carpet": [
+    16.43739,
+    62.570052
+  ],
+  "roster-body-omega-7#shL#skyguard": [
+    17.406571,
+    61.546989
+  ],
+  "roster-body-omega-7#back#mines": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#back#cluster": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#back#trailmine": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#chest#mines": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#chest#cluster": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#chest#trailmine": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#chest#gravity": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#chest#horizon": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#chest#anchorwell": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#back#gravity": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#back#horizon": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#back#anchorwell": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#back#rail": [
+    -27.311564,
+    57.473729
+  ],
+  "roster-body-omega-7#back#lance": [
+    -27.311564,
+    57.473729
+  ],
+  "roster-body-omega-7#back#longrail": [
+    -27.311564,
+    57.473729
+  ],
+  "roster-body-omega-7#shR#rail": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shR#lance": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shR#longrail": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shL#rail": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shL#lance": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shL#longrail": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#chest#nanites": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#chest#goo": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#chest#repairSwarm": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#back#nanites": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#back#goo": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#back#repairSwarm": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#chest#shock": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#chest#seismic": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#chest#faultline": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#back#shock": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#back#seismic": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#back#faultline": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#shL#grenadeLauncher": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shL#barrage": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shL#pinpoint": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shR#grenadeLauncher": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shR#barrage": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shR#pinpoint": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#chest#deflector": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#chest#returnshield": [
+    10.28138,
+    23.381669
+  ],
+  "roster-body-omega-7#shL#deflector": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shL#returnshield": [
+    15.132083,
+    63.382972
+  ],
+  "roster-body-omega-7#shR#deflector": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#shR#returnshield": [
+    -17.557434,
+    50.05348
+  ],
+  "roster-body-omega-7#back#deflector": [
+    -19.08646,
+    54.216128
+  ],
+  "roster-body-omega-7#back#returnshield": [
+    -19.08646,
+    54.216128
+  ]
+}

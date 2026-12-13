@@ -1,0 +1,8498 @@
+{
+  "form-trim-iskra-base-2-A-0": [
+    7.309106
+  ],
+  "form-trim-iskra-base-3-A-0": [
+    7.140905
+  ],
+  "form-trim-iskra-base-4-A-0": [
+    6.755232
+  ],
+  "form-trim-iskra-flywheel-2-A-0": [
+    6.27045
+  ],
+  "form-trim-iskra-flywheel-3-A-0": [
+    6.057096
+  ],
+  "form-trim-iskra-flywheel-3-B-0": [
+    6.083536
+  ],
+  "form-trim-iskra-flywheel-4-A-0": [
+    5.623958
+  ],
+  "form-trim-iskra-flywheel-4-B-0": [
+    6.018131
+  ],
+  "form-trim-iskra-carousel-2-A-0": [
+    7.893563
+  ],
+  "form-trim-iskra-carousel-3-A-0": [
+    7.994653
+  ],
+  "form-trim-iskra-carousel-3-B-0": [
+    7.994653
+  ],
+  "form-trim-iskra-carousel-4-A-0": [
+    8.038997
+  ],
+  "form-trim-iskra-carousel-4-B-0": [
+    8.038997
+  ],
+  "form-trim-iskra-fort-2-A-0": [
+    6.267278
+  ],
+  "form-trim-iskra-fort-3-A-0": [
+    5.967166
+  ],
+  "form-trim-iskra-fort-3-B-0": [
+    6.107232
+  ],
+  "form-trim-iskra-fort-4-A-0": [
+    5.206648
+  ],
+  "form-trim-iskra-fort-4-B-0": [
+    5.181616
+  ],
+  "form-trim-iskra-trapper-2-A-0": [
+    7.375367
+  ],
+  "form-trim-iskra-trapper-3-A-0": [
+    7.179982
+  ],
+  "form-trim-iskra-trapper-3-B-0": [
+    7.258136
+  ],
+  "form-trim-iskra-trapper-4-A-0": [
+    6.685233
+  ],
+  "form-trim-iskra-trapper-4-B-0": [
+    6.882414
+  ],
+  "form-trim-iskra-forge-2-A-0": [
+    12.737417
+  ],
+  "form-trim-iskra-forge-3-A-0": [
+    13.682062
+  ],
+  "form-trim-iskra-forge-3-B-0": [
+    13.682062
+  ],
+  "form-trim-iskra-forge-4-A-0": [
+    14.553225
+  ],
+  "form-trim-iskra-forge-4-B-0": [
+    14.553225
+  ],
+  "form-trim-iskra-lighthouse-2-A-0": [
+    15.976734
+  ],
+  "form-trim-iskra-lighthouse-3-A-0": [
+    16.58005
+  ],
+  "form-trim-iskra-lighthouse-3-B-0": [
+    16.221459
+  ],
+  "form-trim-iskra-lighthouse-4-A-0": [
+    18.226552
+  ],
+  "form-trim-iskra-lighthouse-4-B-0": [
+    17.687217
+  ],
+  "form-trim-iskra-mirror-2-A-0": [
+    11.404314
+  ],
+  "form-trim-iskra-mirror-3-A-0": [
+    12.335483
+  ],
+  "form-trim-iskra-mirror-3-B-0": [
+    12.656321
+  ],
+  "form-trim-iskra-mirror-4-A-0": [
+    12.792015
+  ],
+  "form-trim-iskra-mirror-4-B-0": [
+    12.608459
+  ],
+  "form-trim-iskra-lancet-2-A-0": [
+    8.320352
+  ],
+  "form-trim-iskra-lancet-3-A-0": [
+    8.577921
+  ],
+  "form-trim-iskra-lancet-3-B-0": [
+    7.77939
+  ],
+  "form-trim-iskra-lancet-4-A-0": [
+    8.620056
+  ],
+  "form-trim-iskra-lancet-4-B-0": [
+    7.781599
+  ],
+  "form-trim-iskra-interceptor-2-A-0": [
+    7.434832
+  ],
+  "form-trim-iskra-interceptor-3-A-0": [
+    7.670427
+  ],
+  "form-trim-iskra-interceptor-3-B-0": [
+    7.717546
+  ],
+  "form-trim-iskra-interceptor-4-A-0": [
+    7.670427
+  ],
+  "form-trim-iskra-interceptor-4-B-0": [
+    7.73774
+  ],
+  "form-trim-iskra-heron-2-A-0": [
+    5.85646
+  ],
+  "form-trim-iskra-heron-3-A-0": [
+    4.961086
+  ],
+  "form-trim-iskra-heron-3-B-0": [
+    3.493148
+  ],
+  "form-trim-iskra-heron-4-A-0": [
+    4.113284
+  ],
+  "form-trim-iskra-heron-4-B-0": [
+    2.673379
+  ],
+  "form-trim-iskra-shuttle-2-A-0": [
+    8.177296
+  ],
+  "form-trim-iskra-shuttle-3-A-0": [
+    8.164129
+  ],
+  "form-trim-iskra-shuttle-3-B-0": [
+    8.164129
+  ],
+  "form-trim-iskra-shuttle-4-A-0": [
+    8.128909
+  ],
+  "form-trim-iskra-shuttle-4-B-0": [
+    8.128909
+  ],
+  "form-trim-iskra-mirror-4-A-0-center-rail": [
+    12.056876
+  ],
+  "form-trim-iskra-base-2-A-1": [
+    6.421335
+  ],
+  "form-trim-iskra-base-3-A-1": [
+    8.08517
+  ],
+  "form-trim-iskra-base-4-A-1": [
+    8.75137
+  ],
+  "form-trim-iskra-flywheel-2-A-1": [
+    6.27045
+  ],
+  "form-trim-iskra-flywheel-3-A-1": [
+    6.66753
+  ],
+  "form-trim-iskra-flywheel-3-B-1": [
+    6.94554
+  ],
+  "form-trim-iskra-flywheel-4-A-1": [
+    5.250672
+  ],
+  "form-trim-iskra-flywheel-4-B-1": [
+    7.345168
+  ],
+  "form-trim-iskra-carousel-2-A-1": [
+    12.456679
+  ],
+  "form-trim-iskra-carousel-3-A-1": [
+    12.03604
+  ],
+  "form-trim-iskra-carousel-3-B-1": [
+    15.798737
+  ],
+  "form-trim-iskra-carousel-4-A-1": [
+    11.747858
+  ],
+  "form-trim-iskra-carousel-4-B-1": [
+    17.235605
+  ],
+  "form-trim-iskra-fort-2-A-1": [
+    2.129729
+  ],
+  "form-trim-iskra-fort-3-A-1": [
+    1.883804
+  ],
+  "form-trim-iskra-fort-3-B-1": [
+    2.779612
+  ],
+  "form-trim-iskra-fort-4-A-1": [
+    1.628331
+  ],
+  "form-trim-iskra-fort-4-B-1": [
+    3.0899
+  ],
+  "form-trim-iskra-trapper-2-A-1": [
+    13.666433
+  ],
+  "form-trim-iskra-trapper-3-A-1": [
+    14.300979
+  ],
+  "form-trim-iskra-trapper-3-B-1": [
+    14.47329
+  ],
+  "form-trim-iskra-trapper-4-A-1": [
+    15.787303
+  ],
+  "form-trim-iskra-trapper-4-B-1": [
+    16.703233
+  ],
+  "form-trim-iskra-forge-2-A-1": [
+    18.830752
+  ],
+  "form-trim-iskra-forge-3-A-1": [
+    20.606673
+  ],
+  "form-trim-iskra-forge-3-B-1": [
+    20.606673
+  ],
+  "form-trim-iskra-forge-4-A-1": [
+    21.83698
+  ],
+  "form-trim-iskra-forge-4-B-1": [
+    21.83698
+  ],
+  "form-trim-iskra-lighthouse-2-A-1": [
+    25.295636
+  ],
+  "form-trim-iskra-lighthouse-3-A-1": [
+    26.119549
+  ],
+  "form-trim-iskra-lighthouse-3-B-1": [
+    23.489983
+  ],
+  "form-trim-iskra-lighthouse-4-A-1": [
+    27.986649
+  ],
+  "form-trim-iskra-lighthouse-4-B-1": [
+    24.031671
+  ],
+  "form-trim-iskra-mirror-2-A-1": [
+    20.265879
+  ],
+  "form-trim-iskra-mirror-3-A-1": [
+    21.197049
+  ],
+  "form-trim-iskra-mirror-3-B-1": [
+    21.517887
+  ],
+  "form-trim-iskra-mirror-4-A-1": [
+    21.65358
+  ],
+  "form-trim-iskra-mirror-4-B-1": [
+    21.561138
+  ],
+  "form-trim-iskra-lancet-2-A-1": [
+    5.049107
+  ],
+  "form-trim-iskra-lancet-3-A-1": [
+    4.159236
+  ],
+  "form-trim-iskra-lancet-3-B-1": [
+    3.656707
+  ],
+  "form-trim-iskra-lancet-4-A-1": [
+    2.142041
+  ],
+  "form-trim-iskra-lancet-4-B-1": [
+    1.925567
+  ],
+  "form-trim-iskra-interceptor-2-A-1": [
+    11.373306
+  ],
+  "form-trim-iskra-interceptor-3-A-1": [
+    13.116497
+  ],
+  "form-trim-iskra-interceptor-3-B-1": [
+    12.282301
+  ],
+  "form-trim-iskra-interceptor-4-A-1": [
+    13.116497
+  ],
+  "form-trim-iskra-interceptor-4-B-1": [
+    12.708333
+  ],
+  "form-trim-iskra-heron-2-A-1": [
+    11.473627
+  ],
+  "form-trim-iskra-heron-3-A-1": [
+    12.542109
+  ],
+  "form-trim-iskra-heron-3-B-1": [
+    8.749826
+  ],
+  "form-trim-iskra-heron-4-A-1": [
+    13.927185
+  ],
+  "form-trim-iskra-heron-4-B-1": [
+    8.431783
+  ],
+  "form-trim-iskra-shuttle-2-A-1": [
+    14.442805
+  ],
+  "form-trim-iskra-shuttle-3-A-1": [
+    14.505636
+  ],
+  "form-trim-iskra-shuttle-3-B-1": [
+    14.763897
+  ],
+  "form-trim-iskra-shuttle-4-A-1": [
+    14.519243
+  ],
+  "form-trim-iskra-shuttle-4-B-1": [
+    16.046209
+  ],
+  "form-trim-iskra-mirror-4-A-1-center-rail": [
+    20.918442
+  ],
+  "form-trim-iskra-base-2-A-2": [
+    6.053609
+  ],
+  "form-trim-iskra-base-3-A-2": [
+    8.476298
+  ],
+  "form-trim-iskra-base-4-A-2": [
+    9.578198
+  ],
+  "form-trim-iskra-flywheel-2-A-2": [
+    6.27045
+  ],
+  "form-trim-iskra-flywheel-3-A-2": [
+    6.92038
+  ],
+  "form-trim-iskra-flywheel-3-B-2": [
+    7.302593
+  ],
+  "form-trim-iskra-flywheel-4-A-2": [
+    5.096052
+  ],
+  "form-trim-iskra-flywheel-4-B-2": [
+    7.894845
+  ],
+  "form-trim-iskra-carousel-2-A-2": [
+    14.346783
+  ],
+  "form-trim-iskra-carousel-3-A-2": [
+    13.710036
+  ],
+  "form-trim-iskra-carousel-3-B-2": [
+    19.031294
+  ],
+  "form-trim-iskra-carousel-4-A-2": [
+    13.284118
+  ],
+  "form-trim-iskra-carousel-4-B-2": [
+    21.044965
+  ],
+  "form-trim-iskra-fort-2-A-2": [
+    0.4159
+  ],
+  "form-trim-iskra-fort-3-A-2": [
+    0.192419
+  ],
+  "form-trim-iskra-fort-3-B-2": [
+    1.401266
+  ],
+  "form-trim-iskra-fort-4-A-2": [
+    0.146144
+  ],
+  "form-trim-iskra-fort-4-B-2": [
+    2.223483
+  ],
+  "form-trim-iskra-trapper-2-A-2": [
+    16.272278
+  ],
+  "form-trim-iskra-trapper-3-A-2": [
+    17.250592
+  ],
+  "form-trim-iskra-trapper-3-B-2": [
+    17.461905
+  ],
+  "form-trim-iskra-trapper-4-A-2": [
+    19.557504
+  ],
+  "form-trim-iskra-trapper-4-B-2": [
+    20.771149
+  ],
+  "form-trim-iskra-forge-2-A-2": [
+    21.354694
+  ],
+  "form-trim-iskra-forge-3-A-2": [
+    23.474941
+  ],
+  "form-trim-iskra-forge-3-B-2": [
+    23.474941
+  ],
+  "form-trim-iskra-forge-4-A-2": [
+    24.85401
+  ],
+  "form-trim-iskra-forge-4-B-2": [
+    24.85401
+  ],
+  "form-trim-iskra-lighthouse-2-A-2": [
+    29.155651
+  ],
+  "form-trim-iskra-lighthouse-3-A-2": [
+    30.070939
+  ],
+  "form-trim-iskra-lighthouse-3-B-2": [
+    26.500704
+  ],
+  "form-trim-iskra-lighthouse-4-A-2": [
+    32.029414
+  ],
+  "form-trim-iskra-lighthouse-4-B-2": [
+    26.65963
+  ],
+  "form-trim-iskra-mirror-2-A-2": [
+    23.93646
+  ],
+  "form-trim-iskra-mirror-3-A-2": [
+    24.867629
+  ],
+  "form-trim-iskra-mirror-3-B-2": [
+    25.188467
+  ],
+  "form-trim-iskra-mirror-4-A-2": [
+    25.324161
+  ],
+  "form-trim-iskra-mirror-4-B-2": [
+    25.26946
+  ],
+  "form-trim-iskra-lancet-2-A-2": [
+    3.694113
+  ],
+  "form-trim-iskra-lancet-3-A-2": [
+    2.328956
+  ],
+  "form-trim-iskra-lancet-3-B-2": [
+    1.949036
+  ],
+  "form-trim-iskra-lancet-4-A-2": [
+    -0.54124
+  ],
+  "form-trim-iskra-lancet-4-B-2": [
+    -0.50008
+  ],
+  "form-trim-iskra-interceptor-2-A-2": [
+    13.004675
+  ],
+  "form-trim-iskra-interceptor-3-A-2": [
+    15.372332
+  ],
+  "form-trim-iskra-interceptor-3-B-2": [
+    14.173085
+  ],
+  "form-trim-iskra-interceptor-4-A-2": [
+    15.372332
+  ],
+  "form-trim-iskra-interceptor-4-B-2": [
+    14.76722
+  ],
+  "form-trim-iskra-heron-2-A-2": [
+    13.800333
+  ],
+  "form-trim-iskra-heron-3-A-2": [
+    15.682271
+  ],
+  "form-trim-iskra-heron-3-B-2": [
+    10.927214
+  ],
+  "form-trim-iskra-heron-4-A-2": [
+    17.992235
+  ],
+  "form-trim-iskra-heron-4-B-2": [
+    10.816991
+  ],
+  "form-trim-iskra-shuttle-2-A-2": [
+    17.038063
+  ],
+  "form-trim-iskra-shuttle-3-A-2": [
+    17.132374
+  ],
+  "form-trim-iskra-shuttle-3-B-2": [
+    17.49761
+  ],
+  "form-trim-iskra-shuttle-4-A-2": [
+    17.166206
+  ],
+  "form-trim-iskra-shuttle-4-B-2": [
+    19.325662
+  ],
+  "form-trim-iskra-mirror-4-A-2-center-rail": [
+    24.589022
+  ],
+  "form-trim-iskra-base-2-A-3": [
+    6.421335
+  ],
+  "form-trim-iskra-base-3-A-3": [
+    8.08517
+  ],
+  "form-trim-iskra-base-4-A-3": [
+    8.75137
+  ],
+  "form-trim-iskra-flywheel-2-A-3": [
+    6.27045
+  ],
+  "form-trim-iskra-flywheel-3-A-3": [
+    6.66753
+  ],
+  "form-trim-iskra-flywheel-3-B-3": [
+    6.94554
+  ],
+  "form-trim-iskra-flywheel-4-A-3": [
+    5.250672
+  ],
+  "form-trim-iskra-flywheel-4-B-3": [
+    7.345168
+  ],
+  "form-trim-iskra-carousel-2-A-3": [
+    12.456679
+  ],
+  "form-trim-iskra-carousel-3-A-3": [
+    12.03604
+  ],
+  "form-trim-iskra-carousel-3-B-3": [
+    15.798737
+  ],
+  "form-trim-iskra-carousel-4-A-3": [
+    11.747858
+  ],
+  "form-trim-iskra-carousel-4-B-3": [
+    17.235605
+  ],
+  "form-trim-iskra-fort-2-A-3": [
+    2.129729
+  ],
+  "form-trim-iskra-fort-3-A-3": [
+    1.883804
+  ],
+  "form-trim-iskra-fort-3-B-3": [
+    2.779612
+  ],
+  "form-trim-iskra-fort-4-A-3": [
+    1.628331
+  ],
+  "form-trim-iskra-fort-4-B-3": [
+    3.0899
+  ],
+  "form-trim-iskra-trapper-2-A-3": [
+    13.666433
+  ],
+  "form-trim-iskra-trapper-3-A-3": [
+    14.300979
+  ],
+  "form-trim-iskra-trapper-3-B-3": [
+    14.47329
+  ],
+  "form-trim-iskra-trapper-4-A-3": [
+    15.787303
+  ],
+  "form-trim-iskra-trapper-4-B-3": [
+    16.703233
+  ],
+  "form-trim-iskra-forge-2-A-3": [
+    18.830752
+  ],
+  "form-trim-iskra-forge-3-A-3": [
+    20.606673
+  ],
+  "form-trim-iskra-forge-3-B-3": [
+    20.606673
+  ],
+  "form-trim-iskra-forge-4-A-3": [
+    21.83698
+  ],
+  "form-trim-iskra-forge-4-B-3": [
+    21.83698
+  ],
+  "form-trim-iskra-lighthouse-2-A-3": [
+    25.295636
+  ],
+  "form-trim-iskra-lighthouse-3-A-3": [
+    26.119549
+  ],
+  "form-trim-iskra-lighthouse-3-B-3": [
+    23.489983
+  ],
+  "form-trim-iskra-lighthouse-4-A-3": [
+    27.986649
+  ],
+  "form-trim-iskra-lighthouse-4-B-3": [
+    24.031671
+  ],
+  "form-trim-iskra-mirror-2-A-3": [
+    20.265879
+  ],
+  "form-trim-iskra-mirror-3-A-3": [
+    21.197049
+  ],
+  "form-trim-iskra-mirror-3-B-3": [
+    21.517887
+  ],
+  "form-trim-iskra-mirror-4-A-3": [
+    21.65358
+  ],
+  "form-trim-iskra-mirror-4-B-3": [
+    21.561138
+  ],
+  "form-trim-iskra-lancet-2-A-3": [
+    5.049107
+  ],
+  "form-trim-iskra-lancet-3-A-3": [
+    4.159236
+  ],
+  "form-trim-iskra-lancet-3-B-3": [
+    3.656707
+  ],
+  "form-trim-iskra-lancet-4-A-3": [
+    2.142041
+  ],
+  "form-trim-iskra-lancet-4-B-3": [
+    1.925567
+  ],
+  "form-trim-iskra-interceptor-2-A-3": [
+    11.373306
+  ],
+  "form-trim-iskra-interceptor-3-A-3": [
+    13.116497
+  ],
+  "form-trim-iskra-interceptor-3-B-3": [
+    12.282301
+  ],
+  "form-trim-iskra-interceptor-4-A-3": [
+    13.116497
+  ],
+  "form-trim-iskra-interceptor-4-B-3": [
+    12.708333
+  ],
+  "form-trim-iskra-heron-2-A-3": [
+    11.473627
+  ],
+  "form-trim-iskra-heron-3-A-3": [
+    12.542109
+  ],
+  "form-trim-iskra-heron-3-B-3": [
+    8.749826
+  ],
+  "form-trim-iskra-heron-4-A-3": [
+    13.927185
+  ],
+  "form-trim-iskra-heron-4-B-3": [
+    8.431783
+  ],
+  "form-trim-iskra-shuttle-2-A-3": [
+    14.442805
+  ],
+  "form-trim-iskra-shuttle-3-A-3": [
+    14.505636
+  ],
+  "form-trim-iskra-shuttle-3-B-3": [
+    14.763897
+  ],
+  "form-trim-iskra-shuttle-4-A-3": [
+    14.519243
+  ],
+  "form-trim-iskra-shuttle-4-B-3": [
+    16.046209
+  ],
+  "form-trim-iskra-mirror-4-A-3-center-rail": [
+    20.918442
+  ],
+  "form-trim-iskra-base-2-A-4": [
+    7.309106
+  ],
+  "form-trim-iskra-base-3-A-4": [
+    7.140905
+  ],
+  "form-trim-iskra-base-4-A-4": [
+    6.755232
+  ],
+  "form-trim-iskra-flywheel-2-A-4": [
+    6.27045
+  ],
+  "form-trim-iskra-flywheel-3-A-4": [
+    6.057096
+  ],
+  "form-trim-iskra-flywheel-3-B-4": [
+    6.083536
+  ],
+  "form-trim-iskra-flywheel-4-A-4": [
+    5.623958
+  ],
+  "form-trim-iskra-flywheel-4-B-4": [
+    6.018131
+  ],
+  "form-trim-iskra-carousel-2-A-4": [
+    7.893563
+  ],
+  "form-trim-iskra-carousel-3-A-4": [
+    7.994653
+  ],
+  "form-trim-iskra-carousel-3-B-4": [
+    7.994653
+  ],
+  "form-trim-iskra-carousel-4-A-4": [
+    8.038997
+  ],
+  "form-trim-iskra-carousel-4-B-4": [
+    8.038997
+  ],
+  "form-trim-iskra-fort-2-A-4": [
+    6.267278
+  ],
+  "form-trim-iskra-fort-3-A-4": [
+    5.967166
+  ],
+  "form-trim-iskra-fort-3-B-4": [
+    6.107232
+  ],
+  "form-trim-iskra-fort-4-A-4": [
+    5.206648
+  ],
+  "form-trim-iskra-fort-4-B-4": [
+    5.181616
+  ],
+  "form-trim-iskra-trapper-2-A-4": [
+    7.375367
+  ],
+  "form-trim-iskra-trapper-3-A-4": [
+    7.179982
+  ],
+  "form-trim-iskra-trapper-3-B-4": [
+    7.258136
+  ],
+  "form-trim-iskra-trapper-4-A-4": [
+    6.685233
+  ],
+  "form-trim-iskra-trapper-4-B-4": [
+    6.882414
+  ],
+  "form-trim-iskra-forge-2-A-4": [
+    12.737417
+  ],
+  "form-trim-iskra-forge-3-A-4": [
+    13.682062
+  ],
+  "form-trim-iskra-forge-3-B-4": [
+    13.682062
+  ],
+  "form-trim-iskra-forge-4-A-4": [
+    14.553225
+  ],
+  "form-trim-iskra-forge-4-B-4": [
+    14.553225
+  ],
+  "form-trim-iskra-lighthouse-2-A-4": [
+    15.976734
+  ],
+  "form-trim-iskra-lighthouse-3-A-4": [
+    16.58005
+  ],
+  "form-trim-iskra-lighthouse-3-B-4": [
+    16.221459
+  ],
+  "form-trim-iskra-lighthouse-4-A-4": [
+    18.226552
+  ],
+  "form-trim-iskra-lighthouse-4-B-4": [
+    17.687217
+  ],
+  "form-trim-iskra-mirror-2-A-4": [
+    11.404314
+  ],
+  "form-trim-iskra-mirror-3-A-4": [
+    12.335483
+  ],
+  "form-trim-iskra-mirror-3-B-4": [
+    12.656321
+  ],
+  "form-trim-iskra-mirror-4-A-4": [
+    12.792015
+  ],
+  "form-trim-iskra-mirror-4-B-4": [
+    12.608459
+  ],
+  "form-trim-iskra-lancet-2-A-4": [
+    8.320352
+  ],
+  "form-trim-iskra-lancet-3-A-4": [
+    8.577921
+  ],
+  "form-trim-iskra-lancet-3-B-4": [
+    7.77939
+  ],
+  "form-trim-iskra-lancet-4-A-4": [
+    8.620056
+  ],
+  "form-trim-iskra-lancet-4-B-4": [
+    7.781599
+  ],
+  "form-trim-iskra-interceptor-2-A-4": [
+    7.434832
+  ],
+  "form-trim-iskra-interceptor-3-A-4": [
+    7.670427
+  ],
+  "form-trim-iskra-interceptor-3-B-4": [
+    7.717546
+  ],
+  "form-trim-iskra-interceptor-4-A-4": [
+    7.670427
+  ],
+  "form-trim-iskra-interceptor-4-B-4": [
+    7.73774
+  ],
+  "form-trim-iskra-heron-2-A-4": [
+    5.85646
+  ],
+  "form-trim-iskra-heron-3-A-4": [
+    4.961086
+  ],
+  "form-trim-iskra-heron-3-B-4": [
+    3.493148
+  ],
+  "form-trim-iskra-heron-4-A-4": [
+    4.113284
+  ],
+  "form-trim-iskra-heron-4-B-4": [
+    2.673379
+  ],
+  "form-trim-iskra-shuttle-2-A-4": [
+    8.177296
+  ],
+  "form-trim-iskra-shuttle-3-A-4": [
+    8.164129
+  ],
+  "form-trim-iskra-shuttle-3-B-4": [
+    8.164129
+  ],
+  "form-trim-iskra-shuttle-4-A-4": [
+    8.128909
+  ],
+  "form-trim-iskra-shuttle-4-B-4": [
+    8.128909
+  ],
+  "form-trim-iskra-mirror-4-A-4-center-rail": [
+    12.056876
+  ],
+  "form-trim-iskra-base-2-A-5": [
+    8.196877
+  ],
+  "form-trim-iskra-base-3-A-5": [
+    6.19664
+  ],
+  "form-trim-iskra-base-4-A-5": [
+    4.759093
+  ],
+  "form-trim-iskra-flywheel-2-A-5": [
+    6.27045
+  ],
+  "form-trim-iskra-flywheel-3-A-5": [
+    5.446662
+  ],
+  "form-trim-iskra-flywheel-3-B-5": [
+    5.221533
+  ],
+  "form-trim-iskra-flywheel-4-A-5": [
+    5.997243
+  ],
+  "form-trim-iskra-flywheel-4-B-5": [
+    4.691094
+  ],
+  "form-trim-iskra-carousel-2-A-5": [
+    3.330447
+  ],
+  "form-trim-iskra-carousel-3-A-5": [
+    3.953267
+  ],
+  "form-trim-iskra-carousel-3-B-5": [
+    0.19057
+  ],
+  "form-trim-iskra-carousel-4-A-5": [
+    4.330137
+  ],
+  "form-trim-iskra-carousel-4-B-5": [
+    -1.157611
+  ],
+  "form-trim-iskra-fort-2-A-5": [
+    10.404827
+  ],
+  "form-trim-iskra-fort-3-A-5": [
+    10.050529
+  ],
+  "form-trim-iskra-fort-3-B-5": [
+    9.434853
+  ],
+  "form-trim-iskra-fort-4-A-5": [
+    8.784965
+  ],
+  "form-trim-iskra-fort-4-B-5": [
+    7.273332
+  ],
+  "form-trim-iskra-trapper-2-A-5": [
+    1.084302
+  ],
+  "form-trim-iskra-trapper-3-A-5": [
+    0.058985
+  ],
+  "form-trim-iskra-trapper-3-B-5": [
+    0.042982
+  ],
+  "form-trim-iskra-trapper-4-A-5": [
+    -2.416838
+  ],
+  "form-trim-iskra-trapper-4-B-5": [
+    -2.938405
+  ],
+  "form-trim-iskra-forge-2-A-5": [
+    6.644082
+  ],
+  "form-trim-iskra-forge-3-A-5": [
+    6.757451
+  ],
+  "form-trim-iskra-forge-3-B-5": [
+    6.757451
+  ],
+  "form-trim-iskra-forge-4-A-5": [
+    7.269471
+  ],
+  "form-trim-iskra-forge-4-B-5": [
+    7.269471
+  ],
+  "form-trim-iskra-lighthouse-2-A-5": [
+    6.657833
+  ],
+  "form-trim-iskra-lighthouse-3-A-5": [
+    7.040551
+  ],
+  "form-trim-iskra-lighthouse-3-B-5": [
+    8.952936
+  ],
+  "form-trim-iskra-lighthouse-4-A-5": [
+    8.466456
+  ],
+  "form-trim-iskra-lighthouse-4-B-5": [
+    11.342763
+  ],
+  "form-trim-iskra-mirror-2-A-5": [
+    2.542749
+  ],
+  "form-trim-iskra-mirror-3-A-5": [
+    3.473918
+  ],
+  "form-trim-iskra-mirror-3-B-5": [
+    3.794756
+  ],
+  "form-trim-iskra-mirror-4-A-5": [
+    3.93045
+  ],
+  "form-trim-iskra-mirror-4-B-5": [
+    3.65578
+  ],
+  "form-trim-iskra-lancet-2-A-5": [
+    11.591597
+  ],
+  "form-trim-iskra-lancet-3-A-5": [
+    12.996606
+  ],
+  "form-trim-iskra-lancet-3-B-5": [
+    11.902073
+  ],
+  "form-trim-iskra-lancet-4-A-5": [
+    15.098071
+  ],
+  "form-trim-iskra-lancet-4-B-5": [
+    13.63763
+  ],
+  "form-trim-iskra-interceptor-2-A-5": [
+    3.496359
+  ],
+  "form-trim-iskra-interceptor-3-A-5": [
+    2.224358
+  ],
+  "form-trim-iskra-interceptor-3-B-5": [
+    3.152791
+  ],
+  "form-trim-iskra-interceptor-4-A-5": [
+    2.224358
+  ],
+  "form-trim-iskra-interceptor-4-B-5": [
+    2.767147
+  ],
+  "form-trim-iskra-heron-2-A-5": [
+    0.239292
+  ],
+  "form-trim-iskra-heron-3-A-5": [
+    -2.619938
+  ],
+  "form-trim-iskra-heron-3-B-5": [
+    -1.76353
+  ],
+  "form-trim-iskra-heron-4-A-5": [
+    -5.700617
+  ],
+  "form-trim-iskra-heron-4-B-5": [
+    -3.085024
+  ],
+  "form-trim-iskra-shuttle-2-A-5": [
+    1.911787
+  ],
+  "form-trim-iskra-shuttle-3-A-5": [
+    1.822622
+  ],
+  "form-trim-iskra-shuttle-3-B-5": [
+    1.564361
+  ],
+  "form-trim-iskra-shuttle-4-A-5": [
+    1.738574
+  ],
+  "form-trim-iskra-shuttle-4-B-5": [
+    0.211608
+  ],
+  "form-trim-iskra-mirror-4-A-5-center-rail": [
+    3.195311
+  ],
+  "form-trim-iskra-base-2-A-6": [
+    8.564603
+  ],
+  "form-trim-iskra-base-3-A-6": [
+    5.805512
+  ],
+  "form-trim-iskra-base-4-A-6": [
+    3.932265
+  ],
+  "form-trim-iskra-flywheel-2-A-6": [
+    6.27045
+  ],
+  "form-trim-iskra-flywheel-3-A-6": [
+    5.193812
+  ],
+  "form-trim-iskra-flywheel-3-B-6": [
+    4.864479
+  ],
+  "form-trim-iskra-flywheel-4-A-6": [
+    6.151864
+  ],
+  "form-trim-iskra-flywheel-4-B-6": [
+    4.141417
+  ],
+  "form-trim-iskra-carousel-2-A-6": [
+    1.440343
+  ],
+  "form-trim-iskra-carousel-3-A-6": [
+    2.27927
+  ],
+  "form-trim-iskra-carousel-3-B-6": [
+    -3.041987
+  ],
+  "form-trim-iskra-carousel-4-A-6": [
+    2.793876
+  ],
+  "form-trim-iskra-carousel-4-B-6": [
+    -4.966971
+  ],
+  "form-trim-iskra-fort-2-A-6": [
+    12.118656
+  ],
+  "form-trim-iskra-fort-3-A-6": [
+    11.741914
+  ],
+  "form-trim-iskra-fort-3-B-6": [
+    10.813198
+  ],
+  "form-trim-iskra-fort-4-A-6": [
+    10.267152
+  ],
+  "form-trim-iskra-fort-4-B-6": [
+    8.139749
+  ],
+  "form-trim-iskra-trapper-2-A-6": [
+    -1.521543
+  ],
+  "form-trim-iskra-trapper-3-A-6": [
+    -2.890628
+  ],
+  "form-trim-iskra-trapper-3-B-6": [
+    -2.945633
+  ],
+  "form-trim-iskra-trapper-4-A-6": [
+    -6.187039
+  ],
+  "form-trim-iskra-trapper-4-B-6": [
+    -7.006321
+  ],
+  "form-trim-iskra-forge-2-A-6": [
+    4.12014
+  ],
+  "form-trim-iskra-forge-3-A-6": [
+    3.889183
+  ],
+  "form-trim-iskra-forge-3-B-6": [
+    3.889183
+  ],
+  "form-trim-iskra-forge-4-A-6": [
+    4.252441
+  ],
+  "form-trim-iskra-forge-4-B-6": [
+    4.252441
+  ],
+  "form-trim-iskra-lighthouse-2-A-6": [
+    2.797817
+  ],
+  "form-trim-iskra-lighthouse-3-A-6": [
+    3.089161
+  ],
+  "form-trim-iskra-lighthouse-3-B-6": [
+    5.942215
+  ],
+  "form-trim-iskra-lighthouse-4-A-6": [
+    4.423691
+  ],
+  "form-trim-iskra-lighthouse-4-B-6": [
+    8.714804
+  ],
+  "form-trim-iskra-mirror-2-A-6": [
+    -1.127832
+  ],
+  "form-trim-iskra-mirror-3-A-6": [
+    -0.196662
+  ],
+  "form-trim-iskra-mirror-3-B-6": [
+    0.124176
+  ],
+  "form-trim-iskra-mirror-4-A-6": [
+    0.259869
+  ],
+  "form-trim-iskra-mirror-4-B-6": [
+    -0.052542
+  ],
+  "form-trim-iskra-lancet-2-A-6": [
+    12.946592
+  ],
+  "form-trim-iskra-lancet-3-A-6": [
+    14.826885
+  ],
+  "form-trim-iskra-lancet-3-B-6": [
+    13.609744
+  ],
+  "form-trim-iskra-lancet-4-A-6": [
+    17.781352
+  ],
+  "form-trim-iskra-lancet-4-B-6": [
+    16.063277
+  ],
+  "form-trim-iskra-interceptor-2-A-6": [
+    1.86499
+  ],
+  "form-trim-iskra-interceptor-3-A-6": [
+    -0.031478
+  ],
+  "form-trim-iskra-interceptor-3-B-6": [
+    1.262007
+  ],
+  "form-trim-iskra-interceptor-4-A-6": [
+    -0.031478
+  ],
+  "form-trim-iskra-interceptor-4-B-6": [
+    0.70826
+  ],
+  "form-trim-iskra-heron-2-A-6": [
+    -2.087414
+  ],
+  "form-trim-iskra-heron-3-A-6": [
+    -5.7601
+  ],
+  "form-trim-iskra-heron-3-B-6": [
+    -3.940918
+  ],
+  "form-trim-iskra-heron-4-A-6": [
+    -9.765668
+  ],
+  "form-trim-iskra-heron-4-B-6": [
+    -5.470233
+  ],
+  "form-trim-iskra-shuttle-2-A-6": [
+    -0.683471
+  ],
+  "form-trim-iskra-shuttle-3-A-6": [
+    -0.804117
+  ],
+  "form-trim-iskra-shuttle-3-B-6": [
+    -1.169352
+  ],
+  "form-trim-iskra-shuttle-4-A-6": [
+    -0.908389
+  ],
+  "form-trim-iskra-shuttle-4-B-6": [
+    -3.067845
+  ],
+  "form-trim-iskra-mirror-4-A-6-center-rail": [
+    -0.475269
+  ],
+  "form-trim-iskra-base-2-A-7": [
+    8.196877
+  ],
+  "form-trim-iskra-base-3-A-7": [
+    6.19664
+  ],
+  "form-trim-iskra-base-4-A-7": [
+    4.759093
+  ],
+  "form-trim-iskra-flywheel-2-A-7": [
+    6.27045
+  ],
+  "form-trim-iskra-flywheel-3-A-7": [
+    5.446662
+  ],
+  "form-trim-iskra-flywheel-3-B-7": [
+    5.221533
+  ],
+  "form-trim-iskra-flywheel-4-A-7": [
+    5.997243
+  ],
+  "form-trim-iskra-flywheel-4-B-7": [
+    4.691094
+  ],
+  "form-trim-iskra-carousel-2-A-7": [
+    3.330447
+  ],
+  "form-trim-iskra-carousel-3-A-7": [
+    3.953267
+  ],
+  "form-trim-iskra-carousel-3-B-7": [
+    0.19057
+  ],
+  "form-trim-iskra-carousel-4-A-7": [
+    4.330137
+  ],
+  "form-trim-iskra-carousel-4-B-7": [
+    -1.157611
+  ],
+  "form-trim-iskra-fort-2-A-7": [
+    10.404827
+  ],
+  "form-trim-iskra-fort-3-A-7": [
+    10.050529
+  ],
+  "form-trim-iskra-fort-3-B-7": [
+    9.434853
+  ],
+  "form-trim-iskra-fort-4-A-7": [
+    8.784965
+  ],
+  "form-trim-iskra-fort-4-B-7": [
+    7.273332
+  ],
+  "form-trim-iskra-trapper-2-A-7": [
+    1.084302
+  ],
+  "form-trim-iskra-trapper-3-A-7": [
+    0.058985
+  ],
+  "form-trim-iskra-trapper-3-B-7": [
+    0.042982
+  ],
+  "form-trim-iskra-trapper-4-A-7": [
+    -2.416838
+  ],
+  "form-trim-iskra-trapper-4-B-7": [
+    -2.938405
+  ],
+  "form-trim-iskra-forge-2-A-7": [
+    6.644082
+  ],
+  "form-trim-iskra-forge-3-A-7": [
+    6.757451
+  ],
+  "form-trim-iskra-forge-3-B-7": [
+    6.757451
+  ],
+  "form-trim-iskra-forge-4-A-7": [
+    7.269471
+  ],
+  "form-trim-iskra-forge-4-B-7": [
+    7.269471
+  ],
+  "form-trim-iskra-lighthouse-2-A-7": [
+    6.657833
+  ],
+  "form-trim-iskra-lighthouse-3-A-7": [
+    7.040551
+  ],
+  "form-trim-iskra-lighthouse-3-B-7": [
+    8.952936
+  ],
+  "form-trim-iskra-lighthouse-4-A-7": [
+    8.466456
+  ],
+  "form-trim-iskra-lighthouse-4-B-7": [
+    11.342763
+  ],
+  "form-trim-iskra-mirror-2-A-7": [
+    2.542749
+  ],
+  "form-trim-iskra-mirror-3-A-7": [
+    3.473918
+  ],
+  "form-trim-iskra-mirror-3-B-7": [
+    3.794756
+  ],
+  "form-trim-iskra-mirror-4-A-7": [
+    3.93045
+  ],
+  "form-trim-iskra-mirror-4-B-7": [
+    3.65578
+  ],
+  "form-trim-iskra-lancet-2-A-7": [
+    11.591597
+  ],
+  "form-trim-iskra-lancet-3-A-7": [
+    12.996606
+  ],
+  "form-trim-iskra-lancet-3-B-7": [
+    11.902073
+  ],
+  "form-trim-iskra-lancet-4-A-7": [
+    15.098071
+  ],
+  "form-trim-iskra-lancet-4-B-7": [
+    13.63763
+  ],
+  "form-trim-iskra-interceptor-2-A-7": [
+    3.496359
+  ],
+  "form-trim-iskra-interceptor-3-A-7": [
+    2.224358
+  ],
+  "form-trim-iskra-interceptor-3-B-7": [
+    3.152791
+  ],
+  "form-trim-iskra-interceptor-4-A-7": [
+    2.224358
+  ],
+  "form-trim-iskra-interceptor-4-B-7": [
+    2.767147
+  ],
+  "form-trim-iskra-heron-2-A-7": [
+    0.239292
+  ],
+  "form-trim-iskra-heron-3-A-7": [
+    -2.619938
+  ],
+  "form-trim-iskra-heron-3-B-7": [
+    -1.76353
+  ],
+  "form-trim-iskra-heron-4-A-7": [
+    -5.700617
+  ],
+  "form-trim-iskra-heron-4-B-7": [
+    -3.085024
+  ],
+  "form-trim-iskra-shuttle-2-A-7": [
+    1.911787
+  ],
+  "form-trim-iskra-shuttle-3-A-7": [
+    1.822622
+  ],
+  "form-trim-iskra-shuttle-3-B-7": [
+    1.564361
+  ],
+  "form-trim-iskra-shuttle-4-A-7": [
+    1.738574
+  ],
+  "form-trim-iskra-shuttle-4-B-7": [
+    0.211608
+  ],
+  "form-trim-iskra-mirror-4-A-7-center-rail": [
+    3.195311
+  ],
+  "form-trim-osa-base-2-A-0": [
+    7.309106
+  ],
+  "form-trim-osa-base-3-A-0": [
+    7.140905
+  ],
+  "form-trim-osa-base-4-A-0": [
+    6.755232
+  ],
+  "form-trim-osa-flywheel-2-A-0": [
+    6.27045
+  ],
+  "form-trim-osa-flywheel-3-A-0": [
+    6.057096
+  ],
+  "form-trim-osa-flywheel-3-B-0": [
+    6.083536
+  ],
+  "form-trim-osa-flywheel-4-A-0": [
+    5.623958
+  ],
+  "form-trim-osa-flywheel-4-B-0": [
+    6.018131
+  ],
+  "form-trim-osa-carousel-2-A-0": [
+    7.893563
+  ],
+  "form-trim-osa-carousel-3-A-0": [
+    7.994653
+  ],
+  "form-trim-osa-carousel-3-B-0": [
+    7.994653
+  ],
+  "form-trim-osa-carousel-4-A-0": [
+    8.038997
+  ],
+  "form-trim-osa-carousel-4-B-0": [
+    8.038997
+  ],
+  "form-trim-osa-fort-2-A-0": [
+    6.267278
+  ],
+  "form-trim-osa-fort-3-A-0": [
+    5.967166
+  ],
+  "form-trim-osa-fort-3-B-0": [
+    6.107232
+  ],
+  "form-trim-osa-fort-4-A-0": [
+    5.206648
+  ],
+  "form-trim-osa-fort-4-B-0": [
+    5.181616
+  ],
+  "form-trim-osa-trapper-2-A-0": [
+    7.375367
+  ],
+  "form-trim-osa-trapper-3-A-0": [
+    7.179982
+  ],
+  "form-trim-osa-trapper-3-B-0": [
+    7.258136
+  ],
+  "form-trim-osa-trapper-4-A-0": [
+    6.685233
+  ],
+  "form-trim-osa-trapper-4-B-0": [
+    6.882414
+  ],
+  "form-trim-osa-forge-2-A-0": [
+    12.737417
+  ],
+  "form-trim-osa-forge-3-A-0": [
+    13.682062
+  ],
+  "form-trim-osa-forge-3-B-0": [
+    13.682062
+  ],
+  "form-trim-osa-forge-4-A-0": [
+    14.553225
+  ],
+  "form-trim-osa-forge-4-B-0": [
+    14.553225
+  ],
+  "form-trim-osa-lighthouse-2-A-0": [
+    15.976734
+  ],
+  "form-trim-osa-lighthouse-3-A-0": [
+    16.58005
+  ],
+  "form-trim-osa-lighthouse-3-B-0": [
+    16.221459
+  ],
+  "form-trim-osa-lighthouse-4-A-0": [
+    18.226552
+  ],
+  "form-trim-osa-lighthouse-4-B-0": [
+    17.687217
+  ],
+  "form-trim-osa-mirror-2-A-0": [
+    11.404314
+  ],
+  "form-trim-osa-mirror-3-A-0": [
+    12.335483
+  ],
+  "form-trim-osa-mirror-3-B-0": [
+    12.656321
+  ],
+  "form-trim-osa-mirror-4-A-0": [
+    12.792015
+  ],
+  "form-trim-osa-mirror-4-B-0": [
+    12.608459
+  ],
+  "form-trim-osa-lancet-2-A-0": [
+    8.320352
+  ],
+  "form-trim-osa-lancet-3-A-0": [
+    8.577921
+  ],
+  "form-trim-osa-lancet-3-B-0": [
+    7.77939
+  ],
+  "form-trim-osa-lancet-4-A-0": [
+    8.620056
+  ],
+  "form-trim-osa-lancet-4-B-0": [
+    7.781599
+  ],
+  "form-trim-osa-interceptor-2-A-0": [
+    7.434832
+  ],
+  "form-trim-osa-interceptor-3-A-0": [
+    7.670427
+  ],
+  "form-trim-osa-interceptor-3-B-0": [
+    7.717546
+  ],
+  "form-trim-osa-interceptor-4-A-0": [
+    7.670427
+  ],
+  "form-trim-osa-interceptor-4-B-0": [
+    7.73774
+  ],
+  "form-trim-osa-heron-2-A-0": [
+    5.85646
+  ],
+  "form-trim-osa-heron-3-A-0": [
+    4.961086
+  ],
+  "form-trim-osa-heron-3-B-0": [
+    3.493148
+  ],
+  "form-trim-osa-heron-4-A-0": [
+    4.113284
+  ],
+  "form-trim-osa-heron-4-B-0": [
+    2.673379
+  ],
+  "form-trim-osa-shuttle-2-A-0": [
+    8.177296
+  ],
+  "form-trim-osa-shuttle-3-A-0": [
+    8.164129
+  ],
+  "form-trim-osa-shuttle-3-B-0": [
+    8.164129
+  ],
+  "form-trim-osa-shuttle-4-A-0": [
+    8.128909
+  ],
+  "form-trim-osa-shuttle-4-B-0": [
+    8.128909
+  ],
+  "form-trim-osa-mirror-4-A-0-center-rail": [
+    12.056876
+  ],
+  "form-trim-osa-base-2-A-1": [
+    6.421335
+  ],
+  "form-trim-osa-base-3-A-1": [
+    8.08517
+  ],
+  "form-trim-osa-base-4-A-1": [
+    8.75137
+  ],
+  "form-trim-osa-flywheel-2-A-1": [
+    6.27045
+  ],
+  "form-trim-osa-flywheel-3-A-1": [
+    6.66753
+  ],
+  "form-trim-osa-flywheel-3-B-1": [
+    6.94554
+  ],
+  "form-trim-osa-flywheel-4-A-1": [
+    5.306783
+  ],
+  "form-trim-osa-flywheel-4-B-1": [
+    7.345168
+  ],
+  "form-trim-osa-carousel-2-A-1": [
+    12.456679
+  ],
+  "form-trim-osa-carousel-3-A-1": [
+    12.03604
+  ],
+  "form-trim-osa-carousel-3-B-1": [
+    15.798737
+  ],
+  "form-trim-osa-carousel-4-A-1": [
+    11.747858
+  ],
+  "form-trim-osa-carousel-4-B-1": [
+    17.235605
+  ],
+  "form-trim-osa-fort-2-A-1": [
+    2.129729
+  ],
+  "form-trim-osa-fort-3-A-1": [
+    1.883804
+  ],
+  "form-trim-osa-fort-3-B-1": [
+    2.779612
+  ],
+  "form-trim-osa-fort-4-A-1": [
+    1.628331
+  ],
+  "form-trim-osa-fort-4-B-1": [
+    3.0899
+  ],
+  "form-trim-osa-trapper-2-A-1": [
+    13.666433
+  ],
+  "form-trim-osa-trapper-3-A-1": [
+    14.300979
+  ],
+  "form-trim-osa-trapper-3-B-1": [
+    14.47329
+  ],
+  "form-trim-osa-trapper-4-A-1": [
+    15.787303
+  ],
+  "form-trim-osa-trapper-4-B-1": [
+    16.703233
+  ],
+  "form-trim-osa-forge-2-A-1": [
+    18.830752
+  ],
+  "form-trim-osa-forge-3-A-1": [
+    20.606673
+  ],
+  "form-trim-osa-forge-3-B-1": [
+    20.606673
+  ],
+  "form-trim-osa-forge-4-A-1": [
+    21.83698
+  ],
+  "form-trim-osa-forge-4-B-1": [
+    21.83698
+  ],
+  "form-trim-osa-lighthouse-2-A-1": [
+    25.295636
+  ],
+  "form-trim-osa-lighthouse-3-A-1": [
+    26.119549
+  ],
+  "form-trim-osa-lighthouse-3-B-1": [
+    23.489983
+  ],
+  "form-trim-osa-lighthouse-4-A-1": [
+    27.986649
+  ],
+  "form-trim-osa-lighthouse-4-B-1": [
+    24.031671
+  ],
+  "form-trim-osa-mirror-2-A-1": [
+    20.265879
+  ],
+  "form-trim-osa-mirror-3-A-1": [
+    21.197049
+  ],
+  "form-trim-osa-mirror-3-B-1": [
+    21.517887
+  ],
+  "form-trim-osa-mirror-4-A-1": [
+    21.65358
+  ],
+  "form-trim-osa-mirror-4-B-1": [
+    21.561138
+  ],
+  "form-trim-osa-lancet-2-A-1": [
+    5.049107
+  ],
+  "form-trim-osa-lancet-3-A-1": [
+    4.159236
+  ],
+  "form-trim-osa-lancet-3-B-1": [
+    3.656707
+  ],
+  "form-trim-osa-lancet-4-A-1": [
+    2.142041
+  ],
+  "form-trim-osa-lancet-4-B-1": [
+    1.925567
+  ],
+  "form-trim-osa-interceptor-2-A-1": [
+    11.373306
+  ],
+  "form-trim-osa-interceptor-3-A-1": [
+    13.116497
+  ],
+  "form-trim-osa-interceptor-3-B-1": [
+    12.282301
+  ],
+  "form-trim-osa-interceptor-4-A-1": [
+    13.116497
+  ],
+  "form-trim-osa-interceptor-4-B-1": [
+    12.708333
+  ],
+  "form-trim-osa-heron-2-A-1": [
+    11.473627
+  ],
+  "form-trim-osa-heron-3-A-1": [
+    12.542109
+  ],
+  "form-trim-osa-heron-3-B-1": [
+    8.749826
+  ],
+  "form-trim-osa-heron-4-A-1": [
+    13.927185
+  ],
+  "form-trim-osa-heron-4-B-1": [
+    8.431783
+  ],
+  "form-trim-osa-shuttle-2-A-1": [
+    14.442805
+  ],
+  "form-trim-osa-shuttle-3-A-1": [
+    14.505636
+  ],
+  "form-trim-osa-shuttle-3-B-1": [
+    14.763897
+  ],
+  "form-trim-osa-shuttle-4-A-1": [
+    14.519243
+  ],
+  "form-trim-osa-shuttle-4-B-1": [
+    16.046209
+  ],
+  "form-trim-osa-mirror-4-A-1-center-rail": [
+    20.918442
+  ],
+  "form-trim-osa-base-2-A-2": [
+    6.053609
+  ],
+  "form-trim-osa-base-3-A-2": [
+    8.476298
+  ],
+  "form-trim-osa-base-4-A-2": [
+    9.578198
+  ],
+  "form-trim-osa-flywheel-2-A-2": [
+    6.27045
+  ],
+  "form-trim-osa-flywheel-3-A-2": [
+    6.92038
+  ],
+  "form-trim-osa-flywheel-3-B-2": [
+    7.302593
+  ],
+  "form-trim-osa-flywheel-4-A-2": [
+    5.175405
+  ],
+  "form-trim-osa-flywheel-4-B-2": [
+    7.894845
+  ],
+  "form-trim-osa-carousel-2-A-2": [
+    14.346783
+  ],
+  "form-trim-osa-carousel-3-A-2": [
+    13.710036
+  ],
+  "form-trim-osa-carousel-3-B-2": [
+    19.031294
+  ],
+  "form-trim-osa-carousel-4-A-2": [
+    13.284118
+  ],
+  "form-trim-osa-carousel-4-B-2": [
+    21.044965
+  ],
+  "form-trim-osa-fort-2-A-2": [
+    0.4159
+  ],
+  "form-trim-osa-fort-3-A-2": [
+    0.192419
+  ],
+  "form-trim-osa-fort-3-B-2": [
+    1.401266
+  ],
+  "form-trim-osa-fort-4-A-2": [
+    0.146144
+  ],
+  "form-trim-osa-fort-4-B-2": [
+    2.223483
+  ],
+  "form-trim-osa-trapper-2-A-2": [
+    16.272278
+  ],
+  "form-trim-osa-trapper-3-A-2": [
+    17.250592
+  ],
+  "form-trim-osa-trapper-3-B-2": [
+    17.461905
+  ],
+  "form-trim-osa-trapper-4-A-2": [
+    19.557504
+  ],
+  "form-trim-osa-trapper-4-B-2": [
+    20.771149
+  ],
+  "form-trim-osa-forge-2-A-2": [
+    21.354694
+  ],
+  "form-trim-osa-forge-3-A-2": [
+    23.474941
+  ],
+  "form-trim-osa-forge-3-B-2": [
+    23.474941
+  ],
+  "form-trim-osa-forge-4-A-2": [
+    24.85401
+  ],
+  "form-trim-osa-forge-4-B-2": [
+    24.85401
+  ],
+  "form-trim-osa-lighthouse-2-A-2": [
+    29.155651
+  ],
+  "form-trim-osa-lighthouse-3-A-2": [
+    30.070939
+  ],
+  "form-trim-osa-lighthouse-3-B-2": [
+    26.500704
+  ],
+  "form-trim-osa-lighthouse-4-A-2": [
+    32.029414
+  ],
+  "form-trim-osa-lighthouse-4-B-2": [
+    26.65963
+  ],
+  "form-trim-osa-mirror-2-A-2": [
+    23.93646
+  ],
+  "form-trim-osa-mirror-3-A-2": [
+    24.867629
+  ],
+  "form-trim-osa-mirror-3-B-2": [
+    25.188467
+  ],
+  "form-trim-osa-mirror-4-A-2": [
+    25.324161
+  ],
+  "form-trim-osa-mirror-4-B-2": [
+    25.26946
+  ],
+  "form-trim-osa-lancet-2-A-2": [
+    3.694113
+  ],
+  "form-trim-osa-lancet-3-A-2": [
+    2.328956
+  ],
+  "form-trim-osa-lancet-3-B-2": [
+    1.949036
+  ],
+  "form-trim-osa-lancet-4-A-2": [
+    -0.54124
+  ],
+  "form-trim-osa-lancet-4-B-2": [
+    -0.50008
+  ],
+  "form-trim-osa-interceptor-2-A-2": [
+    13.004675
+  ],
+  "form-trim-osa-interceptor-3-A-2": [
+    15.372332
+  ],
+  "form-trim-osa-interceptor-3-B-2": [
+    14.173085
+  ],
+  "form-trim-osa-interceptor-4-A-2": [
+    15.372332
+  ],
+  "form-trim-osa-interceptor-4-B-2": [
+    14.76722
+  ],
+  "form-trim-osa-heron-2-A-2": [
+    13.800333
+  ],
+  "form-trim-osa-heron-3-A-2": [
+    15.682271
+  ],
+  "form-trim-osa-heron-3-B-2": [
+    10.927214
+  ],
+  "form-trim-osa-heron-4-A-2": [
+    17.992235
+  ],
+  "form-trim-osa-heron-4-B-2": [
+    10.816991
+  ],
+  "form-trim-osa-shuttle-2-A-2": [
+    17.038063
+  ],
+  "form-trim-osa-shuttle-3-A-2": [
+    17.132374
+  ],
+  "form-trim-osa-shuttle-3-B-2": [
+    17.49761
+  ],
+  "form-trim-osa-shuttle-4-A-2": [
+    17.166206
+  ],
+  "form-trim-osa-shuttle-4-B-2": [
+    19.325662
+  ],
+  "form-trim-osa-mirror-4-A-2-center-rail": [
+    24.589022
+  ],
+  "form-trim-osa-base-2-A-3": [
+    6.421335
+  ],
+  "form-trim-osa-base-3-A-3": [
+    8.08517
+  ],
+  "form-trim-osa-base-4-A-3": [
+    8.75137
+  ],
+  "form-trim-osa-flywheel-2-A-3": [
+    6.27045
+  ],
+  "form-trim-osa-flywheel-3-A-3": [
+    6.66753
+  ],
+  "form-trim-osa-flywheel-3-B-3": [
+    6.94554
+  ],
+  "form-trim-osa-flywheel-4-A-3": [
+    5.306783
+  ],
+  "form-trim-osa-flywheel-4-B-3": [
+    7.345168
+  ],
+  "form-trim-osa-carousel-2-A-3": [
+    12.456679
+  ],
+  "form-trim-osa-carousel-3-A-3": [
+    12.03604
+  ],
+  "form-trim-osa-carousel-3-B-3": [
+    15.798737
+  ],
+  "form-trim-osa-carousel-4-A-3": [
+    11.747858
+  ],
+  "form-trim-osa-carousel-4-B-3": [
+    17.235605
+  ],
+  "form-trim-osa-fort-2-A-3": [
+    2.129729
+  ],
+  "form-trim-osa-fort-3-A-3": [
+    1.883804
+  ],
+  "form-trim-osa-fort-3-B-3": [
+    2.779612
+  ],
+  "form-trim-osa-fort-4-A-3": [
+    1.628331
+  ],
+  "form-trim-osa-fort-4-B-3": [
+    3.0899
+  ],
+  "form-trim-osa-trapper-2-A-3": [
+    13.666433
+  ],
+  "form-trim-osa-trapper-3-A-3": [
+    14.300979
+  ],
+  "form-trim-osa-trapper-3-B-3": [
+    14.47329
+  ],
+  "form-trim-osa-trapper-4-A-3": [
+    15.787303
+  ],
+  "form-trim-osa-trapper-4-B-3": [
+    16.703233
+  ],
+  "form-trim-osa-forge-2-A-3": [
+    18.830752
+  ],
+  "form-trim-osa-forge-3-A-3": [
+    20.606673
+  ],
+  "form-trim-osa-forge-3-B-3": [
+    20.606673
+  ],
+  "form-trim-osa-forge-4-A-3": [
+    21.83698
+  ],
+  "form-trim-osa-forge-4-B-3": [
+    21.83698
+  ],
+  "form-trim-osa-lighthouse-2-A-3": [
+    25.295636
+  ],
+  "form-trim-osa-lighthouse-3-A-3": [
+    26.119549
+  ],
+  "form-trim-osa-lighthouse-3-B-3": [
+    23.489983
+  ],
+  "form-trim-osa-lighthouse-4-A-3": [
+    27.986649
+  ],
+  "form-trim-osa-lighthouse-4-B-3": [
+    24.031671
+  ],
+  "form-trim-osa-mirror-2-A-3": [
+    20.265879
+  ],
+  "form-trim-osa-mirror-3-A-3": [
+    21.197049
+  ],
+  "form-trim-osa-mirror-3-B-3": [
+    21.517887
+  ],
+  "form-trim-osa-mirror-4-A-3": [
+    21.65358
+  ],
+  "form-trim-osa-mirror-4-B-3": [
+    21.561138
+  ],
+  "form-trim-osa-lancet-2-A-3": [
+    5.049107
+  ],
+  "form-trim-osa-lancet-3-A-3": [
+    4.159236
+  ],
+  "form-trim-osa-lancet-3-B-3": [
+    3.656707
+  ],
+  "form-trim-osa-lancet-4-A-3": [
+    2.142041
+  ],
+  "form-trim-osa-lancet-4-B-3": [
+    1.925567
+  ],
+  "form-trim-osa-interceptor-2-A-3": [
+    11.373306
+  ],
+  "form-trim-osa-interceptor-3-A-3": [
+    13.116497
+  ],
+  "form-trim-osa-interceptor-3-B-3": [
+    12.282301
+  ],
+  "form-trim-osa-interceptor-4-A-3": [
+    13.116497
+  ],
+  "form-trim-osa-interceptor-4-B-3": [
+    12.708333
+  ],
+  "form-trim-osa-heron-2-A-3": [
+    11.473627
+  ],
+  "form-trim-osa-heron-3-A-3": [
+    12.542109
+  ],
+  "form-trim-osa-heron-3-B-3": [
+    8.749826
+  ],
+  "form-trim-osa-heron-4-A-3": [
+    13.927185
+  ],
+  "form-trim-osa-heron-4-B-3": [
+    8.431783
+  ],
+  "form-trim-osa-shuttle-2-A-3": [
+    14.442805
+  ],
+  "form-trim-osa-shuttle-3-A-3": [
+    14.505636
+  ],
+  "form-trim-osa-shuttle-3-B-3": [
+    14.763897
+  ],
+  "form-trim-osa-shuttle-4-A-3": [
+    14.519243
+  ],
+  "form-trim-osa-shuttle-4-B-3": [
+    16.046209
+  ],
+  "form-trim-osa-mirror-4-A-3-center-rail": [
+    20.918442
+  ],
+  "form-trim-osa-base-2-A-4": [
+    7.309106
+  ],
+  "form-trim-osa-base-3-A-4": [
+    7.140905
+  ],
+  "form-trim-osa-base-4-A-4": [
+    6.755232
+  ],
+  "form-trim-osa-flywheel-2-A-4": [
+    6.27045
+  ],
+  "form-trim-osa-flywheel-3-A-4": [
+    6.057096
+  ],
+  "form-trim-osa-flywheel-3-B-4": [
+    6.083536
+  ],
+  "form-trim-osa-flywheel-4-A-4": [
+    5.623958
+  ],
+  "form-trim-osa-flywheel-4-B-4": [
+    6.018131
+  ],
+  "form-trim-osa-carousel-2-A-4": [
+    7.893563
+  ],
+  "form-trim-osa-carousel-3-A-4": [
+    7.994653
+  ],
+  "form-trim-osa-carousel-3-B-4": [
+    7.994653
+  ],
+  "form-trim-osa-carousel-4-A-4": [
+    8.038997
+  ],
+  "form-trim-osa-carousel-4-B-4": [
+    8.038997
+  ],
+  "form-trim-osa-fort-2-A-4": [
+    6.267278
+  ],
+  "form-trim-osa-fort-3-A-4": [
+    5.967166
+  ],
+  "form-trim-osa-fort-3-B-4": [
+    6.107232
+  ],
+  "form-trim-osa-fort-4-A-4": [
+    5.206648
+  ],
+  "form-trim-osa-fort-4-B-4": [
+    5.181616
+  ],
+  "form-trim-osa-trapper-2-A-4": [
+    7.375367
+  ],
+  "form-trim-osa-trapper-3-A-4": [
+    7.179982
+  ],
+  "form-trim-osa-trapper-3-B-4": [
+    7.258136
+  ],
+  "form-trim-osa-trapper-4-A-4": [
+    6.685233
+  ],
+  "form-trim-osa-trapper-4-B-4": [
+    6.882414
+  ],
+  "form-trim-osa-forge-2-A-4": [
+    12.737417
+  ],
+  "form-trim-osa-forge-3-A-4": [
+    13.682062
+  ],
+  "form-trim-osa-forge-3-B-4": [
+    13.682062
+  ],
+  "form-trim-osa-forge-4-A-4": [
+    14.553225
+  ],
+  "form-trim-osa-forge-4-B-4": [
+    14.553225
+  ],
+  "form-trim-osa-lighthouse-2-A-4": [
+    15.976734
+  ],
+  "form-trim-osa-lighthouse-3-A-4": [
+    16.58005
+  ],
+  "form-trim-osa-lighthouse-3-B-4": [
+    16.221459
+  ],
+  "form-trim-osa-lighthouse-4-A-4": [
+    18.226552
+  ],
+  "form-trim-osa-lighthouse-4-B-4": [
+    17.687217
+  ],
+  "form-trim-osa-mirror-2-A-4": [
+    11.404314
+  ],
+  "form-trim-osa-mirror-3-A-4": [
+    12.335483
+  ],
+  "form-trim-osa-mirror-3-B-4": [
+    12.656321
+  ],
+  "form-trim-osa-mirror-4-A-4": [
+    12.792015
+  ],
+  "form-trim-osa-mirror-4-B-4": [
+    12.608459
+  ],
+  "form-trim-osa-lancet-2-A-4": [
+    8.320352
+  ],
+  "form-trim-osa-lancet-3-A-4": [
+    8.577921
+  ],
+  "form-trim-osa-lancet-3-B-4": [
+    7.77939
+  ],
+  "form-trim-osa-lancet-4-A-4": [
+    8.620056
+  ],
+  "form-trim-osa-lancet-4-B-4": [
+    7.781599
+  ],
+  "form-trim-osa-interceptor-2-A-4": [
+    7.434832
+  ],
+  "form-trim-osa-interceptor-3-A-4": [
+    7.670427
+  ],
+  "form-trim-osa-interceptor-3-B-4": [
+    7.717546
+  ],
+  "form-trim-osa-interceptor-4-A-4": [
+    7.670427
+  ],
+  "form-trim-osa-interceptor-4-B-4": [
+    7.73774
+  ],
+  "form-trim-osa-heron-2-A-4": [
+    5.85646
+  ],
+  "form-trim-osa-heron-3-A-4": [
+    4.961086
+  ],
+  "form-trim-osa-heron-3-B-4": [
+    3.493148
+  ],
+  "form-trim-osa-heron-4-A-4": [
+    4.113284
+  ],
+  "form-trim-osa-heron-4-B-4": [
+    2.673379
+  ],
+  "form-trim-osa-shuttle-2-A-4": [
+    8.177296
+  ],
+  "form-trim-osa-shuttle-3-A-4": [
+    8.164129
+  ],
+  "form-trim-osa-shuttle-3-B-4": [
+    8.164129
+  ],
+  "form-trim-osa-shuttle-4-A-4": [
+    8.128909
+  ],
+  "form-trim-osa-shuttle-4-B-4": [
+    8.128909
+  ],
+  "form-trim-osa-mirror-4-A-4-center-rail": [
+    12.056876
+  ],
+  "form-trim-osa-base-2-A-5": [
+    8.196877
+  ],
+  "form-trim-osa-base-3-A-5": [
+    6.19664
+  ],
+  "form-trim-osa-base-4-A-5": [
+    4.759093
+  ],
+  "form-trim-osa-flywheel-2-A-5": [
+    6.27045
+  ],
+  "form-trim-osa-flywheel-3-A-5": [
+    5.446662
+  ],
+  "form-trim-osa-flywheel-3-B-5": [
+    5.221533
+  ],
+  "form-trim-osa-flywheel-4-A-5": [
+    5.941132
+  ],
+  "form-trim-osa-flywheel-4-B-5": [
+    4.691094
+  ],
+  "form-trim-osa-carousel-2-A-5": [
+    3.330447
+  ],
+  "form-trim-osa-carousel-3-A-5": [
+    3.953267
+  ],
+  "form-trim-osa-carousel-3-B-5": [
+    0.19057
+  ],
+  "form-trim-osa-carousel-4-A-5": [
+    4.330137
+  ],
+  "form-trim-osa-carousel-4-B-5": [
+    -1.157611
+  ],
+  "form-trim-osa-fort-2-A-5": [
+    10.404827
+  ],
+  "form-trim-osa-fort-3-A-5": [
+    10.050529
+  ],
+  "form-trim-osa-fort-3-B-5": [
+    9.434853
+  ],
+  "form-trim-osa-fort-4-A-5": [
+    8.784965
+  ],
+  "form-trim-osa-fort-4-B-5": [
+    7.273332
+  ],
+  "form-trim-osa-trapper-2-A-5": [
+    1.084302
+  ],
+  "form-trim-osa-trapper-3-A-5": [
+    0.058985
+  ],
+  "form-trim-osa-trapper-3-B-5": [
+    0.042982
+  ],
+  "form-trim-osa-trapper-4-A-5": [
+    -2.416838
+  ],
+  "form-trim-osa-trapper-4-B-5": [
+    -2.938405
+  ],
+  "form-trim-osa-forge-2-A-5": [
+    6.644082
+  ],
+  "form-trim-osa-forge-3-A-5": [
+    6.757451
+  ],
+  "form-trim-osa-forge-3-B-5": [
+    6.757451
+  ],
+  "form-trim-osa-forge-4-A-5": [
+    7.269471
+  ],
+  "form-trim-osa-forge-4-B-5": [
+    7.269471
+  ],
+  "form-trim-osa-lighthouse-2-A-5": [
+    6.657833
+  ],
+  "form-trim-osa-lighthouse-3-A-5": [
+    7.040551
+  ],
+  "form-trim-osa-lighthouse-3-B-5": [
+    8.952936
+  ],
+  "form-trim-osa-lighthouse-4-A-5": [
+    8.466456
+  ],
+  "form-trim-osa-lighthouse-4-B-5": [
+    11.342763
+  ],
+  "form-trim-osa-mirror-2-A-5": [
+    2.542749
+  ],
+  "form-trim-osa-mirror-3-A-5": [
+    3.473918
+  ],
+  "form-trim-osa-mirror-3-B-5": [
+    3.794756
+  ],
+  "form-trim-osa-mirror-4-A-5": [
+    3.93045
+  ],
+  "form-trim-osa-mirror-4-B-5": [
+    3.65578
+  ],
+  "form-trim-osa-lancet-2-A-5": [
+    11.591597
+  ],
+  "form-trim-osa-lancet-3-A-5": [
+    12.996606
+  ],
+  "form-trim-osa-lancet-3-B-5": [
+    11.902073
+  ],
+  "form-trim-osa-lancet-4-A-5": [
+    15.098071
+  ],
+  "form-trim-osa-lancet-4-B-5": [
+    13.63763
+  ],
+  "form-trim-osa-interceptor-2-A-5": [
+    3.496359
+  ],
+  "form-trim-osa-interceptor-3-A-5": [
+    2.224358
+  ],
+  "form-trim-osa-interceptor-3-B-5": [
+    3.152791
+  ],
+  "form-trim-osa-interceptor-4-A-5": [
+    2.224358
+  ],
+  "form-trim-osa-interceptor-4-B-5": [
+    2.767147
+  ],
+  "form-trim-osa-heron-2-A-5": [
+    0.239292
+  ],
+  "form-trim-osa-heron-3-A-5": [
+    -2.619938
+  ],
+  "form-trim-osa-heron-3-B-5": [
+    -1.76353
+  ],
+  "form-trim-osa-heron-4-A-5": [
+    -5.700617
+  ],
+  "form-trim-osa-heron-4-B-5": [
+    -3.085024
+  ],
+  "form-trim-osa-shuttle-2-A-5": [
+    1.911787
+  ],
+  "form-trim-osa-shuttle-3-A-5": [
+    1.822622
+  ],
+  "form-trim-osa-shuttle-3-B-5": [
+    1.564361
+  ],
+  "form-trim-osa-shuttle-4-A-5": [
+    1.738574
+  ],
+  "form-trim-osa-shuttle-4-B-5": [
+    0.211608
+  ],
+  "form-trim-osa-mirror-4-A-5-center-rail": [
+    3.195311
+  ],
+  "form-trim-osa-base-2-A-6": [
+    8.564603
+  ],
+  "form-trim-osa-base-3-A-6": [
+    5.805512
+  ],
+  "form-trim-osa-base-4-A-6": [
+    3.932265
+  ],
+  "form-trim-osa-flywheel-2-A-6": [
+    6.27045
+  ],
+  "form-trim-osa-flywheel-3-A-6": [
+    5.193812
+  ],
+  "form-trim-osa-flywheel-3-B-6": [
+    4.864479
+  ],
+  "form-trim-osa-flywheel-4-A-6": [
+    6.07251
+  ],
+  "form-trim-osa-flywheel-4-B-6": [
+    4.141417
+  ],
+  "form-trim-osa-carousel-2-A-6": [
+    1.440343
+  ],
+  "form-trim-osa-carousel-3-A-6": [
+    2.27927
+  ],
+  "form-trim-osa-carousel-3-B-6": [
+    -3.041987
+  ],
+  "form-trim-osa-carousel-4-A-6": [
+    2.793876
+  ],
+  "form-trim-osa-carousel-4-B-6": [
+    -4.966971
+  ],
+  "form-trim-osa-fort-2-A-6": [
+    12.118656
+  ],
+  "form-trim-osa-fort-3-A-6": [
+    11.741914
+  ],
+  "form-trim-osa-fort-3-B-6": [
+    10.813198
+  ],
+  "form-trim-osa-fort-4-A-6": [
+    10.267152
+  ],
+  "form-trim-osa-fort-4-B-6": [
+    8.139749
+  ],
+  "form-trim-osa-trapper-2-A-6": [
+    -1.521543
+  ],
+  "form-trim-osa-trapper-3-A-6": [
+    -2.890628
+  ],
+  "form-trim-osa-trapper-3-B-6": [
+    -2.945633
+  ],
+  "form-trim-osa-trapper-4-A-6": [
+    -6.187039
+  ],
+  "form-trim-osa-trapper-4-B-6": [
+    -7.006321
+  ],
+  "form-trim-osa-forge-2-A-6": [
+    4.12014
+  ],
+  "form-trim-osa-forge-3-A-6": [
+    3.889183
+  ],
+  "form-trim-osa-forge-3-B-6": [
+    3.889183
+  ],
+  "form-trim-osa-forge-4-A-6": [
+    4.252441
+  ],
+  "form-trim-osa-forge-4-B-6": [
+    4.252441
+  ],
+  "form-trim-osa-lighthouse-2-A-6": [
+    2.797817
+  ],
+  "form-trim-osa-lighthouse-3-A-6": [
+    3.089161
+  ],
+  "form-trim-osa-lighthouse-3-B-6": [
+    5.942215
+  ],
+  "form-trim-osa-lighthouse-4-A-6": [
+    4.423691
+  ],
+  "form-trim-osa-lighthouse-4-B-6": [
+    8.714804
+  ],
+  "form-trim-osa-mirror-2-A-6": [
+    -1.127832
+  ],
+  "form-trim-osa-mirror-3-A-6": [
+    -0.196662
+  ],
+  "form-trim-osa-mirror-3-B-6": [
+    0.124176
+  ],
+  "form-trim-osa-mirror-4-A-6": [
+    0.259869
+  ],
+  "form-trim-osa-mirror-4-B-6": [
+    -0.052542
+  ],
+  "form-trim-osa-lancet-2-A-6": [
+    12.946592
+  ],
+  "form-trim-osa-lancet-3-A-6": [
+    14.826885
+  ],
+  "form-trim-osa-lancet-3-B-6": [
+    13.609744
+  ],
+  "form-trim-osa-lancet-4-A-6": [
+    17.781352
+  ],
+  "form-trim-osa-lancet-4-B-6": [
+    16.063277
+  ],
+  "form-trim-osa-interceptor-2-A-6": [
+    1.86499
+  ],
+  "form-trim-osa-interceptor-3-A-6": [
+    -0.031478
+  ],
+  "form-trim-osa-interceptor-3-B-6": [
+    1.262007
+  ],
+  "form-trim-osa-interceptor-4-A-6": [
+    -0.031478
+  ],
+  "form-trim-osa-interceptor-4-B-6": [
+    0.70826
+  ],
+  "form-trim-osa-heron-2-A-6": [
+    -2.087414
+  ],
+  "form-trim-osa-heron-3-A-6": [
+    -5.7601
+  ],
+  "form-trim-osa-heron-3-B-6": [
+    -3.940918
+  ],
+  "form-trim-osa-heron-4-A-6": [
+    -9.765668
+  ],
+  "form-trim-osa-heron-4-B-6": [
+    -5.470233
+  ],
+  "form-trim-osa-shuttle-2-A-6": [
+    -0.683471
+  ],
+  "form-trim-osa-shuttle-3-A-6": [
+    -0.804117
+  ],
+  "form-trim-osa-shuttle-3-B-6": [
+    -1.169352
+  ],
+  "form-trim-osa-shuttle-4-A-6": [
+    -0.908389
+  ],
+  "form-trim-osa-shuttle-4-B-6": [
+    -3.067845
+  ],
+  "form-trim-osa-mirror-4-A-6-center-rail": [
+    -0.475269
+  ],
+  "form-trim-osa-base-2-A-7": [
+    8.196877
+  ],
+  "form-trim-osa-base-3-A-7": [
+    6.19664
+  ],
+  "form-trim-osa-base-4-A-7": [
+    4.759093
+  ],
+  "form-trim-osa-flywheel-2-A-7": [
+    6.27045
+  ],
+  "form-trim-osa-flywheel-3-A-7": [
+    5.446662
+  ],
+  "form-trim-osa-flywheel-3-B-7": [
+    5.221533
+  ],
+  "form-trim-osa-flywheel-4-A-7": [
+    5.941132
+  ],
+  "form-trim-osa-flywheel-4-B-7": [
+    4.691094
+  ],
+  "form-trim-osa-carousel-2-A-7": [
+    3.330447
+  ],
+  "form-trim-osa-carousel-3-A-7": [
+    3.953267
+  ],
+  "form-trim-osa-carousel-3-B-7": [
+    0.19057
+  ],
+  "form-trim-osa-carousel-4-A-7": [
+    4.330137
+  ],
+  "form-trim-osa-carousel-4-B-7": [
+    -1.157611
+  ],
+  "form-trim-osa-fort-2-A-7": [
+    10.404827
+  ],
+  "form-trim-osa-fort-3-A-7": [
+    10.050529
+  ],
+  "form-trim-osa-fort-3-B-7": [
+    9.434853
+  ],
+  "form-trim-osa-fort-4-A-7": [
+    8.784965
+  ],
+  "form-trim-osa-fort-4-B-7": [
+    7.273332
+  ],
+  "form-trim-osa-trapper-2-A-7": [
+    1.084302
+  ],
+  "form-trim-osa-trapper-3-A-7": [
+    0.058985
+  ],
+  "form-trim-osa-trapper-3-B-7": [
+    0.042982
+  ],
+  "form-trim-osa-trapper-4-A-7": [
+    -2.416838
+  ],
+  "form-trim-osa-trapper-4-B-7": [
+    -2.938405
+  ],
+  "form-trim-osa-forge-2-A-7": [
+    6.644082
+  ],
+  "form-trim-osa-forge-3-A-7": [
+    6.757451
+  ],
+  "form-trim-osa-forge-3-B-7": [
+    6.757451
+  ],
+  "form-trim-osa-forge-4-A-7": [
+    7.269471
+  ],
+  "form-trim-osa-forge-4-B-7": [
+    7.269471
+  ],
+  "form-trim-osa-lighthouse-2-A-7": [
+    6.657833
+  ],
+  "form-trim-osa-lighthouse-3-A-7": [
+    7.040551
+  ],
+  "form-trim-osa-lighthouse-3-B-7": [
+    8.952936
+  ],
+  "form-trim-osa-lighthouse-4-A-7": [
+    8.466456
+  ],
+  "form-trim-osa-lighthouse-4-B-7": [
+    11.342763
+  ],
+  "form-trim-osa-mirror-2-A-7": [
+    2.542749
+  ],
+  "form-trim-osa-mirror-3-A-7": [
+    3.473918
+  ],
+  "form-trim-osa-mirror-3-B-7": [
+    3.794756
+  ],
+  "form-trim-osa-mirror-4-A-7": [
+    3.93045
+  ],
+  "form-trim-osa-mirror-4-B-7": [
+    3.65578
+  ],
+  "form-trim-osa-lancet-2-A-7": [
+    11.591597
+  ],
+  "form-trim-osa-lancet-3-A-7": [
+    12.996606
+  ],
+  "form-trim-osa-lancet-3-B-7": [
+    11.902073
+  ],
+  "form-trim-osa-lancet-4-A-7": [
+    15.098071
+  ],
+  "form-trim-osa-lancet-4-B-7": [
+    13.63763
+  ],
+  "form-trim-osa-interceptor-2-A-7": [
+    3.496359
+  ],
+  "form-trim-osa-interceptor-3-A-7": [
+    2.224358
+  ],
+  "form-trim-osa-interceptor-3-B-7": [
+    3.152791
+  ],
+  "form-trim-osa-interceptor-4-A-7": [
+    2.224358
+  ],
+  "form-trim-osa-interceptor-4-B-7": [
+    2.767147
+  ],
+  "form-trim-osa-heron-2-A-7": [
+    0.239292
+  ],
+  "form-trim-osa-heron-3-A-7": [
+    -2.619938
+  ],
+  "form-trim-osa-heron-3-B-7": [
+    -1.76353
+  ],
+  "form-trim-osa-heron-4-A-7": [
+    -5.700617
+  ],
+  "form-trim-osa-heron-4-B-7": [
+    -3.085024
+  ],
+  "form-trim-osa-shuttle-2-A-7": [
+    1.911787
+  ],
+  "form-trim-osa-shuttle-3-A-7": [
+    1.822622
+  ],
+  "form-trim-osa-shuttle-3-B-7": [
+    1.564361
+  ],
+  "form-trim-osa-shuttle-4-A-7": [
+    1.738574
+  ],
+  "form-trim-osa-shuttle-4-B-7": [
+    0.211608
+  ],
+  "form-trim-osa-mirror-4-A-7-center-rail": [
+    3.195311
+  ],
+  "form-trim-razryad-base-2-A-0": [
+    7.309106
+  ],
+  "form-trim-razryad-base-3-A-0": [
+    7.140905
+  ],
+  "form-trim-razryad-base-4-A-0": [
+    6.755232
+  ],
+  "form-trim-razryad-flywheel-2-A-0": [
+    6.27045
+  ],
+  "form-trim-razryad-flywheel-3-A-0": [
+    6.057096
+  ],
+  "form-trim-razryad-flywheel-3-B-0": [
+    6.083536
+  ],
+  "form-trim-razryad-flywheel-4-A-0": [
+    5.623958
+  ],
+  "form-trim-razryad-flywheel-4-B-0": [
+    6.018131
+  ],
+  "form-trim-razryad-carousel-2-A-0": [
+    7.893563
+  ],
+  "form-trim-razryad-carousel-3-A-0": [
+    7.994653
+  ],
+  "form-trim-razryad-carousel-3-B-0": [
+    7.994653
+  ],
+  "form-trim-razryad-carousel-4-A-0": [
+    8.038997
+  ],
+  "form-trim-razryad-carousel-4-B-0": [
+    8.038997
+  ],
+  "form-trim-razryad-fort-2-A-0": [
+    6.267278
+  ],
+  "form-trim-razryad-fort-3-A-0": [
+    5.967166
+  ],
+  "form-trim-razryad-fort-3-B-0": [
+    6.107232
+  ],
+  "form-trim-razryad-fort-4-A-0": [
+    5.206648
+  ],
+  "form-trim-razryad-fort-4-B-0": [
+    5.181616
+  ],
+  "form-trim-razryad-trapper-2-A-0": [
+    7.375367
+  ],
+  "form-trim-razryad-trapper-3-A-0": [
+    7.179982
+  ],
+  "form-trim-razryad-trapper-3-B-0": [
+    7.258136
+  ],
+  "form-trim-razryad-trapper-4-A-0": [
+    6.685233
+  ],
+  "form-trim-razryad-trapper-4-B-0": [
+    6.882414
+  ],
+  "form-trim-razryad-forge-2-A-0": [
+    12.737417
+  ],
+  "form-trim-razryad-forge-3-A-0": [
+    13.682062
+  ],
+  "form-trim-razryad-forge-3-B-0": [
+    13.682062
+  ],
+  "form-trim-razryad-forge-4-A-0": [
+    14.553225
+  ],
+  "form-trim-razryad-forge-4-B-0": [
+    14.553225
+  ],
+  "form-trim-razryad-lighthouse-2-A-0": [
+    15.976734
+  ],
+  "form-trim-razryad-lighthouse-3-A-0": [
+    16.58005
+  ],
+  "form-trim-razryad-lighthouse-3-B-0": [
+    16.221459
+  ],
+  "form-trim-razryad-lighthouse-4-A-0": [
+    18.226552
+  ],
+  "form-trim-razryad-lighthouse-4-B-0": [
+    17.687217
+  ],
+  "form-trim-razryad-mirror-2-A-0": [
+    11.404314
+  ],
+  "form-trim-razryad-mirror-3-A-0": [
+    12.335483
+  ],
+  "form-trim-razryad-mirror-3-B-0": [
+    12.656321
+  ],
+  "form-trim-razryad-mirror-4-A-0": [
+    12.792015
+  ],
+  "form-trim-razryad-mirror-4-B-0": [
+    12.608459
+  ],
+  "form-trim-razryad-lancet-2-A-0": [
+    8.320352
+  ],
+  "form-trim-razryad-lancet-3-A-0": [
+    8.577921
+  ],
+  "form-trim-razryad-lancet-3-B-0": [
+    7.77939
+  ],
+  "form-trim-razryad-lancet-4-A-0": [
+    8.620056
+  ],
+  "form-trim-razryad-lancet-4-B-0": [
+    7.781599
+  ],
+  "form-trim-razryad-interceptor-2-A-0": [
+    7.434832
+  ],
+  "form-trim-razryad-interceptor-3-A-0": [
+    7.670427
+  ],
+  "form-trim-razryad-interceptor-3-B-0": [
+    7.717546
+  ],
+  "form-trim-razryad-interceptor-4-A-0": [
+    7.670427
+  ],
+  "form-trim-razryad-interceptor-4-B-0": [
+    7.73774
+  ],
+  "form-trim-razryad-heron-2-A-0": [
+    5.85646
+  ],
+  "form-trim-razryad-heron-3-A-0": [
+    4.961086
+  ],
+  "form-trim-razryad-heron-3-B-0": [
+    3.493148
+  ],
+  "form-trim-razryad-heron-4-A-0": [
+    4.113284
+  ],
+  "form-trim-razryad-heron-4-B-0": [
+    2.673379
+  ],
+  "form-trim-razryad-shuttle-2-A-0": [
+    8.177296
+  ],
+  "form-trim-razryad-shuttle-3-A-0": [
+    8.164129
+  ],
+  "form-trim-razryad-shuttle-3-B-0": [
+    8.164129
+  ],
+  "form-trim-razryad-shuttle-4-A-0": [
+    8.128909
+  ],
+  "form-trim-razryad-shuttle-4-B-0": [
+    8.128909
+  ],
+  "form-trim-razryad-mirror-4-A-0-center-rail": [
+    12.056876
+  ],
+  "form-trim-razryad-base-2-A-1": [
+    6.421335
+  ],
+  "form-trim-razryad-base-3-A-1": [
+    8.08517
+  ],
+  "form-trim-razryad-base-4-A-1": [
+    8.75137
+  ],
+  "form-trim-razryad-flywheel-2-A-1": [
+    6.27045
+  ],
+  "form-trim-razryad-flywheel-3-A-1": [
+    6.66753
+  ],
+  "form-trim-razryad-flywheel-3-B-1": [
+    6.94554
+  ],
+  "form-trim-razryad-flywheel-4-A-1": [
+    5.278358
+  ],
+  "form-trim-razryad-flywheel-4-B-1": [
+    7.345168
+  ],
+  "form-trim-razryad-carousel-2-A-1": [
+    12.456679
+  ],
+  "form-trim-razryad-carousel-3-A-1": [
+    12.03604
+  ],
+  "form-trim-razryad-carousel-3-B-1": [
+    15.798737
+  ],
+  "form-trim-razryad-carousel-4-A-1": [
+    11.747858
+  ],
+  "form-trim-razryad-carousel-4-B-1": [
+    17.235605
+  ],
+  "form-trim-razryad-fort-2-A-1": [
+    2.129729
+  ],
+  "form-trim-razryad-fort-3-A-1": [
+    1.883804
+  ],
+  "form-trim-razryad-fort-3-B-1": [
+    2.779612
+  ],
+  "form-trim-razryad-fort-4-A-1": [
+    1.628331
+  ],
+  "form-trim-razryad-fort-4-B-1": [
+    3.0899
+  ],
+  "form-trim-razryad-trapper-2-A-1": [
+    13.666433
+  ],
+  "form-trim-razryad-trapper-3-A-1": [
+    14.300979
+  ],
+  "form-trim-razryad-trapper-3-B-1": [
+    14.47329
+  ],
+  "form-trim-razryad-trapper-4-A-1": [
+    15.787303
+  ],
+  "form-trim-razryad-trapper-4-B-1": [
+    16.703233
+  ],
+  "form-trim-razryad-forge-2-A-1": [
+    18.830752
+  ],
+  "form-trim-razryad-forge-3-A-1": [
+    20.606673
+  ],
+  "form-trim-razryad-forge-3-B-1": [
+    20.606673
+  ],
+  "form-trim-razryad-forge-4-A-1": [
+    21.83698
+  ],
+  "form-trim-razryad-forge-4-B-1": [
+    21.83698
+  ],
+  "form-trim-razryad-lighthouse-2-A-1": [
+    25.295636
+  ],
+  "form-trim-razryad-lighthouse-3-A-1": [
+    26.119549
+  ],
+  "form-trim-razryad-lighthouse-3-B-1": [
+    23.489983
+  ],
+  "form-trim-razryad-lighthouse-4-A-1": [
+    27.986649
+  ],
+  "form-trim-razryad-lighthouse-4-B-1": [
+    24.031671
+  ],
+  "form-trim-razryad-mirror-2-A-1": [
+    20.265879
+  ],
+  "form-trim-razryad-mirror-3-A-1": [
+    21.197049
+  ],
+  "form-trim-razryad-mirror-3-B-1": [
+    21.517887
+  ],
+  "form-trim-razryad-mirror-4-A-1": [
+    21.65358
+  ],
+  "form-trim-razryad-mirror-4-B-1": [
+    21.561138
+  ],
+  "form-trim-razryad-lancet-2-A-1": [
+    5.049107
+  ],
+  "form-trim-razryad-lancet-3-A-1": [
+    4.159236
+  ],
+  "form-trim-razryad-lancet-3-B-1": [
+    3.656707
+  ],
+  "form-trim-razryad-lancet-4-A-1": [
+    2.142041
+  ],
+  "form-trim-razryad-lancet-4-B-1": [
+    1.925567
+  ],
+  "form-trim-razryad-interceptor-2-A-1": [
+    11.373306
+  ],
+  "form-trim-razryad-interceptor-3-A-1": [
+    13.116497
+  ],
+  "form-trim-razryad-interceptor-3-B-1": [
+    12.282301
+  ],
+  "form-trim-razryad-interceptor-4-A-1": [
+    13.116497
+  ],
+  "form-trim-razryad-interceptor-4-B-1": [
+    12.708333
+  ],
+  "form-trim-razryad-heron-2-A-1": [
+    11.473627
+  ],
+  "form-trim-razryad-heron-3-A-1": [
+    12.542109
+  ],
+  "form-trim-razryad-heron-3-B-1": [
+    8.749826
+  ],
+  "form-trim-razryad-heron-4-A-1": [
+    13.927185
+  ],
+  "form-trim-razryad-heron-4-B-1": [
+    8.431783
+  ],
+  "form-trim-razryad-shuttle-2-A-1": [
+    14.442805
+  ],
+  "form-trim-razryad-shuttle-3-A-1": [
+    14.505636
+  ],
+  "form-trim-razryad-shuttle-3-B-1": [
+    14.763897
+  ],
+  "form-trim-razryad-shuttle-4-A-1": [
+    14.519243
+  ],
+  "form-trim-razryad-shuttle-4-B-1": [
+    16.046209
+  ],
+  "form-trim-razryad-mirror-4-A-1-center-rail": [
+    20.918442
+  ],
+  "form-trim-razryad-base-2-A-2": [
+    6.053609
+  ],
+  "form-trim-razryad-base-3-A-2": [
+    8.476298
+  ],
+  "form-trim-razryad-base-4-A-2": [
+    9.578198
+  ],
+  "form-trim-razryad-flywheel-2-A-2": [
+    6.27045
+  ],
+  "form-trim-razryad-flywheel-3-A-2": [
+    6.92038
+  ],
+  "form-trim-razryad-flywheel-3-B-2": [
+    7.302593
+  ],
+  "form-trim-razryad-flywheel-4-A-2": [
+    5.135206
+  ],
+  "form-trim-razryad-flywheel-4-B-2": [
+    7.894845
+  ],
+  "form-trim-razryad-carousel-2-A-2": [
+    14.346783
+  ],
+  "form-trim-razryad-carousel-3-A-2": [
+    13.710036
+  ],
+  "form-trim-razryad-carousel-3-B-2": [
+    19.031294
+  ],
+  "form-trim-razryad-carousel-4-A-2": [
+    13.284118
+  ],
+  "form-trim-razryad-carousel-4-B-2": [
+    21.044965
+  ],
+  "form-trim-razryad-fort-2-A-2": [
+    0.4159
+  ],
+  "form-trim-razryad-fort-3-A-2": [
+    0.192419
+  ],
+  "form-trim-razryad-fort-3-B-2": [
+    1.401266
+  ],
+  "form-trim-razryad-fort-4-A-2": [
+    0.146144
+  ],
+  "form-trim-razryad-fort-4-B-2": [
+    2.223483
+  ],
+  "form-trim-razryad-trapper-2-A-2": [
+    16.272278
+  ],
+  "form-trim-razryad-trapper-3-A-2": [
+    17.250592
+  ],
+  "form-trim-razryad-trapper-3-B-2": [
+    17.461905
+  ],
+  "form-trim-razryad-trapper-4-A-2": [
+    19.557504
+  ],
+  "form-trim-razryad-trapper-4-B-2": [
+    20.771149
+  ],
+  "form-trim-razryad-forge-2-A-2": [
+    21.354694
+  ],
+  "form-trim-razryad-forge-3-A-2": [
+    23.474941
+  ],
+  "form-trim-razryad-forge-3-B-2": [
+    23.474941
+  ],
+  "form-trim-razryad-forge-4-A-2": [
+    24.85401
+  ],
+  "form-trim-razryad-forge-4-B-2": [
+    24.85401
+  ],
+  "form-trim-razryad-lighthouse-2-A-2": [
+    29.155651
+  ],
+  "form-trim-razryad-lighthouse-3-A-2": [
+    30.070939
+  ],
+  "form-trim-razryad-lighthouse-3-B-2": [
+    26.500704
+  ],
+  "form-trim-razryad-lighthouse-4-A-2": [
+    32.029414
+  ],
+  "form-trim-razryad-lighthouse-4-B-2": [
+    26.65963
+  ],
+  "form-trim-razryad-mirror-2-A-2": [
+    23.93646
+  ],
+  "form-trim-razryad-mirror-3-A-2": [
+    24.867629
+  ],
+  "form-trim-razryad-mirror-3-B-2": [
+    25.188467
+  ],
+  "form-trim-razryad-mirror-4-A-2": [
+    25.324161
+  ],
+  "form-trim-razryad-mirror-4-B-2": [
+    25.26946
+  ],
+  "form-trim-razryad-lancet-2-A-2": [
+    3.694113
+  ],
+  "form-trim-razryad-lancet-3-A-2": [
+    2.328956
+  ],
+  "form-trim-razryad-lancet-3-B-2": [
+    1.949036
+  ],
+  "form-trim-razryad-lancet-4-A-2": [
+    -0.54124
+  ],
+  "form-trim-razryad-lancet-4-B-2": [
+    -0.50008
+  ],
+  "form-trim-razryad-interceptor-2-A-2": [
+    13.004675
+  ],
+  "form-trim-razryad-interceptor-3-A-2": [
+    15.372332
+  ],
+  "form-trim-razryad-interceptor-3-B-2": [
+    14.173085
+  ],
+  "form-trim-razryad-interceptor-4-A-2": [
+    15.372332
+  ],
+  "form-trim-razryad-interceptor-4-B-2": [
+    14.76722
+  ],
+  "form-trim-razryad-heron-2-A-2": [
+    13.800333
+  ],
+  "form-trim-razryad-heron-3-A-2": [
+    15.682271
+  ],
+  "form-trim-razryad-heron-3-B-2": [
+    10.927214
+  ],
+  "form-trim-razryad-heron-4-A-2": [
+    17.992235
+  ],
+  "form-trim-razryad-heron-4-B-2": [
+    10.816991
+  ],
+  "form-trim-razryad-shuttle-2-A-2": [
+    17.038063
+  ],
+  "form-trim-razryad-shuttle-3-A-2": [
+    17.132374
+  ],
+  "form-trim-razryad-shuttle-3-B-2": [
+    17.49761
+  ],
+  "form-trim-razryad-shuttle-4-A-2": [
+    17.166206
+  ],
+  "form-trim-razryad-shuttle-4-B-2": [
+    19.325662
+  ],
+  "form-trim-razryad-mirror-4-A-2-center-rail": [
+    24.589022
+  ],
+  "form-trim-razryad-base-2-A-3": [
+    6.421335
+  ],
+  "form-trim-razryad-base-3-A-3": [
+    8.08517
+  ],
+  "form-trim-razryad-base-4-A-3": [
+    8.75137
+  ],
+  "form-trim-razryad-flywheel-2-A-3": [
+    6.27045
+  ],
+  "form-trim-razryad-flywheel-3-A-3": [
+    6.66753
+  ],
+  "form-trim-razryad-flywheel-3-B-3": [
+    6.94554
+  ],
+  "form-trim-razryad-flywheel-4-A-3": [
+    5.278358
+  ],
+  "form-trim-razryad-flywheel-4-B-3": [
+    7.345168
+  ],
+  "form-trim-razryad-carousel-2-A-3": [
+    12.456679
+  ],
+  "form-trim-razryad-carousel-3-A-3": [
+    12.03604
+  ],
+  "form-trim-razryad-carousel-3-B-3": [
+    15.798737
+  ],
+  "form-trim-razryad-carousel-4-A-3": [
+    11.747858
+  ],
+  "form-trim-razryad-carousel-4-B-3": [
+    17.235605
+  ],
+  "form-trim-razryad-fort-2-A-3": [
+    2.129729
+  ],
+  "form-trim-razryad-fort-3-A-3": [
+    1.883804
+  ],
+  "form-trim-razryad-fort-3-B-3": [
+    2.779612
+  ],
+  "form-trim-razryad-fort-4-A-3": [
+    1.628331
+  ],
+  "form-trim-razryad-fort-4-B-3": [
+    3.0899
+  ],
+  "form-trim-razryad-trapper-2-A-3": [
+    13.666433
+  ],
+  "form-trim-razryad-trapper-3-A-3": [
+    14.300979
+  ],
+  "form-trim-razryad-trapper-3-B-3": [
+    14.47329
+  ],
+  "form-trim-razryad-trapper-4-A-3": [
+    15.787303
+  ],
+  "form-trim-razryad-trapper-4-B-3": [
+    16.703233
+  ],
+  "form-trim-razryad-forge-2-A-3": [
+    18.830752
+  ],
+  "form-trim-razryad-forge-3-A-3": [
+    20.606673
+  ],
+  "form-trim-razryad-forge-3-B-3": [
+    20.606673
+  ],
+  "form-trim-razryad-forge-4-A-3": [
+    21.83698
+  ],
+  "form-trim-razryad-forge-4-B-3": [
+    21.83698
+  ],
+  "form-trim-razryad-lighthouse-2-A-3": [
+    25.295636
+  ],
+  "form-trim-razryad-lighthouse-3-A-3": [
+    26.119549
+  ],
+  "form-trim-razryad-lighthouse-3-B-3": [
+    23.489983
+  ],
+  "form-trim-razryad-lighthouse-4-A-3": [
+    27.986649
+  ],
+  "form-trim-razryad-lighthouse-4-B-3": [
+    24.031671
+  ],
+  "form-trim-razryad-mirror-2-A-3": [
+    20.265879
+  ],
+  "form-trim-razryad-mirror-3-A-3": [
+    21.197049
+  ],
+  "form-trim-razryad-mirror-3-B-3": [
+    21.517887
+  ],
+  "form-trim-razryad-mirror-4-A-3": [
+    21.65358
+  ],
+  "form-trim-razryad-mirror-4-B-3": [
+    21.561138
+  ],
+  "form-trim-razryad-lancet-2-A-3": [
+    5.049107
+  ],
+  "form-trim-razryad-lancet-3-A-3": [
+    4.159236
+  ],
+  "form-trim-razryad-lancet-3-B-3": [
+    3.656707
+  ],
+  "form-trim-razryad-lancet-4-A-3": [
+    2.142041
+  ],
+  "form-trim-razryad-lancet-4-B-3": [
+    1.925567
+  ],
+  "form-trim-razryad-interceptor-2-A-3": [
+    11.373306
+  ],
+  "form-trim-razryad-interceptor-3-A-3": [
+    13.116497
+  ],
+  "form-trim-razryad-interceptor-3-B-3": [
+    12.282301
+  ],
+  "form-trim-razryad-interceptor-4-A-3": [
+    13.116497
+  ],
+  "form-trim-razryad-interceptor-4-B-3": [
+    12.708333
+  ],
+  "form-trim-razryad-heron-2-A-3": [
+    11.473627
+  ],
+  "form-trim-razryad-heron-3-A-3": [
+    12.542109
+  ],
+  "form-trim-razryad-heron-3-B-3": [
+    8.749826
+  ],
+  "form-trim-razryad-heron-4-A-3": [
+    13.927185
+  ],
+  "form-trim-razryad-heron-4-B-3": [
+    8.431783
+  ],
+  "form-trim-razryad-shuttle-2-A-3": [
+    14.442805
+  ],
+  "form-trim-razryad-shuttle-3-A-3": [
+    14.505636
+  ],
+  "form-trim-razryad-shuttle-3-B-3": [
+    14.763897
+  ],
+  "form-trim-razryad-shuttle-4-A-3": [
+    14.519243
+  ],
+  "form-trim-razryad-shuttle-4-B-3": [
+    16.046209
+  ],
+  "form-trim-razryad-mirror-4-A-3-center-rail": [
+    20.918442
+  ],
+  "form-trim-razryad-base-2-A-4": [
+    7.309106
+  ],
+  "form-trim-razryad-base-3-A-4": [
+    7.140905
+  ],
+  "form-trim-razryad-base-4-A-4": [
+    6.755232
+  ],
+  "form-trim-razryad-flywheel-2-A-4": [
+    6.27045
+  ],
+  "form-trim-razryad-flywheel-3-A-4": [
+    6.057096
+  ],
+  "form-trim-razryad-flywheel-3-B-4": [
+    6.083536
+  ],
+  "form-trim-razryad-flywheel-4-A-4": [
+    5.623958
+  ],
+  "form-trim-razryad-flywheel-4-B-4": [
+    6.018131
+  ],
+  "form-trim-razryad-carousel-2-A-4": [
+    7.893563
+  ],
+  "form-trim-razryad-carousel-3-A-4": [
+    7.994653
+  ],
+  "form-trim-razryad-carousel-3-B-4": [
+    7.994653
+  ],
+  "form-trim-razryad-carousel-4-A-4": [
+    8.038997
+  ],
+  "form-trim-razryad-carousel-4-B-4": [
+    8.038997
+  ],
+  "form-trim-razryad-fort-2-A-4": [
+    6.267278
+  ],
+  "form-trim-razryad-fort-3-A-4": [
+    5.967166
+  ],
+  "form-trim-razryad-fort-3-B-4": [
+    6.107232
+  ],
+  "form-trim-razryad-fort-4-A-4": [
+    5.206648
+  ],
+  "form-trim-razryad-fort-4-B-4": [
+    5.181616
+  ],
+  "form-trim-razryad-trapper-2-A-4": [
+    7.375367
+  ],
+  "form-trim-razryad-trapper-3-A-4": [
+    7.179982
+  ],
+  "form-trim-razryad-trapper-3-B-4": [
+    7.258136
+  ],
+  "form-trim-razryad-trapper-4-A-4": [
+    6.685233
+  ],
+  "form-trim-razryad-trapper-4-B-4": [
+    6.882414
+  ],
+  "form-trim-razryad-forge-2-A-4": [
+    12.737417
+  ],
+  "form-trim-razryad-forge-3-A-4": [
+    13.682062
+  ],
+  "form-trim-razryad-forge-3-B-4": [
+    13.682062
+  ],
+  "form-trim-razryad-forge-4-A-4": [
+    14.553225
+  ],
+  "form-trim-razryad-forge-4-B-4": [
+    14.553225
+  ],
+  "form-trim-razryad-lighthouse-2-A-4": [
+    15.976734
+  ],
+  "form-trim-razryad-lighthouse-3-A-4": [
+    16.58005
+  ],
+  "form-trim-razryad-lighthouse-3-B-4": [
+    16.221459
+  ],
+  "form-trim-razryad-lighthouse-4-A-4": [
+    18.226552
+  ],
+  "form-trim-razryad-lighthouse-4-B-4": [
+    17.687217
+  ],
+  "form-trim-razryad-mirror-2-A-4": [
+    11.404314
+  ],
+  "form-trim-razryad-mirror-3-A-4": [
+    12.335483
+  ],
+  "form-trim-razryad-mirror-3-B-4": [
+    12.656321
+  ],
+  "form-trim-razryad-mirror-4-A-4": [
+    12.792015
+  ],
+  "form-trim-razryad-mirror-4-B-4": [
+    12.608459
+  ],
+  "form-trim-razryad-lancet-2-A-4": [
+    8.320352
+  ],
+  "form-trim-razryad-lancet-3-A-4": [
+    8.577921
+  ],
+  "form-trim-razryad-lancet-3-B-4": [
+    7.77939
+  ],
+  "form-trim-razryad-lancet-4-A-4": [
+    8.620056
+  ],
+  "form-trim-razryad-lancet-4-B-4": [
+    7.781599
+  ],
+  "form-trim-razryad-interceptor-2-A-4": [
+    7.434832
+  ],
+  "form-trim-razryad-interceptor-3-A-4": [
+    7.670427
+  ],
+  "form-trim-razryad-interceptor-3-B-4": [
+    7.717546
+  ],
+  "form-trim-razryad-interceptor-4-A-4": [
+    7.670427
+  ],
+  "form-trim-razryad-interceptor-4-B-4": [
+    7.73774
+  ],
+  "form-trim-razryad-heron-2-A-4": [
+    5.85646
+  ],
+  "form-trim-razryad-heron-3-A-4": [
+    4.961086
+  ],
+  "form-trim-razryad-heron-3-B-4": [
+    3.493148
+  ],
+  "form-trim-razryad-heron-4-A-4": [
+    4.113284
+  ],
+  "form-trim-razryad-heron-4-B-4": [
+    2.673379
+  ],
+  "form-trim-razryad-shuttle-2-A-4": [
+    8.177296
+  ],
+  "form-trim-razryad-shuttle-3-A-4": [
+    8.164129
+  ],
+  "form-trim-razryad-shuttle-3-B-4": [
+    8.164129
+  ],
+  "form-trim-razryad-shuttle-4-A-4": [
+    8.128909
+  ],
+  "form-trim-razryad-shuttle-4-B-4": [
+    8.128909
+  ],
+  "form-trim-razryad-mirror-4-A-4-center-rail": [
+    12.056876
+  ],
+  "form-trim-razryad-base-2-A-5": [
+    8.196877
+  ],
+  "form-trim-razryad-base-3-A-5": [
+    6.19664
+  ],
+  "form-trim-razryad-base-4-A-5": [
+    4.759093
+  ],
+  "form-trim-razryad-flywheel-2-A-5": [
+    6.27045
+  ],
+  "form-trim-razryad-flywheel-3-A-5": [
+    5.446662
+  ],
+  "form-trim-razryad-flywheel-3-B-5": [
+    5.221533
+  ],
+  "form-trim-razryad-flywheel-4-A-5": [
+    5.969557
+  ],
+  "form-trim-razryad-flywheel-4-B-5": [
+    4.691094
+  ],
+  "form-trim-razryad-carousel-2-A-5": [
+    3.330447
+  ],
+  "form-trim-razryad-carousel-3-A-5": [
+    3.953267
+  ],
+  "form-trim-razryad-carousel-3-B-5": [
+    0.19057
+  ],
+  "form-trim-razryad-carousel-4-A-5": [
+    4.330137
+  ],
+  "form-trim-razryad-carousel-4-B-5": [
+    -1.157611
+  ],
+  "form-trim-razryad-fort-2-A-5": [
+    10.404827
+  ],
+  "form-trim-razryad-fort-3-A-5": [
+    10.050529
+  ],
+  "form-trim-razryad-fort-3-B-5": [
+    9.434853
+  ],
+  "form-trim-razryad-fort-4-A-5": [
+    8.784965
+  ],
+  "form-trim-razryad-fort-4-B-5": [
+    7.273332
+  ],
+  "form-trim-razryad-trapper-2-A-5": [
+    1.084302
+  ],
+  "form-trim-razryad-trapper-3-A-5": [
+    0.058985
+  ],
+  "form-trim-razryad-trapper-3-B-5": [
+    0.042982
+  ],
+  "form-trim-razryad-trapper-4-A-5": [
+    -2.416838
+  ],
+  "form-trim-razryad-trapper-4-B-5": [
+    -2.938405
+  ],
+  "form-trim-razryad-forge-2-A-5": [
+    6.644082
+  ],
+  "form-trim-razryad-forge-3-A-5": [
+    6.757451
+  ],
+  "form-trim-razryad-forge-3-B-5": [
+    6.757451
+  ],
+  "form-trim-razryad-forge-4-A-5": [
+    7.269471
+  ],
+  "form-trim-razryad-forge-4-B-5": [
+    7.269471
+  ],
+  "form-trim-razryad-lighthouse-2-A-5": [
+    6.657833
+  ],
+  "form-trim-razryad-lighthouse-3-A-5": [
+    7.040551
+  ],
+  "form-trim-razryad-lighthouse-3-B-5": [
+    8.952936
+  ],
+  "form-trim-razryad-lighthouse-4-A-5": [
+    8.466456
+  ],
+  "form-trim-razryad-lighthouse-4-B-5": [
+    11.342763
+  ],
+  "form-trim-razryad-mirror-2-A-5": [
+    2.542749
+  ],
+  "form-trim-razryad-mirror-3-A-5": [
+    3.473918
+  ],
+  "form-trim-razryad-mirror-3-B-5": [
+    3.794756
+  ],
+  "form-trim-razryad-mirror-4-A-5": [
+    3.93045
+  ],
+  "form-trim-razryad-mirror-4-B-5": [
+    3.65578
+  ],
+  "form-trim-razryad-lancet-2-A-5": [
+    11.591597
+  ],
+  "form-trim-razryad-lancet-3-A-5": [
+    12.996606
+  ],
+  "form-trim-razryad-lancet-3-B-5": [
+    11.902073
+  ],
+  "form-trim-razryad-lancet-4-A-5": [
+    15.098071
+  ],
+  "form-trim-razryad-lancet-4-B-5": [
+    13.63763
+  ],
+  "form-trim-razryad-interceptor-2-A-5": [
+    3.496359
+  ],
+  "form-trim-razryad-interceptor-3-A-5": [
+    2.224358
+  ],
+  "form-trim-razryad-interceptor-3-B-5": [
+    3.152791
+  ],
+  "form-trim-razryad-interceptor-4-A-5": [
+    2.224358
+  ],
+  "form-trim-razryad-interceptor-4-B-5": [
+    2.767147
+  ],
+  "form-trim-razryad-heron-2-A-5": [
+    0.239292
+  ],
+  "form-trim-razryad-heron-3-A-5": [
+    -2.619938
+  ],
+  "form-trim-razryad-heron-3-B-5": [
+    -1.76353
+  ],
+  "form-trim-razryad-heron-4-A-5": [
+    -5.700617
+  ],
+  "form-trim-razryad-heron-4-B-5": [
+    -3.085024
+  ],
+  "form-trim-razryad-shuttle-2-A-5": [
+    1.911787
+  ],
+  "form-trim-razryad-shuttle-3-A-5": [
+    1.822622
+  ],
+  "form-trim-razryad-shuttle-3-B-5": [
+    1.564361
+  ],
+  "form-trim-razryad-shuttle-4-A-5": [
+    1.738574
+  ],
+  "form-trim-razryad-shuttle-4-B-5": [
+    0.211608
+  ],
+  "form-trim-razryad-mirror-4-A-5-center-rail": [
+    3.195311
+  ],
+  "form-trim-razryad-base-2-A-6": [
+    8.564603
+  ],
+  "form-trim-razryad-base-3-A-6": [
+    5.805512
+  ],
+  "form-trim-razryad-base-4-A-6": [
+    3.932265
+  ],
+  "form-trim-razryad-flywheel-2-A-6": [
+    6.27045
+  ],
+  "form-trim-razryad-flywheel-3-A-6": [
+    5.193812
+  ],
+  "form-trim-razryad-flywheel-3-B-6": [
+    4.864479
+  ],
+  "form-trim-razryad-flywheel-4-A-6": [
+    6.112709
+  ],
+  "form-trim-razryad-flywheel-4-B-6": [
+    4.141417
+  ],
+  "form-trim-razryad-carousel-2-A-6": [
+    1.440343
+  ],
+  "form-trim-razryad-carousel-3-A-6": [
+    2.27927
+  ],
+  "form-trim-razryad-carousel-3-B-6": [
+    -3.041987
+  ],
+  "form-trim-razryad-carousel-4-A-6": [
+    2.793876
+  ],
+  "form-trim-razryad-carousel-4-B-6": [
+    -4.966971
+  ],
+  "form-trim-razryad-fort-2-A-6": [
+    12.118656
+  ],
+  "form-trim-razryad-fort-3-A-6": [
+    11.741914
+  ],
+  "form-trim-razryad-fort-3-B-6": [
+    10.813198
+  ],
+  "form-trim-razryad-fort-4-A-6": [
+    10.267152
+  ],
+  "form-trim-razryad-fort-4-B-6": [
+    8.139749
+  ],
+  "form-trim-razryad-trapper-2-A-6": [
+    -1.521543
+  ],
+  "form-trim-razryad-trapper-3-A-6": [
+    -2.890628
+  ],
+  "form-trim-razryad-trapper-3-B-6": [
+    -2.945633
+  ],
+  "form-trim-razryad-trapper-4-A-6": [
+    -6.187039
+  ],
+  "form-trim-razryad-trapper-4-B-6": [
+    -7.006321
+  ],
+  "form-trim-razryad-forge-2-A-6": [
+    4.12014
+  ],
+  "form-trim-razryad-forge-3-A-6": [
+    3.889183
+  ],
+  "form-trim-razryad-forge-3-B-6": [
+    3.889183
+  ],
+  "form-trim-razryad-forge-4-A-6": [
+    4.252441
+  ],
+  "form-trim-razryad-forge-4-B-6": [
+    4.252441
+  ],
+  "form-trim-razryad-lighthouse-2-A-6": [
+    2.797817
+  ],
+  "form-trim-razryad-lighthouse-3-A-6": [
+    3.089161
+  ],
+  "form-trim-razryad-lighthouse-3-B-6": [
+    5.942215
+  ],
+  "form-trim-razryad-lighthouse-4-A-6": [
+    4.423691
+  ],
+  "form-trim-razryad-lighthouse-4-B-6": [
+    8.714804
+  ],
+  "form-trim-razryad-mirror-2-A-6": [
+    -1.127832
+  ],
+  "form-trim-razryad-mirror-3-A-6": [
+    -0.196662
+  ],
+  "form-trim-razryad-mirror-3-B-6": [
+    0.124176
+  ],
+  "form-trim-razryad-mirror-4-A-6": [
+    0.259869
+  ],
+  "form-trim-razryad-mirror-4-B-6": [
+    -0.052542
+  ],
+  "form-trim-razryad-lancet-2-A-6": [
+    12.946592
+  ],
+  "form-trim-razryad-lancet-3-A-6": [
+    14.826885
+  ],
+  "form-trim-razryad-lancet-3-B-6": [
+    13.609744
+  ],
+  "form-trim-razryad-lancet-4-A-6": [
+    17.781352
+  ],
+  "form-trim-razryad-lancet-4-B-6": [
+    16.063277
+  ],
+  "form-trim-razryad-interceptor-2-A-6": [
+    1.86499
+  ],
+  "form-trim-razryad-interceptor-3-A-6": [
+    -0.031478
+  ],
+  "form-trim-razryad-interceptor-3-B-6": [
+    1.262007
+  ],
+  "form-trim-razryad-interceptor-4-A-6": [
+    -0.031478
+  ],
+  "form-trim-razryad-interceptor-4-B-6": [
+    0.70826
+  ],
+  "form-trim-razryad-heron-2-A-6": [
+    -2.087414
+  ],
+  "form-trim-razryad-heron-3-A-6": [
+    -5.7601
+  ],
+  "form-trim-razryad-heron-3-B-6": [
+    -3.940918
+  ],
+  "form-trim-razryad-heron-4-A-6": [
+    -9.765668
+  ],
+  "form-trim-razryad-heron-4-B-6": [
+    -5.470233
+  ],
+  "form-trim-razryad-shuttle-2-A-6": [
+    -0.683471
+  ],
+  "form-trim-razryad-shuttle-3-A-6": [
+    -0.804117
+  ],
+  "form-trim-razryad-shuttle-3-B-6": [
+    -1.169352
+  ],
+  "form-trim-razryad-shuttle-4-A-6": [
+    -0.908389
+  ],
+  "form-trim-razryad-shuttle-4-B-6": [
+    -3.067845
+  ],
+  "form-trim-razryad-mirror-4-A-6-center-rail": [
+    -0.475269
+  ],
+  "form-trim-razryad-base-2-A-7": [
+    8.196877
+  ],
+  "form-trim-razryad-base-3-A-7": [
+    6.19664
+  ],
+  "form-trim-razryad-base-4-A-7": [
+    4.759093
+  ],
+  "form-trim-razryad-flywheel-2-A-7": [
+    6.27045
+  ],
+  "form-trim-razryad-flywheel-3-A-7": [
+    5.446662
+  ],
+  "form-trim-razryad-flywheel-3-B-7": [
+    5.221533
+  ],
+  "form-trim-razryad-flywheel-4-A-7": [
+    5.969557
+  ],
+  "form-trim-razryad-flywheel-4-B-7": [
+    4.691094
+  ],
+  "form-trim-razryad-carousel-2-A-7": [
+    3.330447
+  ],
+  "form-trim-razryad-carousel-3-A-7": [
+    3.953267
+  ],
+  "form-trim-razryad-carousel-3-B-7": [
+    0.19057
+  ],
+  "form-trim-razryad-carousel-4-A-7": [
+    4.330137
+  ],
+  "form-trim-razryad-carousel-4-B-7": [
+    -1.157611
+  ],
+  "form-trim-razryad-fort-2-A-7": [
+    10.404827
+  ],
+  "form-trim-razryad-fort-3-A-7": [
+    10.050529
+  ],
+  "form-trim-razryad-fort-3-B-7": [
+    9.434853
+  ],
+  "form-trim-razryad-fort-4-A-7": [
+    8.784965
+  ],
+  "form-trim-razryad-fort-4-B-7": [
+    7.273332
+  ],
+  "form-trim-razryad-trapper-2-A-7": [
+    1.084302
+  ],
+  "form-trim-razryad-trapper-3-A-7": [
+    0.058985
+  ],
+  "form-trim-razryad-trapper-3-B-7": [
+    0.042982
+  ],
+  "form-trim-razryad-trapper-4-A-7": [
+    -2.416838
+  ],
+  "form-trim-razryad-trapper-4-B-7": [
+    -2.938405
+  ],
+  "form-trim-razryad-forge-2-A-7": [
+    6.644082
+  ],
+  "form-trim-razryad-forge-3-A-7": [
+    6.757451
+  ],
+  "form-trim-razryad-forge-3-B-7": [
+    6.757451
+  ],
+  "form-trim-razryad-forge-4-A-7": [
+    7.269471
+  ],
+  "form-trim-razryad-forge-4-B-7": [
+    7.269471
+  ],
+  "form-trim-razryad-lighthouse-2-A-7": [
+    6.657833
+  ],
+  "form-trim-razryad-lighthouse-3-A-7": [
+    7.040551
+  ],
+  "form-trim-razryad-lighthouse-3-B-7": [
+    8.952936
+  ],
+  "form-trim-razryad-lighthouse-4-A-7": [
+    8.466456
+  ],
+  "form-trim-razryad-lighthouse-4-B-7": [
+    11.342763
+  ],
+  "form-trim-razryad-mirror-2-A-7": [
+    2.542749
+  ],
+  "form-trim-razryad-mirror-3-A-7": [
+    3.473918
+  ],
+  "form-trim-razryad-mirror-3-B-7": [
+    3.794756
+  ],
+  "form-trim-razryad-mirror-4-A-7": [
+    3.93045
+  ],
+  "form-trim-razryad-mirror-4-B-7": [
+    3.65578
+  ],
+  "form-trim-razryad-lancet-2-A-7": [
+    11.591597
+  ],
+  "form-trim-razryad-lancet-3-A-7": [
+    12.996606
+  ],
+  "form-trim-razryad-lancet-3-B-7": [
+    11.902073
+  ],
+  "form-trim-razryad-lancet-4-A-7": [
+    15.098071
+  ],
+  "form-trim-razryad-lancet-4-B-7": [
+    13.63763
+  ],
+  "form-trim-razryad-interceptor-2-A-7": [
+    3.496359
+  ],
+  "form-trim-razryad-interceptor-3-A-7": [
+    2.224358
+  ],
+  "form-trim-razryad-interceptor-3-B-7": [
+    3.152791
+  ],
+  "form-trim-razryad-interceptor-4-A-7": [
+    2.224358
+  ],
+  "form-trim-razryad-interceptor-4-B-7": [
+    2.767147
+  ],
+  "form-trim-razryad-heron-2-A-7": [
+    0.239292
+  ],
+  "form-trim-razryad-heron-3-A-7": [
+    -2.619938
+  ],
+  "form-trim-razryad-heron-3-B-7": [
+    -1.76353
+  ],
+  "form-trim-razryad-heron-4-A-7": [
+    -5.700617
+  ],
+  "form-trim-razryad-heron-4-B-7": [
+    -3.085024
+  ],
+  "form-trim-razryad-shuttle-2-A-7": [
+    1.911787
+  ],
+  "form-trim-razryad-shuttle-3-A-7": [
+    1.822622
+  ],
+  "form-trim-razryad-shuttle-3-B-7": [
+    1.564361
+  ],
+  "form-trim-razryad-shuttle-4-A-7": [
+    1.738574
+  ],
+  "form-trim-razryad-shuttle-4-B-7": [
+    0.211608
+  ],
+  "form-trim-razryad-mirror-4-A-7-center-rail": [
+    3.195311
+  ],
+  "form-trim-goliath-base-2-A-0": [
+    7.309106
+  ],
+  "form-trim-goliath-base-3-A-0": [
+    7.140905
+  ],
+  "form-trim-goliath-base-4-A-0": [
+    6.755232
+  ],
+  "form-trim-goliath-flywheel-2-A-0": [
+    6.27045
+  ],
+  "form-trim-goliath-flywheel-3-A-0": [
+    6.057096
+  ],
+  "form-trim-goliath-flywheel-3-B-0": [
+    6.083536
+  ],
+  "form-trim-goliath-flywheel-4-A-0": [
+    5.623958
+  ],
+  "form-trim-goliath-flywheel-4-B-0": [
+    6.018131
+  ],
+  "form-trim-goliath-carousel-2-A-0": [
+    7.893563
+  ],
+  "form-trim-goliath-carousel-3-A-0": [
+    7.994653
+  ],
+  "form-trim-goliath-carousel-3-B-0": [
+    7.994653
+  ],
+  "form-trim-goliath-carousel-4-A-0": [
+    8.038997
+  ],
+  "form-trim-goliath-carousel-4-B-0": [
+    8.038997
+  ],
+  "form-trim-goliath-fort-2-A-0": [
+    6.267278
+  ],
+  "form-trim-goliath-fort-3-A-0": [
+    5.967166
+  ],
+  "form-trim-goliath-fort-3-B-0": [
+    6.107232
+  ],
+  "form-trim-goliath-fort-4-A-0": [
+    5.206648
+  ],
+  "form-trim-goliath-fort-4-B-0": [
+    5.181616
+  ],
+  "form-trim-goliath-trapper-2-A-0": [
+    7.375367
+  ],
+  "form-trim-goliath-trapper-3-A-0": [
+    7.179982
+  ],
+  "form-trim-goliath-trapper-3-B-0": [
+    7.258136
+  ],
+  "form-trim-goliath-trapper-4-A-0": [
+    6.685233
+  ],
+  "form-trim-goliath-trapper-4-B-0": [
+    6.882414
+  ],
+  "form-trim-goliath-forge-2-A-0": [
+    12.737417
+  ],
+  "form-trim-goliath-forge-3-A-0": [
+    13.682062
+  ],
+  "form-trim-goliath-forge-3-B-0": [
+    13.682062
+  ],
+  "form-trim-goliath-forge-4-A-0": [
+    14.553225
+  ],
+  "form-trim-goliath-forge-4-B-0": [
+    14.553225
+  ],
+  "form-trim-goliath-lighthouse-2-A-0": [
+    15.976734
+  ],
+  "form-trim-goliath-lighthouse-3-A-0": [
+    16.58005
+  ],
+  "form-trim-goliath-lighthouse-3-B-0": [
+    16.221459
+  ],
+  "form-trim-goliath-lighthouse-4-A-0": [
+    18.226552
+  ],
+  "form-trim-goliath-lighthouse-4-B-0": [
+    17.687217
+  ],
+  "form-trim-goliath-mirror-2-A-0": [
+    11.404314
+  ],
+  "form-trim-goliath-mirror-3-A-0": [
+    12.335483
+  ],
+  "form-trim-goliath-mirror-3-B-0": [
+    12.656321
+  ],
+  "form-trim-goliath-mirror-4-A-0": [
+    12.792015
+  ],
+  "form-trim-goliath-mirror-4-B-0": [
+    12.608459
+  ],
+  "form-trim-goliath-lancet-2-A-0": [
+    8.320352
+  ],
+  "form-trim-goliath-lancet-3-A-0": [
+    8.577921
+  ],
+  "form-trim-goliath-lancet-3-B-0": [
+    7.77939
+  ],
+  "form-trim-goliath-lancet-4-A-0": [
+    8.620056
+  ],
+  "form-trim-goliath-lancet-4-B-0": [
+    7.781599
+  ],
+  "form-trim-goliath-interceptor-2-A-0": [
+    7.434832
+  ],
+  "form-trim-goliath-interceptor-3-A-0": [
+    7.670427
+  ],
+  "form-trim-goliath-interceptor-3-B-0": [
+    7.717546
+  ],
+  "form-trim-goliath-interceptor-4-A-0": [
+    7.670427
+  ],
+  "form-trim-goliath-interceptor-4-B-0": [
+    7.73774
+  ],
+  "form-trim-goliath-heron-2-A-0": [
+    5.85646
+  ],
+  "form-trim-goliath-heron-3-A-0": [
+    4.961086
+  ],
+  "form-trim-goliath-heron-3-B-0": [
+    3.493148
+  ],
+  "form-trim-goliath-heron-4-A-0": [
+    4.113284
+  ],
+  "form-trim-goliath-heron-4-B-0": [
+    2.673379
+  ],
+  "form-trim-goliath-shuttle-2-A-0": [
+    8.177296
+  ],
+  "form-trim-goliath-shuttle-3-A-0": [
+    8.164129
+  ],
+  "form-trim-goliath-shuttle-3-B-0": [
+    8.164129
+  ],
+  "form-trim-goliath-shuttle-4-A-0": [
+    8.128909
+  ],
+  "form-trim-goliath-shuttle-4-B-0": [
+    8.128909
+  ],
+  "form-trim-goliath-mirror-4-A-0-center-rail": [
+    12.056876
+  ],
+  "form-trim-goliath-base-2-A-1": [
+    6.421335
+  ],
+  "form-trim-goliath-base-3-A-1": [
+    8.08517
+  ],
+  "form-trim-goliath-base-4-A-1": [
+    8.75137
+  ],
+  "form-trim-goliath-flywheel-2-A-1": [
+    6.27045
+  ],
+  "form-trim-goliath-flywheel-3-A-1": [
+    6.66753
+  ],
+  "form-trim-goliath-flywheel-3-B-1": [
+    6.94554
+  ],
+  "form-trim-goliath-flywheel-4-A-1": [
+    5.186924
+  ],
+  "form-trim-goliath-flywheel-4-B-1": [
+    7.345168
+  ],
+  "form-trim-goliath-carousel-2-A-1": [
+    12.456679
+  ],
+  "form-trim-goliath-carousel-3-A-1": [
+    12.03604
+  ],
+  "form-trim-goliath-carousel-3-B-1": [
+    15.798737
+  ],
+  "form-trim-goliath-carousel-4-A-1": [
+    11.747858
+  ],
+  "form-trim-goliath-carousel-4-B-1": [
+    17.235605
+  ],
+  "form-trim-goliath-fort-2-A-1": [
+    2.129729
+  ],
+  "form-trim-goliath-fort-3-A-1": [
+    1.883804
+  ],
+  "form-trim-goliath-fort-3-B-1": [
+    2.779612
+  ],
+  "form-trim-goliath-fort-4-A-1": [
+    1.628331
+  ],
+  "form-trim-goliath-fort-4-B-1": [
+    3.0899
+  ],
+  "form-trim-goliath-trapper-2-A-1": [
+    13.666433
+  ],
+  "form-trim-goliath-trapper-3-A-1": [
+    14.300979
+  ],
+  "form-trim-goliath-trapper-3-B-1": [
+    14.47329
+  ],
+  "form-trim-goliath-trapper-4-A-1": [
+    15.787303
+  ],
+  "form-trim-goliath-trapper-4-B-1": [
+    16.703233
+  ],
+  "form-trim-goliath-forge-2-A-1": [
+    18.830752
+  ],
+  "form-trim-goliath-forge-3-A-1": [
+    20.606673
+  ],
+  "form-trim-goliath-forge-3-B-1": [
+    20.606673
+  ],
+  "form-trim-goliath-forge-4-A-1": [
+    21.83698
+  ],
+  "form-trim-goliath-forge-4-B-1": [
+    21.83698
+  ],
+  "form-trim-goliath-lighthouse-2-A-1": [
+    25.295636
+  ],
+  "form-trim-goliath-lighthouse-3-A-1": [
+    26.119549
+  ],
+  "form-trim-goliath-lighthouse-3-B-1": [
+    23.489983
+  ],
+  "form-trim-goliath-lighthouse-4-A-1": [
+    27.986649
+  ],
+  "form-trim-goliath-lighthouse-4-B-1": [
+    24.031671
+  ],
+  "form-trim-goliath-mirror-2-A-1": [
+    20.265879
+  ],
+  "form-trim-goliath-mirror-3-A-1": [
+    21.197049
+  ],
+  "form-trim-goliath-mirror-3-B-1": [
+    21.517887
+  ],
+  "form-trim-goliath-mirror-4-A-1": [
+    21.65358
+  ],
+  "form-trim-goliath-mirror-4-B-1": [
+    21.561138
+  ],
+  "form-trim-goliath-lancet-2-A-1": [
+    5.049107
+  ],
+  "form-trim-goliath-lancet-3-A-1": [
+    4.159236
+  ],
+  "form-trim-goliath-lancet-3-B-1": [
+    3.656707
+  ],
+  "form-trim-goliath-lancet-4-A-1": [
+    2.142041
+  ],
+  "form-trim-goliath-lancet-4-B-1": [
+    1.925567
+  ],
+  "form-trim-goliath-interceptor-2-A-1": [
+    11.373306
+  ],
+  "form-trim-goliath-interceptor-3-A-1": [
+    13.116497
+  ],
+  "form-trim-goliath-interceptor-3-B-1": [
+    12.282301
+  ],
+  "form-trim-goliath-interceptor-4-A-1": [
+    13.116497
+  ],
+  "form-trim-goliath-interceptor-4-B-1": [
+    12.708333
+  ],
+  "form-trim-goliath-heron-2-A-1": [
+    11.473627
+  ],
+  "form-trim-goliath-heron-3-A-1": [
+    12.542109
+  ],
+  "form-trim-goliath-heron-3-B-1": [
+    8.749826
+  ],
+  "form-trim-goliath-heron-4-A-1": [
+    13.927185
+  ],
+  "form-trim-goliath-heron-4-B-1": [
+    8.431783
+  ],
+  "form-trim-goliath-shuttle-2-A-1": [
+    14.442805
+  ],
+  "form-trim-goliath-shuttle-3-A-1": [
+    14.505636
+  ],
+  "form-trim-goliath-shuttle-3-B-1": [
+    14.763897
+  ],
+  "form-trim-goliath-shuttle-4-A-1": [
+    14.519243
+  ],
+  "form-trim-goliath-shuttle-4-B-1": [
+    16.046209
+  ],
+  "form-trim-goliath-mirror-4-A-1-center-rail": [
+    20.918442
+  ],
+  "form-trim-goliath-base-2-A-2": [
+    6.053609
+  ],
+  "form-trim-goliath-base-3-A-2": [
+    8.476298
+  ],
+  "form-trim-goliath-base-4-A-2": [
+    9.578198
+  ],
+  "form-trim-goliath-flywheel-2-A-2": [
+    6.27045
+  ],
+  "form-trim-goliath-flywheel-3-A-2": [
+    6.92038
+  ],
+  "form-trim-goliath-flywheel-3-B-2": [
+    7.302593
+  ],
+  "form-trim-goliath-flywheel-4-A-2": [
+    5.005899
+  ],
+  "form-trim-goliath-flywheel-4-B-2": [
+    7.894845
+  ],
+  "form-trim-goliath-carousel-2-A-2": [
+    14.346783
+  ],
+  "form-trim-goliath-carousel-3-A-2": [
+    13.710036
+  ],
+  "form-trim-goliath-carousel-3-B-2": [
+    19.031294
+  ],
+  "form-trim-goliath-carousel-4-A-2": [
+    13.284118
+  ],
+  "form-trim-goliath-carousel-4-B-2": [
+    21.044965
+  ],
+  "form-trim-goliath-fort-2-A-2": [
+    0.4159
+  ],
+  "form-trim-goliath-fort-3-A-2": [
+    0.192419
+  ],
+  "form-trim-goliath-fort-3-B-2": [
+    1.401266
+  ],
+  "form-trim-goliath-fort-4-A-2": [
+    0.146144
+  ],
+  "form-trim-goliath-fort-4-B-2": [
+    2.223483
+  ],
+  "form-trim-goliath-trapper-2-A-2": [
+    16.272278
+  ],
+  "form-trim-goliath-trapper-3-A-2": [
+    17.250592
+  ],
+  "form-trim-goliath-trapper-3-B-2": [
+    17.461905
+  ],
+  "form-trim-goliath-trapper-4-A-2": [
+    19.557504
+  ],
+  "form-trim-goliath-trapper-4-B-2": [
+    20.771149
+  ],
+  "form-trim-goliath-forge-2-A-2": [
+    21.354694
+  ],
+  "form-trim-goliath-forge-3-A-2": [
+    23.474941
+  ],
+  "form-trim-goliath-forge-3-B-2": [
+    23.474941
+  ],
+  "form-trim-goliath-forge-4-A-2": [
+    24.85401
+  ],
+  "form-trim-goliath-forge-4-B-2": [
+    24.85401
+  ],
+  "form-trim-goliath-lighthouse-2-A-2": [
+    29.155651
+  ],
+  "form-trim-goliath-lighthouse-3-A-2": [
+    30.070939
+  ],
+  "form-trim-goliath-lighthouse-3-B-2": [
+    26.500704
+  ],
+  "form-trim-goliath-lighthouse-4-A-2": [
+    32.029414
+  ],
+  "form-trim-goliath-lighthouse-4-B-2": [
+    26.65963
+  ],
+  "form-trim-goliath-mirror-2-A-2": [
+    23.93646
+  ],
+  "form-trim-goliath-mirror-3-A-2": [
+    24.867629
+  ],
+  "form-trim-goliath-mirror-3-B-2": [
+    25.188467
+  ],
+  "form-trim-goliath-mirror-4-A-2": [
+    25.324161
+  ],
+  "form-trim-goliath-mirror-4-B-2": [
+    25.26946
+  ],
+  "form-trim-goliath-lancet-2-A-2": [
+    3.694113
+  ],
+  "form-trim-goliath-lancet-3-A-2": [
+    2.328956
+  ],
+  "form-trim-goliath-lancet-3-B-2": [
+    1.949036
+  ],
+  "form-trim-goliath-lancet-4-A-2": [
+    -0.54124
+  ],
+  "form-trim-goliath-lancet-4-B-2": [
+    -0.50008
+  ],
+  "form-trim-goliath-interceptor-2-A-2": [
+    13.004675
+  ],
+  "form-trim-goliath-interceptor-3-A-2": [
+    15.372332
+  ],
+  "form-trim-goliath-interceptor-3-B-2": [
+    14.173085
+  ],
+  "form-trim-goliath-interceptor-4-A-2": [
+    15.372332
+  ],
+  "form-trim-goliath-interceptor-4-B-2": [
+    14.76722
+  ],
+  "form-trim-goliath-heron-2-A-2": [
+    13.800333
+  ],
+  "form-trim-goliath-heron-3-A-2": [
+    15.682271
+  ],
+  "form-trim-goliath-heron-3-B-2": [
+    10.927214
+  ],
+  "form-trim-goliath-heron-4-A-2": [
+    17.992235
+  ],
+  "form-trim-goliath-heron-4-B-2": [
+    10.816991
+  ],
+  "form-trim-goliath-shuttle-2-A-2": [
+    17.038063
+  ],
+  "form-trim-goliath-shuttle-3-A-2": [
+    17.132374
+  ],
+  "form-trim-goliath-shuttle-3-B-2": [
+    17.49761
+  ],
+  "form-trim-goliath-shuttle-4-A-2": [
+    17.166206
+  ],
+  "form-trim-goliath-shuttle-4-B-2": [
+    19.325662
+  ],
+  "form-trim-goliath-mirror-4-A-2-center-rail": [
+    24.589022
+  ],
+  "form-trim-goliath-base-2-A-3": [
+    6.421335
+  ],
+  "form-trim-goliath-base-3-A-3": [
+    8.08517
+  ],
+  "form-trim-goliath-base-4-A-3": [
+    8.75137
+  ],
+  "form-trim-goliath-flywheel-2-A-3": [
+    6.27045
+  ],
+  "form-trim-goliath-flywheel-3-A-3": [
+    6.66753
+  ],
+  "form-trim-goliath-flywheel-3-B-3": [
+    6.94554
+  ],
+  "form-trim-goliath-flywheel-4-A-3": [
+    5.186924
+  ],
+  "form-trim-goliath-flywheel-4-B-3": [
+    7.345168
+  ],
+  "form-trim-goliath-carousel-2-A-3": [
+    12.456679
+  ],
+  "form-trim-goliath-carousel-3-A-3": [
+    12.03604
+  ],
+  "form-trim-goliath-carousel-3-B-3": [
+    15.798737
+  ],
+  "form-trim-goliath-carousel-4-A-3": [
+    11.747858
+  ],
+  "form-trim-goliath-carousel-4-B-3": [
+    17.235605
+  ],
+  "form-trim-goliath-fort-2-A-3": [
+    2.129729
+  ],
+  "form-trim-goliath-fort-3-A-3": [
+    1.883804
+  ],
+  "form-trim-goliath-fort-3-B-3": [
+    2.779612
+  ],
+  "form-trim-goliath-fort-4-A-3": [
+    1.628331
+  ],
+  "form-trim-goliath-fort-4-B-3": [
+    3.0899
+  ],
+  "form-trim-goliath-trapper-2-A-3": [
+    13.666433
+  ],
+  "form-trim-goliath-trapper-3-A-3": [
+    14.300979
+  ],
+  "form-trim-goliath-trapper-3-B-3": [
+    14.47329
+  ],
+  "form-trim-goliath-trapper-4-A-3": [
+    15.787303
+  ],
+  "form-trim-goliath-trapper-4-B-3": [
+    16.703233
+  ],
+  "form-trim-goliath-forge-2-A-3": [
+    18.830752
+  ],
+  "form-trim-goliath-forge-3-A-3": [
+    20.606673
+  ],
+  "form-trim-goliath-forge-3-B-3": [
+    20.606673
+  ],
+  "form-trim-goliath-forge-4-A-3": [
+    21.83698
+  ],
+  "form-trim-goliath-forge-4-B-3": [
+    21.83698
+  ],
+  "form-trim-goliath-lighthouse-2-A-3": [
+    25.295636
+  ],
+  "form-trim-goliath-lighthouse-3-A-3": [
+    26.119549
+  ],
+  "form-trim-goliath-lighthouse-3-B-3": [
+    23.489983
+  ],
+  "form-trim-goliath-lighthouse-4-A-3": [
+    27.986649
+  ],
+  "form-trim-goliath-lighthouse-4-B-3": [
+    24.031671
+  ],
+  "form-trim-goliath-mirror-2-A-3": [
+    20.265879
+  ],
+  "form-trim-goliath-mirror-3-A-3": [
+    21.197049
+  ],
+  "form-trim-goliath-mirror-3-B-3": [
+    21.517887
+  ],
+  "form-trim-goliath-mirror-4-A-3": [
+    21.65358
+  ],
+  "form-trim-goliath-mirror-4-B-3": [
+    21.561138
+  ],
+  "form-trim-goliath-lancet-2-A-3": [
+    5.049107
+  ],
+  "form-trim-goliath-lancet-3-A-3": [
+    4.159236
+  ],
+  "form-trim-goliath-lancet-3-B-3": [
+    3.656707
+  ],
+  "form-trim-goliath-lancet-4-A-3": [
+    2.142041
+  ],
+  "form-trim-goliath-lancet-4-B-3": [
+    1.925567
+  ],
+  "form-trim-goliath-interceptor-2-A-3": [
+    11.373306
+  ],
+  "form-trim-goliath-interceptor-3-A-3": [
+    13.116497
+  ],
+  "form-trim-goliath-interceptor-3-B-3": [
+    12.282301
+  ],
+  "form-trim-goliath-interceptor-4-A-3": [
+    13.116497
+  ],
+  "form-trim-goliath-interceptor-4-B-3": [
+    12.708333
+  ],
+  "form-trim-goliath-heron-2-A-3": [
+    11.473627
+  ],
+  "form-trim-goliath-heron-3-A-3": [
+    12.542109
+  ],
+  "form-trim-goliath-heron-3-B-3": [
+    8.749826
+  ],
+  "form-trim-goliath-heron-4-A-3": [
+    13.927185
+  ],
+  "form-trim-goliath-heron-4-B-3": [
+    8.431783
+  ],
+  "form-trim-goliath-shuttle-2-A-3": [
+    14.442805
+  ],
+  "form-trim-goliath-shuttle-3-A-3": [
+    14.505636
+  ],
+  "form-trim-goliath-shuttle-3-B-3": [
+    14.763897
+  ],
+  "form-trim-goliath-shuttle-4-A-3": [
+    14.519243
+  ],
+  "form-trim-goliath-shuttle-4-B-3": [
+    16.046209
+  ],
+  "form-trim-goliath-mirror-4-A-3-center-rail": [
+    20.918442
+  ],
+  "form-trim-goliath-base-2-A-4": [
+    7.309106
+  ],
+  "form-trim-goliath-base-3-A-4": [
+    7.140905
+  ],
+  "form-trim-goliath-base-4-A-4": [
+    6.755232
+  ],
+  "form-trim-goliath-flywheel-2-A-4": [
+    6.27045
+  ],
+  "form-trim-goliath-flywheel-3-A-4": [
+    6.057096
+  ],
+  "form-trim-goliath-flywheel-3-B-4": [
+    6.083536
+  ],
+  "form-trim-goliath-flywheel-4-A-4": [
+    5.623958
+  ],
+  "form-trim-goliath-flywheel-4-B-4": [
+    6.018131
+  ],
+  "form-trim-goliath-carousel-2-A-4": [
+    7.893563
+  ],
+  "form-trim-goliath-carousel-3-A-4": [
+    7.994653
+  ],
+  "form-trim-goliath-carousel-3-B-4": [
+    7.994653
+  ],
+  "form-trim-goliath-carousel-4-A-4": [
+    8.038997
+  ],
+  "form-trim-goliath-carousel-4-B-4": [
+    8.038997
+  ],
+  "form-trim-goliath-fort-2-A-4": [
+    6.267278
+  ],
+  "form-trim-goliath-fort-3-A-4": [
+    5.967166
+  ],
+  "form-trim-goliath-fort-3-B-4": [
+    6.107232
+  ],
+  "form-trim-goliath-fort-4-A-4": [
+    5.206648
+  ],
+  "form-trim-goliath-fort-4-B-4": [
+    5.181616
+  ],
+  "form-trim-goliath-trapper-2-A-4": [
+    7.375367
+  ],
+  "form-trim-goliath-trapper-3-A-4": [
+    7.179982
+  ],
+  "form-trim-goliath-trapper-3-B-4": [
+    7.258136
+  ],
+  "form-trim-goliath-trapper-4-A-4": [
+    6.685233
+  ],
+  "form-trim-goliath-trapper-4-B-4": [
+    6.882414
+  ],
+  "form-trim-goliath-forge-2-A-4": [
+    12.737417
+  ],
+  "form-trim-goliath-forge-3-A-4": [
+    13.682062
+  ],
+  "form-trim-goliath-forge-3-B-4": [
+    13.682062
+  ],
+  "form-trim-goliath-forge-4-A-4": [
+    14.553225
+  ],
+  "form-trim-goliath-forge-4-B-4": [
+    14.553225
+  ],
+  "form-trim-goliath-lighthouse-2-A-4": [
+    15.976734
+  ],
+  "form-trim-goliath-lighthouse-3-A-4": [
+    16.58005
+  ],
+  "form-trim-goliath-lighthouse-3-B-4": [
+    16.221459
+  ],
+  "form-trim-goliath-lighthouse-4-A-4": [
+    18.226552
+  ],
+  "form-trim-goliath-lighthouse-4-B-4": [
+    17.687217
+  ],
+  "form-trim-goliath-mirror-2-A-4": [
+    11.404314
+  ],
+  "form-trim-goliath-mirror-3-A-4": [
+    12.335483
+  ],
+  "form-trim-goliath-mirror-3-B-4": [
+    12.656321
+  ],
+  "form-trim-goliath-mirror-4-A-4": [
+    12.792015
+  ],
+  "form-trim-goliath-mirror-4-B-4": [
+    12.608459
+  ],
+  "form-trim-goliath-lancet-2-A-4": [
+    8.320352
+  ],
+  "form-trim-goliath-lancet-3-A-4": [
+    8.577921
+  ],
+  "form-trim-goliath-lancet-3-B-4": [
+    7.77939
+  ],
+  "form-trim-goliath-lancet-4-A-4": [
+    8.620056
+  ],
+  "form-trim-goliath-lancet-4-B-4": [
+    7.781599
+  ],
+  "form-trim-goliath-interceptor-2-A-4": [
+    7.434832
+  ],
+  "form-trim-goliath-interceptor-3-A-4": [
+    7.670427
+  ],
+  "form-trim-goliath-interceptor-3-B-4": [
+    7.717546
+  ],
+  "form-trim-goliath-interceptor-4-A-4": [
+    7.670427
+  ],
+  "form-trim-goliath-interceptor-4-B-4": [
+    7.73774
+  ],
+  "form-trim-goliath-heron-2-A-4": [
+    5.85646
+  ],
+  "form-trim-goliath-heron-3-A-4": [
+    4.961086
+  ],
+  "form-trim-goliath-heron-3-B-4": [
+    3.493148
+  ],
+  "form-trim-goliath-heron-4-A-4": [
+    4.113284
+  ],
+  "form-trim-goliath-heron-4-B-4": [
+    2.673379
+  ],
+  "form-trim-goliath-shuttle-2-A-4": [
+    8.177296
+  ],
+  "form-trim-goliath-shuttle-3-A-4": [
+    8.164129
+  ],
+  "form-trim-goliath-shuttle-3-B-4": [
+    8.164129
+  ],
+  "form-trim-goliath-shuttle-4-A-4": [
+    8.128909
+  ],
+  "form-trim-goliath-shuttle-4-B-4": [
+    8.128909
+  ],
+  "form-trim-goliath-mirror-4-A-4-center-rail": [
+    12.056876
+  ],
+  "form-trim-goliath-base-2-A-5": [
+    8.196877
+  ],
+  "form-trim-goliath-base-3-A-5": [
+    6.19664
+  ],
+  "form-trim-goliath-base-4-A-5": [
+    4.759093
+  ],
+  "form-trim-goliath-flywheel-2-A-5": [
+    6.27045
+  ],
+  "form-trim-goliath-flywheel-3-A-5": [
+    5.446662
+  ],
+  "form-trim-goliath-flywheel-3-B-5": [
+    5.221533
+  ],
+  "form-trim-goliath-flywheel-4-A-5": [
+    6.060991
+  ],
+  "form-trim-goliath-flywheel-4-B-5": [
+    4.691094
+  ],
+  "form-trim-goliath-carousel-2-A-5": [
+    3.330447
+  ],
+  "form-trim-goliath-carousel-3-A-5": [
+    3.953267
+  ],
+  "form-trim-goliath-carousel-3-B-5": [
+    0.19057
+  ],
+  "form-trim-goliath-carousel-4-A-5": [
+    4.330137
+  ],
+  "form-trim-goliath-carousel-4-B-5": [
+    -1.157611
+  ],
+  "form-trim-goliath-fort-2-A-5": [
+    10.404827
+  ],
+  "form-trim-goliath-fort-3-A-5": [
+    10.050529
+  ],
+  "form-trim-goliath-fort-3-B-5": [
+    9.434853
+  ],
+  "form-trim-goliath-fort-4-A-5": [
+    8.784965
+  ],
+  "form-trim-goliath-fort-4-B-5": [
+    7.273332
+  ],
+  "form-trim-goliath-trapper-2-A-5": [
+    1.084302
+  ],
+  "form-trim-goliath-trapper-3-A-5": [
+    0.058985
+  ],
+  "form-trim-goliath-trapper-3-B-5": [
+    0.042982
+  ],
+  "form-trim-goliath-trapper-4-A-5": [
+    -2.416838
+  ],
+  "form-trim-goliath-trapper-4-B-5": [
+    -2.938405
+  ],
+  "form-trim-goliath-forge-2-A-5": [
+    6.644082
+  ],
+  "form-trim-goliath-forge-3-A-5": [
+    6.757451
+  ],
+  "form-trim-goliath-forge-3-B-5": [
+    6.757451
+  ],
+  "form-trim-goliath-forge-4-A-5": [
+    7.269471
+  ],
+  "form-trim-goliath-forge-4-B-5": [
+    7.269471
+  ],
+  "form-trim-goliath-lighthouse-2-A-5": [
+    6.657833
+  ],
+  "form-trim-goliath-lighthouse-3-A-5": [
+    7.040551
+  ],
+  "form-trim-goliath-lighthouse-3-B-5": [
+    8.952936
+  ],
+  "form-trim-goliath-lighthouse-4-A-5": [
+    8.466456
+  ],
+  "form-trim-goliath-lighthouse-4-B-5": [
+    11.342763
+  ],
+  "form-trim-goliath-mirror-2-A-5": [
+    2.542749
+  ],
+  "form-trim-goliath-mirror-3-A-5": [
+    3.473918
+  ],
+  "form-trim-goliath-mirror-3-B-5": [
+    3.794756
+  ],
+  "form-trim-goliath-mirror-4-A-5": [
+    3.93045
+  ],
+  "form-trim-goliath-mirror-4-B-5": [
+    3.65578
+  ],
+  "form-trim-goliath-lancet-2-A-5": [
+    11.591597
+  ],
+  "form-trim-goliath-lancet-3-A-5": [
+    12.996606
+  ],
+  "form-trim-goliath-lancet-3-B-5": [
+    11.902073
+  ],
+  "form-trim-goliath-lancet-4-A-5": [
+    15.098071
+  ],
+  "form-trim-goliath-lancet-4-B-5": [
+    13.63763
+  ],
+  "form-trim-goliath-interceptor-2-A-5": [
+    3.496359
+  ],
+  "form-trim-goliath-interceptor-3-A-5": [
+    2.224358
+  ],
+  "form-trim-goliath-interceptor-3-B-5": [
+    3.152791
+  ],
+  "form-trim-goliath-interceptor-4-A-5": [
+    2.224358
+  ],
+  "form-trim-goliath-interceptor-4-B-5": [
+    2.767147
+  ],
+  "form-trim-goliath-heron-2-A-5": [
+    0.239292
+  ],
+  "form-trim-goliath-heron-3-A-5": [
+    -2.619938
+  ],
+  "form-trim-goliath-heron-3-B-5": [
+    -1.76353
+  ],
+  "form-trim-goliath-heron-4-A-5": [
+    -5.700617
+  ],
+  "form-trim-goliath-heron-4-B-5": [
+    -3.085024
+  ],
+  "form-trim-goliath-shuttle-2-A-5": [
+    1.911787
+  ],
+  "form-trim-goliath-shuttle-3-A-5": [
+    1.822622
+  ],
+  "form-trim-goliath-shuttle-3-B-5": [
+    1.564361
+  ],
+  "form-trim-goliath-shuttle-4-A-5": [
+    1.738574
+  ],
+  "form-trim-goliath-shuttle-4-B-5": [
+    0.211608
+  ],
+  "form-trim-goliath-mirror-4-A-5-center-rail": [
+    3.195311
+  ],
+  "form-trim-goliath-base-2-A-6": [
+    8.564603
+  ],
+  "form-trim-goliath-base-3-A-6": [
+    5.805512
+  ],
+  "form-trim-goliath-base-4-A-6": [
+    3.932265
+  ],
+  "form-trim-goliath-flywheel-2-A-6": [
+    6.27045
+  ],
+  "form-trim-goliath-flywheel-3-A-6": [
+    5.193812
+  ],
+  "form-trim-goliath-flywheel-3-B-6": [
+    4.864479
+  ],
+  "form-trim-goliath-flywheel-4-A-6": [
+    6.242017
+  ],
+  "form-trim-goliath-flywheel-4-B-6": [
+    4.141417
+  ],
+  "form-trim-goliath-carousel-2-A-6": [
+    1.440343
+  ],
+  "form-trim-goliath-carousel-3-A-6": [
+    2.27927
+  ],
+  "form-trim-goliath-carousel-3-B-6": [
+    -3.041987
+  ],
+  "form-trim-goliath-carousel-4-A-6": [
+    2.793876
+  ],
+  "form-trim-goliath-carousel-4-B-6": [
+    -4.966971
+  ],
+  "form-trim-goliath-fort-2-A-6": [
+    12.118656
+  ],
+  "form-trim-goliath-fort-3-A-6": [
+    11.741914
+  ],
+  "form-trim-goliath-fort-3-B-6": [
+    10.813198
+  ],
+  "form-trim-goliath-fort-4-A-6": [
+    10.267152
+  ],
+  "form-trim-goliath-fort-4-B-6": [
+    8.139749
+  ],
+  "form-trim-goliath-trapper-2-A-6": [
+    -1.521543
+  ],
+  "form-trim-goliath-trapper-3-A-6": [
+    -2.890628
+  ],
+  "form-trim-goliath-trapper-3-B-6": [
+    -2.945633
+  ],
+  "form-trim-goliath-trapper-4-A-6": [
+    -6.187039
+  ],
+  "form-trim-goliath-trapper-4-B-6": [
+    -7.006321
+  ],
+  "form-trim-goliath-forge-2-A-6": [
+    4.12014
+  ],
+  "form-trim-goliath-forge-3-A-6": [
+    3.889183
+  ],
+  "form-trim-goliath-forge-3-B-6": [
+    3.889183
+  ],
+  "form-trim-goliath-forge-4-A-6": [
+    4.252441
+  ],
+  "form-trim-goliath-forge-4-B-6": [
+    4.252441
+  ],
+  "form-trim-goliath-lighthouse-2-A-6": [
+    2.797817
+  ],
+  "form-trim-goliath-lighthouse-3-A-6": [
+    3.089161
+  ],
+  "form-trim-goliath-lighthouse-3-B-6": [
+    5.942215
+  ],
+  "form-trim-goliath-lighthouse-4-A-6": [
+    4.423691
+  ],
+  "form-trim-goliath-lighthouse-4-B-6": [
+    8.714804
+  ],
+  "form-trim-goliath-mirror-2-A-6": [
+    -1.127832
+  ],
+  "form-trim-goliath-mirror-3-A-6": [
+    -0.196662
+  ],
+  "form-trim-goliath-mirror-3-B-6": [
+    0.124176
+  ],
+  "form-trim-goliath-mirror-4-A-6": [
+    0.259869
+  ],
+  "form-trim-goliath-mirror-4-B-6": [
+    -0.052542
+  ],
+  "form-trim-goliath-lancet-2-A-6": [
+    12.946592
+  ],
+  "form-trim-goliath-lancet-3-A-6": [
+    14.826885
+  ],
+  "form-trim-goliath-lancet-3-B-6": [
+    13.609744
+  ],
+  "form-trim-goliath-lancet-4-A-6": [
+    17.781352
+  ],
+  "form-trim-goliath-lancet-4-B-6": [
+    16.063277
+  ],
+  "form-trim-goliath-interceptor-2-A-6": [
+    1.86499
+  ],
+  "form-trim-goliath-interceptor-3-A-6": [
+    -0.031478
+  ],
+  "form-trim-goliath-interceptor-3-B-6": [
+    1.262007
+  ],
+  "form-trim-goliath-interceptor-4-A-6": [
+    -0.031478
+  ],
+  "form-trim-goliath-interceptor-4-B-6": [
+    0.70826
+  ],
+  "form-trim-goliath-heron-2-A-6": [
+    -2.087414
+  ],
+  "form-trim-goliath-heron-3-A-6": [
+    -5.7601
+  ],
+  "form-trim-goliath-heron-3-B-6": [
+    -3.940918
+  ],
+  "form-trim-goliath-heron-4-A-6": [
+    -9.765668
+  ],
+  "form-trim-goliath-heron-4-B-6": [
+    -5.470233
+  ],
+  "form-trim-goliath-shuttle-2-A-6": [
+    -0.683471
+  ],
+  "form-trim-goliath-shuttle-3-A-6": [
+    -0.804117
+  ],
+  "form-trim-goliath-shuttle-3-B-6": [
+    -1.169352
+  ],
+  "form-trim-goliath-shuttle-4-A-6": [
+    -0.908389
+  ],
+  "form-trim-goliath-shuttle-4-B-6": [
+    -3.067845
+  ],
+  "form-trim-goliath-mirror-4-A-6-center-rail": [
+    -0.475269
+  ],
+  "form-trim-goliath-base-2-A-7": [
+    8.196877
+  ],
+  "form-trim-goliath-base-3-A-7": [
+    6.19664
+  ],
+  "form-trim-goliath-base-4-A-7": [
+    4.759093
+  ],
+  "form-trim-goliath-flywheel-2-A-7": [
+    6.27045
+  ],
+  "form-trim-goliath-flywheel-3-A-7": [
+    5.446662
+  ],
+  "form-trim-goliath-flywheel-3-B-7": [
+    5.221533
+  ],
+  "form-trim-goliath-flywheel-4-A-7": [
+    6.060991
+  ],
+  "form-trim-goliath-flywheel-4-B-7": [
+    4.691094
+  ],
+  "form-trim-goliath-carousel-2-A-7": [
+    3.330447
+  ],
+  "form-trim-goliath-carousel-3-A-7": [
+    3.953267
+  ],
+  "form-trim-goliath-carousel-3-B-7": [
+    0.19057
+  ],
+  "form-trim-goliath-carousel-4-A-7": [
+    4.330137
+  ],
+  "form-trim-goliath-carousel-4-B-7": [
+    -1.157611
+  ],
+  "form-trim-goliath-fort-2-A-7": [
+    10.404827
+  ],
+  "form-trim-goliath-fort-3-A-7": [
+    10.050529
+  ],
+  "form-trim-goliath-fort-3-B-7": [
+    9.434853
+  ],
+  "form-trim-goliath-fort-4-A-7": [
+    8.784965
+  ],
+  "form-trim-goliath-fort-4-B-7": [
+    7.273332
+  ],
+  "form-trim-goliath-trapper-2-A-7": [
+    1.084302
+  ],
+  "form-trim-goliath-trapper-3-A-7": [
+    0.058985
+  ],
+  "form-trim-goliath-trapper-3-B-7": [
+    0.042982
+  ],
+  "form-trim-goliath-trapper-4-A-7": [
+    -2.416838
+  ],
+  "form-trim-goliath-trapper-4-B-7": [
+    -2.938405
+  ],
+  "form-trim-goliath-forge-2-A-7": [
+    6.644082
+  ],
+  "form-trim-goliath-forge-3-A-7": [
+    6.757451
+  ],
+  "form-trim-goliath-forge-3-B-7": [
+    6.757451
+  ],
+  "form-trim-goliath-forge-4-A-7": [
+    7.269471
+  ],
+  "form-trim-goliath-forge-4-B-7": [
+    7.269471
+  ],
+  "form-trim-goliath-lighthouse-2-A-7": [
+    6.657833
+  ],
+  "form-trim-goliath-lighthouse-3-A-7": [
+    7.040551
+  ],
+  "form-trim-goliath-lighthouse-3-B-7": [
+    8.952936
+  ],
+  "form-trim-goliath-lighthouse-4-A-7": [
+    8.466456
+  ],
+  "form-trim-goliath-lighthouse-4-B-7": [
+    11.342763
+  ],
+  "form-trim-goliath-mirror-2-A-7": [
+    2.542749
+  ],
+  "form-trim-goliath-mirror-3-A-7": [
+    3.473918
+  ],
+  "form-trim-goliath-mirror-3-B-7": [
+    3.794756
+  ],
+  "form-trim-goliath-mirror-4-A-7": [
+    3.93045
+  ],
+  "form-trim-goliath-mirror-4-B-7": [
+    3.65578
+  ],
+  "form-trim-goliath-lancet-2-A-7": [
+    11.591597
+  ],
+  "form-trim-goliath-lancet-3-A-7": [
+    12.996606
+  ],
+  "form-trim-goliath-lancet-3-B-7": [
+    11.902073
+  ],
+  "form-trim-goliath-lancet-4-A-7": [
+    15.098071
+  ],
+  "form-trim-goliath-lancet-4-B-7": [
+    13.63763
+  ],
+  "form-trim-goliath-interceptor-2-A-7": [
+    3.496359
+  ],
+  "form-trim-goliath-interceptor-3-A-7": [
+    2.224358
+  ],
+  "form-trim-goliath-interceptor-3-B-7": [
+    3.152791
+  ],
+  "form-trim-goliath-interceptor-4-A-7": [
+    2.224358
+  ],
+  "form-trim-goliath-interceptor-4-B-7": [
+    2.767147
+  ],
+  "form-trim-goliath-heron-2-A-7": [
+    0.239292
+  ],
+  "form-trim-goliath-heron-3-A-7": [
+    -2.619938
+  ],
+  "form-trim-goliath-heron-3-B-7": [
+    -1.76353
+  ],
+  "form-trim-goliath-heron-4-A-7": [
+    -5.700617
+  ],
+  "form-trim-goliath-heron-4-B-7": [
+    -3.085024
+  ],
+  "form-trim-goliath-shuttle-2-A-7": [
+    1.911787
+  ],
+  "form-trim-goliath-shuttle-3-A-7": [
+    1.822622
+  ],
+  "form-trim-goliath-shuttle-3-B-7": [
+    1.564361
+  ],
+  "form-trim-goliath-shuttle-4-A-7": [
+    1.738574
+  ],
+  "form-trim-goliath-shuttle-4-B-7": [
+    0.211608
+  ],
+  "form-trim-goliath-mirror-4-A-7-center-rail": [
+    3.195311
+  ],
+  "form-trim-pepel-base-2-A-0": [
+    7.309106
+  ],
+  "form-trim-pepel-base-3-A-0": [
+    7.140905
+  ],
+  "form-trim-pepel-base-4-A-0": [
+    6.755232
+  ],
+  "form-trim-pepel-flywheel-2-A-0": [
+    6.27045
+  ],
+  "form-trim-pepel-flywheel-3-A-0": [
+    6.057096
+  ],
+  "form-trim-pepel-flywheel-3-B-0": [
+    6.083536
+  ],
+  "form-trim-pepel-flywheel-4-A-0": [
+    5.623958
+  ],
+  "form-trim-pepel-flywheel-4-B-0": [
+    6.018131
+  ],
+  "form-trim-pepel-carousel-2-A-0": [
+    7.893563
+  ],
+  "form-trim-pepel-carousel-3-A-0": [
+    7.994653
+  ],
+  "form-trim-pepel-carousel-3-B-0": [
+    7.994653
+  ],
+  "form-trim-pepel-carousel-4-A-0": [
+    8.038997
+  ],
+  "form-trim-pepel-carousel-4-B-0": [
+    8.038997
+  ],
+  "form-trim-pepel-fort-2-A-0": [
+    6.267278
+  ],
+  "form-trim-pepel-fort-3-A-0": [
+    5.967166
+  ],
+  "form-trim-pepel-fort-3-B-0": [
+    6.107232
+  ],
+  "form-trim-pepel-fort-4-A-0": [
+    5.206648
+  ],
+  "form-trim-pepel-fort-4-B-0": [
+    5.181616
+  ],
+  "form-trim-pepel-trapper-2-A-0": [
+    7.375367
+  ],
+  "form-trim-pepel-trapper-3-A-0": [
+    7.179982
+  ],
+  "form-trim-pepel-trapper-3-B-0": [
+    7.258136
+  ],
+  "form-trim-pepel-trapper-4-A-0": [
+    6.685233
+  ],
+  "form-trim-pepel-trapper-4-B-0": [
+    6.882414
+  ],
+  "form-trim-pepel-forge-2-A-0": [
+    12.737417
+  ],
+  "form-trim-pepel-forge-3-A-0": [
+    13.682062
+  ],
+  "form-trim-pepel-forge-3-B-0": [
+    13.682062
+  ],
+  "form-trim-pepel-forge-4-A-0": [
+    14.553225
+  ],
+  "form-trim-pepel-forge-4-B-0": [
+    14.553225
+  ],
+  "form-trim-pepel-lighthouse-2-A-0": [
+    15.976734
+  ],
+  "form-trim-pepel-lighthouse-3-A-0": [
+    16.58005
+  ],
+  "form-trim-pepel-lighthouse-3-B-0": [
+    16.221459
+  ],
+  "form-trim-pepel-lighthouse-4-A-0": [
+    18.226552
+  ],
+  "form-trim-pepel-lighthouse-4-B-0": [
+    17.687217
+  ],
+  "form-trim-pepel-mirror-2-A-0": [
+    11.404314
+  ],
+  "form-trim-pepel-mirror-3-A-0": [
+    12.335483
+  ],
+  "form-trim-pepel-mirror-3-B-0": [
+    12.656321
+  ],
+  "form-trim-pepel-mirror-4-A-0": [
+    12.792015
+  ],
+  "form-trim-pepel-mirror-4-B-0": [
+    12.608459
+  ],
+  "form-trim-pepel-lancet-2-A-0": [
+    8.320352
+  ],
+  "form-trim-pepel-lancet-3-A-0": [
+    8.577921
+  ],
+  "form-trim-pepel-lancet-3-B-0": [
+    7.77939
+  ],
+  "form-trim-pepel-lancet-4-A-0": [
+    8.620056
+  ],
+  "form-trim-pepel-lancet-4-B-0": [
+    7.781599
+  ],
+  "form-trim-pepel-interceptor-2-A-0": [
+    7.434832
+  ],
+  "form-trim-pepel-interceptor-3-A-0": [
+    7.670427
+  ],
+  "form-trim-pepel-interceptor-3-B-0": [
+    7.717546
+  ],
+  "form-trim-pepel-interceptor-4-A-0": [
+    7.670427
+  ],
+  "form-trim-pepel-interceptor-4-B-0": [
+    7.73774
+  ],
+  "form-trim-pepel-heron-2-A-0": [
+    5.85646
+  ],
+  "form-trim-pepel-heron-3-A-0": [
+    4.961086
+  ],
+  "form-trim-pepel-heron-3-B-0": [
+    3.493148
+  ],
+  "form-trim-pepel-heron-4-A-0": [
+    4.113284
+  ],
+  "form-trim-pepel-heron-4-B-0": [
+    2.673379
+  ],
+  "form-trim-pepel-shuttle-2-A-0": [
+    8.177296
+  ],
+  "form-trim-pepel-shuttle-3-A-0": [
+    8.164129
+  ],
+  "form-trim-pepel-shuttle-3-B-0": [
+    8.164129
+  ],
+  "form-trim-pepel-shuttle-4-A-0": [
+    8.128909
+  ],
+  "form-trim-pepel-shuttle-4-B-0": [
+    8.128909
+  ],
+  "form-trim-pepel-mirror-4-A-0-center-rail": [
+    12.056876
+  ],
+  "form-trim-pepel-base-2-A-1": [
+    6.421335
+  ],
+  "form-trim-pepel-base-3-A-1": [
+    8.08517
+  ],
+  "form-trim-pepel-base-4-A-1": [
+    8.75137
+  ],
+  "form-trim-pepel-flywheel-2-A-1": [
+    6.27045
+  ],
+  "form-trim-pepel-flywheel-3-A-1": [
+    6.66753
+  ],
+  "form-trim-pepel-flywheel-3-B-1": [
+    6.94554
+  ],
+  "form-trim-pepel-flywheel-4-A-1": [
+    5.250672
+  ],
+  "form-trim-pepel-flywheel-4-B-1": [
+    7.345168
+  ],
+  "form-trim-pepel-carousel-2-A-1": [
+    12.456679
+  ],
+  "form-trim-pepel-carousel-3-A-1": [
+    12.03604
+  ],
+  "form-trim-pepel-carousel-3-B-1": [
+    15.798737
+  ],
+  "form-trim-pepel-carousel-4-A-1": [
+    11.747858
+  ],
+  "form-trim-pepel-carousel-4-B-1": [
+    17.235605
+  ],
+  "form-trim-pepel-fort-2-A-1": [
+    2.129729
+  ],
+  "form-trim-pepel-fort-3-A-1": [
+    1.883804
+  ],
+  "form-trim-pepel-fort-3-B-1": [
+    2.779612
+  ],
+  "form-trim-pepel-fort-4-A-1": [
+    1.628331
+  ],
+  "form-trim-pepel-fort-4-B-1": [
+    3.0899
+  ],
+  "form-trim-pepel-trapper-2-A-1": [
+    13.666433
+  ],
+  "form-trim-pepel-trapper-3-A-1": [
+    14.300979
+  ],
+  "form-trim-pepel-trapper-3-B-1": [
+    14.47329
+  ],
+  "form-trim-pepel-trapper-4-A-1": [
+    15.787303
+  ],
+  "form-trim-pepel-trapper-4-B-1": [
+    16.703233
+  ],
+  "form-trim-pepel-forge-2-A-1": [
+    18.830752
+  ],
+  "form-trim-pepel-forge-3-A-1": [
+    20.606673
+  ],
+  "form-trim-pepel-forge-3-B-1": [
+    20.606673
+  ],
+  "form-trim-pepel-forge-4-A-1": [
+    21.83698
+  ],
+  "form-trim-pepel-forge-4-B-1": [
+    21.83698
+  ],
+  "form-trim-pepel-lighthouse-2-A-1": [
+    25.295636
+  ],
+  "form-trim-pepel-lighthouse-3-A-1": [
+    26.119549
+  ],
+  "form-trim-pepel-lighthouse-3-B-1": [
+    23.489983
+  ],
+  "form-trim-pepel-lighthouse-4-A-1": [
+    27.986649
+  ],
+  "form-trim-pepel-lighthouse-4-B-1": [
+    24.031671
+  ],
+  "form-trim-pepel-mirror-2-A-1": [
+    20.265879
+  ],
+  "form-trim-pepel-mirror-3-A-1": [
+    21.197049
+  ],
+  "form-trim-pepel-mirror-3-B-1": [
+    21.517887
+  ],
+  "form-trim-pepel-mirror-4-A-1": [
+    21.65358
+  ],
+  "form-trim-pepel-mirror-4-B-1": [
+    21.561138
+  ],
+  "form-trim-pepel-lancet-2-A-1": [
+    5.049107
+  ],
+  "form-trim-pepel-lancet-3-A-1": [
+    4.159236
+  ],
+  "form-trim-pepel-lancet-3-B-1": [
+    3.656707
+  ],
+  "form-trim-pepel-lancet-4-A-1": [
+    2.142041
+  ],
+  "form-trim-pepel-lancet-4-B-1": [
+    1.925567
+  ],
+  "form-trim-pepel-interceptor-2-A-1": [
+    11.373306
+  ],
+  "form-trim-pepel-interceptor-3-A-1": [
+    13.116497
+  ],
+  "form-trim-pepel-interceptor-3-B-1": [
+    12.282301
+  ],
+  "form-trim-pepel-interceptor-4-A-1": [
+    13.116497
+  ],
+  "form-trim-pepel-interceptor-4-B-1": [
+    12.708333
+  ],
+  "form-trim-pepel-heron-2-A-1": [
+    11.473627
+  ],
+  "form-trim-pepel-heron-3-A-1": [
+    12.542109
+  ],
+  "form-trim-pepel-heron-3-B-1": [
+    8.749826
+  ],
+  "form-trim-pepel-heron-4-A-1": [
+    13.927185
+  ],
+  "form-trim-pepel-heron-4-B-1": [
+    8.431783
+  ],
+  "form-trim-pepel-shuttle-2-A-1": [
+    14.442805
+  ],
+  "form-trim-pepel-shuttle-3-A-1": [
+    14.505636
+  ],
+  "form-trim-pepel-shuttle-3-B-1": [
+    14.763897
+  ],
+  "form-trim-pepel-shuttle-4-A-1": [
+    14.519243
+  ],
+  "form-trim-pepel-shuttle-4-B-1": [
+    16.046209
+  ],
+  "form-trim-pepel-mirror-4-A-1-center-rail": [
+    20.918442
+  ],
+  "form-trim-pepel-base-2-A-2": [
+    6.053609
+  ],
+  "form-trim-pepel-base-3-A-2": [
+    8.476298
+  ],
+  "form-trim-pepel-base-4-A-2": [
+    9.578198
+  ],
+  "form-trim-pepel-flywheel-2-A-2": [
+    6.27045
+  ],
+  "form-trim-pepel-flywheel-3-A-2": [
+    6.92038
+  ],
+  "form-trim-pepel-flywheel-3-B-2": [
+    7.302593
+  ],
+  "form-trim-pepel-flywheel-4-A-2": [
+    5.096052
+  ],
+  "form-trim-pepel-flywheel-4-B-2": [
+    7.894845
+  ],
+  "form-trim-pepel-carousel-2-A-2": [
+    14.346783
+  ],
+  "form-trim-pepel-carousel-3-A-2": [
+    13.710036
+  ],
+  "form-trim-pepel-carousel-3-B-2": [
+    19.031294
+  ],
+  "form-trim-pepel-carousel-4-A-2": [
+    13.284118
+  ],
+  "form-trim-pepel-carousel-4-B-2": [
+    21.044965
+  ],
+  "form-trim-pepel-fort-2-A-2": [
+    0.4159
+  ],
+  "form-trim-pepel-fort-3-A-2": [
+    0.192419
+  ],
+  "form-trim-pepel-fort-3-B-2": [
+    1.401266
+  ],
+  "form-trim-pepel-fort-4-A-2": [
+    0.146144
+  ],
+  "form-trim-pepel-fort-4-B-2": [
+    2.223483
+  ],
+  "form-trim-pepel-trapper-2-A-2": [
+    16.272278
+  ],
+  "form-trim-pepel-trapper-3-A-2": [
+    17.250592
+  ],
+  "form-trim-pepel-trapper-3-B-2": [
+    17.461905
+  ],
+  "form-trim-pepel-trapper-4-A-2": [
+    19.557504
+  ],
+  "form-trim-pepel-trapper-4-B-2": [
+    20.771149
+  ],
+  "form-trim-pepel-forge-2-A-2": [
+    21.354694
+  ],
+  "form-trim-pepel-forge-3-A-2": [
+    23.474941
+  ],
+  "form-trim-pepel-forge-3-B-2": [
+    23.474941
+  ],
+  "form-trim-pepel-forge-4-A-2": [
+    24.85401
+  ],
+  "form-trim-pepel-forge-4-B-2": [
+    24.85401
+  ],
+  "form-trim-pepel-lighthouse-2-A-2": [
+    29.155651
+  ],
+  "form-trim-pepel-lighthouse-3-A-2": [
+    30.070939
+  ],
+  "form-trim-pepel-lighthouse-3-B-2": [
+    26.500704
+  ],
+  "form-trim-pepel-lighthouse-4-A-2": [
+    32.029414
+  ],
+  "form-trim-pepel-lighthouse-4-B-2": [
+    26.65963
+  ],
+  "form-trim-pepel-mirror-2-A-2": [
+    23.93646
+  ],
+  "form-trim-pepel-mirror-3-A-2": [
+    24.867629
+  ],
+  "form-trim-pepel-mirror-3-B-2": [
+    25.188467
+  ],
+  "form-trim-pepel-mirror-4-A-2": [
+    25.324161
+  ],
+  "form-trim-pepel-mirror-4-B-2": [
+    25.26946
+  ],
+  "form-trim-pepel-lancet-2-A-2": [
+    3.694113
+  ],
+  "form-trim-pepel-lancet-3-A-2": [
+    2.328956
+  ],
+  "form-trim-pepel-lancet-3-B-2": [
+    1.949036
+  ],
+  "form-trim-pepel-lancet-4-A-2": [
+    -0.54124
+  ],
+  "form-trim-pepel-lancet-4-B-2": [
+    -0.50008
+  ],
+  "form-trim-pepel-interceptor-2-A-2": [
+    13.004675
+  ],
+  "form-trim-pepel-interceptor-3-A-2": [
+    15.372332
+  ],
+  "form-trim-pepel-interceptor-3-B-2": [
+    14.173085
+  ],
+  "form-trim-pepel-interceptor-4-A-2": [
+    15.372332
+  ],
+  "form-trim-pepel-interceptor-4-B-2": [
+    14.76722
+  ],
+  "form-trim-pepel-heron-2-A-2": [
+    13.800333
+  ],
+  "form-trim-pepel-heron-3-A-2": [
+    15.682271
+  ],
+  "form-trim-pepel-heron-3-B-2": [
+    10.927214
+  ],
+  "form-trim-pepel-heron-4-A-2": [
+    17.992235
+  ],
+  "form-trim-pepel-heron-4-B-2": [
+    10.816991
+  ],
+  "form-trim-pepel-shuttle-2-A-2": [
+    17.038063
+  ],
+  "form-trim-pepel-shuttle-3-A-2": [
+    17.132374
+  ],
+  "form-trim-pepel-shuttle-3-B-2": [
+    17.49761
+  ],
+  "form-trim-pepel-shuttle-4-A-2": [
+    17.166206
+  ],
+  "form-trim-pepel-shuttle-4-B-2": [
+    19.325662
+  ],
+  "form-trim-pepel-mirror-4-A-2-center-rail": [
+    24.589022
+  ],
+  "form-trim-pepel-base-2-A-3": [
+    6.421335
+  ],
+  "form-trim-pepel-base-3-A-3": [
+    8.08517
+  ],
+  "form-trim-pepel-base-4-A-3": [
+    8.75137
+  ],
+  "form-trim-pepel-flywheel-2-A-3": [
+    6.27045
+  ],
+  "form-trim-pepel-flywheel-3-A-3": [
+    6.66753
+  ],
+  "form-trim-pepel-flywheel-3-B-3": [
+    6.94554
+  ],
+  "form-trim-pepel-flywheel-4-A-3": [
+    5.250672
+  ],
+  "form-trim-pepel-flywheel-4-B-3": [
+    7.345168
+  ],
+  "form-trim-pepel-carousel-2-A-3": [
+    12.456679
+  ],
+  "form-trim-pepel-carousel-3-A-3": [
+    12.03604
+  ],
+  "form-trim-pepel-carousel-3-B-3": [
+    15.798737
+  ],
+  "form-trim-pepel-carousel-4-A-3": [
+    11.747858
+  ],
+  "form-trim-pepel-carousel-4-B-3": [
+    17.235605
+  ],
+  "form-trim-pepel-fort-2-A-3": [
+    2.129729
+  ],
+  "form-trim-pepel-fort-3-A-3": [
+    1.883804
+  ],
+  "form-trim-pepel-fort-3-B-3": [
+    2.779612
+  ],
+  "form-trim-pepel-fort-4-A-3": [
+    1.628331
+  ],
+  "form-trim-pepel-fort-4-B-3": [
+    3.0899
+  ],
+  "form-trim-pepel-trapper-2-A-3": [
+    13.666433
+  ],
+  "form-trim-pepel-trapper-3-A-3": [
+    14.300979
+  ],
+  "form-trim-pepel-trapper-3-B-3": [
+    14.47329
+  ],
+  "form-trim-pepel-trapper-4-A-3": [
+    15.787303
+  ],
+  "form-trim-pepel-trapper-4-B-3": [
+    16.703233
+  ],
+  "form-trim-pepel-forge-2-A-3": [
+    18.830752
+  ],
+  "form-trim-pepel-forge-3-A-3": [
+    20.606673
+  ],
+  "form-trim-pepel-forge-3-B-3": [
+    20.606673
+  ],
+  "form-trim-pepel-forge-4-A-3": [
+    21.83698
+  ],
+  "form-trim-pepel-forge-4-B-3": [
+    21.83698
+  ],
+  "form-trim-pepel-lighthouse-2-A-3": [
+    25.295636
+  ],
+  "form-trim-pepel-lighthouse-3-A-3": [
+    26.119549
+  ],
+  "form-trim-pepel-lighthouse-3-B-3": [
+    23.489983
+  ],
+  "form-trim-pepel-lighthouse-4-A-3": [
+    27.986649
+  ],
+  "form-trim-pepel-lighthouse-4-B-3": [
+    24.031671
+  ],
+  "form-trim-pepel-mirror-2-A-3": [
+    20.265879
+  ],
+  "form-trim-pepel-mirror-3-A-3": [
+    21.197049
+  ],
+  "form-trim-pepel-mirror-3-B-3": [
+    21.517887
+  ],
+  "form-trim-pepel-mirror-4-A-3": [
+    21.65358
+  ],
+  "form-trim-pepel-mirror-4-B-3": [
+    21.561138
+  ],
+  "form-trim-pepel-lancet-2-A-3": [
+    5.049107
+  ],
+  "form-trim-pepel-lancet-3-A-3": [
+    4.159236
+  ],
+  "form-trim-pepel-lancet-3-B-3": [
+    3.656707
+  ],
+  "form-trim-pepel-lancet-4-A-3": [
+    2.142041
+  ],
+  "form-trim-pepel-lancet-4-B-3": [
+    1.925567
+  ],
+  "form-trim-pepel-interceptor-2-A-3": [
+    11.373306
+  ],
+  "form-trim-pepel-interceptor-3-A-3": [
+    13.116497
+  ],
+  "form-trim-pepel-interceptor-3-B-3": [
+    12.282301
+  ],
+  "form-trim-pepel-interceptor-4-A-3": [
+    13.116497
+  ],
+  "form-trim-pepel-interceptor-4-B-3": [
+    12.708333
+  ],
+  "form-trim-pepel-heron-2-A-3": [
+    11.473627
+  ],
+  "form-trim-pepel-heron-3-A-3": [
+    12.542109
+  ],
+  "form-trim-pepel-heron-3-B-3": [
+    8.749826
+  ],
+  "form-trim-pepel-heron-4-A-3": [
+    13.927185
+  ],
+  "form-trim-pepel-heron-4-B-3": [
+    8.431783
+  ],
+  "form-trim-pepel-shuttle-2-A-3": [
+    14.442805
+  ],
+  "form-trim-pepel-shuttle-3-A-3": [
+    14.505636
+  ],
+  "form-trim-pepel-shuttle-3-B-3": [
+    14.763897
+  ],
+  "form-trim-pepel-shuttle-4-A-3": [
+    14.519243
+  ],
+  "form-trim-pepel-shuttle-4-B-3": [
+    16.046209
+  ],
+  "form-trim-pepel-mirror-4-A-3-center-rail": [
+    20.918442
+  ],
+  "form-trim-pepel-base-2-A-4": [
+    7.309106
+  ],
+  "form-trim-pepel-base-3-A-4": [
+    7.140905
+  ],
+  "form-trim-pepel-base-4-A-4": [
+    6.755232
+  ],
+  "form-trim-pepel-flywheel-2-A-4": [
+    6.27045
+  ],
+  "form-trim-pepel-flywheel-3-A-4": [
+    6.057096
+  ],
+  "form-trim-pepel-flywheel-3-B-4": [
+    6.083536
+  ],
+  "form-trim-pepel-flywheel-4-A-4": [
+    5.623958
+  ],
+  "form-trim-pepel-flywheel-4-B-4": [
+    6.018131
+  ],
+  "form-trim-pepel-carousel-2-A-4": [
+    7.893563
+  ],
+  "form-trim-pepel-carousel-3-A-4": [
+    7.994653
+  ],
+  "form-trim-pepel-carousel-3-B-4": [
+    7.994653
+  ],
+  "form-trim-pepel-carousel-4-A-4": [
+    8.038997
+  ],
+  "form-trim-pepel-carousel-4-B-4": [
+    8.038997
+  ],
+  "form-trim-pepel-fort-2-A-4": [
+    6.267278
+  ],
+  "form-trim-pepel-fort-3-A-4": [
+    5.967166
+  ],
+  "form-trim-pepel-fort-3-B-4": [
+    6.107232
+  ],
+  "form-trim-pepel-fort-4-A-4": [
+    5.206648
+  ],
+  "form-trim-pepel-fort-4-B-4": [
+    5.181616
+  ],
+  "form-trim-pepel-trapper-2-A-4": [
+    7.375367
+  ],
+  "form-trim-pepel-trapper-3-A-4": [
+    7.179982
+  ],
+  "form-trim-pepel-trapper-3-B-4": [
+    7.258136
+  ],
+  "form-trim-pepel-trapper-4-A-4": [
+    6.685233
+  ],
+  "form-trim-pepel-trapper-4-B-4": [
+    6.882414
+  ],
+  "form-trim-pepel-forge-2-A-4": [
+    12.737417
+  ],
+  "form-trim-pepel-forge-3-A-4": [
+    13.682062
+  ],
+  "form-trim-pepel-forge-3-B-4": [
+    13.682062
+  ],
+  "form-trim-pepel-forge-4-A-4": [
+    14.553225
+  ],
+  "form-trim-pepel-forge-4-B-4": [
+    14.553225
+  ],
+  "form-trim-pepel-lighthouse-2-A-4": [
+    15.976734
+  ],
+  "form-trim-pepel-lighthouse-3-A-4": [
+    16.58005
+  ],
+  "form-trim-pepel-lighthouse-3-B-4": [
+    16.221459
+  ],
+  "form-trim-pepel-lighthouse-4-A-4": [
+    18.226552
+  ],
+  "form-trim-pepel-lighthouse-4-B-4": [
+    17.687217
+  ],
+  "form-trim-pepel-mirror-2-A-4": [
+    11.404314
+  ],
+  "form-trim-pepel-mirror-3-A-4": [
+    12.335483
+  ],
+  "form-trim-pepel-mirror-3-B-4": [
+    12.656321
+  ],
+  "form-trim-pepel-mirror-4-A-4": [
+    12.792015
+  ],
+  "form-trim-pepel-mirror-4-B-4": [
+    12.608459
+  ],
+  "form-trim-pepel-lancet-2-A-4": [
+    8.320352
+  ],
+  "form-trim-pepel-lancet-3-A-4": [
+    8.577921
+  ],
+  "form-trim-pepel-lancet-3-B-4": [
+    7.77939
+  ],
+  "form-trim-pepel-lancet-4-A-4": [
+    8.620056
+  ],
+  "form-trim-pepel-lancet-4-B-4": [
+    7.781599
+  ],
+  "form-trim-pepel-interceptor-2-A-4": [
+    7.434832
+  ],
+  "form-trim-pepel-interceptor-3-A-4": [
+    7.670427
+  ],
+  "form-trim-pepel-interceptor-3-B-4": [
+    7.717546
+  ],
+  "form-trim-pepel-interceptor-4-A-4": [
+    7.670427
+  ],
+  "form-trim-pepel-interceptor-4-B-4": [
+    7.73774
+  ],
+  "form-trim-pepel-heron-2-A-4": [
+    5.85646
+  ],
+  "form-trim-pepel-heron-3-A-4": [
+    4.961086
+  ],
+  "form-trim-pepel-heron-3-B-4": [
+    3.493148
+  ],
+  "form-trim-pepel-heron-4-A-4": [
+    4.113284
+  ],
+  "form-trim-pepel-heron-4-B-4": [
+    2.673379
+  ],
+  "form-trim-pepel-shuttle-2-A-4": [
+    8.177296
+  ],
+  "form-trim-pepel-shuttle-3-A-4": [
+    8.164129
+  ],
+  "form-trim-pepel-shuttle-3-B-4": [
+    8.164129
+  ],
+  "form-trim-pepel-shuttle-4-A-4": [
+    8.128909
+  ],
+  "form-trim-pepel-shuttle-4-B-4": [
+    8.128909
+  ],
+  "form-trim-pepel-mirror-4-A-4-center-rail": [
+    12.056876
+  ],
+  "form-trim-pepel-base-2-A-5": [
+    8.196877
+  ],
+  "form-trim-pepel-base-3-A-5": [
+    6.19664
+  ],
+  "form-trim-pepel-base-4-A-5": [
+    4.759093
+  ],
+  "form-trim-pepel-flywheel-2-A-5": [
+    6.27045
+  ],
+  "form-trim-pepel-flywheel-3-A-5": [
+    5.446662
+  ],
+  "form-trim-pepel-flywheel-3-B-5": [
+    5.221533
+  ],
+  "form-trim-pepel-flywheel-4-A-5": [
+    5.997243
+  ],
+  "form-trim-pepel-flywheel-4-B-5": [
+    4.691094
+  ],
+  "form-trim-pepel-carousel-2-A-5": [
+    3.330447
+  ],
+  "form-trim-pepel-carousel-3-A-5": [
+    3.953267
+  ],
+  "form-trim-pepel-carousel-3-B-5": [
+    0.19057
+  ],
+  "form-trim-pepel-carousel-4-A-5": [
+    4.330137
+  ],
+  "form-trim-pepel-carousel-4-B-5": [
+    -1.157611
+  ],
+  "form-trim-pepel-fort-2-A-5": [
+    10.404827
+  ],
+  "form-trim-pepel-fort-3-A-5": [
+    10.050529
+  ],
+  "form-trim-pepel-fort-3-B-5": [
+    9.434853
+  ],
+  "form-trim-pepel-fort-4-A-5": [
+    8.784965
+  ],
+  "form-trim-pepel-fort-4-B-5": [
+    7.273332
+  ],
+  "form-trim-pepel-trapper-2-A-5": [
+    1.084302
+  ],
+  "form-trim-pepel-trapper-3-A-5": [
+    0.058985
+  ],
+  "form-trim-pepel-trapper-3-B-5": [
+    0.042982
+  ],
+  "form-trim-pepel-trapper-4-A-5": [
+    -2.416838
+  ],
+  "form-trim-pepel-trapper-4-B-5": [
+    -2.938405
+  ],
+  "form-trim-pepel-forge-2-A-5": [
+    6.644082
+  ],
+  "form-trim-pepel-forge-3-A-5": [
+    6.757451
+  ],
+  "form-trim-pepel-forge-3-B-5": [
+    6.757451
+  ],
+  "form-trim-pepel-forge-4-A-5": [
+    7.269471
+  ],
+  "form-trim-pepel-forge-4-B-5": [
+    7.269471
+  ],
+  "form-trim-pepel-lighthouse-2-A-5": [
+    6.657833
+  ],
+  "form-trim-pepel-lighthouse-3-A-5": [
+    7.040551
+  ],
+  "form-trim-pepel-lighthouse-3-B-5": [
+    8.952936
+  ],
+  "form-trim-pepel-lighthouse-4-A-5": [
+    8.466456
+  ],
+  "form-trim-pepel-lighthouse-4-B-5": [
+    11.342763
+  ],
+  "form-trim-pepel-mirror-2-A-5": [
+    2.542749
+  ],
+  "form-trim-pepel-mirror-3-A-5": [
+    3.473918
+  ],
+  "form-trim-pepel-mirror-3-B-5": [
+    3.794756
+  ],
+  "form-trim-pepel-mirror-4-A-5": [
+    3.93045
+  ],
+  "form-trim-pepel-mirror-4-B-5": [
+    3.65578
+  ],
+  "form-trim-pepel-lancet-2-A-5": [
+    11.591597
+  ],
+  "form-trim-pepel-lancet-3-A-5": [
+    12.996606
+  ],
+  "form-trim-pepel-lancet-3-B-5": [
+    11.902073
+  ],
+  "form-trim-pepel-lancet-4-A-5": [
+    15.098071
+  ],
+  "form-trim-pepel-lancet-4-B-5": [
+    13.63763
+  ],
+  "form-trim-pepel-interceptor-2-A-5": [
+    3.496359
+  ],
+  "form-trim-pepel-interceptor-3-A-5": [
+    2.224358
+  ],
+  "form-trim-pepel-interceptor-3-B-5": [
+    3.152791
+  ],
+  "form-trim-pepel-interceptor-4-A-5": [
+    2.224358
+  ],
+  "form-trim-pepel-interceptor-4-B-5": [
+    2.767147
+  ],
+  "form-trim-pepel-heron-2-A-5": [
+    0.239292
+  ],
+  "form-trim-pepel-heron-3-A-5": [
+    -2.619938
+  ],
+  "form-trim-pepel-heron-3-B-5": [
+    -1.76353
+  ],
+  "form-trim-pepel-heron-4-A-5": [
+    -5.700617
+  ],
+  "form-trim-pepel-heron-4-B-5": [
+    -3.085024
+  ],
+  "form-trim-pepel-shuttle-2-A-5": [
+    1.911787
+  ],
+  "form-trim-pepel-shuttle-3-A-5": [
+    1.822622
+  ],
+  "form-trim-pepel-shuttle-3-B-5": [
+    1.564361
+  ],
+  "form-trim-pepel-shuttle-4-A-5": [
+    1.738574
+  ],
+  "form-trim-pepel-shuttle-4-B-5": [
+    0.211608
+  ],
+  "form-trim-pepel-mirror-4-A-5-center-rail": [
+    3.195311
+  ],
+  "form-trim-pepel-base-2-A-6": [
+    8.564603
+  ],
+  "form-trim-pepel-base-3-A-6": [
+    5.805512
+  ],
+  "form-trim-pepel-base-4-A-6": [
+    3.932265
+  ],
+  "form-trim-pepel-flywheel-2-A-6": [
+    6.27045
+  ],
+  "form-trim-pepel-flywheel-3-A-6": [
+    5.193812
+  ],
+  "form-trim-pepel-flywheel-3-B-6": [
+    4.864479
+  ],
+  "form-trim-pepel-flywheel-4-A-6": [
+    6.151864
+  ],
+  "form-trim-pepel-flywheel-4-B-6": [
+    4.141417
+  ],
+  "form-trim-pepel-carousel-2-A-6": [
+    1.440343
+  ],
+  "form-trim-pepel-carousel-3-A-6": [
+    2.27927
+  ],
+  "form-trim-pepel-carousel-3-B-6": [
+    -3.041987
+  ],
+  "form-trim-pepel-carousel-4-A-6": [
+    2.793876
+  ],
+  "form-trim-pepel-carousel-4-B-6": [
+    -4.966971
+  ],
+  "form-trim-pepel-fort-2-A-6": [
+    12.118656
+  ],
+  "form-trim-pepel-fort-3-A-6": [
+    11.741914
+  ],
+  "form-trim-pepel-fort-3-B-6": [
+    10.813198
+  ],
+  "form-trim-pepel-fort-4-A-6": [
+    10.267152
+  ],
+  "form-trim-pepel-fort-4-B-6": [
+    8.139749
+  ],
+  "form-trim-pepel-trapper-2-A-6": [
+    -1.521543
+  ],
+  "form-trim-pepel-trapper-3-A-6": [
+    -2.890628
+  ],
+  "form-trim-pepel-trapper-3-B-6": [
+    -2.945633
+  ],
+  "form-trim-pepel-trapper-4-A-6": [
+    -6.187039
+  ],
+  "form-trim-pepel-trapper-4-B-6": [
+    -7.006321
+  ],
+  "form-trim-pepel-forge-2-A-6": [
+    4.12014
+  ],
+  "form-trim-pepel-forge-3-A-6": [
+    3.889183
+  ],
+  "form-trim-pepel-forge-3-B-6": [
+    3.889183
+  ],
+  "form-trim-pepel-forge-4-A-6": [
+    4.252441
+  ],
+  "form-trim-pepel-forge-4-B-6": [
+    4.252441
+  ],
+  "form-trim-pepel-lighthouse-2-A-6": [
+    2.797817
+  ],
+  "form-trim-pepel-lighthouse-3-A-6": [
+    3.089161
+  ],
+  "form-trim-pepel-lighthouse-3-B-6": [
+    5.942215
+  ],
+  "form-trim-pepel-lighthouse-4-A-6": [
+    4.423691
+  ],
+  "form-trim-pepel-lighthouse-4-B-6": [
+    8.714804
+  ],
+  "form-trim-pepel-mirror-2-A-6": [
+    -1.127832
+  ],
+  "form-trim-pepel-mirror-3-A-6": [
+    -0.196662
+  ],
+  "form-trim-pepel-mirror-3-B-6": [
+    0.124176
+  ],
+  "form-trim-pepel-mirror-4-A-6": [
+    0.259869
+  ],
+  "form-trim-pepel-mirror-4-B-6": [
+    -0.052542
+  ],
+  "form-trim-pepel-lancet-2-A-6": [
+    12.946592
+  ],
+  "form-trim-pepel-lancet-3-A-6": [
+    14.826885
+  ],
+  "form-trim-pepel-lancet-3-B-6": [
+    13.609744
+  ],
+  "form-trim-pepel-lancet-4-A-6": [
+    17.781352
+  ],
+  "form-trim-pepel-lancet-4-B-6": [
+    16.063277
+  ],
+  "form-trim-pepel-interceptor-2-A-6": [
+    1.86499
+  ],
+  "form-trim-pepel-interceptor-3-A-6": [
+    -0.031478
+  ],
+  "form-trim-pepel-interceptor-3-B-6": [
+    1.262007
+  ],
+  "form-trim-pepel-interceptor-4-A-6": [
+    -0.031478
+  ],
+  "form-trim-pepel-interceptor-4-B-6": [
+    0.70826
+  ],
+  "form-trim-pepel-heron-2-A-6": [
+    -2.087414
+  ],
+  "form-trim-pepel-heron-3-A-6": [
+    -5.7601
+  ],
+  "form-trim-pepel-heron-3-B-6": [
+    -3.940918
+  ],
+  "form-trim-pepel-heron-4-A-6": [
+    -9.765668
+  ],
+  "form-trim-pepel-heron-4-B-6": [
+    -5.470233
+  ],
+  "form-trim-pepel-shuttle-2-A-6": [
+    -0.683471
+  ],
+  "form-trim-pepel-shuttle-3-A-6": [
+    -0.804117
+  ],
+  "form-trim-pepel-shuttle-3-B-6": [
+    -1.169352
+  ],
+  "form-trim-pepel-shuttle-4-A-6": [
+    -0.908389
+  ],
+  "form-trim-pepel-shuttle-4-B-6": [
+    -3.067845
+  ],
+  "form-trim-pepel-mirror-4-A-6-center-rail": [
+    -0.475269
+  ],
+  "form-trim-pepel-base-2-A-7": [
+    8.196877
+  ],
+  "form-trim-pepel-base-3-A-7": [
+    6.19664
+  ],
+  "form-trim-pepel-base-4-A-7": [
+    4.759093
+  ],
+  "form-trim-pepel-flywheel-2-A-7": [
+    6.27045
+  ],
+  "form-trim-pepel-flywheel-3-A-7": [
+    5.446662
+  ],
+  "form-trim-pepel-flywheel-3-B-7": [
+    5.221533
+  ],
+  "form-trim-pepel-flywheel-4-A-7": [
+    5.997243
+  ],
+  "form-trim-pepel-flywheel-4-B-7": [
+    4.691094
+  ],
+  "form-trim-pepel-carousel-2-A-7": [
+    3.330447
+  ],
+  "form-trim-pepel-carousel-3-A-7": [
+    3.953267
+  ],
+  "form-trim-pepel-carousel-3-B-7": [
+    0.19057
+  ],
+  "form-trim-pepel-carousel-4-A-7": [
+    4.330137
+  ],
+  "form-trim-pepel-carousel-4-B-7": [
+    -1.157611
+  ],
+  "form-trim-pepel-fort-2-A-7": [
+    10.404827
+  ],
+  "form-trim-pepel-fort-3-A-7": [
+    10.050529
+  ],
+  "form-trim-pepel-fort-3-B-7": [
+    9.434853
+  ],
+  "form-trim-pepel-fort-4-A-7": [
+    8.784965
+  ],
+  "form-trim-pepel-fort-4-B-7": [
+    7.273332
+  ],
+  "form-trim-pepel-trapper-2-A-7": [
+    1.084302
+  ],
+  "form-trim-pepel-trapper-3-A-7": [
+    0.058985
+  ],
+  "form-trim-pepel-trapper-3-B-7": [
+    0.042982
+  ],
+  "form-trim-pepel-trapper-4-A-7": [
+    -2.416838
+  ],
+  "form-trim-pepel-trapper-4-B-7": [
+    -2.938405
+  ],
+  "form-trim-pepel-forge-2-A-7": [
+    6.644082
+  ],
+  "form-trim-pepel-forge-3-A-7": [
+    6.757451
+  ],
+  "form-trim-pepel-forge-3-B-7": [
+    6.757451
+  ],
+  "form-trim-pepel-forge-4-A-7": [
+    7.269471
+  ],
+  "form-trim-pepel-forge-4-B-7": [
+    7.269471
+  ],
+  "form-trim-pepel-lighthouse-2-A-7": [
+    6.657833
+  ],
+  "form-trim-pepel-lighthouse-3-A-7": [
+    7.040551
+  ],
+  "form-trim-pepel-lighthouse-3-B-7": [
+    8.952936
+  ],
+  "form-trim-pepel-lighthouse-4-A-7": [
+    8.466456
+  ],
+  "form-trim-pepel-lighthouse-4-B-7": [
+    11.342763
+  ],
+  "form-trim-pepel-mirror-2-A-7": [
+    2.542749
+  ],
+  "form-trim-pepel-mirror-3-A-7": [
+    3.473918
+  ],
+  "form-trim-pepel-mirror-3-B-7": [
+    3.794756
+  ],
+  "form-trim-pepel-mirror-4-A-7": [
+    3.93045
+  ],
+  "form-trim-pepel-mirror-4-B-7": [
+    3.65578
+  ],
+  "form-trim-pepel-lancet-2-A-7": [
+    11.591597
+  ],
+  "form-trim-pepel-lancet-3-A-7": [
+    12.996606
+  ],
+  "form-trim-pepel-lancet-3-B-7": [
+    11.902073
+  ],
+  "form-trim-pepel-lancet-4-A-7": [
+    15.098071
+  ],
+  "form-trim-pepel-lancet-4-B-7": [
+    13.63763
+  ],
+  "form-trim-pepel-interceptor-2-A-7": [
+    3.496359
+  ],
+  "form-trim-pepel-interceptor-3-A-7": [
+    2.224358
+  ],
+  "form-trim-pepel-interceptor-3-B-7": [
+    3.152791
+  ],
+  "form-trim-pepel-interceptor-4-A-7": [
+    2.224358
+  ],
+  "form-trim-pepel-interceptor-4-B-7": [
+    2.767147
+  ],
+  "form-trim-pepel-heron-2-A-7": [
+    0.239292
+  ],
+  "form-trim-pepel-heron-3-A-7": [
+    -2.619938
+  ],
+  "form-trim-pepel-heron-3-B-7": [
+    -1.76353
+  ],
+  "form-trim-pepel-heron-4-A-7": [
+    -5.700617
+  ],
+  "form-trim-pepel-heron-4-B-7": [
+    -3.085024
+  ],
+  "form-trim-pepel-shuttle-2-A-7": [
+    1.911787
+  ],
+  "form-trim-pepel-shuttle-3-A-7": [
+    1.822622
+  ],
+  "form-trim-pepel-shuttle-3-B-7": [
+    1.564361
+  ],
+  "form-trim-pepel-shuttle-4-A-7": [
+    1.738574
+  ],
+  "form-trim-pepel-shuttle-4-B-7": [
+    0.211608
+  ],
+  "form-trim-pepel-mirror-4-A-7-center-rail": [
+    3.195311
+  ],
+  "form-trim-omega-base-2-A-0": [
+    7.309106
+  ],
+  "form-trim-omega-base-3-A-0": [
+    7.140905
+  ],
+  "form-trim-omega-base-4-A-0": [
+    6.755232
+  ],
+  "form-trim-omega-flywheel-2-A-0": [
+    6.27045
+  ],
+  "form-trim-omega-flywheel-3-A-0": [
+    6.057096
+  ],
+  "form-trim-omega-flywheel-3-B-0": [
+    6.083536
+  ],
+  "form-trim-omega-flywheel-4-A-0": [
+    5.623958
+  ],
+  "form-trim-omega-flywheel-4-B-0": [
+    6.018131
+  ],
+  "form-trim-omega-carousel-2-A-0": [
+    7.893563
+  ],
+  "form-trim-omega-carousel-3-A-0": [
+    7.994653
+  ],
+  "form-trim-omega-carousel-3-B-0": [
+    7.994653
+  ],
+  "form-trim-omega-carousel-4-A-0": [
+    8.038997
+  ],
+  "form-trim-omega-carousel-4-B-0": [
+    8.038997
+  ],
+  "form-trim-omega-fort-2-A-0": [
+    6.267278
+  ],
+  "form-trim-omega-fort-3-A-0": [
+    5.967166
+  ],
+  "form-trim-omega-fort-3-B-0": [
+    6.107232
+  ],
+  "form-trim-omega-fort-4-A-0": [
+    5.206648
+  ],
+  "form-trim-omega-fort-4-B-0": [
+    5.181616
+  ],
+  "form-trim-omega-trapper-2-A-0": [
+    7.375367
+  ],
+  "form-trim-omega-trapper-3-A-0": [
+    7.179982
+  ],
+  "form-trim-omega-trapper-3-B-0": [
+    7.258136
+  ],
+  "form-trim-omega-trapper-4-A-0": [
+    6.685233
+  ],
+  "form-trim-omega-trapper-4-B-0": [
+    6.882414
+  ],
+  "form-trim-omega-forge-2-A-0": [
+    12.737417
+  ],
+  "form-trim-omega-forge-3-A-0": [
+    13.682062
+  ],
+  "form-trim-omega-forge-3-B-0": [
+    13.682062
+  ],
+  "form-trim-omega-forge-4-A-0": [
+    14.553225
+  ],
+  "form-trim-omega-forge-4-B-0": [
+    14.553225
+  ],
+  "form-trim-omega-lighthouse-2-A-0": [
+    15.976734
+  ],
+  "form-trim-omega-lighthouse-3-A-0": [
+    16.58005
+  ],
+  "form-trim-omega-lighthouse-3-B-0": [
+    16.221459
+  ],
+  "form-trim-omega-lighthouse-4-A-0": [
+    18.226552
+  ],
+  "form-trim-omega-lighthouse-4-B-0": [
+    17.687217
+  ],
+  "form-trim-omega-mirror-2-A-0": [
+    11.404314
+  ],
+  "form-trim-omega-mirror-3-A-0": [
+    12.335483
+  ],
+  "form-trim-omega-mirror-3-B-0": [
+    12.656321
+  ],
+  "form-trim-omega-mirror-4-A-0": [
+    12.792015
+  ],
+  "form-trim-omega-mirror-4-B-0": [
+    12.608459
+  ],
+  "form-trim-omega-lancet-2-A-0": [
+    8.320352
+  ],
+  "form-trim-omega-lancet-3-A-0": [
+    8.577921
+  ],
+  "form-trim-omega-lancet-3-B-0": [
+    7.77939
+  ],
+  "form-trim-omega-lancet-4-A-0": [
+    8.620056
+  ],
+  "form-trim-omega-lancet-4-B-0": [
+    7.781599
+  ],
+  "form-trim-omega-interceptor-2-A-0": [
+    7.434832
+  ],
+  "form-trim-omega-interceptor-3-A-0": [
+    7.670427
+  ],
+  "form-trim-omega-interceptor-3-B-0": [
+    7.717546
+  ],
+  "form-trim-omega-interceptor-4-A-0": [
+    7.670427
+  ],
+  "form-trim-omega-interceptor-4-B-0": [
+    7.73774
+  ],
+  "form-trim-omega-heron-2-A-0": [
+    5.85646
+  ],
+  "form-trim-omega-heron-3-A-0": [
+    4.961086
+  ],
+  "form-trim-omega-heron-3-B-0": [
+    3.493148
+  ],
+  "form-trim-omega-heron-4-A-0": [
+    4.113284
+  ],
+  "form-trim-omega-heron-4-B-0": [
+    2.673379
+  ],
+  "form-trim-omega-shuttle-2-A-0": [
+    8.177296
+  ],
+  "form-trim-omega-shuttle-3-A-0": [
+    8.164129
+  ],
+  "form-trim-omega-shuttle-3-B-0": [
+    8.164129
+  ],
+  "form-trim-omega-shuttle-4-A-0": [
+    8.128909
+  ],
+  "form-trim-omega-shuttle-4-B-0": [
+    8.128909
+  ],
+  "form-trim-omega-mirror-4-A-0-center-rail": [
+    12.056876
+  ],
+  "form-trim-omega-base-2-A-1": [
+    6.421335
+  ],
+  "form-trim-omega-base-3-A-1": [
+    8.08517
+  ],
+  "form-trim-omega-base-4-A-1": [
+    8.75137
+  ],
+  "form-trim-omega-flywheel-2-A-1": [
+    6.27045
+  ],
+  "form-trim-omega-flywheel-3-A-1": [
+    6.66753
+  ],
+  "form-trim-omega-flywheel-3-B-1": [
+    6.94554
+  ],
+  "form-trim-omega-flywheel-4-A-1": [
+    5.239792
+  ],
+  "form-trim-omega-flywheel-4-B-1": [
+    7.345168
+  ],
+  "form-trim-omega-carousel-2-A-1": [
+    12.456679
+  ],
+  "form-trim-omega-carousel-3-A-1": [
+    12.03604
+  ],
+  "form-trim-omega-carousel-3-B-1": [
+    15.798737
+  ],
+  "form-trim-omega-carousel-4-A-1": [
+    11.747858
+  ],
+  "form-trim-omega-carousel-4-B-1": [
+    17.235605
+  ],
+  "form-trim-omega-fort-2-A-1": [
+    2.129729
+  ],
+  "form-trim-omega-fort-3-A-1": [
+    1.883804
+  ],
+  "form-trim-omega-fort-3-B-1": [
+    2.779612
+  ],
+  "form-trim-omega-fort-4-A-1": [
+    1.628331
+  ],
+  "form-trim-omega-fort-4-B-1": [
+    3.0899
+  ],
+  "form-trim-omega-trapper-2-A-1": [
+    13.666433
+  ],
+  "form-trim-omega-trapper-3-A-1": [
+    14.300979
+  ],
+  "form-trim-omega-trapper-3-B-1": [
+    14.47329
+  ],
+  "form-trim-omega-trapper-4-A-1": [
+    15.787303
+  ],
+  "form-trim-omega-trapper-4-B-1": [
+    16.703233
+  ],
+  "form-trim-omega-forge-2-A-1": [
+    18.830752
+  ],
+  "form-trim-omega-forge-3-A-1": [
+    20.606673
+  ],
+  "form-trim-omega-forge-3-B-1": [
+    20.606673
+  ],
+  "form-trim-omega-forge-4-A-1": [
+    21.83698
+  ],
+  "form-trim-omega-forge-4-B-1": [
+    21.83698
+  ],
+  "form-trim-omega-lighthouse-2-A-1": [
+    25.295636
+  ],
+  "form-trim-omega-lighthouse-3-A-1": [
+    26.119549
+  ],
+  "form-trim-omega-lighthouse-3-B-1": [
+    23.489983
+  ],
+  "form-trim-omega-lighthouse-4-A-1": [
+    27.986649
+  ],
+  "form-trim-omega-lighthouse-4-B-1": [
+    24.031671
+  ],
+  "form-trim-omega-mirror-2-A-1": [
+    20.265879
+  ],
+  "form-trim-omega-mirror-3-A-1": [
+    21.197049
+  ],
+  "form-trim-omega-mirror-3-B-1": [
+    21.517887
+  ],
+  "form-trim-omega-mirror-4-A-1": [
+    21.65358
+  ],
+  "form-trim-omega-mirror-4-B-1": [
+    21.561138
+  ],
+  "form-trim-omega-lancet-2-A-1": [
+    5.049107
+  ],
+  "form-trim-omega-lancet-3-A-1": [
+    4.159236
+  ],
+  "form-trim-omega-lancet-3-B-1": [
+    3.656707
+  ],
+  "form-trim-omega-lancet-4-A-1": [
+    2.142041
+  ],
+  "form-trim-omega-lancet-4-B-1": [
+    1.925567
+  ],
+  "form-trim-omega-interceptor-2-A-1": [
+    11.373306
+  ],
+  "form-trim-omega-interceptor-3-A-1": [
+    13.116497
+  ],
+  "form-trim-omega-interceptor-3-B-1": [
+    12.282301
+  ],
+  "form-trim-omega-interceptor-4-A-1": [
+    13.116497
+  ],
+  "form-trim-omega-interceptor-4-B-1": [
+    12.708333
+  ],
+  "form-trim-omega-heron-2-A-1": [
+    11.473627
+  ],
+  "form-trim-omega-heron-3-A-1": [
+    12.542109
+  ],
+  "form-trim-omega-heron-3-B-1": [
+    8.749826
+  ],
+  "form-trim-omega-heron-4-A-1": [
+    13.927185
+  ],
+  "form-trim-omega-heron-4-B-1": [
+    8.431783
+  ],
+  "form-trim-omega-shuttle-2-A-1": [
+    14.442805
+  ],
+  "form-trim-omega-shuttle-3-A-1": [
+    14.505636
+  ],
+  "form-trim-omega-shuttle-3-B-1": [
+    14.763897
+  ],
+  "form-trim-omega-shuttle-4-A-1": [
+    14.519243
+  ],
+  "form-trim-omega-shuttle-4-B-1": [
+    16.046209
+  ],
+  "form-trim-omega-mirror-4-A-1-center-rail": [
+    20.918442
+  ],
+  "form-trim-omega-base-2-A-2": [
+    6.053609
+  ],
+  "form-trim-omega-base-3-A-2": [
+    8.476298
+  ],
+  "form-trim-omega-base-4-A-2": [
+    9.578198
+  ],
+  "form-trim-omega-flywheel-2-A-2": [
+    6.27045
+  ],
+  "form-trim-omega-flywheel-3-A-2": [
+    6.92038
+  ],
+  "form-trim-omega-flywheel-3-B-2": [
+    7.302593
+  ],
+  "form-trim-omega-flywheel-4-A-2": [
+    5.080665
+  ],
+  "form-trim-omega-flywheel-4-B-2": [
+    7.894845
+  ],
+  "form-trim-omega-carousel-2-A-2": [
+    14.346783
+  ],
+  "form-trim-omega-carousel-3-A-2": [
+    13.710036
+  ],
+  "form-trim-omega-carousel-3-B-2": [
+    19.031294
+  ],
+  "form-trim-omega-carousel-4-A-2": [
+    13.284118
+  ],
+  "form-trim-omega-carousel-4-B-2": [
+    21.044965
+  ],
+  "form-trim-omega-fort-2-A-2": [
+    0.4159
+  ],
+  "form-trim-omega-fort-3-A-2": [
+    0.192419
+  ],
+  "form-trim-omega-fort-3-B-2": [
+    1.401266
+  ],
+  "form-trim-omega-fort-4-A-2": [
+    0.146144
+  ],
+  "form-trim-omega-fort-4-B-2": [
+    2.223483
+  ],
+  "form-trim-omega-trapper-2-A-2": [
+    16.272278
+  ],
+  "form-trim-omega-trapper-3-A-2": [
+    17.250592
+  ],
+  "form-trim-omega-trapper-3-B-2": [
+    17.461905
+  ],
+  "form-trim-omega-trapper-4-A-2": [
+    19.557504
+  ],
+  "form-trim-omega-trapper-4-B-2": [
+    20.771149
+  ],
+  "form-trim-omega-forge-2-A-2": [
+    21.354694
+  ],
+  "form-trim-omega-forge-3-A-2": [
+    23.474941
+  ],
+  "form-trim-omega-forge-3-B-2": [
+    23.474941
+  ],
+  "form-trim-omega-forge-4-A-2": [
+    24.85401
+  ],
+  "form-trim-omega-forge-4-B-2": [
+    24.85401
+  ],
+  "form-trim-omega-lighthouse-2-A-2": [
+    29.155651
+  ],
+  "form-trim-omega-lighthouse-3-A-2": [
+    30.070939
+  ],
+  "form-trim-omega-lighthouse-3-B-2": [
+    26.500704
+  ],
+  "form-trim-omega-lighthouse-4-A-2": [
+    32.029414
+  ],
+  "form-trim-omega-lighthouse-4-B-2": [
+    26.65963
+  ],
+  "form-trim-omega-mirror-2-A-2": [
+    23.93646
+  ],
+  "form-trim-omega-mirror-3-A-2": [
+    24.867629
+  ],
+  "form-trim-omega-mirror-3-B-2": [
+    25.188467
+  ],
+  "form-trim-omega-mirror-4-A-2": [
+    25.324161
+  ],
+  "form-trim-omega-mirror-4-B-2": [
+    25.26946
+  ],
+  "form-trim-omega-lancet-2-A-2": [
+    3.694113
+  ],
+  "form-trim-omega-lancet-3-A-2": [
+    2.328956
+  ],
+  "form-trim-omega-lancet-3-B-2": [
+    1.949036
+  ],
+  "form-trim-omega-lancet-4-A-2": [
+    -0.54124
+  ],
+  "form-trim-omega-lancet-4-B-2": [
+    -0.50008
+  ],
+  "form-trim-omega-interceptor-2-A-2": [
+    13.004675
+  ],
+  "form-trim-omega-interceptor-3-A-2": [
+    15.372332
+  ],
+  "form-trim-omega-interceptor-3-B-2": [
+    14.173085
+  ],
+  "form-trim-omega-interceptor-4-A-2": [
+    15.372332
+  ],
+  "form-trim-omega-interceptor-4-B-2": [
+    14.76722
+  ],
+  "form-trim-omega-heron-2-A-2": [
+    13.800333
+  ],
+  "form-trim-omega-heron-3-A-2": [
+    15.682271
+  ],
+  "form-trim-omega-heron-3-B-2": [
+    10.927214
+  ],
+  "form-trim-omega-heron-4-A-2": [
+    17.992235
+  ],
+  "form-trim-omega-heron-4-B-2": [
+    10.816991
+  ],
+  "form-trim-omega-shuttle-2-A-2": [
+    17.038063
+  ],
+  "form-trim-omega-shuttle-3-A-2": [
+    17.132374
+  ],
+  "form-trim-omega-shuttle-3-B-2": [
+    17.49761
+  ],
+  "form-trim-omega-shuttle-4-A-2": [
+    17.166206
+  ],
+  "form-trim-omega-shuttle-4-B-2": [
+    19.325662
+  ],
+  "form-trim-omega-mirror-4-A-2-center-rail": [
+    24.589022
+  ],
+  "form-trim-omega-base-2-A-3": [
+    6.421335
+  ],
+  "form-trim-omega-base-3-A-3": [
+    8.08517
+  ],
+  "form-trim-omega-base-4-A-3": [
+    8.75137
+  ],
+  "form-trim-omega-flywheel-2-A-3": [
+    6.27045
+  ],
+  "form-trim-omega-flywheel-3-A-3": [
+    6.66753
+  ],
+  "form-trim-omega-flywheel-3-B-3": [
+    6.94554
+  ],
+  "form-trim-omega-flywheel-4-A-3": [
+    5.239792
+  ],
+  "form-trim-omega-flywheel-4-B-3": [
+    7.345168
+  ],
+  "form-trim-omega-carousel-2-A-3": [
+    12.456679
+  ],
+  "form-trim-omega-carousel-3-A-3": [
+    12.03604
+  ],
+  "form-trim-omega-carousel-3-B-3": [
+    15.798737
+  ],
+  "form-trim-omega-carousel-4-A-3": [
+    11.747858
+  ],
+  "form-trim-omega-carousel-4-B-3": [
+    17.235605
+  ],
+  "form-trim-omega-fort-2-A-3": [
+    2.129729
+  ],
+  "form-trim-omega-fort-3-A-3": [
+    1.883804
+  ],
+  "form-trim-omega-fort-3-B-3": [
+    2.779612
+  ],
+  "form-trim-omega-fort-4-A-3": [
+    1.628331
+  ],
+  "form-trim-omega-fort-4-B-3": [
+    3.0899
+  ],
+  "form-trim-omega-trapper-2-A-3": [
+    13.666433
+  ],
+  "form-trim-omega-trapper-3-A-3": [
+    14.300979
+  ],
+  "form-trim-omega-trapper-3-B-3": [
+    14.47329
+  ],
+  "form-trim-omega-trapper-4-A-3": [
+    15.787303
+  ],
+  "form-trim-omega-trapper-4-B-3": [
+    16.703233
+  ],
+  "form-trim-omega-forge-2-A-3": [
+    18.830752
+  ],
+  "form-trim-omega-forge-3-A-3": [
+    20.606673
+  ],
+  "form-trim-omega-forge-3-B-3": [
+    20.606673
+  ],
+  "form-trim-omega-forge-4-A-3": [
+    21.83698
+  ],
+  "form-trim-omega-forge-4-B-3": [
+    21.83698
+  ],
+  "form-trim-omega-lighthouse-2-A-3": [
+    25.295636
+  ],
+  "form-trim-omega-lighthouse-3-A-3": [
+    26.119549
+  ],
+  "form-trim-omega-lighthouse-3-B-3": [
+    23.489983
+  ],
+  "form-trim-omega-lighthouse-4-A-3": [
+    27.986649
+  ],
+  "form-trim-omega-lighthouse-4-B-3": [
+    24.031671
+  ],
+  "form-trim-omega-mirror-2-A-3": [
+    20.265879
+  ],
+  "form-trim-omega-mirror-3-A-3": [
+    21.197049
+  ],
+  "form-trim-omega-mirror-3-B-3": [
+    21.517887
+  ],
+  "form-trim-omega-mirror-4-A-3": [
+    21.65358
+  ],
+  "form-trim-omega-mirror-4-B-3": [
+    21.561138
+  ],
+  "form-trim-omega-lancet-2-A-3": [
+    5.049107
+  ],
+  "form-trim-omega-lancet-3-A-3": [
+    4.159236
+  ],
+  "form-trim-omega-lancet-3-B-3": [
+    3.656707
+  ],
+  "form-trim-omega-lancet-4-A-3": [
+    2.142041
+  ],
+  "form-trim-omega-lancet-4-B-3": [
+    1.925567
+  ],
+  "form-trim-omega-interceptor-2-A-3": [
+    11.373306
+  ],
+  "form-trim-omega-interceptor-3-A-3": [
+    13.116497
+  ],
+  "form-trim-omega-interceptor-3-B-3": [
+    12.282301
+  ],
+  "form-trim-omega-interceptor-4-A-3": [
+    13.116497
+  ],
+  "form-trim-omega-interceptor-4-B-3": [
+    12.708333
+  ],
+  "form-trim-omega-heron-2-A-3": [
+    11.473627
+  ],
+  "form-trim-omega-heron-3-A-3": [
+    12.542109
+  ],
+  "form-trim-omega-heron-3-B-3": [
+    8.749826
+  ],
+  "form-trim-omega-heron-4-A-3": [
+    13.927185
+  ],
+  "form-trim-omega-heron-4-B-3": [
+    8.431783
+  ],
+  "form-trim-omega-shuttle-2-A-3": [
+    14.442805
+  ],
+  "form-trim-omega-shuttle-3-A-3": [
+    14.505636
+  ],
+  "form-trim-omega-shuttle-3-B-3": [
+    14.763897
+  ],
+  "form-trim-omega-shuttle-4-A-3": [
+    14.519243
+  ],
+  "form-trim-omega-shuttle-4-B-3": [
+    16.046209
+  ],
+  "form-trim-omega-mirror-4-A-3-center-rail": [
+    20.918442
+  ],
+  "form-trim-omega-base-2-A-4": [
+    7.309106
+  ],
+  "form-trim-omega-base-3-A-4": [
+    7.140905
+  ],
+  "form-trim-omega-base-4-A-4": [
+    6.755232
+  ],
+  "form-trim-omega-flywheel-2-A-4": [
+    6.27045
+  ],
+  "form-trim-omega-flywheel-3-A-4": [
+    6.057096
+  ],
+  "form-trim-omega-flywheel-3-B-4": [
+    6.083536
+  ],
+  "form-trim-omega-flywheel-4-A-4": [
+    5.623958
+  ],
+  "form-trim-omega-flywheel-4-B-4": [
+    6.018131
+  ],
+  "form-trim-omega-carousel-2-A-4": [
+    7.893563
+  ],
+  "form-trim-omega-carousel-3-A-4": [
+    7.994653
+  ],
+  "form-trim-omega-carousel-3-B-4": [
+    7.994653
+  ],
+  "form-trim-omega-carousel-4-A-4": [
+    8.038997
+  ],
+  "form-trim-omega-carousel-4-B-4": [
+    8.038997
+  ],
+  "form-trim-omega-fort-2-A-4": [
+    6.267278
+  ],
+  "form-trim-omega-fort-3-A-4": [
+    5.967166
+  ],
+  "form-trim-omega-fort-3-B-4": [
+    6.107232
+  ],
+  "form-trim-omega-fort-4-A-4": [
+    5.206648
+  ],
+  "form-trim-omega-fort-4-B-4": [
+    5.181616
+  ],
+  "form-trim-omega-trapper-2-A-4": [
+    7.375367
+  ],
+  "form-trim-omega-trapper-3-A-4": [
+    7.179982
+  ],
+  "form-trim-omega-trapper-3-B-4": [
+    7.258136
+  ],
+  "form-trim-omega-trapper-4-A-4": [
+    6.685233
+  ],
+  "form-trim-omega-trapper-4-B-4": [
+    6.882414
+  ],
+  "form-trim-omega-forge-2-A-4": [
+    12.737417
+  ],
+  "form-trim-omega-forge-3-A-4": [
+    13.682062
+  ],
+  "form-trim-omega-forge-3-B-4": [
+    13.682062
+  ],
+  "form-trim-omega-forge-4-A-4": [
+    14.553225
+  ],
+  "form-trim-omega-forge-4-B-4": [
+    14.553225
+  ],
+  "form-trim-omega-lighthouse-2-A-4": [
+    15.976734
+  ],
+  "form-trim-omega-lighthouse-3-A-4": [
+    16.58005
+  ],
+  "form-trim-omega-lighthouse-3-B-4": [
+    16.221459
+  ],
+  "form-trim-omega-lighthouse-4-A-4": [
+    18.226552
+  ],
+  "form-trim-omega-lighthouse-4-B-4": [
+    17.687217
+  ],
+  "form-trim-omega-mirror-2-A-4": [
+    11.404314
+  ],
+  "form-trim-omega-mirror-3-A-4": [
+    12.335483
+  ],
+  "form-trim-omega-mirror-3-B-4": [
+    12.656321
+  ],
+  "form-trim-omega-mirror-4-A-4": [
+    12.792015
+  ],
+  "form-trim-omega-mirror-4-B-4": [
+    12.608459
+  ],
+  "form-trim-omega-lancet-2-A-4": [
+    8.320352
+  ],
+  "form-trim-omega-lancet-3-A-4": [
+    8.577921
+  ],
+  "form-trim-omega-lancet-3-B-4": [
+    7.77939
+  ],
+  "form-trim-omega-lancet-4-A-4": [
+    8.620056
+  ],
+  "form-trim-omega-lancet-4-B-4": [
+    7.781599
+  ],
+  "form-trim-omega-interceptor-2-A-4": [
+    7.434832
+  ],
+  "form-trim-omega-interceptor-3-A-4": [
+    7.670427
+  ],
+  "form-trim-omega-interceptor-3-B-4": [
+    7.717546
+  ],
+  "form-trim-omega-interceptor-4-A-4": [
+    7.670427
+  ],
+  "form-trim-omega-interceptor-4-B-4": [
+    7.73774
+  ],
+  "form-trim-omega-heron-2-A-4": [
+    5.85646
+  ],
+  "form-trim-omega-heron-3-A-4": [
+    4.961086
+  ],
+  "form-trim-omega-heron-3-B-4": [
+    3.493148
+  ],
+  "form-trim-omega-heron-4-A-4": [
+    4.113284
+  ],
+  "form-trim-omega-heron-4-B-4": [
+    2.673379
+  ],
+  "form-trim-omega-shuttle-2-A-4": [
+    8.177296
+  ],
+  "form-trim-omega-shuttle-3-A-4": [
+    8.164129
+  ],
+  "form-trim-omega-shuttle-3-B-4": [
+    8.164129
+  ],
+  "form-trim-omega-shuttle-4-A-4": [
+    8.128909
+  ],
+  "form-trim-omega-shuttle-4-B-4": [
+    8.128909
+  ],
+  "form-trim-omega-mirror-4-A-4-center-rail": [
+    12.056876
+  ],
+  "form-trim-omega-base-2-A-5": [
+    8.196877
+  ],
+  "form-trim-omega-base-3-A-5": [
+    6.19664
+  ],
+  "form-trim-omega-base-4-A-5": [
+    4.759093
+  ],
+  "form-trim-omega-flywheel-2-A-5": [
+    6.27045
+  ],
+  "form-trim-omega-flywheel-3-A-5": [
+    5.446662
+  ],
+  "form-trim-omega-flywheel-3-B-5": [
+    5.221533
+  ],
+  "form-trim-omega-flywheel-4-A-5": [
+    6.008124
+  ],
+  "form-trim-omega-flywheel-4-B-5": [
+    4.691094
+  ],
+  "form-trim-omega-carousel-2-A-5": [
+    3.330447
+  ],
+  "form-trim-omega-carousel-3-A-5": [
+    3.953267
+  ],
+  "form-trim-omega-carousel-3-B-5": [
+    0.19057
+  ],
+  "form-trim-omega-carousel-4-A-5": [
+    4.330137
+  ],
+  "form-trim-omega-carousel-4-B-5": [
+    -1.157611
+  ],
+  "form-trim-omega-fort-2-A-5": [
+    10.404827
+  ],
+  "form-trim-omega-fort-3-A-5": [
+    10.050529
+  ],
+  "form-trim-omega-fort-3-B-5": [
+    9.434853
+  ],
+  "form-trim-omega-fort-4-A-5": [
+    8.784965
+  ],
+  "form-trim-omega-fort-4-B-5": [
+    7.273332
+  ],
+  "form-trim-omega-trapper-2-A-5": [
+    1.084302
+  ],
+  "form-trim-omega-trapper-3-A-5": [
+    0.058985
+  ],
+  "form-trim-omega-trapper-3-B-5": [
+    0.042982
+  ],
+  "form-trim-omega-trapper-4-A-5": [
+    -2.416838
+  ],
+  "form-trim-omega-trapper-4-B-5": [
+    -2.938405
+  ],
+  "form-trim-omega-forge-2-A-5": [
+    6.644082
+  ],
+  "form-trim-omega-forge-3-A-5": [
+    6.757451
+  ],
+  "form-trim-omega-forge-3-B-5": [
+    6.757451
+  ],
+  "form-trim-omega-forge-4-A-5": [
+    7.269471
+  ],
+  "form-trim-omega-forge-4-B-5": [
+    7.269471
+  ],
+  "form-trim-omega-lighthouse-2-A-5": [
+    6.657833
+  ],
+  "form-trim-omega-lighthouse-3-A-5": [
+    7.040551
+  ],
+  "form-trim-omega-lighthouse-3-B-5": [
+    8.952936
+  ],
+  "form-trim-omega-lighthouse-4-A-5": [
+    8.466456
+  ],
+  "form-trim-omega-lighthouse-4-B-5": [
+    11.342763
+  ],
+  "form-trim-omega-mirror-2-A-5": [
+    2.542749
+  ],
+  "form-trim-omega-mirror-3-A-5": [
+    3.473918
+  ],
+  "form-trim-omega-mirror-3-B-5": [
+    3.794756
+  ],
+  "form-trim-omega-mirror-4-A-5": [
+    3.93045
+  ],
+  "form-trim-omega-mirror-4-B-5": [
+    3.65578
+  ],
+  "form-trim-omega-lancet-2-A-5": [
+    11.591597
+  ],
+  "form-trim-omega-lancet-3-A-5": [
+    12.996606
+  ],
+  "form-trim-omega-lancet-3-B-5": [
+    11.902073
+  ],
+  "form-trim-omega-lancet-4-A-5": [
+    15.098071
+  ],
+  "form-trim-omega-lancet-4-B-5": [
+    13.63763
+  ],
+  "form-trim-omega-interceptor-2-A-5": [
+    3.496359
+  ],
+  "form-trim-omega-interceptor-3-A-5": [
+    2.224358
+  ],
+  "form-trim-omega-interceptor-3-B-5": [
+    3.152791
+  ],
+  "form-trim-omega-interceptor-4-A-5": [
+    2.224358
+  ],
+  "form-trim-omega-interceptor-4-B-5": [
+    2.767147
+  ],
+  "form-trim-omega-heron-2-A-5": [
+    0.239292
+  ],
+  "form-trim-omega-heron-3-A-5": [
+    -2.619938
+  ],
+  "form-trim-omega-heron-3-B-5": [
+    -1.76353
+  ],
+  "form-trim-omega-heron-4-A-5": [
+    -5.700617
+  ],
+  "form-trim-omega-heron-4-B-5": [
+    -3.085024
+  ],
+  "form-trim-omega-shuttle-2-A-5": [
+    1.911787
+  ],
+  "form-trim-omega-shuttle-3-A-5": [
+    1.822622
+  ],
+  "form-trim-omega-shuttle-3-B-5": [
+    1.564361
+  ],
+  "form-trim-omega-shuttle-4-A-5": [
+    1.738574
+  ],
+  "form-trim-omega-shuttle-4-B-5": [
+    0.211608
+  ],
+  "form-trim-omega-mirror-4-A-5-center-rail": [
+    3.195311
+  ],
+  "form-trim-omega-base-2-A-6": [
+    8.564603
+  ],
+  "form-trim-omega-base-3-A-6": [
+    5.805512
+  ],
+  "form-trim-omega-base-4-A-6": [
+    3.932265
+  ],
+  "form-trim-omega-flywheel-2-A-6": [
+    6.27045
+  ],
+  "form-trim-omega-flywheel-3-A-6": [
+    5.193812
+  ],
+  "form-trim-omega-flywheel-3-B-6": [
+    4.864479
+  ],
+  "form-trim-omega-flywheel-4-A-6": [
+    6.16725
+  ],
+  "form-trim-omega-flywheel-4-B-6": [
+    4.141417
+  ],
+  "form-trim-omega-carousel-2-A-6": [
+    1.440343
+  ],
+  "form-trim-omega-carousel-3-A-6": [
+    2.27927
+  ],
+  "form-trim-omega-carousel-3-B-6": [
+    -3.041987
+  ],
+  "form-trim-omega-carousel-4-A-6": [
+    2.793876
+  ],
+  "form-trim-omega-carousel-4-B-6": [
+    -4.966971
+  ],
+  "form-trim-omega-fort-2-A-6": [
+    12.118656
+  ],
+  "form-trim-omega-fort-3-A-6": [
+    11.741914
+  ],
+  "form-trim-omega-fort-3-B-6": [
+    10.813198
+  ],
+  "form-trim-omega-fort-4-A-6": [
+    10.267152
+  ],
+  "form-trim-omega-fort-4-B-6": [
+    8.139749
+  ],
+  "form-trim-omega-trapper-2-A-6": [
+    -1.521543
+  ],
+  "form-trim-omega-trapper-3-A-6": [
+    -2.890628
+  ],
+  "form-trim-omega-trapper-3-B-6": [
+    -2.945633
+  ],
+  "form-trim-omega-trapper-4-A-6": [
+    -6.187039
+  ],
+  "form-trim-omega-trapper-4-B-6": [
+    -7.006321
+  ],
+  "form-trim-omega-forge-2-A-6": [
+    4.12014
+  ],
+  "form-trim-omega-forge-3-A-6": [
+    3.889183
+  ],
+  "form-trim-omega-forge-3-B-6": [
+    3.889183
+  ],
+  "form-trim-omega-forge-4-A-6": [
+    4.252441
+  ],
+  "form-trim-omega-forge-4-B-6": [
+    4.252441
+  ],
+  "form-trim-omega-lighthouse-2-A-6": [
+    2.797817
+  ],
+  "form-trim-omega-lighthouse-3-A-6": [
+    3.089161
+  ],
+  "form-trim-omega-lighthouse-3-B-6": [
+    5.942215
+  ],
+  "form-trim-omega-lighthouse-4-A-6": [
+    4.423691
+  ],
+  "form-trim-omega-lighthouse-4-B-6": [
+    8.714804
+  ],
+  "form-trim-omega-mirror-2-A-6": [
+    -1.127832
+  ],
+  "form-trim-omega-mirror-3-A-6": [
+    -0.196662
+  ],
+  "form-trim-omega-mirror-3-B-6": [
+    0.124176
+  ],
+  "form-trim-omega-mirror-4-A-6": [
+    0.259869
+  ],
+  "form-trim-omega-mirror-4-B-6": [
+    -0.052542
+  ],
+  "form-trim-omega-lancet-2-A-6": [
+    12.946592
+  ],
+  "form-trim-omega-lancet-3-A-6": [
+    14.826885
+  ],
+  "form-trim-omega-lancet-3-B-6": [
+    13.609744
+  ],
+  "form-trim-omega-lancet-4-A-6": [
+    17.781352
+  ],
+  "form-trim-omega-lancet-4-B-6": [
+    16.063277
+  ],
+  "form-trim-omega-interceptor-2-A-6": [
+    1.86499
+  ],
+  "form-trim-omega-interceptor-3-A-6": [
+    -0.031478
+  ],
+  "form-trim-omega-interceptor-3-B-6": [
+    1.262007
+  ],
+  "form-trim-omega-interceptor-4-A-6": [
+    -0.031478
+  ],
+  "form-trim-omega-interceptor-4-B-6": [
+    0.70826
+  ],
+  "form-trim-omega-heron-2-A-6": [
+    -2.087414
+  ],
+  "form-trim-omega-heron-3-A-6": [
+    -5.7601
+  ],
+  "form-trim-omega-heron-3-B-6": [
+    -3.940918
+  ],
+  "form-trim-omega-heron-4-A-6": [
+    -9.765668
+  ],
+  "form-trim-omega-heron-4-B-6": [
+    -5.470233
+  ],
+  "form-trim-omega-shuttle-2-A-6": [
+    -0.683471
+  ],
+  "form-trim-omega-shuttle-3-A-6": [
+    -0.804117
+  ],
+  "form-trim-omega-shuttle-3-B-6": [
+    -1.169352
+  ],
+  "form-trim-omega-shuttle-4-A-6": [
+    -0.908389
+  ],
+  "form-trim-omega-shuttle-4-B-6": [
+    -3.067845
+  ],
+  "form-trim-omega-mirror-4-A-6-center-rail": [
+    -0.475269
+  ],
+  "form-trim-omega-base-2-A-7": [
+    8.196877
+  ],
+  "form-trim-omega-base-3-A-7": [
+    6.19664
+  ],
+  "form-trim-omega-base-4-A-7": [
+    4.759093
+  ],
+  "form-trim-omega-flywheel-2-A-7": [
+    6.27045
+  ],
+  "form-trim-omega-flywheel-3-A-7": [
+    5.446662
+  ],
+  "form-trim-omega-flywheel-3-B-7": [
+    5.221533
+  ],
+  "form-trim-omega-flywheel-4-A-7": [
+    6.008124
+  ],
+  "form-trim-omega-flywheel-4-B-7": [
+    4.691094
+  ],
+  "form-trim-omega-carousel-2-A-7": [
+    3.330447
+  ],
+  "form-trim-omega-carousel-3-A-7": [
+    3.953267
+  ],
+  "form-trim-omega-carousel-3-B-7": [
+    0.19057
+  ],
+  "form-trim-omega-carousel-4-A-7": [
+    4.330137
+  ],
+  "form-trim-omega-carousel-4-B-7": [
+    -1.157611
+  ],
+  "form-trim-omega-fort-2-A-7": [
+    10.404827
+  ],
+  "form-trim-omega-fort-3-A-7": [
+    10.050529
+  ],
+  "form-trim-omega-fort-3-B-7": [
+    9.434853
+  ],
+  "form-trim-omega-fort-4-A-7": [
+    8.784965
+  ],
+  "form-trim-omega-fort-4-B-7": [
+    7.273332
+  ],
+  "form-trim-omega-trapper-2-A-7": [
+    1.084302
+  ],
+  "form-trim-omega-trapper-3-A-7": [
+    0.058985
+  ],
+  "form-trim-omega-trapper-3-B-7": [
+    0.042982
+  ],
+  "form-trim-omega-trapper-4-A-7": [
+    -2.416838
+  ],
+  "form-trim-omega-trapper-4-B-7": [
+    -2.938405
+  ],
+  "form-trim-omega-forge-2-A-7": [
+    6.644082
+  ],
+  "form-trim-omega-forge-3-A-7": [
+    6.757451
+  ],
+  "form-trim-omega-forge-3-B-7": [
+    6.757451
+  ],
+  "form-trim-omega-forge-4-A-7": [
+    7.269471
+  ],
+  "form-trim-omega-forge-4-B-7": [
+    7.269471
+  ],
+  "form-trim-omega-lighthouse-2-A-7": [
+    6.657833
+  ],
+  "form-trim-omega-lighthouse-3-A-7": [
+    7.040551
+  ],
+  "form-trim-omega-lighthouse-3-B-7": [
+    8.952936
+  ],
+  "form-trim-omega-lighthouse-4-A-7": [
+    8.466456
+  ],
+  "form-trim-omega-lighthouse-4-B-7": [
+    11.342763
+  ],
+  "form-trim-omega-mirror-2-A-7": [
+    2.542749
+  ],
+  "form-trim-omega-mirror-3-A-7": [
+    3.473918
+  ],
+  "form-trim-omega-mirror-3-B-7": [
+    3.794756
+  ],
+  "form-trim-omega-mirror-4-A-7": [
+    3.93045
+  ],
+  "form-trim-omega-mirror-4-B-7": [
+    3.65578
+  ],
+  "form-trim-omega-lancet-2-A-7": [
+    11.591597
+  ],
+  "form-trim-omega-lancet-3-A-7": [
+    12.996606
+  ],
+  "form-trim-omega-lancet-3-B-7": [
+    11.902073
+  ],
+  "form-trim-omega-lancet-4-A-7": [
+    15.098071
+  ],
+  "form-trim-omega-lancet-4-B-7": [
+    13.63763
+  ],
+  "form-trim-omega-interceptor-2-A-7": [
+    3.496359
+  ],
+  "form-trim-omega-interceptor-3-A-7": [
+    2.224358
+  ],
+  "form-trim-omega-interceptor-3-B-7": [
+    3.152791
+  ],
+  "form-trim-omega-interceptor-4-A-7": [
+    2.224358
+  ],
+  "form-trim-omega-interceptor-4-B-7": [
+    2.767147
+  ],
+  "form-trim-omega-heron-2-A-7": [
+    0.239292
+  ],
+  "form-trim-omega-heron-3-A-7": [
+    -2.619938
+  ],
+  "form-trim-omega-heron-3-B-7": [
+    -1.76353
+  ],
+  "form-trim-omega-heron-4-A-7": [
+    -5.700617
+  ],
+  "form-trim-omega-heron-4-B-7": [
+    -3.085024
+  ],
+  "form-trim-omega-shuttle-2-A-7": [
+    1.911787
+  ],
+  "form-trim-omega-shuttle-3-A-7": [
+    1.822622
+  ],
+  "form-trim-omega-shuttle-3-B-7": [
+    1.564361
+  ],
+  "form-trim-omega-shuttle-4-A-7": [
+    1.738574
+  ],
+  "form-trim-omega-shuttle-4-B-7": [
+    0.211608
+  ],
+  "form-trim-omega-mirror-4-A-7-center-rail": [
+    3.195311
+  ]
+}

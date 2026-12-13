@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "enemy-hive-nest.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

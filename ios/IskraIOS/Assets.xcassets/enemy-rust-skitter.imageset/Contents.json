@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "enemy-rust-skitter.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

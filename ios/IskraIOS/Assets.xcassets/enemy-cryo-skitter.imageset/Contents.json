@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "enemy-cryo-skitter.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

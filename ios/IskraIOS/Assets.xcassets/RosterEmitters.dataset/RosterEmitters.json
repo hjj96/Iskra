@@ -1,0 +1,5282 @@
+{
+  "chassis-weapon-iskra-drones-shL-1-0": [
+    3.170048,
+    60.538061
+  ],
+  "chassis-weapon-iskra-drones-shL-2-0": [
+    3.170048,
+    60.538061
+  ],
+  "chassis-weapon-iskra-drones-shL-3-0": [
+    3.170048,
+    60.538061
+  ],
+  "chassis-weapon-iskra-drones-shL-4-0": [
+    3.55264,
+    59.44602
+  ],
+  "chassis-weapon-iskra-drones-shL-4-0#shLUpper": [
+    2.637152,
+    65.008654
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-0#shLEscort0": [
+    2.541504,
+    63.561147
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-0": [
+    2.541504,
+    63.561147
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-0#shLEscort1": [
+    2.541504,
+    60.808757
+  ],
+  "chassis-weapon-iskra-drones-shR-1-0": [
+    3.170048,
+    43.26598
+  ],
+  "chassis-weapon-iskra-drones-shR-2-0": [
+    3.170048,
+    43.26598
+  ],
+  "chassis-weapon-iskra-drones-shR-3-0": [
+    3.170048,
+    43.26598
+  ],
+  "chassis-weapon-iskra-drones-shR-4-0": [
+    3.55264,
+    44.358022
+  ],
+  "chassis-weapon-iskra-drones-shR-4-0#shRUpper": [
+    2.637152,
+    44.883894
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-0#shREscort0": [
+    2.541504,
+    46.289066
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-0": [
+    2.541504,
+    46.289066
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-0#shREscort1": [
+    2.541504,
+    43.536677
+  ],
+  "chassis-weapon-iskra-arc-shR-1-0": [
+    -0.40992,
+    46.251549
+  ],
+  "chassis-weapon-iskra-arc-shR-2-0": [
+    -0.40992,
+    47.397471
+  ],
+  "chassis-weapon-iskra-arc-shR-3-0": [
+    -0.40992,
+    47.960898
+  ],
+  "chassis-weapon-iskra-arc-shR-4-0": [
+    -0.40992,
+    48.083373
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-0#shRBreaker0": [
+    1.653344,
+    51.439374
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-0#shRBreaker1": [
+    1.653344,
+    47.394364
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-0": [
+    1.653344,
+    47.394364
+  ],
+  "chassis-weapon-iskra-arc-shL-1-0": [
+    -0.40992,
+    63.52363
+  ],
+  "chassis-weapon-iskra-arc-shL-2-0": [
+    -0.40992,
+    64.669551
+  ],
+  "chassis-weapon-iskra-arc-shL-3-0": [
+    -0.40992,
+    65.232978
+  ],
+  "chassis-weapon-iskra-arc-shL-4-0": [
+    -0.40992,
+    65.355454
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-0#shLBreaker0": [
+    1.653344,
+    68.711454
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-0#shLBreaker1": [
+    1.653344,
+    64.666444
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-0": [
+    1.653344,
+    64.666444
+  ],
+  "chassis-weapon-iskra-missiles-shR-1-0": [
+    3.458534,
+    51.521697
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-0": [
+    3.458534,
+    52.580308
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-0#shRRocket2": [
+    3.458534,
+    49.93378
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-0": [
+    4.388356,
+    55.36543
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-0#shRRocket2": [
+    4.388356,
+    52.022447
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-0": [
+    4.388356,
+    55.588296
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-0#shRRocket2": [
+    4.388356,
+    52.412462
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-0#shRRocket3": [
+    4.388356,
+    49.236628
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-0": [
+    9.244248,
+    54.437477
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-0#shRRocket2": [
+    8.206728,
+    51.307337
+  ],
+  "chassis-weapon-iskra-missiles-shL-1-0": [
+    3.458534,
+    68.793777
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-0": [
+    3.458534,
+    67.735166
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-0#shLRocket2": [
+    3.458534,
+    70.381694
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-0": [
+    4.388356,
+    69.907408
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-0#shLRocket2": [
+    4.388356,
+    73.250391
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-0": [
+    4.388356,
+    69.684542
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-0#shLRocket2": [
+    4.388356,
+    72.860376
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-0#shLRocket3": [
+    4.388356,
+    76.03621
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-0": [
+    9.244248,
+    67.931302
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-0#shLRocket2": [
+    8.206728,
+    72.357673
+  ],
+  "chassis-weapon-iskra-mines-back-1-0": [
+    -27.94288,
+    41.051285
+  ],
+  "chassis-weapon-iskra-mines-back-2-0": [
+    -27.94288,
+    41.051285
+  ],
+  "chassis-weapon-iskra-mines-back-3-0#backMine1": [
+    -27.94288,
+    40.182109
+  ],
+  "chassis-weapon-iskra-mines-back-3-0": [
+    -27.94288,
+    41.92046
+  ],
+  "chassis-weapon-iskra-mines-back-4-0#backMine1": [
+    -27.94288,
+    39.312934
+  ],
+  "chassis-weapon-iskra-mines-back-4-0": [
+    -29.92416,
+    41.051285
+  ],
+  "chassis-weapon-iskra-mines-back-4-0#backMine3": [
+    -27.94288,
+    42.789636
+  ],
+  "chassis-weapon-iskra-mines-back-4-trailmine-0": [
+    -27.614944,
+    40.864138
+  ],
+  "chassis-weapon-iskra-mines-chest-1-0": [
+    21.72576,
+    22.894281
+  ],
+  "chassis-weapon-iskra-mines-chest-2-0": [
+    21.72576,
+    22.894281
+  ],
+  "chassis-weapon-iskra-mines-chest-3-0#chestMine1": [
+    21.72576,
+    23.763456
+  ],
+  "chassis-weapon-iskra-mines-chest-3-0": [
+    21.72576,
+    22.025105
+  ],
+  "chassis-weapon-iskra-mines-chest-4-0#chestMine1": [
+    21.72576,
+    24.632632
+  ],
+  "chassis-weapon-iskra-mines-chest-4-0": [
+    23.70704,
+    22.894281
+  ],
+  "chassis-weapon-iskra-mines-chest-4-0#chestMine3": [
+    21.72576,
+    21.155929
+  ],
+  "chassis-weapon-iskra-mines-chest-4-trailmine-0": [
+    21.397824,
+    22.707134
+  ],
+  "chassis-weapon-iskra-gravity-chest-1-0": [
+    16.957024,
+    25.264806
+  ],
+  "chassis-weapon-iskra-gravity-chest-2-0": [
+    16.957024,
+    25.264806
+  ],
+  "chassis-weapon-iskra-gravity-chest-3-0": [
+    16.957024,
+    25.264806
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-0": [
+    16.957024,
+    25.264806
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-anchorwell-0": [
+    17.7632,
+    25.264806
+  ],
+  "chassis-weapon-iskra-gravity-back-1-0": [
+    -23.174144,
+    43.42181
+  ],
+  "chassis-weapon-iskra-gravity-back-2-0": [
+    -23.174144,
+    43.42181
+  ],
+  "chassis-weapon-iskra-gravity-back-3-0": [
+    -23.174144,
+    43.42181
+  ],
+  "chassis-weapon-iskra-gravity-back-4-0": [
+    -23.174144,
+    43.42181
+  ],
+  "chassis-weapon-iskra-gravity-back-4-anchorwell-0": [
+    -23.98032,
+    43.42181
+  ],
+  "chassis-weapon-iskra-rail-back-1-0": [
+    -0.6832,
+    46.045323
+  ],
+  "chassis-weapon-iskra-rail-back-2-0": [
+    4.16752,
+    46.045323
+  ],
+  "chassis-weapon-iskra-rail-back-3-0": [
+    8.94992,
+    46.045323
+  ],
+  "chassis-weapon-iskra-rail-back-4-0": [
+    12.50256,
+    46.045323
+  ],
+  "chassis-weapon-iskra-rail-back-4-longrail-0": [
+    16.478784,
+    46.045323
+  ],
+  "chassis-weapon-iskra-rail-shR-1-0": [
+    11.88768,
+    42.879211
+  ],
+  "chassis-weapon-iskra-rail-shR-2-0": [
+    16.7384,
+    42.879211
+  ],
+  "chassis-weapon-iskra-rail-shR-3-0": [
+    21.5208,
+    42.879211
+  ],
+  "chassis-weapon-iskra-rail-shR-4-0": [
+    25.07344,
+    42.879211
+  ],
+  "chassis-weapon-iskra-rail-shR-4-longrail-0": [
+    29.049664,
+    42.879211
+  ],
+  "chassis-weapon-iskra-rail-shL-1-0": [
+    11.88768,
+    60.151291
+  ],
+  "chassis-weapon-iskra-rail-shL-2-0": [
+    16.7384,
+    60.151291
+  ],
+  "chassis-weapon-iskra-rail-shL-3-0": [
+    21.5208,
+    60.151291
+  ],
+  "chassis-weapon-iskra-rail-shL-4-0": [
+    25.07344,
+    60.151291
+  ],
+  "chassis-weapon-iskra-rail-shL-4-longrail-0": [
+    29.049664,
+    60.151291
+  ],
+  "chassis-weapon-iskra-nanites-chest-1-0": [
+    16.902368,
+    25.264806
+  ],
+  "chassis-weapon-iskra-nanites-chest-2-0": [
+    17.517248,
+    25.264806
+  ],
+  "chassis-weapon-iskra-nanites-chest-3-0": [
+    18.009152,
+    25.264806
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-0": [
+    19.635168,
+    25.264806
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-repairSwarm-0": [
+    18.706016,
+    25.264806
+  ],
+  "chassis-weapon-iskra-nanites-back-1-0": [
+    -23.119488,
+    43.42181
+  ],
+  "chassis-weapon-iskra-nanites-back-2-0": [
+    -23.734368,
+    43.42181
+  ],
+  "chassis-weapon-iskra-nanites-back-3-0": [
+    -24.226272,
+    43.42181
+  ],
+  "chassis-weapon-iskra-nanites-back-4-0": [
+    -25.852288,
+    43.42181
+  ],
+  "chassis-weapon-iskra-nanites-back-4-repairSwarm-0": [
+    -24.923136,
+    43.42181
+  ],
+  "chassis-weapon-iskra-shock-chest-1-0": [
+    16.94336,
+    21.63416
+  ],
+  "chassis-weapon-iskra-shock-chest-2-0": [
+    16.94336,
+    21.63416
+  ],
+  "chassis-weapon-iskra-shock-chest-3-0": [
+    16.94336,
+    21.63416
+  ],
+  "chassis-weapon-iskra-shock-chest-4-0": [
+    16.94336,
+    21.63416
+  ],
+  "chassis-weapon-iskra-shock-chest-4-faultline-0": [
+    21.165536,
+    21.359678
+  ],
+  "chassis-weapon-iskra-shock-back-1-0": [
+    -23.16048,
+    39.791164
+  ],
+  "chassis-weapon-iskra-shock-back-2-0": [
+    -23.16048,
+    39.791164
+  ],
+  "chassis-weapon-iskra-shock-back-3-0": [
+    -23.16048,
+    39.791164
+  ],
+  "chassis-weapon-iskra-shock-back-4-0": [
+    -23.16048,
+    39.791164
+  ],
+  "chassis-weapon-iskra-shock-back-4-faultline-0": [
+    -27.382656,
+    39.516682
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-0#shLGrenade0": [
+    5.104025,
+    65.651996
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-0": [
+    5.104025,
+    65.651996
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-0#shLGrenade0": [
+    6.114285,
+    66.523222
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-0": [
+    6.114285,
+    66.523222
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-0#shLGrenade0": [
+    6.804842,
+    67.234664
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-0": [
+    6.804842,
+    67.234664
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-0#shLGrenade0": [
+    8.122442,
+    66.367055
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-0": [
+    8.122442,
+    66.367055
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-0#shLGrenade1": [
+    6.177798,
+    71.084429
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-0#shLGrenade0": [
+    10.193687,
+    68.773668
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-0": [
+    10.193687,
+    68.773668
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-0#shRGrenade0": [
+    5.104025,
+    48.379916
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-0": [
+    5.104025,
+    48.379916
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-0#shRGrenade0": [
+    6.114285,
+    49.251142
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-0": [
+    6.114285,
+    49.251142
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-0#shRGrenade0": [
+    6.804842,
+    49.962584
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-0": [
+    6.804842,
+    49.962584
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-0#shRGrenade0": [
+    8.122442,
+    49.094975
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-0": [
+    8.122442,
+    49.094975
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-0#shRGrenade1": [
+    6.177798,
+    53.812349
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-0#shRGrenade0": [
+    10.193687,
+    51.501587
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-0": [
+    10.193687,
+    51.501587
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-0#chestShieldFace": [
+    17.327862,
+    28.596449
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-0": [
+    17.327862,
+    28.596449
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-0#chestShieldFace": [
+    17.054156,
+    28.986355
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-0": [
+    17.054156,
+    28.986355
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-0#chestShieldFace": [
+    16.841798,
+    29.288868
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-0": [
+    16.841798,
+    29.288868
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-0#chestShieldFace": [
+    16.620002,
+    29.604826
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-0": [
+    16.620002,
+    29.604826
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-0#shLShieldFace": [
+    2.434102,
+    63.482934
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-0": [
+    2.434102,
+    63.482934
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-0#shLShieldFace": [
+    2.160396,
+    63.87284
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-0": [
+    2.160396,
+    63.87284
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-0#shLShieldFace": [
+    1.948038,
+    64.175353
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-0": [
+    1.948038,
+    64.175353
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-0#shLShieldFace": [
+    1.726242,
+    64.491312
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-0": [
+    1.726242,
+    64.491312
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-0#shRShieldFace": [
+    2.434102,
+    46.210854
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-0": [
+    2.434102,
+    46.210854
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-0#shRShieldFace": [
+    2.160396,
+    46.60076
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-0": [
+    2.160396,
+    46.60076
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-0#shRShieldFace": [
+    1.948038,
+    46.903273
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-0": [
+    1.948038,
+    46.903273
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-0#shRShieldFace": [
+    1.726242,
+    47.219231
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-0": [
+    1.726242,
+    47.219231
+  ],
+  "chassis-weapon-iskra-deflector-back-1-0#backShieldFace": [
+    -23.544982,
+    46.753453
+  ],
+  "chassis-weapon-iskra-deflector-back-1-0": [
+    -23.544982,
+    46.753453
+  ],
+  "chassis-weapon-iskra-deflector-back-2-0#backShieldFace": [
+    -23.271276,
+    47.143359
+  ],
+  "chassis-weapon-iskra-deflector-back-2-0": [
+    -23.271276,
+    47.143359
+  ],
+  "chassis-weapon-iskra-deflector-back-3-0#backShieldFace": [
+    -23.058918,
+    47.445872
+  ],
+  "chassis-weapon-iskra-deflector-back-3-0": [
+    -23.058918,
+    47.445872
+  ],
+  "chassis-weapon-iskra-deflector-back-4-0#backShieldFace": [
+    -22.837122,
+    47.761831
+  ],
+  "chassis-weapon-iskra-deflector-back-4-0": [
+    -22.837122,
+    47.761831
+  ],
+  "chassis-weapon-iskra-drones-shL-1-1": [
+    -12.734394,
+    58.922644
+  ],
+  "chassis-weapon-iskra-drones-shL-2-1": [
+    -12.734394,
+    58.922644
+  ],
+  "chassis-weapon-iskra-drones-shL-3-1": [
+    -12.734394,
+    58.922644
+  ],
+  "chassis-weapon-iskra-drones-shL-4-1": [
+    -10.570126,
+    58.260767
+  ],
+  "chassis-weapon-iskra-drones-shL-4-1#shLUpper": [
+    -15.584656,
+    62.821821
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-1#shLEscort0": [
+    -15.565332,
+    61.361423
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-1": [
+    -15.565332,
+    61.361423
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-1#shLEscort1": [
+    -10.79235,
+    59.41519
+  ],
+  "chassis-weapon-iskra-drones-shR-1-1": [
+    17.217518,
+    46.709439
+  ],
+  "chassis-weapon-iskra-drones-shR-2-1": [
+    17.217518,
+    46.709439
+  ],
+  "chassis-weapon-iskra-drones-shR-3-1": [
+    17.217518,
+    46.709439
+  ],
+  "chassis-weapon-iskra-drones-shR-4-1": [
+    15.594318,
+    47.591941
+  ],
+  "chassis-weapon-iskra-drones-shR-4-1#shRUpper": [
+    19.314152,
+    48.591467
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-1#shREscort0": [
+    14.38658,
+    49.148218
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-1": [
+    14.38658,
+    49.148218
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-1#shREscort1": [
+    19.159562,
+    47.201985
+  ],
+  "chassis-weapon-iskra-arc-shR-1-1": [
+    16.367271,
+    48.946744
+  ],
+  "chassis-weapon-iskra-arc-shR-2-1": [
+    17.062928,
+    50.210162
+  ],
+  "chassis-weapon-iskra-arc-shR-3-1": [
+    18.357623,
+    50.992263
+  ],
+  "chassis-weapon-iskra-arc-shR-4-1": [
+    18.686128,
+    51.170223
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-1#shRBreaker0": [
+    12.637774,
+    53.853143
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-1#shRBreaker1": [
+    19.652319,
+    50.992889
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-1": [
+    19.652319,
+    50.992889
+  ],
+  "chassis-weapon-iskra-arc-shL-1-1": [
+    -13.584641,
+    61.159949
+  ],
+  "chassis-weapon-iskra-arc-shL-2-1": [
+    -12.888984,
+    62.423367
+  ],
+  "chassis-weapon-iskra-arc-shL-3-1": [
+    -11.594288,
+    63.205469
+  ],
+  "chassis-weapon-iskra-arc-shL-4-1": [
+    -11.265784,
+    63.383429
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-1#shLBreaker0": [
+    -17.314137,
+    66.066348
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-1#shLBreaker1": [
+    -10.299593,
+    63.206094
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-1": [
+    -10.299593,
+    63.206094
+  ],
+  "chassis-weapon-iskra-missiles-shR-1-1": [
+    17.421509,
+    55.048334
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-1": [
+    15.585747,
+    55.796886
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-1#shRRocket2": [
+    20.175153,
+    53.925507
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-1": [
+    15.711825,
+    58.760349
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-1#shRRocket2": [
+    21.50897,
+    56.396503
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-1": [
+    15.325349,
+    58.917939
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-1#shRRocket2": [
+    20.832636,
+    56.672285
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-1#shRRocket3": [
+    26.339923,
+    54.426631
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-1": [
+    18.236646,
+    59.078997
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-1#shRRocket2": [
+    24.054969,
+    56.756335
+  ],
+  "chassis-weapon-iskra-missiles-shL-1-1": [
+    -12.530403,
+    67.261539
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-1": [
+    -10.69464,
+    66.512988
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-1#shLRocket2": [
+    -15.284046,
+    68.384366
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-1": [
+    -9.505752,
+    69.04308
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-1#shLRocket2": [
+    -15.302896,
+    71.406926
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-1": [
+    -9.119276,
+    68.88549
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-1#shLRocket2": [
+    -14.626563,
+    71.131144
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-1#shLRocket3": [
+    -20.13385,
+    73.376798
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-1": [
+    -5.163306,
+    68.620573
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-1#shLRocket2": [
+    -12.448903,
+    71.64117
+  ],
+  "chassis-weapon-iskra-mines-back-1-1": [
+    -16.087075,
+    33.614629
+  ],
+  "chassis-weapon-iskra-mines-back-2-1": [
+    -16.087075,
+    33.614629
+  ],
+  "chassis-weapon-iskra-mines-back-3-1#backMine1": [
+    -14.579818,
+    33.000029
+  ],
+  "chassis-weapon-iskra-mines-back-3-1": [
+    -17.594333,
+    34.229229
+  ],
+  "chassis-weapon-iskra-mines-back-4-1#backMine1": [
+    -13.07256,
+    32.385429
+  ],
+  "chassis-weapon-iskra-mines-back-4-1": [
+    -17.488052,
+    33.043367
+  ],
+  "chassis-weapon-iskra-mines-back-4-1#backMine3": [
+    -19.10159,
+    34.843829
+  ],
+  "chassis-weapon-iskra-mines-back-4-trailmine-1": [
+    -15.855189,
+    33.522036
+  ],
+  "chassis-weapon-iskra-mines-chest-1-1": [
+    15.362432,
+    29.158473
+  ],
+  "chassis-weapon-iskra-mines-chest-2-1": [
+    15.362432,
+    29.158473
+  ],
+  "chassis-weapon-iskra-mines-chest-3-1#chestMine1": [
+    13.855175,
+    29.773073
+  ],
+  "chassis-weapon-iskra-mines-chest-3-1": [
+    16.86969,
+    28.543873
+  ],
+  "chassis-weapon-iskra-mines-chest-4-1#chestMine1": [
+    12.347917,
+    30.387673
+  ],
+  "chassis-weapon-iskra-mines-chest-4-1": [
+    16.763409,
+    29.729736
+  ],
+  "chassis-weapon-iskra-mines-chest-4-1#chestMine3": [
+    18.376947,
+    27.929273
+  ],
+  "chassis-weapon-iskra-mines-chest-4-trailmine-1": [
+    15.130546,
+    28.876773
+  ],
+  "chassis-weapon-iskra-gravity-chest-1-1": [
+    11.990427,
+    30.154028
+  ],
+  "chassis-weapon-iskra-gravity-chest-2-1": [
+    11.990427,
+    30.154028
+  ],
+  "chassis-weapon-iskra-gravity-chest-3-1": [
+    11.990427,
+    30.154028
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-1": [
+    11.990427,
+    30.154028
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-anchorwell-1": [
+    12.560479,
+    30.386472
+  ],
+  "chassis-weapon-iskra-gravity-back-1-1": [
+    -12.71507,
+    37.360125
+  ],
+  "chassis-weapon-iskra-gravity-back-2-1": [
+    -12.71507,
+    37.360125
+  ],
+  "chassis-weapon-iskra-gravity-back-3-1": [
+    -12.71507,
+    37.360125
+  ],
+  "chassis-weapon-iskra-gravity-back-4-1": [
+    -12.71507,
+    37.360125
+  ],
+  "chassis-weapon-iskra-gravity-back-4-anchorwell-1": [
+    -13.285122,
+    37.12768
+  ],
+  "chassis-weapon-iskra-rail-back-1-1": [
+    14.54117,
+    48.385933
+  ],
+  "chassis-weapon-iskra-rail-back-2-1": [
+    17.971147,
+    49.784542
+  ],
+  "chassis-weapon-iskra-rail-back-3-1": [
+    21.352815,
+    51.163452
+  ],
+  "chassis-weapon-iskra-rail-back-4-1": [
+    23.86491,
+    52.187785
+  ],
+  "chassis-weapon-iskra-rail-back-4-longrail-1": [
+    26.676525,
+    53.334251
+  ],
+  "chassis-weapon-iskra-rail-shR-1-1": [
+    23.381815,
+    48.836225
+  ],
+  "chassis-weapon-iskra-rail-shR-2-1": [
+    26.811792,
+    50.234834
+  ],
+  "chassis-weapon-iskra-rail-shR-3-1": [
+    30.19346,
+    51.613744
+  ],
+  "chassis-weapon-iskra-rail-shR-4-1": [
+    32.705555,
+    52.638078
+  ],
+  "chassis-weapon-iskra-rail-shR-4-longrail-1": [
+    35.51717,
+    53.784543
+  ],
+  "chassis-weapon-iskra-rail-shL-1-1": [
+    -6.570097,
+    61.04943
+  ],
+  "chassis-weapon-iskra-rail-shL-2-1": [
+    -3.14012,
+    62.448039
+  ],
+  "chassis-weapon-iskra-rail-shL-3-1": [
+    0.241548,
+    63.82695
+  ],
+  "chassis-weapon-iskra-rail-shL-4-1": [
+    2.753644,
+    64.851283
+  ],
+  "chassis-weapon-iskra-rail-shL-4-longrail-1": [
+    5.565258,
+    65.997748
+  ],
+  "chassis-weapon-iskra-nanites-chest-1-1": [
+    11.951779,
+    30.138269
+  ],
+  "chassis-weapon-iskra-nanites-chest-2-1": [
+    12.386565,
+    30.315557
+  ],
+  "chassis-weapon-iskra-nanites-chest-3-1": [
+    12.734394,
+    30.457388
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-1": [
+    13.88416,
+    30.926217
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-repairSwarm-1": [
+    13.227151,
+    30.658315
+  ],
+  "chassis-weapon-iskra-nanites-back-1-1": [
+    -12.676422,
+    37.375884
+  ],
+  "chassis-weapon-iskra-nanites-back-2-1": [
+    -13.111208,
+    37.198595
+  ],
+  "chassis-weapon-iskra-nanites-back-3-1": [
+    -13.459037,
+    37.056765
+  ],
+  "chassis-weapon-iskra-nanites-back-4-1": [
+    -14.608803,
+    36.587935
+  ],
+  "chassis-weapon-iskra-nanites-back-4-repairSwarm-1": [
+    -13.951794,
+    36.855838
+  ],
+  "chassis-weapon-iskra-shock-chest-1-1": [
+    11.980765,
+    26.519442
+  ],
+  "chassis-weapon-iskra-shock-chest-2-1": [
+    11.980765,
+    26.519442
+  ],
+  "chassis-weapon-iskra-shock-chest-3-1": [
+    11.980765,
+    26.519442
+  ],
+  "chassis-weapon-iskra-shock-chest-4-1": [
+    11.980765,
+    26.519442
+  ],
+  "chassis-weapon-iskra-shock-chest-4-faultline-1": [
+    14.966294,
+    27.462341
+  ],
+  "chassis-weapon-iskra-shock-back-1-1": [
+    -12.705408,
+    33.733418
+  ],
+  "chassis-weapon-iskra-shock-back-2-1": [
+    -12.705408,
+    33.733418
+  ],
+  "chassis-weapon-iskra-shock-back-3-1": [
+    -12.705408,
+    33.733418
+  ],
+  "chassis-weapon-iskra-shock-back-4-1": [
+    -12.705408,
+    33.733418
+  ],
+  "chassis-weapon-iskra-shock-back-4-faultline-1": [
+    -15.690937,
+    32.241556
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-1#shLGrenade0": [
+    -11.366865,
+    64.594203
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-1": [
+    -11.366865,
+    64.594203
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-1#shLGrenade0": [
+    -10.652504,
+    65.756718
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-1": [
+    -10.652504,
+    65.756718
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-1#shLGrenade0": [
+    -10.164206,
+    66.667268
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-1": [
+    -10.164206,
+    66.667268
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-1#shLGrenade0": [
+    -9.232522,
+    66.179563
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-1": [
+    -9.232522,
+    66.179563
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-1#shLGrenade1": [
+    -10.607593,
+    70.336237
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-1#shLGrenade0": [
+    -7.767931,
+    69.183378
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-1": [
+    -7.767931,
+    69.183378
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-1#shRGrenade0": [
+    18.585047,
+    52.380998
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-1": [
+    18.585047,
+    52.380998
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-1#shRGrenade0": [
+    19.299408,
+    53.543512
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-1": [
+    19.299408,
+    53.543512
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-1#shRGrenade0": [
+    19.787706,
+    54.454063
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-1": [
+    19.787706,
+    54.454063
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-1#shRGrenade0": [
+    20.71939,
+    53.966358
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-1": [
+    20.71939,
+    53.966358
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-1#shRGrenade1": [
+    19.344319,
+    58.123032
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-1#shRGrenade0": [
+    22.183981,
+    56.970172
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-1": [
+    22.183981,
+    56.970172
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-1#chestShieldFace": [
+    12.252648,
+    33.592594
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-1": [
+    12.252648,
+    33.592594
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-1#chestShieldFace": [
+    12.059109,
+    33.903583
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-1": [
+    12.059109,
+    33.903583
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-1#chestShieldFace": [
+    11.90895,
+    34.144867
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-1": [
+    11.90895,
+    34.144867
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-1#chestShieldFace": [
+    11.752116,
+    34.396875
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-1": [
+    11.752116,
+    34.396875
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-1#shLShieldFace": [
+    -13.254786,
+    61.655321
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-1": [
+    -13.254786,
+    61.655321
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-1#shLShieldFace": [
+    -13.448325,
+    61.96631
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-1": [
+    -13.448325,
+    61.96631
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-1#shLShieldFace": [
+    -13.598485,
+    62.207594
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-1": [
+    -13.598485,
+    62.207594
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-1#shLShieldFace": [
+    -13.755318,
+    62.459602
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-1": [
+    -13.755318,
+    62.459602
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-1#shRShieldFace": [
+    16.697126,
+    49.442116
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-1": [
+    16.697126,
+    49.442116
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-1#shRShieldFace": [
+    16.503587,
+    49.753105
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-1": [
+    16.503587,
+    49.753105
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-1#shRShieldFace": [
+    16.353427,
+    49.994389
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-1": [
+    16.353427,
+    49.994389
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-1#shRShieldFace": [
+    16.196594,
+    50.246397
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-1": [
+    16.196594,
+    50.246397
+  ],
+  "chassis-weapon-iskra-deflector-back-1-1#backShieldFace": [
+    -12.977291,
+    40.584844
+  ],
+  "chassis-weapon-iskra-deflector-back-1-1": [
+    -12.977291,
+    40.584844
+  ],
+  "chassis-weapon-iskra-deflector-back-2-1#backShieldFace": [
+    -12.783752,
+    41.053668
+  ],
+  "chassis-weapon-iskra-deflector-back-2-1": [
+    -12.783752,
+    41.053668
+  ],
+  "chassis-weapon-iskra-deflector-back-3-1#backShieldFace": [
+    -12.633593,
+    41.41741
+  ],
+  "chassis-weapon-iskra-deflector-back-3-1": [
+    -12.633593,
+    41.41741
+  ],
+  "chassis-weapon-iskra-deflector-back-4-1#backShieldFace": [
+    -12.476759,
+    41.797319
+  ],
+  "chassis-weapon-iskra-deflector-back-4-1": [
+    -12.476759,
+    41.797319
+  ],
+  "chassis-weapon-iskra-drones-shL-1-2": [
+    -21.1792,
+    53.194641
+  ],
+  "chassis-weapon-iskra-drones-shL-2-2": [
+    -21.1792,
+    53.194641
+  ],
+  "chassis-weapon-iskra-drones-shL-3-2": [
+    -21.1792,
+    53.194641
+  ],
+  "chassis-weapon-iskra-drones-shL-4-2": [
+    -18.501056,
+    53.350647
+  ],
+  "chassis-weapon-iskra-drones-shL-4-2#shLUpper": [
+    -24.677184,
+    56.0216
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-2#shLEscort0": [
+    -24.554208,
+    54.585237
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-2": [
+    -24.554208,
+    54.585237
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-2#shLEscort1": [
+    -17.804192,
+    54.585237
+  ],
+  "chassis-weapon-iskra-drones-shR-1-2": [
+    21.1792,
+    53.194641
+  ],
+  "chassis-weapon-iskra-drones-shR-2-2": [
+    21.1792,
+    53.194641
+  ],
+  "chassis-weapon-iskra-drones-shR-3-2": [
+    21.1792,
+    53.194641
+  ],
+  "chassis-weapon-iskra-drones-shR-4-2": [
+    18.501056,
+    53.350647
+  ],
+  "chassis-weapon-iskra-drones-shR-4-2#shRUpper": [
+    24.677184,
+    56.0216
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-2#shREscort0": [
+    17.804192,
+    54.585237
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-2": [
+    17.804192,
+    54.585237
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-2#shREscort1": [
+    24.554208,
+    54.585237
+  ],
+  "chassis-weapon-iskra-arc-shR-1-2": [
+    23.556736,
+    55.689905
+  ],
+  "chassis-weapon-iskra-arc-shR-2-2": [
+    24.540544,
+    57.236985
+  ],
+  "chassis-weapon-iskra-arc-shR-3-2": [
+    26.37152,
+    58.547012
+  ],
+  "chassis-weapon-iskra-arc-shR-4-2": [
+    26.836096,
+    58.858923
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-2#shRBreaker0": [
+    16.219168,
+    58.727077
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-2#shRBreaker1": [
+    26.139232,
+    58.727077
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-2": [
+    26.139232,
+    58.727077
+  ],
+  "chassis-weapon-iskra-arc-shL-1-2": [
+    -18.801664,
+    55.689905
+  ],
+  "chassis-weapon-iskra-arc-shL-2-2": [
+    -17.817856,
+    57.236985
+  ],
+  "chassis-weapon-iskra-arc-shL-3-2": [
+    -15.98688,
+    58.547012
+  ],
+  "chassis-weapon-iskra-arc-shL-4-2": [
+    -15.522304,
+    58.858923
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-2#shLBreaker0": [
+    -26.139232,
+    58.727077
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-2#shLBreaker1": [
+    -16.219168,
+    58.727077
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-2": [
+    -16.219168,
+    58.727077
+  ],
+  "chassis-weapon-iskra-missiles-shR-1-2": [
+    21.1792,
+    61.567991
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-2": [
+    18.58304,
+    61.567991
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-2#shRRocket2": [
+    25.07344,
+    61.567991
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-2": [
+    17.83152,
+    64.425817
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-2#shRRocket2": [
+    26.02992,
+    64.425817
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-2": [
+    17.28496,
+    64.425817
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-2#shRRocket2": [
+    25.07344,
+    64.425817
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-2#shRRocket3": [
+    32.86192,
+    64.425817
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-2": [
+    16.546265,
+    64.953828
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-2#shRRocket2": [
+    25.812135,
+    65.178884
+  ],
+  "chassis-weapon-iskra-missiles-shL-1-2": [
+    -21.1792,
+    61.567991
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-2": [
+    -18.58304,
+    61.567991
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-2#shLRocket2": [
+    -25.07344,
+    61.567991
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-2": [
+    -17.83152,
+    64.425817
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-2#shLRocket2": [
+    -26.02992,
+    64.425817
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-2": [
+    -17.28496,
+    64.425817
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-2#shLRocket2": [
+    -25.07344,
+    64.425817
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-2#shLRocket3": [
+    -32.86192,
+    64.425817
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-2": [
+    -16.546265,
+    64.953828
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-2#shLRocket2": [
+    -25.812135,
+    65.178884
+  ],
+  "chassis-weapon-iskra-mines-back-1-2": [
+    5.19232,
+    31.774506
+  ],
+  "chassis-weapon-iskra-mines-back-2-2": [
+    5.19232,
+    31.774506
+  ],
+  "chassis-weapon-iskra-mines-back-3-2#backMine1": [
+    7.323904,
+    31.774506
+  ],
+  "chassis-weapon-iskra-mines-back-3-2": [
+    3.060736,
+    31.774506
+  ],
+  "chassis-weapon-iskra-mines-back-4-2#backMine1": [
+    9.455488,
+    31.774506
+  ],
+  "chassis-weapon-iskra-mines-back-4-2": [
+    5.19232,
+    30.966619
+  ],
+  "chassis-weapon-iskra-mines-back-4-2#backMine3": [
+    0.929152,
+    31.774506
+  ],
+  "chassis-weapon-iskra-mines-back-4-trailmine-2": [
+    5.19232,
+    31.721079
+  ],
+  "chassis-weapon-iskra-mines-chest-1-2": [
+    0,
+    31.753187
+  ],
+  "chassis-weapon-iskra-mines-chest-2-2": [
+    0,
+    31.753187
+  ],
+  "chassis-weapon-iskra-mines-chest-3-2#chestMine1": [
+    -2.131584,
+    31.753187
+  ],
+  "chassis-weapon-iskra-mines-chest-3-2": [
+    2.131584,
+    31.753187
+  ],
+  "chassis-weapon-iskra-mines-chest-4-2#chestMine1": [
+    -4.263168,
+    31.753187
+  ],
+  "chassis-weapon-iskra-mines-chest-4-2": [
+    0,
+    32.561074
+  ],
+  "chassis-weapon-iskra-mines-chest-4-2#chestMine3": [
+    4.263168,
+    31.753187
+  ],
+  "chassis-weapon-iskra-mines-chest-4-trailmine-2": [
+    0,
+    31.43232
+  ],
+  "chassis-weapon-iskra-gravity-chest-1-2": [
+    0,
+    32.17921
+  ],
+  "chassis-weapon-iskra-gravity-chest-2-2": [
+    0,
+    32.17921
+  ],
+  "chassis-weapon-iskra-gravity-chest-3-2": [
+    0,
+    32.17921
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-2": [
+    0,
+    32.17921
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-anchorwell-2": [
+    0,
+    32.507936
+  ],
+  "chassis-weapon-iskra-gravity-back-1-2": [
+    5.19232,
+    36.089533
+  ],
+  "chassis-weapon-iskra-gravity-back-2-2": [
+    5.19232,
+    36.089533
+  ],
+  "chassis-weapon-iskra-gravity-back-3-2": [
+    5.19232,
+    36.089533
+  ],
+  "chassis-weapon-iskra-gravity-back-4-2": [
+    5.19232,
+    36.089533
+  ],
+  "chassis-weapon-iskra-gravity-back-4-anchorwell-2": [
+    5.19232,
+    35.760806
+  ],
+  "chassis-weapon-iskra-rail-back-1-2": [
+    21.24752,
+    54.430639
+  ],
+  "chassis-weapon-iskra-rail-back-2-2": [
+    21.24752,
+    56.408571
+  ],
+  "chassis-weapon-iskra-rail-back-3-2": [
+    21.24752,
+    58.358645
+  ],
+  "chassis-weapon-iskra-rail-back-4-2": [
+    21.24752,
+    59.807271
+  ],
+  "chassis-weapon-iskra-rail-back-4-longrail-2": [
+    21.24752,
+    61.428618
+  ],
+  "chassis-weapon-iskra-rail-shR-1-2": [
+    21.1792,
+    56.362577
+  ],
+  "chassis-weapon-iskra-rail-shR-2-2": [
+    21.1792,
+    58.340508
+  ],
+  "chassis-weapon-iskra-rail-shR-3-2": [
+    21.1792,
+    60.290582
+  ],
+  "chassis-weapon-iskra-rail-shR-4-2": [
+    21.1792,
+    61.739208
+  ],
+  "chassis-weapon-iskra-rail-shR-4-longrail-2": [
+    21.1792,
+    63.360555
+  ],
+  "chassis-weapon-iskra-rail-shL-1-2": [
+    -21.1792,
+    56.362577
+  ],
+  "chassis-weapon-iskra-rail-shL-2-2": [
+    -21.1792,
+    58.340508
+  ],
+  "chassis-weapon-iskra-rail-shL-3-2": [
+    -21.1792,
+    60.290582
+  ],
+  "chassis-weapon-iskra-rail-shL-4-2": [
+    -21.1792,
+    61.739208
+  ],
+  "chassis-weapon-iskra-rail-shL-4-longrail-2": [
+    -21.1792,
+    63.360555
+  ],
+  "chassis-weapon-iskra-nanites-chest-1-2": [
+    0,
+    32.156923
+  ],
+  "chassis-weapon-iskra-nanites-chest-2-2": [
+    0,
+    32.407647
+  ],
+  "chassis-weapon-iskra-nanites-chest-3-2": [
+    0,
+    32.608226
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-2": [
+    0,
+    33.271251
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-repairSwarm-2": [
+    0,
+    32.892379
+  ],
+  "chassis-weapon-iskra-nanites-back-1-2": [
+    5.19232,
+    36.11182
+  ],
+  "chassis-weapon-iskra-nanites-back-2-2": [
+    5.19232,
+    35.861096
+  ],
+  "chassis-weapon-iskra-nanites-back-3-2": [
+    5.19232,
+    35.660517
+  ],
+  "chassis-weapon-iskra-nanites-back-4-2": [
+    5.19232,
+    34.997492
+  ],
+  "chassis-weapon-iskra-nanites-back-4-repairSwarm-2": [
+    5.19232,
+    35.376363
+  ],
+  "chassis-weapon-iskra-shock-chest-1-2": [
+    0,
+    28.542992
+  ],
+  "chassis-weapon-iskra-shock-chest-2-2": [
+    0,
+    28.542992
+  ],
+  "chassis-weapon-iskra-shock-chest-3-2": [
+    0,
+    28.542992
+  ],
+  "chassis-weapon-iskra-shock-chest-4-2": [
+    0,
+    28.542992
+  ],
+  "chassis-weapon-iskra-shock-chest-4-faultline-2": [
+    0,
+    29.990146
+  ],
+  "chassis-weapon-iskra-shock-back-1-2": [
+    5.19232,
+    32.464459
+  ],
+  "chassis-weapon-iskra-shock-back-2-2": [
+    5.19232,
+    32.464459
+  ],
+  "chassis-weapon-iskra-shock-back-3-2": [
+    5.19232,
+    32.464459
+  ],
+  "chassis-weapon-iskra-shock-back-4-2": [
+    5.19232,
+    32.464459
+  ],
+  "chassis-weapon-iskra-shock-back-4-faultline-2": [
+    5.19232,
+    30.46834
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-2#shLGrenade0": [
+    -21.1792,
+    59.097176
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-2": [
+    -21.1792,
+    59.097176
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-2#shLGrenade0": [
+    -21.1792,
+    60.380346
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-2": [
+    -21.1792,
+    60.380346
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-2#shLGrenade0": [
+    -21.1792,
+    61.37337
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-2": [
+    -21.1792,
+    61.37337
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-2#shLGrenade0": [
+    -21.1792,
+    61.043026
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-2": [
+    -21.1792,
+    61.043026
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-2#shLGrenade1": [
+    -21.1792,
+    64.967451
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-2#shLGrenade0": [
+    -21.1792,
+    64.29421
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-2": [
+    -21.1792,
+    64.29421
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-2#shRGrenade0": [
+    21.1792,
+    59.097176
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-2": [
+    21.1792,
+    59.097176
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-2#shRGrenade0": [
+    21.1792,
+    60.380346
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-2": [
+    21.1792,
+    60.380346
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-2#shRGrenade0": [
+    21.1792,
+    61.37337
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-2": [
+    21.1792,
+    61.37337
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-2#shRGrenade0": [
+    21.1792,
+    61.043026
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-2": [
+    21.1792,
+    61.043026
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-2#shRGrenade1": [
+    21.1792,
+    64.967451
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-2#shRGrenade0": [
+    21.1792,
+    64.29421
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-2": [
+    21.1792,
+    64.29421
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-2#chestShieldFace": [
+    0,
+    35.662066
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-2": [
+    0,
+    35.662066
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-2#chestShieldFace": [
+    0,
+    35.940365
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-2": [
+    0,
+    35.940365
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-2#chestShieldFace": [
+    0,
+    36.156287
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-2": [
+    0,
+    36.156287
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-2#chestShieldFace": [
+    0,
+    36.381806
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-2": [
+    0,
+    36.381806
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-2#shLShieldFace": [
+    -21.1792,
+    55.839424
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-2": [
+    -21.1792,
+    55.839424
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-2#shLShieldFace": [
+    -21.1792,
+    56.117724
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-2": [
+    -21.1792,
+    56.117724
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-2#shLShieldFace": [
+    -21.1792,
+    56.333646
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-2": [
+    -21.1792,
+    56.333646
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-2#shLShieldFace": [
+    -21.1792,
+    56.559165
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-2": [
+    -21.1792,
+    56.559165
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-2#shRShieldFace": [
+    21.1792,
+    55.839424
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-2": [
+    21.1792,
+    55.839424
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-2#shRShieldFace": [
+    21.1792,
+    56.117724
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-2": [
+    21.1792,
+    56.117724
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-2#shRShieldFace": [
+    21.1792,
+    56.333646
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-2": [
+    21.1792,
+    56.333646
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-2#shRShieldFace": [
+    21.1792,
+    56.559165
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-2": [
+    21.1792,
+    56.559165
+  ],
+  "chassis-weapon-iskra-deflector-back-1-2#backShieldFace": [
+    5.19232,
+    39.269963
+  ],
+  "chassis-weapon-iskra-deflector-back-1-2": [
+    5.19232,
+    39.269963
+  ],
+  "chassis-weapon-iskra-deflector-back-2-2#backShieldFace": [
+    5.19232,
+    39.771476
+  ],
+  "chassis-weapon-iskra-deflector-back-2-2": [
+    5.19232,
+    39.771476
+  ],
+  "chassis-weapon-iskra-deflector-back-3-2#backShieldFace": [
+    5.19232,
+    40.16058
+  ],
+  "chassis-weapon-iskra-deflector-back-3-2": [
+    5.19232,
+    40.16058
+  ],
+  "chassis-weapon-iskra-deflector-back-4-2#backShieldFace": [
+    5.19232,
+    40.566978
+  ],
+  "chassis-weapon-iskra-deflector-back-4-2": [
+    5.19232,
+    40.566978
+  ],
+  "chassis-weapon-iskra-drones-shL-1-3": [
+    -17.217518,
+    46.709439
+  ],
+  "chassis-weapon-iskra-drones-shL-2-3": [
+    -17.217518,
+    46.709439
+  ],
+  "chassis-weapon-iskra-drones-shL-3-3": [
+    -17.217518,
+    46.709439
+  ],
+  "chassis-weapon-iskra-drones-shL-4-3": [
+    -15.594318,
+    47.591941
+  ],
+  "chassis-weapon-iskra-drones-shL-4-3#shLUpper": [
+    -19.314152,
+    48.591467
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-3#shLEscort0": [
+    -19.159562,
+    47.201985
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-3": [
+    -19.159562,
+    47.201985
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-3#shLEscort1": [
+    -14.38658,
+    49.148218
+  ],
+  "chassis-weapon-iskra-drones-shR-1-3": [
+    12.734394,
+    58.922644
+  ],
+  "chassis-weapon-iskra-drones-shR-2-3": [
+    12.734394,
+    58.922644
+  ],
+  "chassis-weapon-iskra-drones-shR-3-3": [
+    12.734394,
+    58.922644
+  ],
+  "chassis-weapon-iskra-drones-shR-4-3": [
+    10.570126,
+    58.260767
+  ],
+  "chassis-weapon-iskra-drones-shR-4-3#shRUpper": [
+    15.584656,
+    62.821821
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-3#shREscort0": [
+    10.79235,
+    59.41519
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-3": [
+    10.79235,
+    59.41519
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-3#shREscort1": [
+    15.565332,
+    61.361423
+  ],
+  "chassis-weapon-iskra-arc-shR-1-3": [
+    16.946985,
+    62.53098
+  ],
+  "chassis-weapon-iskra-arc-shR-2-3": [
+    17.642642,
+    64.361721
+  ],
+  "chassis-weapon-iskra-arc-shR-3-3": [
+    18.937338,
+    66.199674
+  ],
+  "chassis-weapon-iskra-arc-shR-4-3": [
+    19.265843,
+    66.645536
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-3#shRBreaker0": [
+    10.299593,
+    63.206094
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-3#shRBreaker1": [
+    17.314137,
+    66.066348
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-3": [
+    17.314137,
+    66.066348
+  ],
+  "chassis-weapon-iskra-arc-shL-1-3": [
+    -13.004927,
+    50.317775
+  ],
+  "chassis-weapon-iskra-arc-shL-2-3": [
+    -12.30927,
+    52.148516
+  ],
+  "chassis-weapon-iskra-arc-shL-3-3": [
+    -11.014574,
+    53.986469
+  ],
+  "chassis-weapon-iskra-arc-shL-4-3": [
+    -10.686069,
+    54.432331
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-3#shLBreaker0": [
+    -19.652319,
+    50.992889
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-3#shLBreaker1": [
+    -12.637774,
+    53.853143
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-3": [
+    -12.637774,
+    53.853143
+  ],
+  "chassis-weapon-iskra-missiles-shR-1-3": [
+    12.530403,
+    67.261539
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-3": [
+    10.69464,
+    66.512988
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-3#shRRocket2": [
+    15.284046,
+    68.384366
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-3": [
+    9.505752,
+    69.04308
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-3#shRRocket2": [
+    15.302896,
+    71.406926
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-3": [
+    9.119276,
+    68.88549
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-3#shRRocket2": [
+    14.626563,
+    71.131144
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-3#shRRocket3": [
+    20.13385,
+    73.376798
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-3": [
+    5.163306,
+    68.620573
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-3#shRRocket2": [
+    12.448903,
+    71.64117
+  ],
+  "chassis-weapon-iskra-missiles-shL-1-3": [
+    -17.421509,
+    55.048334
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-3": [
+    -15.585747,
+    55.796886
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-3#shLRocket2": [
+    -20.175153,
+    53.925507
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-3": [
+    -15.711825,
+    58.760349
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-3#shLRocket2": [
+    -21.50897,
+    56.396503
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-3": [
+    -15.325349,
+    58.917939
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-3#shLRocket2": [
+    -20.832636,
+    56.672285
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-3#shLRocket3": [
+    -26.339923,
+    54.426631
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-3": [
+    -18.236646,
+    59.078997
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-3#shLRocket2": [
+    -24.054969,
+    56.756335
+  ],
+  "chassis-weapon-iskra-mines-back-1-3": [
+    23.430125,
+    36.608834
+  ],
+  "chassis-weapon-iskra-mines-back-2-3": [
+    23.430125,
+    36.608834
+  ],
+  "chassis-weapon-iskra-mines-back-3-3#backMine1": [
+    24.937382,
+    37.223434
+  ],
+  "chassis-weapon-iskra-mines-back-3-3": [
+    21.922867,
+    35.994234
+  ],
+  "chassis-weapon-iskra-mines-back-4-3#backMine1": [
+    26.44464,
+    37.838035
+  ],
+  "chassis-weapon-iskra-mines-back-4-3": [
+    24.831101,
+    36.037572
+  ],
+  "chassis-weapon-iskra-mines-back-4-3#backMine3": [
+    20.41561,
+    35.379634
+  ],
+  "chassis-weapon-iskra-mines-back-4-trailmine-3": [
+    23.198239,
+    36.516242
+  ],
+  "chassis-weapon-iskra-mines-chest-1-3": [
+    -15.362432,
+    29.158473
+  ],
+  "chassis-weapon-iskra-mines-chest-2-3": [
+    -15.362432,
+    29.158473
+  ],
+  "chassis-weapon-iskra-mines-chest-3-3#chestMine1": [
+    -16.86969,
+    28.543873
+  ],
+  "chassis-weapon-iskra-mines-chest-3-3": [
+    -13.855175,
+    29.773073
+  ],
+  "chassis-weapon-iskra-mines-chest-4-3#chestMine1": [
+    -18.376947,
+    27.929273
+  ],
+  "chassis-weapon-iskra-mines-chest-4-3": [
+    -16.763409,
+    29.729736
+  ],
+  "chassis-weapon-iskra-mines-chest-4-3#chestMine3": [
+    -12.347917,
+    30.387673
+  ],
+  "chassis-weapon-iskra-mines-chest-4-trailmine-3": [
+    -15.130546,
+    28.876773
+  ],
+  "chassis-weapon-iskra-gravity-chest-1-3": [
+    -11.990427,
+    30.154028
+  ],
+  "chassis-weapon-iskra-gravity-chest-2-3": [
+    -11.990427,
+    30.154028
+  ],
+  "chassis-weapon-iskra-gravity-chest-3-3": [
+    -11.990427,
+    30.154028
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-3": [
+    -11.990427,
+    30.154028
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-anchorwell-3": [
+    -12.560479,
+    30.386472
+  ],
+  "chassis-weapon-iskra-gravity-back-1-3": [
+    20.058119,
+    40.35433
+  ],
+  "chassis-weapon-iskra-gravity-back-2-3": [
+    20.058119,
+    40.35433
+  ],
+  "chassis-weapon-iskra-gravity-back-3-3": [
+    20.058119,
+    40.35433
+  ],
+  "chassis-weapon-iskra-gravity-back-4-3": [
+    20.058119,
+    40.35433
+  ],
+  "chassis-weapon-iskra-gravity-back-4-anchorwell-3": [
+    20.628172,
+    40.121885
+  ],
+  "chassis-weapon-iskra-rail-back-1-3": [
+    15.507361,
+    60.638535
+  ],
+  "chassis-weapon-iskra-rail-back-2-3": [
+    12.077384,
+    62.037144
+  ],
+  "chassis-weapon-iskra-rail-back-3-3": [
+    8.695716,
+    63.416055
+  ],
+  "chassis-weapon-iskra-rail-back-4-3": [
+    6.183621,
+    64.440388
+  ],
+  "chassis-weapon-iskra-rail-back-4-longrail-3": [
+    3.372006,
+    65.586853
+  ],
+  "chassis-weapon-iskra-rail-shR-1-3": [
+    6.570097,
+    61.04943
+  ],
+  "chassis-weapon-iskra-rail-shR-2-3": [
+    3.14012,
+    62.448039
+  ],
+  "chassis-weapon-iskra-rail-shR-3-3": [
+    -0.241548,
+    63.82695
+  ],
+  "chassis-weapon-iskra-rail-shR-4-3": [
+    -2.753644,
+    64.851283
+  ],
+  "chassis-weapon-iskra-rail-shR-4-longrail-3": [
+    -5.565258,
+    65.997748
+  ],
+  "chassis-weapon-iskra-rail-shL-1-3": [
+    -23.381815,
+    48.836225
+  ],
+  "chassis-weapon-iskra-rail-shL-2-3": [
+    -26.811792,
+    50.234834
+  ],
+  "chassis-weapon-iskra-rail-shL-3-3": [
+    -30.19346,
+    51.613744
+  ],
+  "chassis-weapon-iskra-rail-shL-4-3": [
+    -32.705555,
+    52.638078
+  ],
+  "chassis-weapon-iskra-rail-shL-4-longrail-3": [
+    -35.51717,
+    53.784543
+  ],
+  "chassis-weapon-iskra-nanites-chest-1-3": [
+    -11.951779,
+    30.138269
+  ],
+  "chassis-weapon-iskra-nanites-chest-2-3": [
+    -12.386565,
+    30.315557
+  ],
+  "chassis-weapon-iskra-nanites-chest-3-3": [
+    -12.734394,
+    30.457388
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-3": [
+    -13.88416,
+    30.926217
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-repairSwarm-3": [
+    -13.227151,
+    30.658315
+  ],
+  "chassis-weapon-iskra-nanites-back-1-3": [
+    20.019471,
+    40.370089
+  ],
+  "chassis-weapon-iskra-nanites-back-2-3": [
+    20.454257,
+    40.192801
+  ],
+  "chassis-weapon-iskra-nanites-back-3-3": [
+    20.802086,
+    40.05097
+  ],
+  "chassis-weapon-iskra-nanites-back-4-3": [
+    21.951853,
+    39.58214
+  ],
+  "chassis-weapon-iskra-nanites-back-4-repairSwarm-3": [
+    21.294843,
+    39.850043
+  ],
+  "chassis-weapon-iskra-shock-chest-1-3": [
+    -11.980765,
+    26.519442
+  ],
+  "chassis-weapon-iskra-shock-chest-2-3": [
+    -11.980765,
+    26.519442
+  ],
+  "chassis-weapon-iskra-shock-chest-3-3": [
+    -11.980765,
+    26.519442
+  ],
+  "chassis-weapon-iskra-shock-chest-4-3": [
+    -11.980765,
+    26.519442
+  ],
+  "chassis-weapon-iskra-shock-chest-4-faultline-3": [
+    -14.966294,
+    27.462341
+  ],
+  "chassis-weapon-iskra-shock-back-1-3": [
+    20.048457,
+    36.727624
+  ],
+  "chassis-weapon-iskra-shock-back-2-3": [
+    20.048457,
+    36.727624
+  ],
+  "chassis-weapon-iskra-shock-back-3-3": [
+    20.048457,
+    36.727624
+  ],
+  "chassis-weapon-iskra-shock-back-4-3": [
+    20.048457,
+    36.727624
+  ],
+  "chassis-weapon-iskra-shock-back-4-faultline-3": [
+    23.033986,
+    35.235761
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-3#shLGrenade0": [
+    -18.585047,
+    52.380998
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-3": [
+    -18.585047,
+    52.380998
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-3#shLGrenade0": [
+    -19.299408,
+    53.543512
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-3": [
+    -19.299408,
+    53.543512
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-3#shLGrenade0": [
+    -19.787706,
+    54.454063
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-3": [
+    -19.787706,
+    54.454063
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-3#shLGrenade0": [
+    -20.71939,
+    53.966358
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-3": [
+    -20.71939,
+    53.966358
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-3#shLGrenade1": [
+    -19.344319,
+    58.123032
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-3#shLGrenade0": [
+    -22.183981,
+    56.970172
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-3": [
+    -22.183981,
+    56.970172
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-3#shRGrenade0": [
+    11.366865,
+    64.594203
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-3": [
+    11.366865,
+    64.594203
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-3#shRGrenade0": [
+    10.652504,
+    65.756718
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-3": [
+    10.652504,
+    65.756718
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-3#shRGrenade0": [
+    10.164206,
+    66.667268
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-3": [
+    10.164206,
+    66.667268
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-3#shRGrenade0": [
+    9.232522,
+    66.179563
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-3": [
+    9.232522,
+    66.179563
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-3#shRGrenade1": [
+    10.607593,
+    70.336237
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-3#shRGrenade0": [
+    7.767931,
+    69.183378
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-3": [
+    7.767931,
+    69.183378
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-3#chestShieldFace": [
+    -12.252648,
+    33.592594
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-3": [
+    -12.252648,
+    33.592594
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-3#chestShieldFace": [
+    -12.059109,
+    33.903583
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-3": [
+    -12.059109,
+    33.903583
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-3#chestShieldFace": [
+    -11.90895,
+    34.144867
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-3": [
+    -11.90895,
+    34.144867
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-3#chestShieldFace": [
+    -11.752116,
+    34.396875
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-3": [
+    -11.752116,
+    34.396875
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-3#shLShieldFace": [
+    -16.697126,
+    49.442116
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-3": [
+    -16.697126,
+    49.442116
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-3#shLShieldFace": [
+    -16.503587,
+    49.753105
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-3": [
+    -16.503587,
+    49.753105
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-3#shLShieldFace": [
+    -16.353427,
+    49.994389
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-3": [
+    -16.353427,
+    49.994389
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-3#shLShieldFace": [
+    -16.196594,
+    50.246397
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-3": [
+    -16.196594,
+    50.246397
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-3#shRShieldFace": [
+    13.254786,
+    61.655321
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-3": [
+    13.254786,
+    61.655321
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-3#shRShieldFace": [
+    13.448325,
+    61.96631
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-3": [
+    13.448325,
+    61.96631
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-3#shRShieldFace": [
+    13.598485,
+    62.207594
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-3": [
+    13.598485,
+    62.207594
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-3#shRShieldFace": [
+    13.755318,
+    62.459602
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-3": [
+    13.755318,
+    62.459602
+  ],
+  "chassis-weapon-iskra-deflector-back-1-3#backShieldFace": [
+    20.320341,
+    43.579049
+  ],
+  "chassis-weapon-iskra-deflector-back-1-3": [
+    20.320341,
+    43.579049
+  ],
+  "chassis-weapon-iskra-deflector-back-2-3#backShieldFace": [
+    20.126802,
+    44.047873
+  ],
+  "chassis-weapon-iskra-deflector-back-2-3": [
+    20.126802,
+    44.047873
+  ],
+  "chassis-weapon-iskra-deflector-back-3-3#backShieldFace": [
+    19.976642,
+    44.411615
+  ],
+  "chassis-weapon-iskra-deflector-back-3-3": [
+    19.976642,
+    44.411615
+  ],
+  "chassis-weapon-iskra-deflector-back-4-3#backShieldFace": [
+    19.819809,
+    44.791524
+  ],
+  "chassis-weapon-iskra-deflector-back-4-3": [
+    19.819809,
+    44.791524
+  ],
+  "chassis-weapon-iskra-drones-shL-1-4": [
+    -3.170048,
+    43.26598
+  ],
+  "chassis-weapon-iskra-drones-shL-2-4": [
+    -3.170048,
+    43.26598
+  ],
+  "chassis-weapon-iskra-drones-shL-3-4": [
+    -3.170048,
+    43.26598
+  ],
+  "chassis-weapon-iskra-drones-shL-4-4": [
+    -3.55264,
+    44.358022
+  ],
+  "chassis-weapon-iskra-drones-shL-4-4#shLUpper": [
+    -2.637152,
+    44.883894
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-4#shLEscort0": [
+    -2.541504,
+    43.536677
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-4": [
+    -2.541504,
+    43.536677
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-4#shLEscort1": [
+    -2.541504,
+    46.289066
+  ],
+  "chassis-weapon-iskra-drones-shR-1-4": [
+    -3.170048,
+    60.538061
+  ],
+  "chassis-weapon-iskra-drones-shR-2-4": [
+    -3.170048,
+    60.538061
+  ],
+  "chassis-weapon-iskra-drones-shR-3-4": [
+    -3.170048,
+    60.538061
+  ],
+  "chassis-weapon-iskra-drones-shR-4-4": [
+    -3.55264,
+    59.44602
+  ],
+  "chassis-weapon-iskra-drones-shR-4-4#shRUpper": [
+    -2.637152,
+    65.008654
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-4#shREscort0": [
+    -2.541504,
+    60.808757
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-4": [
+    -2.541504,
+    60.808757
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-4#shREscort1": [
+    -2.541504,
+    63.561147
+  ],
+  "chassis-weapon-iskra-arc-shR-1-4": [
+    0.40992,
+    65.46256
+  ],
+  "chassis-weapon-iskra-arc-shR-2-4": [
+    0.40992,
+    67.410797
+  ],
+  "chassis-weapon-iskra-arc-shR-3-4": [
+    0.40992,
+    69.467424
+  ],
+  "chassis-weapon-iskra-arc-shR-4-4": [
+    0.40992,
+    69.968771
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-4#shRBreaker0": [
+    -1.653344,
+    64.666444
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-4#shRBreaker1": [
+    -1.653344,
+    68.711454
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-4": [
+    -1.653344,
+    68.711454
+  ],
+  "chassis-weapon-iskra-arc-shL-1-4": [
+    0.40992,
+    48.190479
+  ],
+  "chassis-weapon-iskra-arc-shL-2-4": [
+    0.40992,
+    50.138717
+  ],
+  "chassis-weapon-iskra-arc-shL-3-4": [
+    0.40992,
+    52.195343
+  ],
+  "chassis-weapon-iskra-arc-shL-4-4": [
+    0.40992,
+    52.69669
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-4#shLBreaker0": [
+    -1.653344,
+    47.394364
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-4#shLBreaker1": [
+    -1.653344,
+    51.439374
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-4": [
+    -1.653344,
+    51.439374
+  ],
+  "chassis-weapon-iskra-missiles-shR-1-4": [
+    -3.458534,
+    68.793777
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-4": [
+    -3.458534,
+    67.735166
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-4#shRRocket2": [
+    -3.458534,
+    70.381694
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-4": [
+    -4.388356,
+    69.907408
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-4#shRRocket2": [
+    -4.388356,
+    73.250391
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-4": [
+    -4.388356,
+    69.684542
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-4#shRRocket2": [
+    -4.388356,
+    72.860376
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-4#shRRocket3": [
+    -4.388356,
+    76.03621
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-4": [
+    -9.244248,
+    67.931302
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-4#shRRocket2": [
+    -8.206728,
+    72.357673
+  ],
+  "chassis-weapon-iskra-missiles-shL-1-4": [
+    -3.458534,
+    51.521697
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-4": [
+    -3.458534,
+    52.580308
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-4#shLRocket2": [
+    -3.458534,
+    49.93378
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-4": [
+    -4.388356,
+    55.36543
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-4#shLRocket2": [
+    -4.388356,
+    52.022447
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-4": [
+    -4.388356,
+    55.588296
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-4#shLRocket2": [
+    -4.388356,
+    52.412462
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-4#shLRocket3": [
+    -4.388356,
+    49.236628
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-4": [
+    -9.244248,
+    54.437477
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-4#shLRocket2": [
+    -8.206728,
+    51.307337
+  ],
+  "chassis-weapon-iskra-mines-back-1-4": [
+    27.94288,
+    45.28573
+  ],
+  "chassis-weapon-iskra-mines-back-2-4": [
+    27.94288,
+    45.28573
+  ],
+  "chassis-weapon-iskra-mines-back-3-4#backMine1": [
+    27.94288,
+    46.154906
+  ],
+  "chassis-weapon-iskra-mines-back-3-4": [
+    27.94288,
+    44.416555
+  ],
+  "chassis-weapon-iskra-mines-back-4-4#backMine1": [
+    27.94288,
+    47.024082
+  ],
+  "chassis-weapon-iskra-mines-back-4-4": [
+    29.92416,
+    45.28573
+  ],
+  "chassis-weapon-iskra-mines-back-4-4#backMine3": [
+    27.94288,
+    43.547379
+  ],
+  "chassis-weapon-iskra-mines-back-4-trailmine-4": [
+    27.614944,
+    45.098584
+  ],
+  "chassis-weapon-iskra-mines-chest-1-4": [
+    -21.72576,
+    22.894281
+  ],
+  "chassis-weapon-iskra-mines-chest-2-4": [
+    -21.72576,
+    22.894281
+  ],
+  "chassis-weapon-iskra-mines-chest-3-4#chestMine1": [
+    -21.72576,
+    22.025105
+  ],
+  "chassis-weapon-iskra-mines-chest-3-4": [
+    -21.72576,
+    23.763456
+  ],
+  "chassis-weapon-iskra-mines-chest-4-4#chestMine1": [
+    -21.72576,
+    21.155929
+  ],
+  "chassis-weapon-iskra-mines-chest-4-4": [
+    -23.70704,
+    22.894281
+  ],
+  "chassis-weapon-iskra-mines-chest-4-4#chestMine3": [
+    -21.72576,
+    24.632632
+  ],
+  "chassis-weapon-iskra-mines-chest-4-trailmine-4": [
+    -21.397824,
+    22.707134
+  ],
+  "chassis-weapon-iskra-gravity-chest-1-4": [
+    -16.957024,
+    25.264806
+  ],
+  "chassis-weapon-iskra-gravity-chest-2-4": [
+    -16.957024,
+    25.264806
+  ],
+  "chassis-weapon-iskra-gravity-chest-3-4": [
+    -16.957024,
+    25.264806
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-4": [
+    -16.957024,
+    25.264806
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-anchorwell-4": [
+    -17.7632,
+    25.264806
+  ],
+  "chassis-weapon-iskra-gravity-back-1-4": [
+    23.174144,
+    47.656255
+  ],
+  "chassis-weapon-iskra-gravity-back-2-4": [
+    23.174144,
+    47.656255
+  ],
+  "chassis-weapon-iskra-gravity-back-3-4": [
+    23.174144,
+    47.656255
+  ],
+  "chassis-weapon-iskra-gravity-back-4-4": [
+    23.174144,
+    47.656255
+  ],
+  "chassis-weapon-iskra-gravity-back-4-anchorwell-4": [
+    23.98032,
+    47.656255
+  ],
+  "chassis-weapon-iskra-rail-back-1-4": [
+    0.6832,
+    63.37312
+  ],
+  "chassis-weapon-iskra-rail-back-2-4": [
+    -4.16752,
+    63.37312
+  ],
+  "chassis-weapon-iskra-rail-back-3-4": [
+    -8.94992,
+    63.37312
+  ],
+  "chassis-weapon-iskra-rail-back-4-4": [
+    -12.50256,
+    63.37312
+  ],
+  "chassis-weapon-iskra-rail-back-4-longrail-4": [
+    -16.478784,
+    63.37312
+  ],
+  "chassis-weapon-iskra-rail-shR-1-4": [
+    -11.88768,
+    60.151291
+  ],
+  "chassis-weapon-iskra-rail-shR-2-4": [
+    -16.7384,
+    60.151291
+  ],
+  "chassis-weapon-iskra-rail-shR-3-4": [
+    -21.5208,
+    60.151291
+  ],
+  "chassis-weapon-iskra-rail-shR-4-4": [
+    -25.07344,
+    60.151291
+  ],
+  "chassis-weapon-iskra-rail-shR-4-longrail-4": [
+    -29.049664,
+    60.151291
+  ],
+  "chassis-weapon-iskra-rail-shL-1-4": [
+    -11.88768,
+    42.879211
+  ],
+  "chassis-weapon-iskra-rail-shL-2-4": [
+    -16.7384,
+    42.879211
+  ],
+  "chassis-weapon-iskra-rail-shL-3-4": [
+    -21.5208,
+    42.879211
+  ],
+  "chassis-weapon-iskra-rail-shL-4-4": [
+    -25.07344,
+    42.879211
+  ],
+  "chassis-weapon-iskra-rail-shL-4-longrail-4": [
+    -29.049664,
+    42.879211
+  ],
+  "chassis-weapon-iskra-nanites-chest-1-4": [
+    -16.902368,
+    25.264806
+  ],
+  "chassis-weapon-iskra-nanites-chest-2-4": [
+    -17.517248,
+    25.264806
+  ],
+  "chassis-weapon-iskra-nanites-chest-3-4": [
+    -18.009152,
+    25.264806
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-4": [
+    -19.635168,
+    25.264806
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-repairSwarm-4": [
+    -18.706016,
+    25.264806
+  ],
+  "chassis-weapon-iskra-nanites-back-1-4": [
+    23.119488,
+    47.656255
+  ],
+  "chassis-weapon-iskra-nanites-back-2-4": [
+    23.734368,
+    47.656255
+  ],
+  "chassis-weapon-iskra-nanites-back-3-4": [
+    24.226272,
+    47.656255
+  ],
+  "chassis-weapon-iskra-nanites-back-4-4": [
+    25.852288,
+    47.656255
+  ],
+  "chassis-weapon-iskra-nanites-back-4-repairSwarm-4": [
+    24.923136,
+    47.656255
+  ],
+  "chassis-weapon-iskra-shock-chest-1-4": [
+    -16.94336,
+    21.63416
+  ],
+  "chassis-weapon-iskra-shock-chest-2-4": [
+    -16.94336,
+    21.63416
+  ],
+  "chassis-weapon-iskra-shock-chest-3-4": [
+    -16.94336,
+    21.63416
+  ],
+  "chassis-weapon-iskra-shock-chest-4-4": [
+    -16.94336,
+    21.63416
+  ],
+  "chassis-weapon-iskra-shock-chest-4-faultline-4": [
+    -21.165536,
+    21.359678
+  ],
+  "chassis-weapon-iskra-shock-back-1-4": [
+    23.16048,
+    44.025609
+  ],
+  "chassis-weapon-iskra-shock-back-2-4": [
+    23.16048,
+    44.025609
+  ],
+  "chassis-weapon-iskra-shock-back-3-4": [
+    23.16048,
+    44.025609
+  ],
+  "chassis-weapon-iskra-shock-back-4-4": [
+    23.16048,
+    44.025609
+  ],
+  "chassis-weapon-iskra-shock-back-4-faultline-4": [
+    27.382656,
+    43.751127
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-4#shLGrenade0": [
+    -5.104025,
+    48.379916
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-4": [
+    -5.104025,
+    48.379916
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-4#shLGrenade0": [
+    -6.114285,
+    49.251142
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-4": [
+    -6.114285,
+    49.251142
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-4#shLGrenade0": [
+    -6.804842,
+    49.962584
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-4": [
+    -6.804842,
+    49.962584
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-4#shLGrenade0": [
+    -8.122442,
+    49.094975
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-4": [
+    -8.122442,
+    49.094975
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-4#shLGrenade1": [
+    -6.177798,
+    53.812349
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-4#shLGrenade0": [
+    -10.193687,
+    51.501587
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-4": [
+    -10.193687,
+    51.501587
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-4#shRGrenade0": [
+    -5.104025,
+    65.651996
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-4": [
+    -5.104025,
+    65.651996
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-4#shRGrenade0": [
+    -6.114285,
+    66.523222
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-4": [
+    -6.114285,
+    66.523222
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-4#shRGrenade0": [
+    -6.804842,
+    67.234664
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-4": [
+    -6.804842,
+    67.234664
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-4#shRGrenade0": [
+    -8.122442,
+    66.367055
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-4": [
+    -8.122442,
+    66.367055
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-4#shRGrenade1": [
+    -6.177798,
+    71.084429
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-4#shRGrenade0": [
+    -10.193687,
+    68.773668
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-4": [
+    -10.193687,
+    68.773668
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-4#chestShieldFace": [
+    -17.327862,
+    28.596449
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-4": [
+    -17.327862,
+    28.596449
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-4#chestShieldFace": [
+    -17.054156,
+    28.986355
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-4": [
+    -17.054156,
+    28.986355
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-4#chestShieldFace": [
+    -16.841798,
+    29.288868
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-4": [
+    -16.841798,
+    29.288868
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-4#chestShieldFace": [
+    -16.620002,
+    29.604826
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-4": [
+    -16.620002,
+    29.604826
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-4#shLShieldFace": [
+    -2.434102,
+    46.210854
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-4": [
+    -2.434102,
+    46.210854
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-4#shLShieldFace": [
+    -2.160396,
+    46.60076
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-4": [
+    -2.160396,
+    46.60076
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-4#shLShieldFace": [
+    -1.948038,
+    46.903273
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-4": [
+    -1.948038,
+    46.903273
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-4#shLShieldFace": [
+    -1.726242,
+    47.219231
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-4": [
+    -1.726242,
+    47.219231
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-4#shRShieldFace": [
+    -2.434102,
+    63.482934
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-4": [
+    -2.434102,
+    63.482934
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-4#shRShieldFace": [
+    -2.160396,
+    63.87284
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-4": [
+    -2.160396,
+    63.87284
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-4#shRShieldFace": [
+    -1.948038,
+    64.175353
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-4": [
+    -1.948038,
+    64.175353
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-4#shRShieldFace": [
+    -1.726242,
+    64.491312
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-4": [
+    -1.726242,
+    64.491312
+  ],
+  "chassis-weapon-iskra-deflector-back-1-4#backShieldFace": [
+    23.544982,
+    50.987898
+  ],
+  "chassis-weapon-iskra-deflector-back-1-4": [
+    23.544982,
+    50.987898
+  ],
+  "chassis-weapon-iskra-deflector-back-2-4#backShieldFace": [
+    23.271276,
+    51.377804
+  ],
+  "chassis-weapon-iskra-deflector-back-2-4": [
+    23.271276,
+    51.377804
+  ],
+  "chassis-weapon-iskra-deflector-back-3-4#backShieldFace": [
+    23.058918,
+    51.680318
+  ],
+  "chassis-weapon-iskra-deflector-back-3-4": [
+    23.058918,
+    51.680318
+  ],
+  "chassis-weapon-iskra-deflector-back-4-4#backShieldFace": [
+    22.837122,
+    51.996276
+  ],
+  "chassis-weapon-iskra-deflector-back-4-4": [
+    22.837122,
+    51.996276
+  ],
+  "chassis-weapon-iskra-drones-shL-1-5": [
+    12.734394,
+    44.881398
+  ],
+  "chassis-weapon-iskra-drones-shL-2-5": [
+    12.734394,
+    44.881398
+  ],
+  "chassis-weapon-iskra-drones-shL-3-5": [
+    12.734394,
+    44.881398
+  ],
+  "chassis-weapon-iskra-drones-shL-4-5": [
+    10.570126,
+    45.543275
+  ],
+  "chassis-weapon-iskra-drones-shL-4-5#shLUpper": [
+    15.584656,
+    47.070726
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-5#shLEscort0": [
+    15.565332,
+    45.7364
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-5": [
+    15.565332,
+    45.7364
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-5#shLEscort1": [
+    10.79235,
+    47.682634
+  ],
+  "chassis-weapon-iskra-drones-shR-1-5": [
+    -17.217518,
+    57.094603
+  ],
+  "chassis-weapon-iskra-drones-shR-2-5": [
+    -17.217518,
+    57.094603
+  ],
+  "chassis-weapon-iskra-drones-shR-3-5": [
+    -17.217518,
+    57.094603
+  ],
+  "chassis-weapon-iskra-drones-shR-4-5": [
+    -15.594318,
+    56.2121
+  ],
+  "chassis-weapon-iskra-drones-shR-4-5#shRUpper": [
+    -19.314152,
+    61.30108
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-5#shREscort0": [
+    -14.38658,
+    57.949605
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-5": [
+    -14.38658,
+    57.949605
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-5#shREscort1": [
+    -19.159562,
+    59.895839
+  ],
+  "chassis-weapon-iskra-arc-shR-1-5": [
+    -16.367271,
+    62.767365
+  ],
+  "chassis-weapon-iskra-arc-shR-2-5": [
+    -17.062928,
+    64.598106
+  ],
+  "chassis-weapon-iskra-arc-shR-3-5": [
+    -18.357623,
+    66.436058
+  ],
+  "chassis-weapon-iskra-arc-shR-4-5": [
+    -18.686128,
+    66.881921
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-5#shRBreaker0": [
+    -12.637774,
+    62.252676
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-5#shRBreaker1": [
+    -19.652319,
+    65.11293
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-5": [
+    -19.652319,
+    65.11293
+  ],
+  "chassis-weapon-iskra-arc-shL-1-5": [
+    13.584641,
+    50.55416
+  ],
+  "chassis-weapon-iskra-arc-shL-2-5": [
+    12.888984,
+    52.384901
+  ],
+  "chassis-weapon-iskra-arc-shL-3-5": [
+    11.594288,
+    54.222853
+  ],
+  "chassis-weapon-iskra-arc-shL-4-5": [
+    11.265784,
+    54.668716
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-5#shLBreaker0": [
+    17.314137,
+    50.039471
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-5#shLBreaker1": [
+    10.299593,
+    52.899725
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-5": [
+    10.299593,
+    52.899725
+  ],
+  "chassis-weapon-iskra-missiles-shR-1-5": [
+    -17.421509,
+    65.26714
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-5": [
+    -15.585747,
+    64.518588
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-5#shRRocket2": [
+    -20.175153,
+    66.389967
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-5": [
+    -15.711825,
+    66.512489
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-5#shRRocket2": [
+    -21.50897,
+    68.876335
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-5": [
+    -15.325349,
+    66.354899
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-5#shRRocket2": [
+    -20.832636,
+    68.600553
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-5#shRRocket3": [
+    -26.339923,
+    70.846207
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-5": [
+    -18.236646,
+    63.289781
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-5#shRRocket2": [
+    -24.054969,
+    66.908675
+  ],
+  "chassis-weapon-iskra-missiles-shL-1-5": [
+    12.530403,
+    53.053935
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-5": [
+    10.69464,
+    53.802486
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-5#shLRocket2": [
+    15.284046,
+    51.931108
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-5": [
+    9.505752,
+    56.229758
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-5#shLRocket2": [
+    15.302896,
+    53.865912
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-5": [
+    9.119276,
+    56.387348
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-5#shLRocket2": [
+    14.626563,
+    54.141694
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-5#shLRocket3": [
+    20.13385,
+    51.89604
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-5": [
+    5.163306,
+    53.748206
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-5#shLRocket2": [
+    12.448903,
+    52.02384
+  ],
+  "chassis-weapon-iskra-mines-back-1-5": [
+    16.087075,
+    52.722386
+  ],
+  "chassis-weapon-iskra-mines-back-2-5": [
+    16.087075,
+    52.722386
+  ],
+  "chassis-weapon-iskra-mines-back-3-5#backMine1": [
+    14.579818,
+    53.336986
+  ],
+  "chassis-weapon-iskra-mines-back-3-5": [
+    17.594333,
+    52.107786
+  ],
+  "chassis-weapon-iskra-mines-back-4-5#backMine1": [
+    13.07256,
+    53.951586
+  ],
+  "chassis-weapon-iskra-mines-back-4-5": [
+    17.488052,
+    53.293649
+  ],
+  "chassis-weapon-iskra-mines-back-4-5#backMine3": [
+    19.10159,
+    51.493186
+  ],
+  "chassis-weapon-iskra-mines-back-4-trailmine-5": [
+    15.855189,
+    52.440685
+  ],
+  "chassis-weapon-iskra-mines-chest-1-5": [
+    -15.362432,
+    16.630088
+  ],
+  "chassis-weapon-iskra-mines-chest-2-5": [
+    -15.362432,
+    16.630088
+  ],
+  "chassis-weapon-iskra-mines-chest-3-5#chestMine1": [
+    -13.855175,
+    16.015488
+  ],
+  "chassis-weapon-iskra-mines-chest-3-5": [
+    -16.86969,
+    17.244688
+  ],
+  "chassis-weapon-iskra-mines-chest-4-5#chestMine1": [
+    -12.347917,
+    15.400888
+  ],
+  "chassis-weapon-iskra-mines-chest-4-5": [
+    -16.763409,
+    16.058826
+  ],
+  "chassis-weapon-iskra-mines-chest-4-5#chestMine3": [
+    -18.376947,
+    17.859288
+  ],
+  "chassis-weapon-iskra-mines-chest-4-trailmine-5": [
+    -15.130546,
+    16.537496
+  ],
+  "chassis-weapon-iskra-gravity-chest-1-5": [
+    -11.990427,
+    20.375584
+  ],
+  "chassis-weapon-iskra-gravity-chest-2-5": [
+    -11.990427,
+    20.375584
+  ],
+  "chassis-weapon-iskra-gravity-chest-3-5": [
+    -11.990427,
+    20.375584
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-5": [
+    -11.990427,
+    20.375584
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-anchorwell-5": [
+    -12.560479,
+    20.143139
+  ],
+  "chassis-weapon-iskra-gravity-back-1-5": [
+    12.71507,
+    53.71794
+  ],
+  "chassis-weapon-iskra-gravity-back-2-5": [
+    12.71507,
+    53.71794
+  ],
+  "chassis-weapon-iskra-gravity-back-3-5": [
+    12.71507,
+    53.71794
+  ],
+  "chassis-weapon-iskra-gravity-back-4-5": [
+    12.71507,
+    53.71794
+  ],
+  "chassis-weapon-iskra-gravity-back-4-anchorwell-5": [
+    13.285122,
+    53.950385
+  ],
+  "chassis-weapon-iskra-rail-back-1-5": [
+    -14.54117,
+    61.03251
+  ],
+  "chassis-weapon-iskra-rail-back-2-5": [
+    -17.971147,
+    59.633901
+  ],
+  "chassis-weapon-iskra-rail-back-3-5": [
+    -21.352815,
+    58.254991
+  ],
+  "chassis-weapon-iskra-rail-back-4-5": [
+    -23.86491,
+    57.230657
+  ],
+  "chassis-weapon-iskra-rail-back-4-longrail-5": [
+    -26.676525,
+    56.084192
+  ],
+  "chassis-weapon-iskra-rail-shR-1-5": [
+    -23.381815,
+    54.194276
+  ],
+  "chassis-weapon-iskra-rail-shR-2-5": [
+    -26.811792,
+    52.795667
+  ],
+  "chassis-weapon-iskra-rail-shR-3-5": [
+    -30.19346,
+    51.416757
+  ],
+  "chassis-weapon-iskra-rail-shR-4-5": [
+    -32.705555,
+    50.392424
+  ],
+  "chassis-weapon-iskra-rail-shR-4-longrail-5": [
+    -35.51717,
+    49.245959
+  ],
+  "chassis-weapon-iskra-rail-shL-1-5": [
+    6.570097,
+    41.981071
+  ],
+  "chassis-weapon-iskra-rail-shL-2-5": [
+    3.14012,
+    40.582462
+  ],
+  "chassis-weapon-iskra-rail-shL-3-5": [
+    -0.241548,
+    39.203552
+  ],
+  "chassis-weapon-iskra-rail-shL-4-5": [
+    -2.753644,
+    38.179219
+  ],
+  "chassis-weapon-iskra-rail-shL-4-longrail-5": [
+    -5.565258,
+    37.032753
+  ],
+  "chassis-weapon-iskra-nanites-chest-1-5": [
+    -11.951779,
+    20.391343
+  ],
+  "chassis-weapon-iskra-nanites-chest-2-5": [
+    -12.386565,
+    20.214054
+  ],
+  "chassis-weapon-iskra-nanites-chest-3-5": [
+    -12.734394,
+    20.072224
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-5": [
+    -13.88416,
+    19.603394
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-repairSwarm-5": [
+    -13.227151,
+    19.871297
+  ],
+  "chassis-weapon-iskra-nanites-back-1-5": [
+    12.676422,
+    53.702181
+  ],
+  "chassis-weapon-iskra-nanites-back-2-5": [
+    13.111208,
+    53.87947
+  ],
+  "chassis-weapon-iskra-nanites-back-3-5": [
+    13.459037,
+    54.021301
+  ],
+  "chassis-weapon-iskra-nanites-back-4-5": [
+    14.608803,
+    54.49013
+  ],
+  "chassis-weapon-iskra-nanites-back-4-repairSwarm-5": [
+    13.951794,
+    54.222227
+  ],
+  "chassis-weapon-iskra-shock-chest-1-5": [
+    -11.980765,
+    16.748878
+  ],
+  "chassis-weapon-iskra-shock-chest-2-5": [
+    -11.980765,
+    16.748878
+  ],
+  "chassis-weapon-iskra-shock-chest-3-5": [
+    -11.980765,
+    16.748878
+  ],
+  "chassis-weapon-iskra-shock-chest-4-5": [
+    -11.980765,
+    16.748878
+  ],
+  "chassis-weapon-iskra-shock-chest-4-faultline-5": [
+    -14.966294,
+    15.257015
+  ],
+  "chassis-weapon-iskra-shock-back-1-5": [
+    12.705408,
+    50.083354
+  ],
+  "chassis-weapon-iskra-shock-back-2-5": [
+    12.705408,
+    50.083354
+  ],
+  "chassis-weapon-iskra-shock-back-3-5": [
+    12.705408,
+    50.083354
+  ],
+  "chassis-weapon-iskra-shock-back-4-5": [
+    12.705408,
+    50.083354
+  ],
+  "chassis-weapon-iskra-shock-back-4-faultline-5": [
+    15.690937,
+    51.026253
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-5#shLGrenade0": [
+    11.366865,
+    49.437709
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-5": [
+    11.366865,
+    49.437709
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-5#shLGrenade0": [
+    10.652504,
+    50.017647
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-5": [
+    10.652504,
+    50.017647
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-5#shLGrenade0": [
+    10.164206,
+    50.52998
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-5": [
+    10.164206,
+    50.52998
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-5#shLGrenade0": [
+    9.232522,
+    49.282467
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-5": [
+    9.232522,
+    49.282467
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-5#shLGrenade1": [
+    10.607593,
+    54.560541
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-5#shLGrenade0": [
+    7.767931,
+    51.091877
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-5": [
+    7.767931,
+    51.091877
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-5#shRGrenade0": [
+    -18.585047,
+    61.650914
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-5": [
+    -18.585047,
+    61.650914
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-5#shRGrenade0": [
+    -19.299408,
+    62.230852
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-5": [
+    -19.299408,
+    62.230852
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-5#shRGrenade0": [
+    -19.787706,
+    62.743186
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-5": [
+    -19.787706,
+    62.743186
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-5#shRGrenade0": [
+    -20.71939,
+    61.495673
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-5": [
+    -20.71939,
+    61.495673
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-5#shRGrenade1": [
+    -19.344319,
+    66.773746
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-5#shRGrenade0": [
+    -22.183981,
+    63.305082
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-5": [
+    -22.183981,
+    63.305082
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-5#chestShieldFace": [
+    -12.252648,
+    23.600303
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-5": [
+    -12.252648,
+    23.600303
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-5#chestShieldFace": [
+    -12.059109,
+    24.069127
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-5": [
+    -12.059109,
+    24.069127
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-5#chestShieldFace": [
+    -11.90895,
+    24.432869
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-5": [
+    -11.90895,
+    24.432869
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-5#chestShieldFace": [
+    -11.752116,
+    24.812778
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-5": [
+    -11.752116,
+    24.812778
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-5#shLShieldFace": [
+    13.254786,
+    48.038466
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-5": [
+    13.254786,
+    48.038466
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-5#shLShieldFace": [
+    13.448325,
+    48.50729
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-5": [
+    13.448325,
+    48.50729
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-5#shLShieldFace": [
+    13.598485,
+    48.871032
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-5": [
+    13.598485,
+    48.871032
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-5#shLShieldFace": [
+    13.755318,
+    49.250941
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-5": [
+    13.755318,
+    49.250941
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-5#shRShieldFace": [
+    -16.697126,
+    60.251672
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-5": [
+    -16.697126,
+    60.251672
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-5#shRShieldFace": [
+    -16.503587,
+    60.720495
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-5": [
+    -16.503587,
+    60.720495
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-5#shRShieldFace": [
+    -16.353427,
+    61.084238
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-5": [
+    -16.353427,
+    61.084238
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-5#shRShieldFace": [
+    -16.196594,
+    61.464146
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-5": [
+    -16.196594,
+    61.464146
+  ],
+  "chassis-weapon-iskra-deflector-back-1-5#backShieldFace": [
+    12.977291,
+    57.156507
+  ],
+  "chassis-weapon-iskra-deflector-back-1-5": [
+    12.977291,
+    57.156507
+  ],
+  "chassis-weapon-iskra-deflector-back-2-5#backShieldFace": [
+    12.783752,
+    57.467496
+  ],
+  "chassis-weapon-iskra-deflector-back-2-5": [
+    12.783752,
+    57.467496
+  ],
+  "chassis-weapon-iskra-deflector-back-3-5#backShieldFace": [
+    12.633593,
+    57.70878
+  ],
+  "chassis-weapon-iskra-deflector-back-3-5": [
+    12.633593,
+    57.70878
+  ],
+  "chassis-weapon-iskra-deflector-back-4-5#backShieldFace": [
+    12.476759,
+    57.960788
+  ],
+  "chassis-weapon-iskra-deflector-back-4-5": [
+    12.476759,
+    57.960788
+  ],
+  "chassis-weapon-iskra-drones-shL-1-6": [
+    21.1792,
+    50.6094
+  ],
+  "chassis-weapon-iskra-drones-shL-2-6": [
+    21.1792,
+    50.6094
+  ],
+  "chassis-weapon-iskra-drones-shL-3-6": [
+    21.1792,
+    50.6094
+  ],
+  "chassis-weapon-iskra-drones-shL-4-6": [
+    18.501056,
+    50.453395
+  ],
+  "chassis-weapon-iskra-drones-shL-4-6#shLUpper": [
+    24.677184,
+    53.870948
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-6#shLEscort0": [
+    24.554208,
+    52.512587
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-6": [
+    24.554208,
+    52.512587
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-6#shLEscort1": [
+    17.804192,
+    52.512587
+  ],
+  "chassis-weapon-iskra-drones-shR-1-6": [
+    -21.1792,
+    50.6094
+  ],
+  "chassis-weapon-iskra-drones-shR-2-6": [
+    -21.1792,
+    50.6094
+  ],
+  "chassis-weapon-iskra-drones-shR-3-6": [
+    -21.1792,
+    50.6094
+  ],
+  "chassis-weapon-iskra-drones-shR-4-6": [
+    -18.501056,
+    50.453395
+  ],
+  "chassis-weapon-iskra-drones-shR-4-6#shRUpper": [
+    -24.677184,
+    53.870948
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-6#shREscort0": [
+    -17.804192,
+    52.512587
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-6": [
+    -17.804192,
+    52.512587
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-6#shREscort1": [
+    -24.554208,
+    52.512587
+  ],
+  "chassis-weapon-iskra-arc-shR-1-6": [
+    -23.556736,
+    56.024204
+  ],
+  "chassis-weapon-iskra-arc-shR-2-6": [
+    -24.540544,
+    57.571283
+  ],
+  "chassis-weapon-iskra-arc-shR-3-6": [
+    -26.37152,
+    58.88131
+  ],
+  "chassis-weapon-iskra-arc-shR-4-6": [
+    -26.836096,
+    59.193221
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-6#shRBreaker0": [
+    -16.219168,
+    57.378741
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-6#shRBreaker1": [
+    -26.139232,
+    57.378741
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-6": [
+    -26.139232,
+    57.378741
+  ],
+  "chassis-weapon-iskra-arc-shL-1-6": [
+    18.801664,
+    56.024204
+  ],
+  "chassis-weapon-iskra-arc-shL-2-6": [
+    17.817856,
+    57.571283
+  ],
+  "chassis-weapon-iskra-arc-shL-3-6": [
+    15.98688,
+    58.88131
+  ],
+  "chassis-weapon-iskra-arc-shL-4-6": [
+    15.522304,
+    59.193221
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-6#shLBreaker0": [
+    26.139232,
+    57.378741
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-6#shLBreaker1": [
+    16.219168,
+    57.378741
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-6": [
+    16.219168,
+    57.378741
+  ],
+  "chassis-weapon-iskra-missiles-shR-1-6": [
+    -21.1792,
+    58.747483
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-6": [
+    -18.58304,
+    58.747483
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-6#shRRocket2": [
+    -25.07344,
+    58.747483
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-6": [
+    -17.83152,
+    60.847021
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-6#shRRocket2": [
+    -26.02992,
+    60.847021
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-6": [
+    -17.28496,
+    60.847021
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-6#shRRocket2": [
+    -25.07344,
+    60.847021
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-6#shRRocket3": [
+    -32.86192,
+    60.847021
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-6": [
+    -16.546265,
+    57.414951
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-6#shRRocket2": [
+    -25.812135,
+    58.486126
+  ],
+  "chassis-weapon-iskra-missiles-shL-1-6": [
+    21.1792,
+    58.747483
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-6": [
+    18.58304,
+    58.747483
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-6#shLRocket2": [
+    25.07344,
+    58.747483
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-6": [
+    17.83152,
+    60.847021
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-6#shLRocket2": [
+    26.02992,
+    60.847021
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-6": [
+    17.28496,
+    60.847021
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-6#shLRocket2": [
+    25.07344,
+    60.847021
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-6#shLRocket3": [
+    32.86192,
+    60.847021
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-6": [
+    16.546265,
+    57.414951
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-6#shLRocket2": [
+    25.812135,
+    58.486126
+  ],
+  "chassis-weapon-iskra-mines-back-1-6": [
+    -5.19232,
+    54.562509
+  ],
+  "chassis-weapon-iskra-mines-back-2-6": [
+    -5.19232,
+    54.562509
+  ],
+  "chassis-weapon-iskra-mines-back-3-6#backMine1": [
+    -7.323904,
+    54.562509
+  ],
+  "chassis-weapon-iskra-mines-back-3-6": [
+    -3.060736,
+    54.562509
+  ],
+  "chassis-weapon-iskra-mines-back-4-6#backMine1": [
+    -9.455488,
+    54.562509
+  ],
+  "chassis-weapon-iskra-mines-back-4-6": [
+    -5.19232,
+    55.370397
+  ],
+  "chassis-weapon-iskra-mines-back-4-6#backMine3": [
+    -0.929152,
+    54.562509
+  ],
+  "chassis-weapon-iskra-mines-back-4-trailmine-6": [
+    -5.19232,
+    54.241643
+  ],
+  "chassis-weapon-iskra-mines-chest-1-6": [
+    0,
+    14.035375
+  ],
+  "chassis-weapon-iskra-mines-chest-2-6": [
+    0,
+    14.035375
+  ],
+  "chassis-weapon-iskra-mines-chest-3-6#chestMine1": [
+    2.131584,
+    14.035375
+  ],
+  "chassis-weapon-iskra-mines-chest-3-6": [
+    -2.131584,
+    14.035375
+  ],
+  "chassis-weapon-iskra-mines-chest-4-6#chestMine1": [
+    4.263168,
+    14.035375
+  ],
+  "chassis-weapon-iskra-mines-chest-4-6": [
+    0,
+    13.227487
+  ],
+  "chassis-weapon-iskra-mines-chest-4-6#chestMine3": [
+    -4.263168,
+    14.035375
+  ],
+  "chassis-weapon-iskra-mines-chest-4-trailmine-6": [
+    0,
+    13.981948
+  ],
+  "chassis-weapon-iskra-gravity-chest-1-6": [
+    0,
+    18.350402
+  ],
+  "chassis-weapon-iskra-gravity-chest-2-6": [
+    0,
+    18.350402
+  ],
+  "chassis-weapon-iskra-gravity-chest-3-6": [
+    0,
+    18.350402
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-6": [
+    0,
+    18.350402
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-anchorwell-6": [
+    0,
+    18.021675
+  ],
+  "chassis-weapon-iskra-gravity-back-1-6": [
+    -5.19232,
+    54.988532
+  ],
+  "chassis-weapon-iskra-gravity-back-2-6": [
+    -5.19232,
+    54.988532
+  ],
+  "chassis-weapon-iskra-gravity-back-3-6": [
+    -5.19232,
+    54.988532
+  ],
+  "chassis-weapon-iskra-gravity-back-4-6": [
+    -5.19232,
+    54.988532
+  ],
+  "chassis-weapon-iskra-gravity-back-4-anchorwell-6": [
+    -5.19232,
+    55.317259
+  ],
+  "chassis-weapon-iskra-rail-back-1-6": [
+    -21.24752,
+    54.987803
+  ],
+  "chassis-weapon-iskra-rail-back-2-6": [
+    -21.24752,
+    53.009871
+  ],
+  "chassis-weapon-iskra-rail-back-3-6": [
+    -21.24752,
+    51.059798
+  ],
+  "chassis-weapon-iskra-rail-back-4-6": [
+    -21.24752,
+    49.611172
+  ],
+  "chassis-weapon-iskra-rail-back-4-longrail-6": [
+    -21.24752,
+    47.989825
+  ],
+  "chassis-weapon-iskra-rail-shR-1-6": [
+    -21.1792,
+    46.667925
+  ],
+  "chassis-weapon-iskra-rail-shR-2-6": [
+    -21.1792,
+    44.689993
+  ],
+  "chassis-weapon-iskra-rail-shR-3-6": [
+    -21.1792,
+    42.73992
+  ],
+  "chassis-weapon-iskra-rail-shR-4-6": [
+    -21.1792,
+    41.291294
+  ],
+  "chassis-weapon-iskra-rail-shR-4-longrail-6": [
+    -21.1792,
+    39.669947
+  ],
+  "chassis-weapon-iskra-rail-shL-1-6": [
+    21.1792,
+    46.667925
+  ],
+  "chassis-weapon-iskra-rail-shL-2-6": [
+    21.1792,
+    44.689993
+  ],
+  "chassis-weapon-iskra-rail-shL-3-6": [
+    21.1792,
+    42.73992
+  ],
+  "chassis-weapon-iskra-rail-shL-4-6": [
+    21.1792,
+    41.291294
+  ],
+  "chassis-weapon-iskra-rail-shL-4-longrail-6": [
+    21.1792,
+    39.669947
+  ],
+  "chassis-weapon-iskra-nanites-chest-1-6": [
+    0,
+    18.372689
+  ],
+  "chassis-weapon-iskra-nanites-chest-2-6": [
+    0,
+    18.121965
+  ],
+  "chassis-weapon-iskra-nanites-chest-3-6": [
+    0,
+    17.921386
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-6": [
+    0,
+    17.258361
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-repairSwarm-6": [
+    0,
+    17.637232
+  ],
+  "chassis-weapon-iskra-nanites-back-1-6": [
+    -5.19232,
+    54.966245
+  ],
+  "chassis-weapon-iskra-nanites-back-2-6": [
+    -5.19232,
+    55.216969
+  ],
+  "chassis-weapon-iskra-nanites-back-3-6": [
+    -5.19232,
+    55.417548
+  ],
+  "chassis-weapon-iskra-nanites-back-4-6": [
+    -5.19232,
+    56.080573
+  ],
+  "chassis-weapon-iskra-nanites-back-4-repairSwarm-6": [
+    -5.19232,
+    55.701702
+  ],
+  "chassis-weapon-iskra-shock-chest-1-6": [
+    0,
+    14.725327
+  ],
+  "chassis-weapon-iskra-shock-chest-2-6": [
+    0,
+    14.725327
+  ],
+  "chassis-weapon-iskra-shock-chest-3-6": [
+    0,
+    14.725327
+  ],
+  "chassis-weapon-iskra-shock-chest-4-6": [
+    0,
+    14.725327
+  ],
+  "chassis-weapon-iskra-shock-chest-4-faultline-6": [
+    0,
+    12.729209
+  ],
+  "chassis-weapon-iskra-shock-back-1-6": [
+    -5.19232,
+    51.352314
+  ],
+  "chassis-weapon-iskra-shock-back-2-6": [
+    -5.19232,
+    51.352314
+  ],
+  "chassis-weapon-iskra-shock-back-3-6": [
+    -5.19232,
+    51.352314
+  ],
+  "chassis-weapon-iskra-shock-back-4-6": [
+    -5.19232,
+    51.352314
+  ],
+  "chassis-weapon-iskra-shock-back-4-faultline-6": [
+    -5.19232,
+    52.799469
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-6#shLGrenade0": [
+    21.1792,
+    54.934736
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-6": [
+    21.1792,
+    54.934736
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-6#shLGrenade0": [
+    21.1792,
+    55.394019
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-6": [
+    21.1792,
+    55.394019
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-6#shLGrenade0": [
+    21.1792,
+    55.823879
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-6": [
+    21.1792,
+    55.823879
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-6#shLGrenade0": [
+    21.1792,
+    54.419004
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-6": [
+    21.1792,
+    54.419004
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-6#shLGrenade1": [
+    21.1792,
+    59.929327
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-6#shLGrenade0": [
+    21.1792,
+    55.981045
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-6": [
+    21.1792,
+    55.981045
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-6#shRGrenade0": [
+    -21.1792,
+    54.934736
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-6": [
+    -21.1792,
+    54.934736
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-6#shRGrenade0": [
+    -21.1792,
+    55.394019
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-6": [
+    -21.1792,
+    55.394019
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-6#shRGrenade0": [
+    -21.1792,
+    55.823879
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-6": [
+    -21.1792,
+    55.823879
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-6#shRGrenade0": [
+    -21.1792,
+    54.419004
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-6": [
+    -21.1792,
+    54.419004
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-6#shRGrenade1": [
+    -21.1792,
+    59.929327
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-6#shRGrenade0": [
+    -21.1792,
+    55.981045
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-6": [
+    -21.1792,
+    55.981045
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-6#chestShieldFace": [
+    0,
+    21.530832
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-6": [
+    0,
+    21.530832
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-6#chestShieldFace": [
+    0,
+    22.032344
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-6": [
+    0,
+    22.032344
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-6#chestShieldFace": [
+    0,
+    22.421449
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-6": [
+    0,
+    22.421449
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-6#chestShieldFace": [
+    0,
+    22.827847
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-6": [
+    0,
+    22.827847
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-6#shLShieldFace": [
+    21.1792,
+    53.854364
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-6": [
+    21.1792,
+    53.854364
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-6#shLShieldFace": [
+    21.1792,
+    54.355876
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-6": [
+    21.1792,
+    54.355876
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-6#shLShieldFace": [
+    21.1792,
+    54.74498
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-6": [
+    21.1792,
+    54.74498
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-6#shLShieldFace": [
+    21.1792,
+    55.151378
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-6": [
+    21.1792,
+    55.151378
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-6#shRShieldFace": [
+    -21.1792,
+    53.854364
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-6": [
+    -21.1792,
+    53.854364
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-6#shRShieldFace": [
+    -21.1792,
+    54.355876
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-6": [
+    -21.1792,
+    54.355876
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-6#shRShieldFace": [
+    -21.1792,
+    54.74498
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-6": [
+    -21.1792,
+    54.74498
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-6#shRShieldFace": [
+    -21.1792,
+    55.151378
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-6": [
+    -21.1792,
+    55.151378
+  ],
+  "chassis-weapon-iskra-deflector-back-1-6#backShieldFace": [
+    -5.19232,
+    58.471388
+  ],
+  "chassis-weapon-iskra-deflector-back-1-6": [
+    -5.19232,
+    58.471388
+  ],
+  "chassis-weapon-iskra-deflector-back-2-6#backShieldFace": [
+    -5.19232,
+    58.749688
+  ],
+  "chassis-weapon-iskra-deflector-back-2-6": [
+    -5.19232,
+    58.749688
+  ],
+  "chassis-weapon-iskra-deflector-back-3-6#backShieldFace": [
+    -5.19232,
+    58.96561
+  ],
+  "chassis-weapon-iskra-deflector-back-3-6": [
+    -5.19232,
+    58.96561
+  ],
+  "chassis-weapon-iskra-deflector-back-4-6#backShieldFace": [
+    -5.19232,
+    59.191129
+  ],
+  "chassis-weapon-iskra-deflector-back-4-6": [
+    -5.19232,
+    59.191129
+  ],
+  "chassis-weapon-iskra-drones-shL-1-7": [
+    17.217518,
+    57.094603
+  ],
+  "chassis-weapon-iskra-drones-shL-2-7": [
+    17.217518,
+    57.094603
+  ],
+  "chassis-weapon-iskra-drones-shL-3-7": [
+    17.217518,
+    57.094603
+  ],
+  "chassis-weapon-iskra-drones-shL-4-7": [
+    15.594318,
+    56.2121
+  ],
+  "chassis-weapon-iskra-drones-shL-4-7#shLUpper": [
+    19.314152,
+    61.30108
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-7#shLEscort0": [
+    19.159562,
+    59.895839
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-7": [
+    19.159562,
+    59.895839
+  ],
+  "chassis-weapon-iskra-drones-shL-4-wingpair-7#shLEscort1": [
+    14.38658,
+    57.949605
+  ],
+  "chassis-weapon-iskra-drones-shR-1-7": [
+    -12.734394,
+    44.881398
+  ],
+  "chassis-weapon-iskra-drones-shR-2-7": [
+    -12.734394,
+    44.881398
+  ],
+  "chassis-weapon-iskra-drones-shR-3-7": [
+    -12.734394,
+    44.881398
+  ],
+  "chassis-weapon-iskra-drones-shR-4-7": [
+    -10.570126,
+    45.543275
+  ],
+  "chassis-weapon-iskra-drones-shR-4-7#shRUpper": [
+    -15.584656,
+    47.070726
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-7#shREscort0": [
+    -10.79235,
+    47.682634
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-7": [
+    -10.79235,
+    47.682634
+  ],
+  "chassis-weapon-iskra-drones-shR-4-wingpair-7#shREscort1": [
+    -15.565332,
+    45.7364
+  ],
+  "chassis-weapon-iskra-arc-shR-1-7": [
+    -16.946985,
+    49.183129
+  ],
+  "chassis-weapon-iskra-arc-shR-2-7": [
+    -17.642642,
+    50.446547
+  ],
+  "chassis-weapon-iskra-arc-shR-3-7": [
+    -18.937338,
+    51.228648
+  ],
+  "chassis-weapon-iskra-arc-shR-4-7": [
+    -19.265843,
+    51.406608
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-7#shRBreaker0": [
+    -10.299593,
+    52.899725
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-7#shRBreaker1": [
+    -17.314137,
+    50.039471
+  ],
+  "chassis-weapon-iskra-arc-shR-4-circuitbreaker-7": [
+    -17.314137,
+    50.039471
+  ],
+  "chassis-weapon-iskra-arc-shL-1-7": [
+    13.004927,
+    61.396334
+  ],
+  "chassis-weapon-iskra-arc-shL-2-7": [
+    12.30927,
+    62.659752
+  ],
+  "chassis-weapon-iskra-arc-shL-3-7": [
+    11.014574,
+    63.441853
+  ],
+  "chassis-weapon-iskra-arc-shL-4-7": [
+    10.686069,
+    63.619813
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-7#shLBreaker0": [
+    19.652319,
+    65.11293
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-7#shLBreaker1": [
+    12.637774,
+    62.252676
+  ],
+  "chassis-weapon-iskra-arc-shL-4-circuitbreaker-7": [
+    12.637774,
+    62.252676
+  ],
+  "chassis-weapon-iskra-missiles-shR-1-7": [
+    -12.530403,
+    53.053935
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-7": [
+    -10.69464,
+    53.802486
+  ],
+  "chassis-weapon-iskra-missiles-shR-2-7#shRRocket2": [
+    -15.284046,
+    51.931108
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-7": [
+    -9.505752,
+    56.229758
+  ],
+  "chassis-weapon-iskra-missiles-shR-3-7#shRRocket2": [
+    -15.302896,
+    53.865912
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-7": [
+    -9.119276,
+    56.387348
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-7#shRRocket2": [
+    -14.626563,
+    54.141694
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-7#shRRocket3": [
+    -20.13385,
+    51.89604
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-7": [
+    -5.163306,
+    53.748206
+  ],
+  "chassis-weapon-iskra-missiles-shR-4-skyguard-7#shRRocket2": [
+    -12.448903,
+    52.02384
+  ],
+  "chassis-weapon-iskra-missiles-shL-1-7": [
+    17.421509,
+    65.26714
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-7": [
+    15.585747,
+    64.518588
+  ],
+  "chassis-weapon-iskra-missiles-shL-2-7#shLRocket2": [
+    20.175153,
+    66.389967
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-7": [
+    15.711825,
+    66.512489
+  ],
+  "chassis-weapon-iskra-missiles-shL-3-7#shLRocket2": [
+    21.50897,
+    68.876335
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-7": [
+    15.325349,
+    66.354899
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-7#shLRocket2": [
+    20.832636,
+    68.600553
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-7#shLRocket3": [
+    26.339923,
+    70.846207
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-7": [
+    18.236646,
+    63.289781
+  ],
+  "chassis-weapon-iskra-missiles-shL-4-skyguard-7#shLRocket2": [
+    24.054969,
+    66.908675
+  ],
+  "chassis-weapon-iskra-mines-back-1-7": [
+    -23.430125,
+    49.728181
+  ],
+  "chassis-weapon-iskra-mines-back-2-7": [
+    -23.430125,
+    49.728181
+  ],
+  "chassis-weapon-iskra-mines-back-3-7#backMine1": [
+    -24.937382,
+    49.113581
+  ],
+  "chassis-weapon-iskra-mines-back-3-7": [
+    -21.922867,
+    50.342781
+  ],
+  "chassis-weapon-iskra-mines-back-4-7#backMine1": [
+    -26.44464,
+    48.498981
+  ],
+  "chassis-weapon-iskra-mines-back-4-7": [
+    -24.831101,
+    50.299444
+  ],
+  "chassis-weapon-iskra-mines-back-4-7#backMine3": [
+    -20.41561,
+    50.957381
+  ],
+  "chassis-weapon-iskra-mines-back-4-trailmine-7": [
+    -23.198239,
+    49.44648
+  ],
+  "chassis-weapon-iskra-mines-chest-1-7": [
+    15.362432,
+    16.630088
+  ],
+  "chassis-weapon-iskra-mines-chest-2-7": [
+    15.362432,
+    16.630088
+  ],
+  "chassis-weapon-iskra-mines-chest-3-7#chestMine1": [
+    16.86969,
+    17.244688
+  ],
+  "chassis-weapon-iskra-mines-chest-3-7": [
+    13.855175,
+    16.015488
+  ],
+  "chassis-weapon-iskra-mines-chest-4-7#chestMine1": [
+    18.376947,
+    17.859288
+  ],
+  "chassis-weapon-iskra-mines-chest-4-7": [
+    16.763409,
+    16.058826
+  ],
+  "chassis-weapon-iskra-mines-chest-4-7#chestMine3": [
+    12.347917,
+    15.400888
+  ],
+  "chassis-weapon-iskra-mines-chest-4-trailmine-7": [
+    15.130546,
+    16.537496
+  ],
+  "chassis-weapon-iskra-gravity-chest-1-7": [
+    11.990427,
+    20.375584
+  ],
+  "chassis-weapon-iskra-gravity-chest-2-7": [
+    11.990427,
+    20.375584
+  ],
+  "chassis-weapon-iskra-gravity-chest-3-7": [
+    11.990427,
+    20.375584
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-7": [
+    11.990427,
+    20.375584
+  ],
+  "chassis-weapon-iskra-gravity-chest-4-anchorwell-7": [
+    12.560479,
+    20.143139
+  ],
+  "chassis-weapon-iskra-gravity-back-1-7": [
+    -20.058119,
+    50.723735
+  ],
+  "chassis-weapon-iskra-gravity-back-2-7": [
+    -20.058119,
+    50.723735
+  ],
+  "chassis-weapon-iskra-gravity-back-3-7": [
+    -20.058119,
+    50.723735
+  ],
+  "chassis-weapon-iskra-gravity-back-4-7": [
+    -20.058119,
+    50.723735
+  ],
+  "chassis-weapon-iskra-gravity-back-4-anchorwell-7": [
+    -20.628172,
+    50.95618
+  ],
+  "chassis-weapon-iskra-rail-back-1-7": [
+    -15.507361,
+    48.779907
+  ],
+  "chassis-weapon-iskra-rail-back-2-7": [
+    -12.077384,
+    47.381298
+  ],
+  "chassis-weapon-iskra-rail-back-3-7": [
+    -8.695716,
+    46.002388
+  ],
+  "chassis-weapon-iskra-rail-back-4-7": [
+    -6.183621,
+    44.978055
+  ],
+  "chassis-weapon-iskra-rail-back-4-longrail-7": [
+    -3.372006,
+    43.831589
+  ],
+  "chassis-weapon-iskra-rail-shR-1-7": [
+    -6.570097,
+    41.981071
+  ],
+  "chassis-weapon-iskra-rail-shR-2-7": [
+    -3.14012,
+    40.582462
+  ],
+  "chassis-weapon-iskra-rail-shR-3-7": [
+    0.241548,
+    39.203552
+  ],
+  "chassis-weapon-iskra-rail-shR-4-7": [
+    2.753644,
+    38.179219
+  ],
+  "chassis-weapon-iskra-rail-shR-4-longrail-7": [
+    5.565258,
+    37.032753
+  ],
+  "chassis-weapon-iskra-rail-shL-1-7": [
+    23.381815,
+    54.194276
+  ],
+  "chassis-weapon-iskra-rail-shL-2-7": [
+    26.811792,
+    52.795667
+  ],
+  "chassis-weapon-iskra-rail-shL-3-7": [
+    30.19346,
+    51.416757
+  ],
+  "chassis-weapon-iskra-rail-shL-4-7": [
+    32.705555,
+    50.392424
+  ],
+  "chassis-weapon-iskra-rail-shL-4-longrail-7": [
+    35.51717,
+    49.245959
+  ],
+  "chassis-weapon-iskra-nanites-chest-1-7": [
+    11.951779,
+    20.391343
+  ],
+  "chassis-weapon-iskra-nanites-chest-2-7": [
+    12.386565,
+    20.214054
+  ],
+  "chassis-weapon-iskra-nanites-chest-3-7": [
+    12.734394,
+    20.072224
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-7": [
+    13.88416,
+    19.603394
+  ],
+  "chassis-weapon-iskra-nanites-chest-4-repairSwarm-7": [
+    13.227151,
+    19.871297
+  ],
+  "chassis-weapon-iskra-nanites-back-1-7": [
+    -20.019471,
+    50.707976
+  ],
+  "chassis-weapon-iskra-nanites-back-2-7": [
+    -20.454257,
+    50.885265
+  ],
+  "chassis-weapon-iskra-nanites-back-3-7": [
+    -20.802086,
+    51.027095
+  ],
+  "chassis-weapon-iskra-nanites-back-4-7": [
+    -21.951853,
+    51.495925
+  ],
+  "chassis-weapon-iskra-nanites-back-4-repairSwarm-7": [
+    -21.294843,
+    51.228022
+  ],
+  "chassis-weapon-iskra-shock-chest-1-7": [
+    11.980765,
+    16.748878
+  ],
+  "chassis-weapon-iskra-shock-chest-2-7": [
+    11.980765,
+    16.748878
+  ],
+  "chassis-weapon-iskra-shock-chest-3-7": [
+    11.980765,
+    16.748878
+  ],
+  "chassis-weapon-iskra-shock-chest-4-7": [
+    11.980765,
+    16.748878
+  ],
+  "chassis-weapon-iskra-shock-chest-4-faultline-7": [
+    14.966294,
+    15.257015
+  ],
+  "chassis-weapon-iskra-shock-back-1-7": [
+    -20.048457,
+    47.089149
+  ],
+  "chassis-weapon-iskra-shock-back-2-7": [
+    -20.048457,
+    47.089149
+  ],
+  "chassis-weapon-iskra-shock-back-3-7": [
+    -20.048457,
+    47.089149
+  ],
+  "chassis-weapon-iskra-shock-back-4-7": [
+    -20.048457,
+    47.089149
+  ],
+  "chassis-weapon-iskra-shock-back-4-faultline-7": [
+    -23.033986,
+    48.032048
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-7#shLGrenade0": [
+    18.585047,
+    61.650914
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-1-7": [
+    18.585047,
+    61.650914
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-7#shLGrenade0": [
+    19.299408,
+    62.230852
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-2-7": [
+    19.299408,
+    62.230852
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-7#shLGrenade0": [
+    19.787706,
+    62.743186
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-3-7": [
+    19.787706,
+    62.743186
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-7#shLGrenade0": [
+    20.71939,
+    61.495673
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-7": [
+    20.71939,
+    61.495673
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-7#shLGrenade1": [
+    19.344319,
+    66.773746
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-7#shLGrenade0": [
+    22.183981,
+    63.305082
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shL-4-pinpoint-7": [
+    22.183981,
+    63.305082
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-7#shRGrenade0": [
+    -11.366865,
+    49.437709
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-1-7": [
+    -11.366865,
+    49.437709
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-7#shRGrenade0": [
+    -10.652504,
+    50.017647
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-2-7": [
+    -10.652504,
+    50.017647
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-7#shRGrenade0": [
+    -10.164206,
+    50.52998
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-3-7": [
+    -10.164206,
+    50.52998
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-7#shRGrenade0": [
+    -9.232522,
+    49.282467
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-7": [
+    -9.232522,
+    49.282467
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-7#shRGrenade1": [
+    -10.607593,
+    54.560541
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-7#shRGrenade0": [
+    -7.767931,
+    51.091877
+  ],
+  "chassis-weapon-iskra-grenadeLauncher-shR-4-pinpoint-7": [
+    -7.767931,
+    51.091877
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-7#chestShieldFace": [
+    12.252648,
+    23.600303
+  ],
+  "chassis-weapon-iskra-deflector-chest-1-7": [
+    12.252648,
+    23.600303
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-7#chestShieldFace": [
+    12.059109,
+    24.069127
+  ],
+  "chassis-weapon-iskra-deflector-chest-2-7": [
+    12.059109,
+    24.069127
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-7#chestShieldFace": [
+    11.90895,
+    24.432869
+  ],
+  "chassis-weapon-iskra-deflector-chest-3-7": [
+    11.90895,
+    24.432869
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-7#chestShieldFace": [
+    11.752116,
+    24.812778
+  ],
+  "chassis-weapon-iskra-deflector-chest-4-7": [
+    11.752116,
+    24.812778
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-7#shLShieldFace": [
+    16.697126,
+    60.251672
+  ],
+  "chassis-weapon-iskra-deflector-shL-1-7": [
+    16.697126,
+    60.251672
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-7#shLShieldFace": [
+    16.503587,
+    60.720495
+  ],
+  "chassis-weapon-iskra-deflector-shL-2-7": [
+    16.503587,
+    60.720495
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-7#shLShieldFace": [
+    16.353427,
+    61.084238
+  ],
+  "chassis-weapon-iskra-deflector-shL-3-7": [
+    16.353427,
+    61.084238
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-7#shLShieldFace": [
+    16.196594,
+    61.464146
+  ],
+  "chassis-weapon-iskra-deflector-shL-4-7": [
+    16.196594,
+    61.464146
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-7#shRShieldFace": [
+    -13.254786,
+    48.038466
+  ],
+  "chassis-weapon-iskra-deflector-shR-1-7": [
+    -13.254786,
+    48.038466
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-7#shRShieldFace": [
+    -13.448325,
+    48.50729
+  ],
+  "chassis-weapon-iskra-deflector-shR-2-7": [
+    -13.448325,
+    48.50729
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-7#shRShieldFace": [
+    -13.598485,
+    48.871032
+  ],
+  "chassis-weapon-iskra-deflector-shR-3-7": [
+    -13.598485,
+    48.871032
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-7#shRShieldFace": [
+    -13.755318,
+    49.250941
+  ],
+  "chassis-weapon-iskra-deflector-shR-4-7": [
+    -13.755318,
+    49.250941
+  ],
+  "chassis-weapon-iskra-deflector-back-1-7#backShieldFace": [
+    -20.320341,
+    54.162302
+  ],
+  "chassis-weapon-iskra-deflector-back-1-7": [
+    -20.320341,
+    54.162302
+  ],
+  "chassis-weapon-iskra-deflector-back-2-7#backShieldFace": [
+    -20.126802,
+    54.47329
+  ],
+  "chassis-weapon-iskra-deflector-back-2-7": [
+    -20.126802,
+    54.47329
+  ],
+  "chassis-weapon-iskra-deflector-back-3-7#backShieldFace": [
+    -19.976642,
+    54.714575
+  ],
+  "chassis-weapon-iskra-deflector-back-3-7": [
+    -19.976642,
+    54.714575
+  ],
+  "chassis-weapon-iskra-deflector-back-4-7#backShieldFace": [
+    -19.819809,
+    54.966582
+  ],
+  "chassis-weapon-iskra-deflector-back-4-7": [
+    -19.819809,
+    54.966582
+  ]
+}

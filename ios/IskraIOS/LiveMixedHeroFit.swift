@@ -1,0 +1,130 @@
+import IskraCore
+
+/// A host chassis and the authored components installed on its attachment points.
+struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
+    let baseModel: String
+    let replacements: [String: String]
+    let scale: Double
+    let restLift: Double
+
+    private static let templates: [(id: String, blueprint: WorkshopBlueprint)] =
+        WorkshopReadyBuild.catalog.map { ($0.id.rawValue, $0.blueprint) }
+            + [("bastion-snake", WorkshopReadyBuild.bastionSnake.blueprint)]
+
+    static func match(robot: RobotID, chassis: ChassisBuild?, loadout: RobotLoadout?) -> Self? {
+        guard let chassis, let loadout else { return nil }
+        let scale = ChassisGait.modelScale(robot: robot, formScale: chassis.form.scale)
+        let restLift = ChassisGait.hoverHeight(build: chassis, time: nil) ?? 0
+        var nearest: Self?
+        for (name, blueprint) in templates where blueprint.robot == robot {
+            guard chassis.resolvedFormAppearance == blueprint.chassis.resolvedFormAppearance else { continue }
+            var replacements: [String: String] = [:]
+            if chassis[.core] != blueprint.chassis[.core] {
+                guard let donor = Self.donorID(part: .core, module: chassis[.core]) else { continue }
+                replacements["part_core"] = "core-\(name)-\(donor)"
+            }
+            let armsChanged = chassis[.arms] != blueprint.chassis[.arms]
+            if armsChanged {
+                guard let donor = Self.donorID(part: .arms, module: chassis[.arms]) else { continue }
+                replacements["slot_armL"] = "arms-\(name)-\(donor)-armL"
+                replacements["slot_armR"] = "arms-\(name)-\(donor)-armR"
+            }
+            let head = chassis[.head]
+            // All finishes of a helmet share the same graphite casting.
+            if head.withFinish(nil) != blueprint.chassis[.head].withFinish(nil) {
+                guard head.variant == nil, head.branch.map({ [ChassisBranchID.a, .b, .c, .e].contains($0) }) ?? true
+                else { continue }
+                replacements["part_head"] = "head-\(robot.rawValue)-\(head.branch?.rawValue ?? "base")-\(head.rank)"
+            }
+            for part in [ChassisPart.legs, .back] where chassis[part] != blueprint.chassis[part] {
+                guard let donor = templates.first(where: { $0.blueprint.chassis[part] == chassis[part] }) else { continue }
+                if name == "rocket", part == .legs, let finish = chassis[part].finish {
+                    let module = chassis[part]
+                    replacements["part_legs"] = "rocket-part_legs-\(module.branch?.rawValue ?? "base")-\(module.rank)-\(finish.rawValue)"
+                } else {
+                    replacements["part_" + part.rawValue] = donor.id
+                }
+            }
+            guard [ChassisPart.legs, .back].allSatisfy({
+                chassis[$0] == blueprint.chassis[$0] || replacements["part_" + $0.rawValue] != nil
+            }) else { continue }
+
+            let leftBoom = loadout[.shR] != nil && loadout[.shL] == nil
+            let originalLeftBoom = blueprint.loadout[.shR] != nil && blueprint.loadout[.shL] == nil
+            var supported = true
+            for slot in MountSlot.allCases {
+                let fitted = loadout[slot]
+                let standard = blueprint.loadout[slot]
+                if sameMesh(fitted, standard) && (slot != .back || leftBoom == originalLeftBoom) { continue }
+                let key = "slot_" + slot.rawValue
+                // Empty receivers carry real geometry too. Never discard an
+                // entire arm or the rear boom just to remove its payload.
+                let part = fitted.map { item in
+                    [item.weapon.rawValue, item.evolution?.rawValue ?? String(item.stage), item.variant]
+                        .compactMap { $0 }.joined(separator: "-")
+                } ?? "empty"
+                switch slot {
+                case .shL, .shR, .chest:
+                    replacements[key] = "mount-\(slot.rawValue)-\(part)"
+                case .back:
+                    let high = fitted?.weapon == .rail && loadout[.shL] != nil && loadout[.shR] != nil
+                    replacements[key] = "mount-back-\(part)" + (high ? "-centre" : leftBoom ? "-left" : "")
+                case .armL, .armR:
+                    guard let owner = donorID(part: .arms, module: chassis[.arms]) else {
+                        supported = false
+                        break
+                    }
+                    if fitted == nil {
+                        let bare = templates.first(where: { $0.id == owner })?.blueprint.loadout[slot] == nil
+                        replacements[key] = bare ? owner : "\(owner)-\(slot.rawValue)-empty"
+                    } else if let donor = templates.first(where: { sameMesh(fitted, $0.blueprint.loadout[slot]) }) {
+                        replacements[key] = donor.blueprint.chassis[.arms] == chassis[.arms] ? donor.id
+                            : "arms-\(donor.id)-\(owner)-\(slot.rawValue)"
+                    } else {
+                        // The arm owns the moving wrist basis. The module owns
+                        // its detachable parts, effects and local animation.
+                        replacements[key] = "wrist-\(owner)-\(slot.rawValue)"
+                        replacements["tool_" + slot.rawValue] = "tool-\(slot.rawValue)-\(part)"
+                    }
+                }
+                if !supported { break }
+            }
+            guard supported else { continue }
+            let fit = Self(baseModel: name, replacements: replacements, scale: scale, restLift: restLift)
+            if replacements.isEmpty { return fit }
+            if replacements.count < (nearest?.replacements.count ?? Int.max) {
+                nearest = fit
+            }
+        }
+        return nearest
+    }
+
+    private static func donorID(part: ChassisPart, module: ChassisModule) -> String? {
+        if let source = WorkshopReadyBuild.catalog.first(where: { $0.blueprint.chassis[part] == module }) {
+            return source.id.rawValue
+        }
+        // Keep the original ready-build keys for exact matches. Other ranks are
+        // sampled on each carrier, including its waist and both shoulder sockets.
+        guard part == .core, let finish = module.finish, module.variant == nil else { return nil }
+        switch (finish, module.rank, module.branch) {
+        case (.rocket, 0...2, nil), (.snake, 0...2, nil), (.speed, 0...2, nil),
+             (.tank, 3...5, .a?), (.fire, 3...5, .b?), (.pulse, 3...5, .c?),
+             (.rocket, 3...5, .c?), (.snake, 3...5, .b?), (.speed, 3...5, .e?):
+            return "\(finish.rawValue)-\(module.branch?.rawValue ?? "base")-\(module.rank)"
+        default:
+            return nil
+        }
+    }
+
+    var renderKey: String {
+        ([baseModel, String(scale), String(restLift)] + replacements.keys.sorted().map { "\($0)=\(replacements[$0] ?? "")" })
+            .joined(separator: "/")
+    }
+
+    private static func sameMesh(_ left: EquippedWeapon?, _ right: EquippedWeapon?) -> Bool {
+        guard let left, let right else { return left == nil && right == nil }
+        // A level inside one visual stage does not require new geometry.
+        return left.weapon == right.weapon && left.stage == right.stage
+            && left.evolution == right.evolution && left.variant == right.variant
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "orbit-beacon-warning.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "enemy-neon-gunner.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

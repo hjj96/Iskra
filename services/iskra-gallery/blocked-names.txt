@@ -1,0 +1,14 @@
+# One normalized word or phrase per line. See README for the custom production list.
+блядь
+блять
+гондон
+ебать
+мудак
+пизда
+пиздец
+уебок
+хуй
+fuck
+fucker
+motherfucker
+shit

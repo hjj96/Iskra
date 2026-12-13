@@ -1,0 +1,6434 @@
+{
+  "actor-iskra-0": [
+    38.576,
+    24.425
+  ],
+  "actor-iskra-0-fire": [
+    36.624,
+    20.457
+  ],
+  "actor-iskra-0-walk-0": [
+    40.176,
+    20.105
+  ],
+  "actor-iskra-0-walk-0-fire": [
+    37.619,
+    16.834
+  ],
+  "actor-iskra-0-dash-0": [
+    38.576,
+    24.425
+  ],
+  "actor-iskra-0-overdrive-0": [
+    38.576,
+    24.425
+  ],
+  "actor-iskra-0-overdrive-walk-0": [
+    43.414,
+    19.458
+  ],
+  "actor-iskra-0-walk-1": [
+    40.176,
+    20.811
+  ],
+  "actor-iskra-0-walk-1-fire": [
+    37.619,
+    17.54
+  ],
+  "actor-iskra-0-dash-1": [
+    19.152,
+    24.174
+  ],
+  "actor-iskra-0-overdrive-1": [
+    38.646,
+    24.417
+  ],
+  "actor-iskra-0-overdrive-walk-1": [
+    43.935,
+    20.06
+  ],
+  "actor-iskra-0-walk-2": [
+    40.176,
+    21.103
+  ],
+  "actor-iskra-0-walk-2-fire": [
+    37.619,
+    17.832
+  ],
+  "actor-iskra-0-dash-2": [
+    6.23,
+    21.418
+  ],
+  "actor-iskra-0-overdrive-2": [
+    39.044,
+    24.376
+  ],
+  "actor-iskra-0-overdrive-walk-2": [
+    44.149,
+    20.31
+  ],
+  "actor-iskra-0-walk-3": [
+    40.176,
+    20.811
+  ],
+  "actor-iskra-0-walk-3-fire": [
+    37.619,
+    17.54
+  ],
+  "actor-iskra-0-dash-3": [
+    1.04,
+    22.707
+  ],
+  "actor-iskra-0-overdrive-3": [
+    39.441,
+    24.334
+  ],
+  "actor-iskra-0-overdrive-walk-3": [
+    43.931,
+    20.061
+  ],
+  "actor-iskra-0-walk-4": [
+    40.176,
+    20.105
+  ],
+  "actor-iskra-0-walk-4-fire": [
+    37.619,
+    16.834
+  ],
+  "actor-iskra-0-dash-4": [
+    41.152,
+    21.465
+  ],
+  "actor-iskra-0-overdrive-4": [
+    39.838,
+    24.292
+  ],
+  "actor-iskra-0-overdrive-walk-4": [
+    43.408,
+    19.46
+  ],
+  "actor-iskra-0-walk-5": [
+    40.176,
+    20.811
+  ],
+  "actor-iskra-0-walk-5-fire": [
+    37.619,
+    17.54
+  ],
+  "actor-iskra-0-dash-5": [
+    67.414,
+    21.984
+  ],
+  "actor-iskra-0-overdrive-5": [
+    43.339,
+    23.923
+  ],
+  "actor-iskra-0-overdrive-walk-5": [
+    42.888,
+    20.269
+  ],
+  "actor-iskra-0-walk-6": [
+    40.176,
+    21.103
+  ],
+  "actor-iskra-0-walk-6-fire": [
+    37.619,
+    17.832
+  ],
+  "actor-iskra-0-dash-6": [
+    58.175,
+    24.293
+  ],
+  "actor-iskra-0-overdrive-6": [
+    41.369,
+    24.131
+  ],
+  "actor-iskra-0-overdrive-walk-6": [
+    42.678,
+    20.604
+  ],
+  "actor-iskra-0-walk-7": [
+    40.176,
+    20.811
+  ],
+  "actor-iskra-0-walk-7-fire": [
+    37.619,
+    17.54
+  ],
+  "actor-iskra-0-dash-7": [
+    38.576,
+    24.425
+  ],
+  "actor-iskra-0-overdrive-7": [
+    42.536,
+    24.008
+  ],
+  "actor-iskra-0-overdrive-walk-7": [
+    42.901,
+    20.267
+  ],
+  "actor-iskra-1": [
+    40.044,
+    37.704
+  ],
+  "actor-iskra-1-fire": [
+    38.594,
+    33.162
+  ],
+  "actor-iskra-1-walk-0": [
+    41.175,
+    33.845
+  ],
+  "actor-iskra-1-walk-0-fire": [
+    39.298,
+    29.825
+  ],
+  "actor-iskra-1-dash-0": [
+    40.044,
+    37.704
+  ],
+  "actor-iskra-1-overdrive-0": [
+    40.044,
+    37.704
+  ],
+  "actor-iskra-1-overdrive-walk-0": [
+    44.745,
+    34.348
+  ],
+  "actor-iskra-1-walk-1": [
+    41.175,
+    34.551
+  ],
+  "actor-iskra-1-walk-1-fire": [
+    39.298,
+    30.531
+  ],
+  "actor-iskra-1-dash-1": [
+    25.994,
+    27.756
+  ],
+  "actor-iskra-1-overdrive-1": [
+    40.121,
+    37.721
+  ],
+  "actor-iskra-1-overdrive-walk-1": [
+    45.32,
+    35.135
+  ],
+  "actor-iskra-1-walk-2": [
+    41.175,
+    34.843
+  ],
+  "actor-iskra-1-walk-2-fire": [
+    39.298,
+    30.823
+  ],
+  "actor-iskra-1-dash-2": [
+    13.781,
+    24.501
+  ],
+  "actor-iskra-1-overdrive-2": [
+    40.559,
+    37.82
+  ],
+  "actor-iskra-1-overdrive-walk-2": [
+    45.556,
+    35.461
+  ],
+  "actor-iskra-1-walk-3": [
+    41.175,
+    34.551
+  ],
+  "actor-iskra-1-walk-3-fire": [
+    39.298,
+    30.531
+  ],
+  "actor-iskra-1-dash-3": [
+    7.577,
+    38.236
+  ],
+  "actor-iskra-1-overdrive-3": [
+    40.996,
+    37.92
+  ],
+  "actor-iskra-1-overdrive-walk-3": [
+    45.315,
+    35.135
+  ],
+  "actor-iskra-1-walk-4": [
+    41.175,
+    33.845
+  ],
+  "actor-iskra-1-walk-4-fire": [
+    39.298,
+    29.825
+  ],
+  "actor-iskra-1-dash-4": [
+    35.982,
+    56.131
+  ],
+  "actor-iskra-1-overdrive-4": [
+    41.434,
+    38.019
+  ],
+  "actor-iskra-1-overdrive-walk-4": [
+    44.738,
+    34.347
+  ],
+  "actor-iskra-1-walk-5": [
+    41.175,
+    34.551
+  ],
+  "actor-iskra-1-walk-5-fire": [
+    39.298,
+    30.531
+  ],
+  "actor-iskra-1-dash-5": [
+    57.646,
+    55.534
+  ],
+  "actor-iskra-1-overdrive-5": [
+    45.291,
+    38.893
+  ],
+  "actor-iskra-1-overdrive-walk-5": [
+    44.165,
+    34.972
+  ],
+  "actor-iskra-1-walk-6": [
+    41.175,
+    34.843
+  ],
+  "actor-iskra-1-walk-6-fire": [
+    39.298,
+    30.823
+  ],
+  "actor-iskra-1-dash-6": [
+    53.736,
+    48.071
+  ],
+  "actor-iskra-1-overdrive-6": [
+    43.121,
+    38.401
+  ],
+  "actor-iskra-1-overdrive-walk-6": [
+    43.933,
+    35.232
+  ],
+  "actor-iskra-1-walk-7": [
+    41.175,
+    34.551
+  ],
+  "actor-iskra-1-walk-7-fire": [
+    39.298,
+    30.531
+  ],
+  "actor-iskra-1-dash-7": [
+    40.044,
+    37.704
+  ],
+  "actor-iskra-1-overdrive-7": [
+    44.407,
+    38.693
+  ],
+  "actor-iskra-1-overdrive-walk-7": [
+    44.18,
+    34.975
+  ],
+  "actor-iskra-2": [
+    18.054,
+    47.516
+  ],
+  "actor-iskra-2-fire": [
+    17.956,
+    42.713
+  ],
+  "actor-iskra-2-walk-0": [
+    18.054,
+    43.849
+  ],
+  "actor-iskra-2-walk-0-fire": [
+    17.956,
+    39.495
+  ],
+  "actor-iskra-2-dash-0": [
+    18.054,
+    47.516
+  ],
+  "actor-iskra-2-overdrive-0": [
+    18.054,
+    47.516
+  ],
+  "actor-iskra-2-overdrive-walk-0": [
+    19.865,
+    45.261
+  ],
+  "actor-iskra-2-walk-1": [
+    18.054,
+    44.555
+  ],
+  "actor-iskra-2-walk-1-fire": [
+    17.956,
+    40.201
+  ],
+  "actor-iskra-2-dash-1": [
+    17.531,
+    33.814
+  ],
+  "actor-iskra-2-overdrive-1": [
+    18.093,
+    47.554
+  ],
+  "actor-iskra-2-overdrive-walk-1": [
+    20.156,
+    46.194
+  ],
+  "actor-iskra-2-walk-2": [
+    18.054,
+    44.847
+  ],
+  "actor-iskra-2-walk-2-fire": [
+    17.956,
+    40.494
+  ],
+  "actor-iskra-2-dash-2": [
+    12.232,
+    33.564
+  ],
+  "actor-iskra-2-overdrive-2": [
+    18.315,
+    47.764
+  ],
+  "actor-iskra-2-overdrive-walk-2": [
+    20.276,
+    46.58
+  ],
+  "actor-iskra-2-walk-3": [
+    18.054,
+    44.555
+  ],
+  "actor-iskra-2-walk-3-fire": [
+    17.956,
+    40.201
+  ],
+  "actor-iskra-2-dash-3": [
+    6.968,
+    56.893
+  ],
+  "actor-iskra-2-overdrive-3": [
+    18.537,
+    47.975
+  ],
+  "actor-iskra-2-overdrive-walk-3": [
+    20.154,
+    46.192
+  ],
+  "actor-iskra-2-walk-4": [
+    18.054,
+    43.849
+  ],
+  "actor-iskra-2-walk-4-fire": [
+    17.956,
+    39.495
+  ],
+  "actor-iskra-2-dash-4": [
+    7.179,
+    82.606
+  ],
+  "actor-iskra-2-overdrive-4": [
+    18.759,
+    48.185
+  ],
+  "actor-iskra-2-overdrive-walk-4": [
+    19.861,
+    45.258
+  ],
+  "actor-iskra-2-walk-5": [
+    18.054,
+    44.555
+  ],
+  "actor-iskra-2-walk-5-fire": [
+    17.956,
+    40.201
+  ],
+  "actor-iskra-2-dash-5": [
+    13.302,
+    76.475
+  ],
+  "actor-iskra-2-overdrive-5": [
+    20.713,
+    50.041
+  ],
+  "actor-iskra-2-overdrive-walk-5": [
+    19.571,
+    45.737
+  ],
+  "actor-iskra-2-walk-6": [
+    18.054,
+    44.847
+  ],
+  "actor-iskra-2-walk-6-fire": [
+    17.956,
+    40.494
+  ],
+  "actor-iskra-2-dash-6": [
+    17.779,
+    62.369
+  ],
+  "actor-iskra-2-overdrive-6": [
+    19.613,
+    48.997
+  ],
+  "actor-iskra-2-overdrive-walk-6": [
+    19.453,
+    45.938
+  ],
+  "actor-iskra-2-walk-7": [
+    18.054,
+    44.555
+  ],
+  "actor-iskra-2-walk-7-fire": [
+    17.956,
+    40.201
+  ],
+  "actor-iskra-2-dash-7": [
+    18.054,
+    47.516
+  ],
+  "actor-iskra-2-overdrive-7": [
+    20.265,
+    49.616
+  ],
+  "actor-iskra-2-overdrive-walk-7": [
+    19.578,
+    45.743
+  ],
+  "actor-iskra-3": [
+    -14.511,
+    48.115
+  ],
+  "actor-iskra-3-fire": [
+    -13.2,
+    43.516
+  ],
+  "actor-iskra-3-walk-0": [
+    -15.643,
+    44.256
+  ],
+  "actor-iskra-3-walk-0-fire": [
+    -13.904,
+    40.18
+  ],
+  "actor-iskra-3-dash-0": [
+    -14.511,
+    48.115
+  ],
+  "actor-iskra-3-overdrive-0": [
+    -14.511,
+    48.115
+  ],
+  "actor-iskra-3-overdrive-walk-0": [
+    -16.652,
+    45.804
+  ],
+  "actor-iskra-3-walk-1": [
+    -15.643,
+    44.962
+  ],
+  "actor-iskra-3-walk-1-fire": [
+    -13.904,
+    40.886
+  ],
+  "actor-iskra-3-dash-1": [
+    -1.28,
+    38.798
+  ],
+  "actor-iskra-3-overdrive-1": [
+    -14.533,
+    48.155
+  ],
+  "actor-iskra-3-overdrive-walk-1": [
+    -16.814,
+    46.758
+  ],
+  "actor-iskra-3-walk-2": [
+    -15.643,
+    45.254
+  ],
+  "actor-iskra-3-walk-2-fire": [
+    -13.904,
+    41.178
+  ],
+  "actor-iskra-3-dash-2": [
+    2.491,
+    43.298
+  ],
+  "actor-iskra-3-overdrive-2": [
+    -14.657,
+    48.382
+  ],
+  "actor-iskra-3-overdrive-walk-2": [
+    -16.881,
+    47.153
+  ],
+  "actor-iskra-3-walk-3": [
+    -15.643,
+    44.962
+  ],
+  "actor-iskra-3-walk-3-fire": [
+    -13.904,
+    40.886
+  ],
+  "actor-iskra-3-dash-3": [
+    -0.429,
+    67.749
+  ],
+  "actor-iskra-3-overdrive-3": [
+    -14.782,
+    48.609
+  ],
+  "actor-iskra-3-overdrive-walk-3": [
+    -16.813,
+    46.756
+  ],
+  "actor-iskra-3-walk-4": [
+    -15.643,
+    44.256
+  ],
+  "actor-iskra-3-walk-4-fire": [
+    -13.904,
+    40.18
+  ],
+  "actor-iskra-3-dash-4": [
+    -28.385,
+    85.382
+  ],
+  "actor-iskra-3-overdrive-4": [
+    -14.906,
+    48.836
+  ],
+  "actor-iskra-3-overdrive-walk-4": [
+    -16.65,
+    45.801
+  ],
+  "actor-iskra-3-walk-5": [
+    -15.643,
+    44.962
+  ],
+  "actor-iskra-3-walk-5-fire": [
+    -13.904,
+    40.886
+  ],
+  "actor-iskra-3-dash-5": [
+    -39.642,
+    72.54
+  ],
+  "actor-iskra-3-overdrive-5": [
+    -15.999,
+    50.837
+  ],
+  "actor-iskra-3-overdrive-walk-5": [
+    -16.488,
+    46.258
+  ],
+  "actor-iskra-3-walk-6": [
+    -15.643,
+    45.254
+  ],
+  "actor-iskra-3-walk-6-fire": [
+    -13.904,
+    41.178
+  ],
+  "actor-iskra-3-dash-6": [
+    -28.634,
+    58.811
+  ],
+  "actor-iskra-3-overdrive-6": [
+    -15.384,
+    49.711
+  ],
+  "actor-iskra-3-overdrive-walk-6": [
+    -16.422,
+    46.45
+  ],
+  "actor-iskra-3-walk-7": [
+    -15.643,
+    44.962
+  ],
+  "actor-iskra-3-walk-7-fire": [
+    -13.904,
+    40.886
+  ],
+  "actor-iskra-3-dash-7": [
+    -14.511,
+    48.115
+  ],
+  "actor-iskra-3-overdrive-7": [
+    -15.748,
+    50.378
+  ],
+  "actor-iskra-3-overdrive-walk-7": [
+    -16.492,
+    46.264
+  ],
+  "actor-iskra-4": [
+    -38.576,
+    39.148
+  ],
+  "actor-iskra-4-fire": [
+    -36.624,
+    35.101
+  ],
+  "actor-iskra-4-walk-0": [
+    -40.176,
+    34.828
+  ],
+  "actor-iskra-4-walk-0-fire": [
+    -37.619,
+    31.478
+  ],
+  "actor-iskra-4-dash-0": [
+    -38.576,
+    39.148
+  ],
+  "actor-iskra-4-overdrive-0": [
+    -38.576,
+    39.148
+  ],
+  "actor-iskra-4-overdrive-walk-0": [
+    -43.414,
+    35.658
+  ],
+  "actor-iskra-4-walk-1": [
+    -40.176,
+    35.534
+  ],
+  "actor-iskra-4-walk-1-fire": [
+    -37.619,
+    32.183
+  ],
+  "actor-iskra-4-dash-1": [
+    -19.42,
+    39.789
+  ],
+  "actor-iskra-4-overdrive-1": [
+    -38.646,
+    39.173
+  ],
+  "actor-iskra-4-overdrive-walk-1": [
+    -43.935,
+    36.498
+  ],
+  "actor-iskra-4-walk-2": [
+    -40.176,
+    35.827
+  ],
+  "actor-iskra-4-walk-2-fire": [
+    -37.619,
+    32.476
+  ],
+  "actor-iskra-4-dash-2": [
+    -9.736,
+    48.001
+  ],
+  "actor-iskra-4-overdrive-2": [
+    -39.044,
+    39.312
+  ],
+  "actor-iskra-4-overdrive-walk-2": [
+    -44.149,
+    36.845
+  ],
+  "actor-iskra-4-walk-3": [
+    -40.176,
+    35.534
+  ],
+  "actor-iskra-4-walk-3-fire": [
+    -37.619,
+    32.183
+  ],
+  "actor-iskra-4-dash-3": [
+    -10.283,
+    64.446
+  ],
+  "actor-iskra-4-overdrive-3": [
+    -39.441,
+    39.451
+  ],
+  "actor-iskra-4-overdrive-walk-3": [
+    -43.931,
+    36.497
+  ],
+  "actor-iskra-4-walk-4": [
+    -40.176,
+    34.828
+  ],
+  "actor-iskra-4-walk-4-fire": [
+    -37.619,
+    31.478
+  ],
+  "actor-iskra-4-dash-4": [
+    -49.877,
+    62.833
+  ],
+  "actor-iskra-4-overdrive-4": [
+    -39.838,
+    39.59
+  ],
+  "actor-iskra-4-overdrive-walk-4": [
+    -43.407,
+    35.657
+  ],
+  "actor-iskra-4-walk-5": [
+    -40.176,
+    35.534
+  ],
+  "actor-iskra-4-walk-5-fire": [
+    -37.619,
+    32.183
+  ],
+  "actor-iskra-4-dash-5": [
+    -70.172,
+    46.034
+  ],
+  "actor-iskra-4-overdrive-5": [
+    -43.339,
+    40.815
+  ],
+  "actor-iskra-4-overdrive-walk-5": [
+    -42.888,
+    36.229
+  ],
+  "actor-iskra-4-walk-6": [
+    -40.176,
+    35.827
+  ],
+  "actor-iskra-4-walk-6-fire": [
+    -37.619,
+    32.476
+  ],
+  "actor-iskra-4-dash-6": [
+    -58.315,
+    39.483
+  ],
+  "actor-iskra-4-overdrive-6": [
+    -41.369,
+    40.126
+  ],
+  "actor-iskra-4-overdrive-walk-6": [
+    -42.678,
+    36.468
+  ],
+  "actor-iskra-4-walk-7": [
+    -40.176,
+    35.534
+  ],
+  "actor-iskra-4-walk-7-fire": [
+    -37.619,
+    32.183
+  ],
+  "actor-iskra-4-dash-7": [
+    -38.576,
+    39.148
+  ],
+  "actor-iskra-4-overdrive-7": [
+    -42.536,
+    40.534
+  ],
+  "actor-iskra-4-overdrive-walk-7": [
+    -42.901,
+    36.233
+  ],
+  "actor-iskra-5": [
+    -40.044,
+    25.869
+  ],
+  "actor-iskra-5-fire": [
+    -38.594,
+    22.397
+  ],
+  "actor-iskra-5-walk-0": [
+    -41.175,
+    21.088
+  ],
+  "actor-iskra-5-walk-0-fire": [
+    -39.298,
+    18.486
+  ],
+  "actor-iskra-5-dash-0": [
+    -40.044,
+    25.869
+  ],
+  "actor-iskra-5-overdrive-0": [
+    -40.044,
+    25.869
+  ],
+  "actor-iskra-5-overdrive-walk-0": [
+    -44.745,
+    20.768
+  ],
+  "actor-iskra-5-walk-1": [
+    -41.175,
+    21.794
+  ],
+  "actor-iskra-5-walk-1-fire": [
+    -39.298,
+    19.192
+  ],
+  "actor-iskra-5-dash-1": [
+    -26.263,
+    36.206
+  ],
+  "actor-iskra-5-overdrive-1": [
+    -40.121,
+    25.869
+  ],
+  "actor-iskra-5-overdrive-walk-1": [
+    -45.32,
+    21.423
+  ],
+  "actor-iskra-5-walk-2": [
+    -41.175,
+    22.086
+  ],
+  "actor-iskra-5-walk-2-fire": [
+    -39.298,
+    19.485
+  ],
+  "actor-iskra-5-dash-2": [
+    -17.287,
+    44.918
+  ],
+  "actor-iskra-5-overdrive-2": [
+    -40.559,
+    25.867
+  ],
+  "actor-iskra-5-overdrive-walk-2": [
+    -45.556,
+    21.694
+  ],
+  "actor-iskra-5-walk-3": [
+    -41.175,
+    21.794
+  ],
+  "actor-iskra-5-walk-3-fire": [
+    -39.298,
+    19.192
+  ],
+  "actor-iskra-5-dash-3": [
+    -16.82,
+    48.917
+  ],
+  "actor-iskra-5-overdrive-3": [
+    -40.996,
+    25.865
+  ],
+  "actor-iskra-5-overdrive-walk-3": [
+    -45.315,
+    21.423
+  ],
+  "actor-iskra-5-walk-4": [
+    -41.175,
+    21.088
+  ],
+  "actor-iskra-5-walk-4-fire": [
+    -39.298,
+    18.486
+  ],
+  "actor-iskra-5-dash-4": [
+    -44.707,
+    28.167
+  ],
+  "actor-iskra-5-overdrive-4": [
+    -41.434,
+    25.863
+  ],
+  "actor-iskra-5-overdrive-walk-4": [
+    -44.738,
+    20.769
+  ],
+  "actor-iskra-5-walk-5": [
+    -41.175,
+    21.794
+  ],
+  "actor-iskra-5-walk-5-fire": [
+    -39.298,
+    19.192
+  ],
+  "actor-iskra-5-dash-5": [
+    -60.404,
+    12.484
+  ],
+  "actor-iskra-5-overdrive-5": [
+    -45.291,
+    25.845
+  ],
+  "actor-iskra-5-overdrive-walk-5": [
+    -44.165,
+    21.526
+  ],
+  "actor-iskra-5-walk-6": [
+    -41.175,
+    22.086
+  ],
+  "actor-iskra-5-walk-6-fire": [
+    -39.298,
+    19.485
+  ],
+  "actor-iskra-5-dash-6": [
+    -53.876,
+    15.705
+  ],
+  "actor-iskra-5-overdrive-6": [
+    -43.121,
+    25.855
+  ],
+  "actor-iskra-5-overdrive-walk-6": [
+    -43.933,
+    21.839
+  ],
+  "actor-iskra-5-walk-7": [
+    -41.175,
+    21.794
+  ],
+  "actor-iskra-5-walk-7-fire": [
+    -39.298,
+    19.192
+  ],
+  "actor-iskra-5-dash-7": [
+    -40.044,
+    25.869
+  ],
+  "actor-iskra-5-overdrive-7": [
+    -44.407,
+    25.849
+  ],
+  "actor-iskra-5-overdrive-walk-7": [
+    -44.179,
+    21.525
+  ],
+  "actor-iskra-6": [
+    -18.054,
+    16.057
+  ],
+  "actor-iskra-6-fire": [
+    -17.956,
+    12.846
+  ],
+  "actor-iskra-6-walk-0": [
+    -18.054,
+    11.085
+  ],
+  "actor-iskra-6-walk-0-fire": [
+    -17.956,
+    8.816
+  ],
+  "actor-iskra-6-dash-0": [
+    -18.054,
+    16.057
+  ],
+  "actor-iskra-6-overdrive-0": [
+    -18.054,
+    16.057
+  ],
+  "actor-iskra-6-overdrive-walk-0": [
+    -19.865,
+    9.856
+  ],
+  "actor-iskra-6-walk-1": [
+    -18.054,
+    11.79
+  ],
+  "actor-iskra-6-walk-1-fire": [
+    -17.956,
+    9.522
+  ],
+  "actor-iskra-6-dash-1": [
+    -17.799,
+    30.149
+  ],
+  "actor-iskra-6-overdrive-1": [
+    -18.093,
+    16.037
+  ],
+  "actor-iskra-6-overdrive-walk-1": [
+    -20.156,
+    10.364
+  ],
+  "actor-iskra-6-walk-2": [
+    -18.054,
+    12.083
+  ],
+  "actor-iskra-6-walk-2-fire": [
+    -17.956,
+    9.814
+  ],
+  "actor-iskra-6-dash-2": [
+    -15.738,
+    35.855
+  ],
+  "actor-iskra-6-overdrive-2": [
+    -18.315,
+    15.923
+  ],
+  "actor-iskra-6-overdrive-walk-2": [
+    -20.276,
+    10.575
+  ],
+  "actor-iskra-6-walk-3": [
+    -18.054,
+    11.79
+  ],
+  "actor-iskra-6-walk-3-fire": [
+    -17.956,
+    9.522
+  ],
+  "actor-iskra-6-dash-3": [
+    -16.211,
+    30.26
+  ],
+  "actor-iskra-6-overdrive-3": [
+    -18.537,
+    15.81
+  ],
+  "actor-iskra-6-overdrive-walk-3": [
+    -20.154,
+    10.366
+  ],
+  "actor-iskra-6-walk-4": [
+    -18.054,
+    11.085
+  ],
+  "actor-iskra-6-walk-4-fire": [
+    -17.956,
+    8.816
+  ],
+  "actor-iskra-6-dash-4": [
+    -15.904,
+    1.691
+  ],
+  "actor-iskra-6-overdrive-4": [
+    -18.759,
+    15.696
+  ],
+  "actor-iskra-6-overdrive-walk-4": [
+    -19.861,
+    9.858
+  ],
+  "actor-iskra-6-walk-5": [
+    -18.054,
+    11.79
+  ],
+  "actor-iskra-6-walk-5-fire": [
+    -17.956,
+    9.522
+  ],
+  "actor-iskra-6-dash-5": [
+    -16.06,
+    -8.457
+  ],
+  "actor-iskra-6-overdrive-5": [
+    -20.713,
+    14.697
+  ],
+  "actor-iskra-6-overdrive-walk-5": [
+    -19.571,
+    10.761
+  ],
+  "actor-iskra-6-walk-6": [
+    -18.054,
+    12.083
+  ],
+  "actor-iskra-6-walk-6-fire": [
+    -17.956,
+    9.814
+  ],
+  "actor-iskra-6-dash-6": [
+    -17.919,
+    1.407
+  ],
+  "actor-iskra-6-overdrive-6": [
+    -19.613,
+    15.259
+  ],
+  "actor-iskra-6-overdrive-walk-6": [
+    -19.453,
+    11.133
+  ],
+  "actor-iskra-6-walk-7": [
+    -18.054,
+    11.79
+  ],
+  "actor-iskra-6-walk-7-fire": [
+    -17.956,
+    9.522
+  ],
+  "actor-iskra-6-dash-7": [
+    -18.054,
+    16.057
+  ],
+  "actor-iskra-6-overdrive-7": [
+    -20.265,
+    14.926
+  ],
+  "actor-iskra-6-overdrive-walk-7": [
+    -19.578,
+    10.756
+  ],
+  "actor-iskra-7": [
+    14.511,
+    15.458
+  ],
+  "actor-iskra-7-fire": [
+    13.2,
+    12.042
+  ],
+  "actor-iskra-7-walk-0": [
+    15.643,
+    10.677
+  ],
+  "actor-iskra-7-walk-0-fire": [
+    13.904,
+    8.132
+  ],
+  "actor-iskra-7-dash-0": [
+    14.511,
+    15.458
+  ],
+  "actor-iskra-7-overdrive-0": [
+    14.511,
+    15.458
+  ],
+  "actor-iskra-7-overdrive-walk-0": [
+    16.652,
+    9.313
+  ],
+  "actor-iskra-7-walk-1": [
+    15.643,
+    11.383
+  ],
+  "actor-iskra-7-walk-1-fire": [
+    13.904,
+    8.838
+  ],
+  "actor-iskra-7-dash-1": [
+    1.012,
+    25.165
+  ],
+  "actor-iskra-7-overdrive-1": [
+    14.533,
+    15.435
+  ],
+  "actor-iskra-7-overdrive-walk-1": [
+    16.814,
+    9.799
+  ],
+  "actor-iskra-7-walk-2": [
+    15.643,
+    11.675
+  ],
+  "actor-iskra-7-walk-2-fire": [
+    13.904,
+    9.13
+  ],
+  "actor-iskra-7-dash-2": [
+    -5.997,
+    26.121
+  ],
+  "actor-iskra-7-overdrive-2": [
+    14.657,
+    15.305
+  ],
+  "actor-iskra-7-overdrive-walk-2": [
+    16.881,
+    10.001
+  ],
+  "actor-iskra-7-walk-3": [
+    15.643,
+    11.383
+  ],
+  "actor-iskra-7-walk-3-fire": [
+    13.904,
+    8.838
+  ],
+  "actor-iskra-7-dash-3": [
+    -8.814,
+    19.404
+  ],
+  "actor-iskra-7-overdrive-3": [
+    14.782,
+    15.176
+  ],
+  "actor-iskra-7-overdrive-walk-3": [
+    16.813,
+    9.801
+  ],
+  "actor-iskra-7-walk-4": [
+    15.643,
+    10.677
+  ],
+  "actor-iskra-7-walk-4-fire": [
+    13.904,
+    8.132
+  ],
+  "actor-iskra-7-dash-4": [
+    19.66,
+    -1.085
+  ],
+  "actor-iskra-7-overdrive-4": [
+    14.906,
+    15.046
+  ],
+  "actor-iskra-7-overdrive-walk-4": [
+    16.65,
+    9.316
+  ],
+  "actor-iskra-7-walk-5": [
+    15.643,
+    11.383
+  ],
+  "actor-iskra-7-walk-5-fire": [
+    13.904,
+    8.838
+  ],
+  "actor-iskra-7-dash-5": [
+    36.884,
+    -4.522
+  ],
+  "actor-iskra-7-overdrive-5": [
+    15.999,
+    13.901
+  ],
+  "actor-iskra-7-overdrive-walk-5": [
+    16.488,
+    10.241
+  ],
+  "actor-iskra-7-walk-6": [
+    15.643,
+    11.675
+  ],
+  "actor-iskra-7-walk-6-fire": [
+    13.904,
+    9.13
+  ],
+  "actor-iskra-7-dash-6": [
+    28.494,
+    4.964
+  ],
+  "actor-iskra-7-overdrive-6": [
+    15.384,
+    14.545
+  ],
+  "actor-iskra-7-overdrive-walk-6": [
+    16.422,
+    10.621
+  ],
+  "actor-iskra-7-walk-7": [
+    15.643,
+    11.383
+  ],
+  "actor-iskra-7-walk-7-fire": [
+    13.904,
+    8.838
+  ],
+  "actor-iskra-7-dash-7": [
+    14.511,
+    15.458
+  ],
+  "actor-iskra-7-overdrive-7": [
+    15.748,
+    14.163
+  ],
+  "actor-iskra-7-overdrive-walk-7": [
+    16.492,
+    10.235
+  ],
+  "actor-osa-0": [
+    2.853,
+    54.192
+  ],
+  "actor-osa-0-walk-0": [
+    6.857,
+    53.66
+  ],
+  "actor-osa-0-dash-0": [
+    2.853,
+    54.192
+  ],
+  "actor-osa-0-overdrive-0": [
+    2.853,
+    54.192
+  ],
+  "actor-osa-0-overdrive-walk-0": [
+    6.937,
+    56.08
+  ],
+  "actor-osa-0-walk-1": [
+    6.857,
+    54.295
+  ],
+  "actor-osa-0-dash-1": [
+    -15.32,
+    55.025
+  ],
+  "actor-osa-0-overdrive-1": [
+    2.85,
+    54.244
+  ],
+  "actor-osa-0-overdrive-walk-1": [
+    6.95,
+    57.105
+  ],
+  "actor-osa-0-walk-2": [
+    6.857,
+    54.558
+  ],
+  "actor-osa-0-dash-2": [
+    -19.299,
+    59.417
+  ],
+  "actor-osa-0-overdrive-2": [
+    2.83,
+    54.539
+  ],
+  "actor-osa-0-overdrive-walk-2": [
+    6.955,
+    57.528
+  ],
+  "actor-osa-0-walk-3": [
+    6.857,
+    54.295
+  ],
+  "actor-osa-0-dash-3": [
+    -4.718,
+    57.124
+  ],
+  "actor-osa-0-overdrive-3": [
+    2.81,
+    54.834
+  ],
+  "actor-osa-0-overdrive-walk-3": [
+    6.95,
+    57.102
+  ],
+  "actor-osa-0-walk-4": [
+    6.857,
+    53.66
+  ],
+  "actor-osa-0-dash-4": [
+    33.677,
+    59.146
+  ],
+  "actor-osa-0-overdrive-4": [
+    2.79,
+    55.129
+  ],
+  "actor-osa-0-overdrive-walk-4": [
+    6.937,
+    56.075
+  ],
+  "actor-osa-0-walk-5": [
+    6.857,
+    54.295
+  ],
+  "actor-osa-0-dash-5": [
+    38.467,
+    57.466
+  ],
+  "actor-osa-0-overdrive-5": [
+    2.614,
+    57.728
+  ],
+  "actor-osa-0-overdrive-walk-5": [
+    6.924,
+    56.322
+  ],
+  "actor-osa-0-walk-6": [
+    6.857,
+    54.558
+  ],
+  "actor-osa-0-dash-6": [
+    22.845,
+    54.308
+  ],
+  "actor-osa-0-overdrive-6": [
+    2.713,
+    56.266
+  ],
+  "actor-osa-0-overdrive-walk-6": [
+    6.919,
+    56.428
+  ],
+  "actor-osa-0-walk-7": [
+    6.857,
+    54.295
+  ],
+  "actor-osa-0-dash-7": [
+    2.853,
+    54.192
+  ],
+  "actor-osa-0-overdrive-7": [
+    2.654,
+    57.133
+  ],
+  "actor-osa-0-overdrive-walk-7": [
+    6.924,
+    56.332
+  ],
+  "actor-osa-1": [
+    -11.461,
+    52.738
+  ],
+  "actor-osa-1-walk-0": [
+    -8.629,
+    53.36
+  ],
+  "actor-osa-1-dash-0": [
+    -11.461,
+    52.738
+  ],
+  "actor-osa-1-overdrive-0": [
+    -11.461,
+    52.738
+  ],
+  "actor-osa-1-overdrive-walk-0": [
+    -9.403,
+    55.668
+  ],
+  "actor-osa-1-walk-1": [
+    -8.629,
+    53.996
+  ],
+  "actor-osa-1-dash-1": [
+    -24.897,
+    44.203
+  ],
+  "actor-osa-1-overdrive-1": [
+    -11.481,
+    52.787
+  ],
+  "actor-osa-1-overdrive-walk-1": [
+    -9.528,
+    56.674
+  ],
+  "actor-osa-1-walk-2": [
+    -8.629,
+    54.259
+  ],
+  "actor-osa-1-dash-2": [
+    -31.681,
+    49.095
+  ],
+  "actor-osa-1-overdrive-2": [
+    -11.597,
+    53.059
+  ],
+  "actor-osa-1-overdrive-walk-2": [
+    -9.579,
+    57.09
+  ],
+  "actor-osa-1-walk-3": [
+    -8.629,
+    53.996
+  ],
+  "actor-osa-1-dash-3": [
+    -25.907,
+    63.093
+  ],
+  "actor-osa-1-overdrive-3": [
+    -11.713,
+    53.332
+  ],
+  "actor-osa-1-overdrive-walk-3": [
+    -9.527,
+    56.671
+  ],
+  "actor-osa-1-walk-4": [
+    -8.629,
+    53.36
+  ],
+  "actor-osa-1-dash-4": [
+    2.926,
+    81.578
+  ],
+  "actor-osa-1-overdrive-4": [
+    -11.829,
+    53.605
+  ],
+  "actor-osa-1-overdrive-walk-4": [
+    -9.402,
+    55.663
+  ],
+  "actor-osa-1-walk-5": [
+    -8.629,
+    53.996
+  ],
+  "actor-osa-1-dash-5": [
+    11.249,
+    75.588
+  ],
+  "actor-osa-1-overdrive-5": [
+    -12.849,
+    56.008
+  ],
+  "actor-osa-1-overdrive-walk-5": [
+    -9.277,
+    55.928
+  ],
+  "actor-osa-1-walk-6": [
+    -8.629,
+    54.259
+  ],
+  "actor-osa-1-dash-6": [
+    2.595,
+    63.332
+  ],
+  "actor-osa-1-overdrive-6": [
+    -12.275,
+    54.656
+  ],
+  "actor-osa-1-overdrive-walk-6": [
+    -9.227,
+    56.042
+  ],
+  "actor-osa-1-walk-7": [
+    -8.629,
+    53.996
+  ],
+  "actor-osa-1-dash-7": [
+    -11.461,
+    52.738
+  ],
+  "actor-osa-1-overdrive-7": [
+    -12.615,
+    55.457
+  ],
+  "actor-osa-1-overdrive-walk-7": [
+    -9.281,
+    55.937
+  ],
+  "actor-osa-2": [
+    -19.061,
+    47.583
+  ],
+  "actor-osa-2-walk-0": [
+    -19.061,
+    48.683
+  ],
+  "actor-osa-2-dash-0": [
+    -19.061,
+    47.583
+  ],
+  "actor-osa-2-overdrive-0": [
+    -19.061,
+    47.583
+  ],
+  "actor-osa-2-overdrive-walk-0": [
+    -20.23,
+    50.653
+  ],
+  "actor-osa-2-walk-1": [
+    -19.061,
+    49.319
+  ],
+  "actor-osa-2-dash-1": [
+    -19.491,
+    35.026
+  ],
+  "actor-osa-2-overdrive-1": [
+    -19.087,
+    47.623
+  ],
+  "actor-osa-2-overdrive-walk-1": [
+    -20.418,
+    51.605
+  ],
+  "actor-osa-2-walk-2": [
+    -19.061,
+    49.582
+  ],
+  "actor-osa-2-dash-2": [
+    -21.918,
+    39.226
+  ],
+  "actor-osa-2-overdrive-2": [
+    -19.23,
+    47.851
+  ],
+  "actor-osa-2-overdrive-walk-2": [
+    -20.495,
+    51.998
+  ],
+  "actor-osa-2-walk-3": [
+    -19.061,
+    49.319
+  ],
+  "actor-osa-2-dash-3": [
+    -25.963,
+    57.139
+  ],
+  "actor-osa-2-overdrive-3": [
+    -19.373,
+    48.079
+  ],
+  "actor-osa-2-overdrive-walk-3": [
+    -20.416,
+    51.602
+  ],
+  "actor-osa-2-walk-4": [
+    -19.061,
+    48.683
+  ],
+  "actor-osa-2-dash-4": [
+    -23.685,
+    84.089
+  ],
+  "actor-osa-2-overdrive-4": [
+    -19.517,
+    48.307
+  ],
+  "actor-osa-2-overdrive-walk-4": [
+    -20.228,
+    50.649
+  ],
+  "actor-osa-2-walk-5": [
+    -19.061,
+    49.319
+  ],
+  "actor-osa-2-dash-5": [
+    -20.749,
+    77.971
+  ],
+  "actor-osa-2-overdrive-5": [
+    -20.78,
+    50.314
+  ],
+  "actor-osa-2-overdrive-walk-5": [
+    -20.04,
+    50.968
+  ],
+  "actor-osa-2-walk-6": [
+    -19.061,
+    49.582
+  ],
+  "actor-osa-2-dash-6": [
+    -19.121,
+    62.498
+  ],
+  "actor-osa-2-overdrive-6": [
+    -20.069,
+    49.185
+  ],
+  "actor-osa-2-overdrive-walk-6": [
+    -19.964,
+    51.103
+  ],
+  "actor-osa-2-walk-7": [
+    -19.061,
+    49.319
+  ],
+  "actor-osa-2-dash-7": [
+    -19.061,
+    47.583
+  ],
+  "actor-osa-2-overdrive-7": [
+    -20.49,
+    49.854
+  ],
+  "actor-osa-2-overdrive-walk-7": [
+    -20.045,
+    50.976
+  ],
+  "actor-osa-3": [
+    -15.496,
+    41.747
+  ],
+  "actor-osa-3-walk-0": [
+    -18.327,
+    42.369
+  ],
+  "actor-osa-3-dash-0": [
+    -15.496,
+    41.747
+  ],
+  "actor-osa-3-overdrive-0": [
+    -15.496,
+    41.747
+  ],
+  "actor-osa-3-overdrive-walk-0": [
+    -19.201,
+    43.973
+  ],
+  "actor-osa-3-walk-1": [
+    -18.327,
+    43.004
+  ],
+  "actor-osa-3-dash-1": [
+    -2.268,
+    32.869
+  ],
+  "actor-osa-3-overdrive-1": [
+    -15.511,
+    41.779
+  ],
+  "actor-osa-3-overdrive-walk-1": [
+    -19.342,
+    44.866
+  ],
+  "actor-osa-3-walk-2": [
+    -18.327,
+    43.267
+  ],
+  "actor-osa-3-dash-2": [
+    4.271,
+    35.589
+  ],
+  "actor-osa-3-overdrive-2": [
+    -15.598,
+    41.966
+  ],
+  "actor-osa-3-overdrive-walk-2": [
+    -19.399,
+    45.236
+  ],
+  "actor-osa-3-walk-3": [
+    -18.327,
+    43.004
+  ],
+  "actor-osa-3-dash-3": [
+    -4.853,
+    42.749
+  ],
+  "actor-osa-3-overdrive-3": [
+    -15.684,
+    42.152
+  ],
+  "actor-osa-3-overdrive-walk-3": [
+    -19.34,
+    44.864
+  ],
+  "actor-osa-3-walk-4": [
+    -18.327,
+    42.369
+  ],
+  "actor-osa-3-dash-4": [
+    -30.568,
+    65.207
+  ],
+  "actor-osa-3-overdrive-4": [
+    -15.771,
+    42.339
+  ],
+  "actor-osa-3-overdrive-walk-4": [
+    -19.199,
+    43.97
+  ],
+  "actor-osa-3-walk-5": [
+    -18.327,
+    43.004
+  ],
+  "actor-osa-3-dash-5": [
+    -38.784,
+    63.22
+  ],
+  "actor-osa-3-overdrive-5": [
+    -16.532,
+    43.982
+  ],
+  "actor-osa-3-overdrive-walk-5": [
+    -19.059,
+    44.347
+  ],
+  "actor-osa-3-walk-6": [
+    -18.327,
+    43.267
+  ],
+  "actor-osa-3-dash-6": [
+    -29.583,
+    52.293
+  ],
+  "actor-osa-3-overdrive-6": [
+    -16.104,
+    43.058
+  ],
+  "actor-osa-3-overdrive-walk-6": [
+    -19.002,
+    44.506
+  ],
+  "actor-osa-3-walk-7": [
+    -18.327,
+    43.004
+  ],
+  "actor-osa-3-dash-7": [
+    -15.496,
+    41.747
+  ],
+  "actor-osa-3-overdrive-7": [
+    -16.358,
+    43.606
+  ],
+  "actor-osa-3-overdrive-walk-7": [
+    -19.063,
+    44.354
+  ],
+  "actor-osa-4": [
+    -2.853,
+    38.647
+  ],
+  "actor-osa-4-walk-0": [
+    -6.857,
+    38.115
+  ],
+  "actor-osa-4-dash-0": [
+    -2.853,
+    38.647
+  ],
+  "actor-osa-4-overdrive-0": [
+    -2.853,
+    38.647
+  ],
+  "actor-osa-4-overdrive-walk-0": [
+    -6.919,
+    39.541
+  ],
+  "actor-osa-4-walk-1": [
+    -6.857,
+    38.75
+  ],
+  "actor-osa-4-dash-1": [
+    16.682,
+    38.997
+  ],
+  "actor-osa-4-overdrive-1": [
+    -2.849,
+    38.678
+  ],
+  "actor-osa-4-overdrive-walk-1": [
+    -6.929,
+    40.406
+  ],
+  "actor-osa-4-walk-2": [
+    -6.857,
+    39.013
+  ],
+  "actor-osa-4-dash-2": [
+    31.546,
+    40.316
+  ],
+  "actor-osa-4-overdrive-2": [
+    -2.828,
+    38.851
+  ],
+  "actor-osa-4-overdrive-walk-2": [
+    -6.933,
+    40.763
+  ],
+  "actor-osa-4-walk-3": [
+    -6.857,
+    38.75
+  ],
+  "actor-osa-4-dash-3": [
+    25.057,
+    28.354
+  ],
+  "actor-osa-4-overdrive-3": [
+    -2.806,
+    39.024
+  ],
+  "actor-osa-4-overdrive-walk-3": [
+    -6.929,
+    40.404
+  ],
+  "actor-osa-4-walk-4": [
+    -6.857,
+    38.115
+  ],
+  "actor-osa-4-dash-4": [
+    -13.691,
+    35.994
+  ],
+  "actor-osa-4-overdrive-4": [
+    -2.785,
+    39.197
+  ],
+  "actor-osa-4-overdrive-walk-4": [
+    -6.919,
+    39.538
+  ],
+  "actor-osa-4-walk-5": [
+    -6.857,
+    38.75
+  ],
+  "actor-osa-4-dash-5": [
+    -32.292,
+    39.976
+  ],
+  "actor-osa-4-overdrive-5": [
+    -2.595,
+    40.722
+  ],
+  "actor-osa-4-overdrive-walk-5": [
+    -6.909,
+    39.945
+  ],
+  "actor-osa-4-walk-6": [
+    -6.857,
+    39.013
+  ],
+  "actor-osa-4-dash-6": [
+    -22.662,
+    38.696
+  ],
+  "actor-osa-4-overdrive-6": [
+    -2.702,
+    39.864
+  ],
+  "actor-osa-4-overdrive-walk-6": [
+    -6.905,
+    40.115
+  ],
+  "actor-osa-4-walk-7": [
+    -6.857,
+    38.75
+  ],
+  "actor-osa-4-dash-7": [
+    -2.853,
+    38.647
+  ],
+  "actor-osa-4-overdrive-7": [
+    -2.638,
+    40.373
+  ],
+  "actor-osa-4-overdrive-walk-7": [
+    -6.91,
+    39.95
+  ],
+  "actor-osa-5": [
+    11.461,
+    40.101
+  ],
+  "actor-osa-5-walk-0": [
+    8.629,
+    38.414
+  ],
+  "actor-osa-5-dash-0": [
+    11.461,
+    40.101
+  ],
+  "actor-osa-5-overdrive-0": [
+    11.461,
+    40.101
+  ],
+  "actor-osa-5-overdrive-walk-0": [
+    9.421,
+    39.953
+  ],
+  "actor-osa-5-walk-1": [
+    8.629,
+    39.049
+  ],
+  "actor-osa-5-dash-1": [
+    26.259,
+    49.819
+  ],
+  "actor-osa-5-overdrive-1": [
+    11.482,
+    40.136
+  ],
+  "actor-osa-5-overdrive-walk-1": [
+    9.548,
+    40.836
+  ],
+  "actor-osa-5-walk-2": [
+    8.629,
+    39.312
+  ],
+  "actor-osa-5-dash-2": [
+    43.928,
+    50.638
+  ],
+  "actor-osa-5-overdrive-2": [
+    11.599,
+    40.331
+  ],
+  "actor-osa-5-overdrive-walk-2": [
+    9.601,
+    41.201
+  ],
+  "actor-osa-5-walk-3": [
+    8.629,
+    39.049
+  ],
+  "actor-osa-5-dash-3": [
+    46.246,
+    22.385
+  ],
+  "actor-osa-5-overdrive-3": [
+    11.716,
+    40.526
+  ],
+  "actor-osa-5-overdrive-walk-3": [
+    9.547,
+    40.834
+  ],
+  "actor-osa-5-walk-4": [
+    8.629,
+    38.414
+  ],
+  "actor-osa-5-dash-4": [
+    17.061,
+    13.562
+  ],
+  "actor-osa-5-overdrive-4": [
+    11.834,
+    40.722
+  ],
+  "actor-osa-5-overdrive-walk-4": [
+    9.419,
+    39.95
+  ],
+  "actor-osa-5-walk-5": [
+    8.629,
+    39.049
+  ],
+  "actor-osa-5-dash-5": [
+    -5.075,
+    21.855
+  ],
+  "actor-osa-5-overdrive-5": [
+    12.868,
+    42.443
+  ],
+  "actor-osa-5-overdrive-walk-5": [
+    9.292,
+    40.339
+  ],
+  "actor-osa-5-walk-6": [
+    8.629,
+    39.312
+  ],
+  "actor-osa-5-dash-6": [
+    -2.412,
+    29.672
+  ],
+  "actor-osa-5-overdrive-6": [
+    12.286,
+    41.475
+  ],
+  "actor-osa-5-overdrive-walk-6": [
+    9.241,
+    40.502
+  ],
+  "actor-osa-5-walk-7": [
+    8.629,
+    39.049
+  ],
+  "actor-osa-5-dash-7": [
+    11.461,
+    40.101
+  ],
+  "actor-osa-5-overdrive-7": [
+    12.631,
+    42.048
+  ],
+  "actor-osa-5-overdrive-walk-7": [
+    9.295,
+    40.345
+  ],
+  "actor-osa-6": [
+    19.061,
+    45.257
+  ],
+  "actor-osa-6-walk-0": [
+    19.061,
+    43.091
+  ],
+  "actor-osa-6-dash-0": [
+    19.061,
+    45.257
+  ],
+  "actor-osa-6-overdrive-0": [
+    19.061,
+    45.257
+  ],
+  "actor-osa-6-overdrive-walk-0": [
+    20.247,
+    44.968
+  ],
+  "actor-osa-6-walk-1": [
+    19.061,
+    43.726
+  ],
+  "actor-osa-6-dash-1": [
+    20.852,
+    58.996
+  ],
+  "actor-osa-6-overdrive-1": [
+    19.087,
+    45.299
+  ],
+  "actor-osa-6-overdrive-walk-1": [
+    20.439,
+    45.906
+  ],
+  "actor-osa-6-walk-2": [
+    19.061,
+    43.989
+  ],
+  "actor-osa-6-dash-2": [
+    34.165,
+    60.507
+  ],
+  "actor-osa-6-overdrive-2": [
+    19.232,
+    45.539
+  ],
+  "actor-osa-6-overdrive-walk-2": [
+    20.517,
+    46.293
+  ],
+  "actor-osa-6-walk-3": [
+    19.061,
+    43.726
+  ],
+  "actor-osa-6-dash-3": [
+    46.302,
+    28.339
+  ],
+  "actor-osa-6-overdrive-3": [
+    19.377,
+    45.779
+  ],
+  "actor-osa-6-overdrive-walk-3": [
+    20.437,
+    45.903
+  ],
+  "actor-osa-6-walk-4": [
+    19.061,
+    43.091
+  ],
+  "actor-osa-6-dash-4": [
+    43.672,
+    11.051
+  ],
+  "actor-osa-6-overdrive-4": [
+    19.522,
+    46.02
+  ],
+  "actor-osa-6-overdrive-walk-4": [
+    20.245,
+    44.965
+  ],
+  "actor-osa-6-walk-5": [
+    19.061,
+    43.726
+  ],
+  "actor-osa-6-dash-5": [
+    26.924,
+    19.472
+  ],
+  "actor-osa-6-overdrive-5": [
+    20.799,
+    48.137
+  ],
+  "actor-osa-6-overdrive-walk-5": [
+    20.055,
+    45.299
+  ],
+  "actor-osa-6-walk-6": [
+    19.061,
+    43.989
+  ],
+  "actor-osa-6-dash-6": [
+    19.305,
+    30.507
+  ],
+  "actor-osa-6-overdrive-6": [
+    20.08,
+    46.946
+  ],
+  "actor-osa-6-overdrive-walk-6": [
+    19.978,
+    45.44
+  ],
+  "actor-osa-6-walk-7": [
+    19.061,
+    43.726
+  ],
+  "actor-osa-6-dash-7": [
+    19.061,
+    45.257
+  ],
+  "actor-osa-6-overdrive-7": [
+    20.506,
+    47.652
+  ],
+  "actor-osa-6-overdrive-walk-7": [
+    20.06,
+    45.306
+  ],
+  "actor-osa-7": [
+    15.496,
+    51.093
+  ],
+  "actor-osa-7-walk-0": [
+    18.327,
+    49.406
+  ],
+  "actor-osa-7-dash-0": [
+    15.496,
+    51.093
+  ],
+  "actor-osa-7-overdrive-0": [
+    15.496,
+    51.093
+  ],
+  "actor-osa-7-overdrive-walk-0": [
+    19.219,
+    51.648
+  ],
+  "actor-osa-7-walk-1": [
+    18.327,
+    50.041
+  ],
+  "actor-osa-7-dash-1": [
+    3.63,
+    61.152
+  ],
+  "actor-osa-7-overdrive-1": [
+    15.511,
+    51.143
+  ],
+  "actor-osa-7-overdrive-walk-1": [
+    19.362,
+    52.644
+  ],
+  "actor-osa-7-walk-2": [
+    18.327,
+    50.304
+  ],
+  "actor-osa-7-dash-2": [
+    7.976,
+    64.144
+  ],
+  "actor-osa-7-overdrive-2": [
+    15.599,
+    51.424
+  ],
+  "actor-osa-7-overdrive-walk-2": [
+    19.421,
+    53.056
+  ],
+  "actor-osa-7-walk-3": [
+    18.327,
+    50.041
+  ],
+  "actor-osa-7-dash-3": [
+    25.192,
+    42.729
+  ],
+  "actor-osa-7-overdrive-3": [
+    15.688,
+    51.706
+  ],
+  "actor-osa-7-overdrive-walk-3": [
+    19.361,
+    52.641
+  ],
+  "actor-osa-7-walk-4": [
+    18.327,
+    49.406
+  ],
+  "actor-osa-7-dash-4": [
+    50.555,
+    29.932
+  ],
+  "actor-osa-7-overdrive-4": [
+    15.776,
+    51.988
+  ],
+  "actor-osa-7-overdrive-walk-4": [
+    19.217,
+    51.644
+  ],
+  "actor-osa-7-walk-5": [
+    18.327,
+    50.041
+  ],
+  "actor-osa-7-dash-5": [
+    44.959,
+    34.222
+  ],
+  "actor-osa-7-overdrive-5": [
+    16.552,
+    54.468
+  ],
+  "actor-osa-7-overdrive-walk-5": [
+    19.074,
+    51.919
+  ],
+  "actor-osa-7-walk-6": [
+    18.327,
+    50.304
+  ],
+  "actor-osa-7-dash-6": [
+    29.766,
+    40.711
+  ],
+  "actor-osa-7-overdrive-6": [
+    16.115,
+    53.073
+  ],
+  "actor-osa-7-overdrive-walk-6": [
+    19.016,
+    52.037
+  ],
+  "actor-osa-7-walk-7": [
+    18.327,
+    50.041
+  ],
+  "actor-osa-7-dash-7": [
+    15.496,
+    51.093
+  ],
+  "actor-osa-7-overdrive-7": [
+    16.374,
+    53.9
+  ],
+  "actor-osa-7-overdrive-walk-7": [
+    19.078,
+    51.928
+  ],
+  "actor-razryad-0": [
+    0.454,
+    45.188
+  ],
+  "actor-razryad-0-fire": [
+    -0.709,
+    45.319
+  ],
+  "actor-razryad-0-walk-0": [
+    5.414,
+    44.866
+  ],
+  "actor-razryad-0-walk-0-fire": [
+    3.457,
+    45.193
+  ],
+  "actor-razryad-0-dash-0": [
+    0.454,
+    45.188
+  ],
+  "actor-razryad-0-overdrive-0": [
+    0.454,
+    45.188
+  ],
+  "actor-razryad-0-overdrive-walk-0": [
+    5.939,
+    46.393
+  ],
+  "actor-razryad-0-walk-1": [
+    5.414,
+    45.537
+  ],
+  "actor-razryad-0-walk-1-fire": [
+    3.457,
+    45.864
+  ],
+  "actor-razryad-0-dash-1": [
+    -17.105,
+    47.839
+  ],
+  "actor-razryad-0-overdrive-1": [
+    0.46,
+    45.222
+  ],
+  "actor-razryad-0-overdrive-walk-1": [
+    6.023,
+    47.31
+  ],
+  "actor-razryad-0-walk-2": [
+    5.414,
+    45.814
+  ],
+  "actor-razryad-0-walk-2-fire": [
+    3.457,
+    46.142
+  ],
+  "actor-razryad-0-dash-2": [
+    -13.396,
+    67.916
+  ],
+  "actor-razryad-0-overdrive-2": [
+    0.491,
+    45.412
+  ],
+  "actor-razryad-0-overdrive-walk-2": [
+    6.058,
+    47.689
+  ],
+  "actor-razryad-0-walk-3": [
+    5.414,
+    45.537
+  ],
+  "actor-razryad-0-walk-3-fire": [
+    3.457,
+    45.864
+  ],
+  "actor-razryad-0-dash-3": [
+    23.186,
+    84.129
+  ],
+  "actor-razryad-0-overdrive-3": [
+    0.522,
+    45.603
+  ],
+  "actor-razryad-0-overdrive-walk-3": [
+    6.022,
+    47.308
+  ],
+  "actor-razryad-0-walk-4": [
+    5.414,
+    44.866
+  ],
+  "actor-razryad-0-walk-4-fire": [
+    3.457,
+    45.193
+  ],
+  "actor-razryad-0-dash-4": [
+    52.272,
+    81.823
+  ],
+  "actor-razryad-0-overdrive-4": [
+    0.553,
+    45.793
+  ],
+  "actor-razryad-0-overdrive-walk-4": [
+    5.938,
+    46.391
+  ],
+  "actor-razryad-0-walk-5": [
+    5.414,
+    45.537
+  ],
+  "actor-razryad-0-walk-5-fire": [
+    3.457,
+    45.864
+  ],
+  "actor-razryad-0-dash-5": [
+    39.398,
+    56.932
+  ],
+  "actor-razryad-0-overdrive-5": [
+    0.825,
+    47.471
+  ],
+  "actor-razryad-0-overdrive-walk-5": [
+    5.854,
+    46.816
+  ],
+  "actor-razryad-0-walk-6": [
+    5.414,
+    45.814
+  ],
+  "actor-razryad-0-walk-6-fire": [
+    3.457,
+    46.142
+  ],
+  "actor-razryad-0-dash-6": [
+    20.525,
+    45.547
+  ],
+  "actor-razryad-0-overdrive-6": [
+    0.672,
+    46.527
+  ],
+  "actor-razryad-0-overdrive-walk-6": [
+    5.82,
+    46.995
+  ],
+  "actor-razryad-0-walk-7": [
+    5.414,
+    45.537
+  ],
+  "actor-razryad-0-walk-7-fire": [
+    3.457,
+    45.864
+  ],
+  "actor-razryad-0-dash-7": [
+    0.454,
+    45.188
+  ],
+  "actor-razryad-0-overdrive-7": [
+    0.762,
+    47.087
+  ],
+  "actor-razryad-0-overdrive-walk-7": [
+    5.856,
+    46.822
+  ],
+  "actor-razryad-1": [
+    16.384,
+    48.032
+  ],
+  "actor-razryad-1-fire": [
+    15.562,
+    47.828
+  ],
+  "actor-razryad-1-walk-0": [
+    19.891,
+    49.14
+  ],
+  "actor-razryad-1-walk-0-fire": [
+    18.507,
+    48.903
+  ],
+  "actor-razryad-1-dash-0": [
+    16.384,
+    48.032
+  ],
+  "actor-razryad-1-overdrive-0": [
+    16.384,
+    48.032
+  ],
+  "actor-razryad-1-overdrive-walk-0": [
+    21.316,
+    50.997
+  ],
+  "actor-razryad-1-walk-1": [
+    19.891,
+    49.811
+  ],
+  "actor-razryad-1-walk-1-fire": [
+    18.507,
+    49.574
+  ],
+  "actor-razryad-1-dash-1": [
+    3.451,
+    40.12
+  ],
+  "actor-razryad-1-overdrive-1": [
+    16.411,
+    48.071
+  ],
+  "actor-razryad-1-overdrive-walk-1": [
+    21.545,
+    51.967
+  ],
+  "actor-razryad-1-walk-2": [
+    19.891,
+    50.089
+  ],
+  "actor-razryad-1-walk-2-fire": [
+    18.507,
+    49.851
+  ],
+  "actor-razryad-1-dash-2": [
+    1.351,
+    49.178
+  ],
+  "actor-razryad-1-overdrive-2": [
+    16.562,
+    48.292
+  ],
+  "actor-razryad-1-overdrive-walk-2": [
+    21.64,
+    52.368
+  ],
+  "actor-razryad-1-walk-3": [
+    19.891,
+    49.811
+  ],
+  "actor-razryad-1-walk-3-fire": [
+    18.507,
+    49.574
+  ],
+  "actor-razryad-1-dash-3": [
+    14.504,
+    61.591
+  ],
+  "actor-razryad-1-overdrive-3": [
+    16.713,
+    48.514
+  ],
+  "actor-razryad-1-overdrive-walk-3": [
+    21.543,
+    51.964
+  ],
+  "actor-razryad-1-walk-4": [
+    19.891,
+    49.14
+  ],
+  "actor-razryad-1-walk-4-fire": [
+    18.507,
+    48.903
+  ],
+  "actor-razryad-1-dash-4": [
+    41.017,
+    82.534
+  ],
+  "actor-razryad-1-overdrive-4": [
+    16.864,
+    48.735
+  ],
+  "actor-razryad-1-overdrive-walk-4": [
+    21.313,
+    50.994
+  ],
+  "actor-razryad-1-walk-5": [
+    19.891,
+    49.811
+  ],
+  "actor-razryad-1-walk-5-fire": [
+    18.507,
+    49.574
+  ],
+  "actor-razryad-1-dash-5": [
+    41.505,
+    73.546
+  ],
+  "actor-razryad-1-overdrive-5": [
+    18.196,
+    50.685
+  ],
+  "actor-razryad-1-overdrive-walk-5": [
+    21.085,
+    51.366
+  ],
+  "actor-razryad-1-walk-6": [
+    19.891,
+    50.089
+  ],
+  "actor-razryad-1-walk-6-fire": [
+    18.507,
+    49.851
+  ],
+  "actor-razryad-1-dash-6": [
+    30.507,
+    58.711
+  ],
+  "actor-razryad-1-overdrive-6": [
+    17.447,
+    49.588
+  ],
+  "actor-razryad-1-overdrive-walk-6": [
+    20.992,
+    51.524
+  ],
+  "actor-razryad-1-walk-7": [
+    19.891,
+    49.811
+  ],
+  "actor-razryad-1-walk-7-fire": [
+    18.507,
+    49.574
+  ],
+  "actor-razryad-1-dash-7": [
+    16.384,
+    48.032
+  ],
+  "actor-razryad-1-overdrive-7": [
+    17.891,
+    50.238
+  ],
+  "actor-razryad-1-overdrive-walk-7": [
+    21.09,
+    51.374
+  ],
+  "actor-razryad-2": [
+    22.716,
+    54.636
+  ],
+  "actor-razryad-2-fire": [
+    22.716,
+    54.293
+  ],
+  "actor-razryad-2-walk-0": [
+    22.716,
+    56.337
+  ],
+  "actor-razryad-2-walk-0-fire": [
+    22.716,
+    55.866
+  ],
+  "actor-razryad-2-dash-0": [
+    22.716,
+    54.636
+  ],
+  "actor-razryad-2-overdrive-0": [
+    22.716,
+    54.636
+  ],
+  "actor-razryad-2-overdrive-walk-0": [
+    24.206,
+    58.686
+  ],
+  "actor-razryad-2-walk-1": [
+    22.716,
+    57.007
+  ],
+  "actor-razryad-2-walk-1-fire": [
+    22.716,
+    56.536
+  ],
+  "actor-razryad-2-dash-1": [
+    22.518,
+    41.217
+  ],
+  "actor-razryad-2-overdrive-1": [
+    22.749,
+    54.685
+  ],
+  "actor-razryad-2-overdrive-walk-1": [
+    24.445,
+    59.735
+  ],
+  "actor-razryad-2-walk-2": [
+    22.716,
+    57.285
+  ],
+  "actor-razryad-2-walk-2-fire": [
+    22.716,
+    56.814
+  ],
+  "actor-razryad-2-dash-2": [
+    20.098,
+    35.815
+  ],
+  "actor-razryad-2-overdrive-2": [
+    22.931,
+    54.963
+  ],
+  "actor-razryad-2-overdrive-walk-2": [
+    24.544,
+    60.169
+  ],
+  "actor-razryad-2-walk-3": [
+    22.716,
+    57.007
+  ],
+  "actor-razryad-2-walk-3-fire": [
+    22.716,
+    56.536
+  ],
+  "actor-razryad-2-dash-3": [
+    5.281,
+    30.802
+  ],
+  "actor-razryad-2-overdrive-3": [
+    23.114,
+    55.241
+  ],
+  "actor-razryad-2-overdrive-walk-3": [
+    24.443,
+    59.732
+  ],
+  "actor-razryad-2-walk-4": [
+    22.716,
+    56.337
+  ],
+  "actor-razryad-2-walk-4-fire": [
+    22.716,
+    55.866
+  ],
+  "actor-razryad-2-dash-4": [
+    13.554,
+    66.834
+  ],
+  "actor-razryad-2-overdrive-4": [
+    23.297,
+    55.519
+  ],
+  "actor-razryad-2-overdrive-walk-4": [
+    24.203,
+    58.682
+  ],
+  "actor-razryad-2-walk-5": [
+    22.716,
+    57.007
+  ],
+  "actor-razryad-2-walk-5-fire": [
+    22.716,
+    56.536
+  ],
+  "actor-razryad-2-dash-5": [
+    21.715,
+    80.582
+  ],
+  "actor-razryad-2-overdrive-5": [
+    24.907,
+    57.966
+  ],
+  "actor-razryad-2-overdrive-walk-5": [
+    23.964,
+    58.975
+  ],
+  "actor-razryad-2-walk-6": [
+    22.716,
+    57.285
+  ],
+  "actor-razryad-2-walk-6-fire": [
+    22.716,
+    56.814
+  ],
+  "actor-razryad-2-dash-6": [
+    22.69,
+    69.438
+  ],
+  "actor-razryad-2-overdrive-6": [
+    24.001,
+    56.589
+  ],
+  "actor-razryad-2-overdrive-walk-6": [
+    23.867,
+    59.101
+  ],
+  "actor-razryad-2-walk-7": [
+    22.716,
+    57.007
+  ],
+  "actor-razryad-2-walk-7-fire": [
+    22.716,
+    56.536
+  ],
+  "actor-razryad-2-dash-7": [
+    22.716,
+    54.636
+  ],
+  "actor-razryad-2-overdrive-7": [
+    24.538,
+    57.405
+  ],
+  "actor-razryad-2-overdrive-walk-7": [
+    23.97,
+    58.985
+  ],
+  "actor-razryad-3": [
+    15.742,
+    61.132
+  ],
+  "actor-razryad-3-fire": [
+    16.564,
+    60.927
+  ],
+  "actor-razryad-3-walk-0": [
+    12.234,
+    62.24
+  ],
+  "actor-razryad-3-walk-0-fire": [
+    13.619,
+    62.003
+  ],
+  "actor-razryad-3-dash-0": [
+    15.742,
+    61.132
+  ],
+  "actor-razryad-3-overdrive-0": [
+    15.742,
+    61.132
+  ],
+  "actor-razryad-3-overdrive-walk-0": [
+    12.915,
+    64.957
+  ],
+  "actor-razryad-3-walk-1": [
+    12.234,
+    62.91
+  ],
+  "actor-razryad-3-walk-1-fire": [
+    13.619,
+    62.673
+  ],
+  "actor-razryad-3-dash-1": [
+    28.927,
+    50.488
+  ],
+  "actor-razryad-3-overdrive-1": [
+    15.761,
+    61.189
+  ],
+  "actor-razryad-3-overdrive-walk-1": [
+    13.025,
+    66.065
+  ],
+  "actor-razryad-3-walk-2": [
+    12.234,
+    63.188
+  ],
+  "actor-razryad-3-walk-2-fire": [
+    13.619,
+    62.951
+  ],
+  "actor-razryad-3-dash-2": [
+    31.862,
+    35.656
+  ],
+  "actor-razryad-3-overdrive-2": [
+    15.868,
+    61.516
+  ],
+  "actor-razryad-3-overdrive-walk-2": [
+    13.07,
+    66.522
+  ],
+  "actor-razryad-3-walk-3": [
+    12.234,
+    62.91
+  ],
+  "actor-razryad-3-walk-3-fire": [
+    13.619,
+    62.673
+  ],
+  "actor-razryad-3-dash-3": [
+    0.922,
+    9.795
+  ],
+  "actor-razryad-3-overdrive-3": [
+    15.975,
+    61.843
+  ],
+  "actor-razryad-3-overdrive-walk-3": [
+    13.024,
+    66.061
+  ],
+  "actor-razryad-3-walk-4": [
+    12.234,
+    62.24
+  ],
+  "actor-razryad-3-walk-4-fire": [
+    13.619,
+    62.003
+  ],
+  "actor-razryad-3-dash-4": [
+    -14.031,
+    43.92
+  ],
+  "actor-razryad-3-overdrive-4": [
+    16.082,
+    62.17
+  ],
+  "actor-razryad-3-overdrive-walk-4": [
+    12.914,
+    64.951
+  ],
+  "actor-razryad-3-walk-5": [
+    12.234,
+    62.91
+  ],
+  "actor-razryad-3-walk-5-fire": [
+    13.619,
+    62.673
+  ],
+  "actor-razryad-3-dash-5": [
+    -8.381,
+    73.918
+  ],
+  "actor-razryad-3-overdrive-5": [
+    17.027,
+    65.049
+  ],
+  "actor-razryad-3-overdrive-walk-5": [
+    12.804,
+    65.186
+  ],
+  "actor-razryad-3-walk-6": [
+    12.234,
+    63.188
+  ],
+  "actor-razryad-3-walk-6-fire": [
+    13.619,
+    62.951
+  ],
+  "actor-razryad-3-dash-6": [
+    1.653,
+    71.445
+  ],
+  "actor-razryad-3-overdrive-6": [
+    16.495,
+    63.429
+  ],
+  "actor-razryad-3-overdrive-walk-6": [
+    12.76,
+    65.287
+  ],
+  "actor-razryad-3-walk-7": [
+    12.234,
+    62.91
+  ],
+  "actor-razryad-3-walk-7-fire": [
+    13.619,
+    62.673
+  ],
+  "actor-razryad-3-dash-7": [
+    15.742,
+    61.132
+  ],
+  "actor-razryad-3-overdrive-7": [
+    16.81,
+    64.389
+  ],
+  "actor-razryad-3-overdrive-walk-7": [
+    12.807,
+    65.197
+  ],
+  "actor-razryad-4": [
+    -0.454,
+    63.714
+  ],
+  "actor-razryad-4-fire": [
+    0.709,
+    63.845
+  ],
+  "actor-razryad-4-walk-0": [
+    -5.414,
+    63.392
+  ],
+  "actor-razryad-4-walk-0-fire": [
+    -3.457,
+    63.719
+  ],
+  "actor-razryad-4-dash-0": [
+    -0.454,
+    63.714
+  ],
+  "actor-razryad-4-overdrive-0": [
+    -0.454,
+    63.714
+  ],
+  "actor-razryad-4-overdrive-walk-0": [
+    -5.942,
+    66.135
+  ],
+  "actor-razryad-4-walk-1": [
+    -5.414,
+    64.062
+  ],
+  "actor-razryad-4-walk-1-fire": [
+    -3.457,
+    64.39
+  ],
+  "actor-razryad-4-dash-1": [
+    18.924,
+    62.501
+  ],
+  "actor-razryad-4-overdrive-1": [
+    -0.46,
+    63.774
+  ],
+  "actor-razryad-4-overdrive-walk-1": [
+    -6.027,
+    67.247
+  ],
+  "actor-razryad-4-walk-2": [
+    -5.414,
+    64.34
+  ],
+  "actor-razryad-4-walk-2-fire": [
+    -3.457,
+    64.667
+  ],
+  "actor-razryad-4-dash-2": [
+    29.753,
+    48.793
+  ],
+  "actor-razryad-4-overdrive-2": [
+    -0.491,
+    64.113
+  ],
+  "actor-razryad-4-overdrive-walk-2": [
+    -6.062,
+    67.706
+  ],
+  "actor-razryad-4-walk-3": [
+    -5.414,
+    64.062
+  ],
+  "actor-razryad-4-walk-3-fire": [
+    -3.457,
+    64.39
+  ],
+  "actor-razryad-4-dash-3": [
+    3.978,
+    10.878
+  ],
+  "actor-razryad-4-overdrive-3": [
+    -0.522,
+    64.453
+  ],
+  "actor-razryad-4-overdrive-walk-3": [
+    -6.026,
+    67.243
+  ],
+  "actor-razryad-4-walk-4": [
+    -5.414,
+    63.392
+  ],
+  "actor-razryad-4-walk-4-fire": [
+    -3.457,
+    63.719
+  ],
+  "actor-razryad-4-dash-4": [
+    -25.578,
+    27.215
+  ],
+  "actor-razryad-4-overdrive-4": [
+    -0.554,
+    64.793
+  ],
+  "actor-razryad-4-overdrive-walk-4": [
+    -5.941,
+    66.129
+  ],
+  "actor-razryad-4-walk-5": [
+    -5.414,
+    64.062
+  ],
+  "actor-razryad-4-walk-5-fire": [
+    -3.457,
+    64.39
+  ],
+  "actor-razryad-4-dash-5": [
+    -31.151,
+    57.459
+  ],
+  "actor-razryad-4-overdrive-5": [
+    -0.83,
+    67.786
+  ],
+  "actor-razryad-4-overdrive-walk-5": [
+    -5.856,
+    66.36
+  ],
+  "actor-razryad-4-walk-6": [
+    -5.414,
+    64.34
+  ],
+  "actor-razryad-4-walk-6-fire": [
+    -3.457,
+    64.667
+  ],
+  "actor-razryad-4-dash-6": [
+    -20.281,
+    63.555
+  ],
+  "actor-razryad-4-overdrive-6": [
+    -0.675,
+    66.102
+  ],
+  "actor-razryad-4-overdrive-walk-6": [
+    -5.822,
+    66.46
+  ],
+  "actor-razryad-4-walk-7": [
+    -5.414,
+    64.062
+  ],
+  "actor-razryad-4-walk-7-fire": [
+    -3.457,
+    64.39
+  ],
+  "actor-razryad-4-dash-7": [
+    -0.454,
+    63.714
+  ],
+  "actor-razryad-4-overdrive-7": [
+    -0.767,
+    67.1
+  ],
+  "actor-razryad-4-overdrive-walk-7": [
+    -5.858,
+    66.371
+  ],
+  "actor-razryad-5": [
+    -16.384,
+    60.87
+  ],
+  "actor-razryad-5-fire": [
+    -15.562,
+    61.336
+  ],
+  "actor-razryad-5-walk-0": [
+    -19.891,
+    59.118
+  ],
+  "actor-razryad-5-walk-0-fire": [
+    -18.507,
+    60.009
+  ],
+  "actor-razryad-5-dash-0": [
+    -16.384,
+    60.87
+  ],
+  "actor-razryad-5-overdrive-0": [
+    -16.384,
+    60.87
+  ],
+  "actor-razryad-5-overdrive-walk-0": [
+    -21.319,
+    61.531
+  ],
+  "actor-razryad-5-walk-1": [
+    -19.891,
+    59.788
+  ],
+  "actor-razryad-5-walk-1-fire": [
+    -18.507,
+    60.68
+  ],
+  "actor-razryad-5-dash-1": [
+    -1.632,
+    70.22
+  ],
+  "actor-razryad-5-overdrive-1": [
+    -16.411,
+    60.924
+  ],
+  "actor-razryad-5-overdrive-walk-1": [
+    -21.549,
+    62.59
+  ],
+  "actor-razryad-5-walk-2": [
+    -19.891,
+    60.066
+  ],
+  "actor-razryad-5-walk-2-fire": [
+    -18.507,
+    60.958
+  ],
+  "actor-razryad-5-dash-2": [
+    15.006,
+    67.531
+  ],
+  "actor-razryad-5-overdrive-2": [
+    -16.563,
+    61.233
+  ],
+  "actor-razryad-5-overdrive-walk-2": [
+    -21.644,
+    63.027
+  ],
+  "actor-razryad-5-walk-3": [
+    -19.891,
+    59.788
+  ],
+  "actor-razryad-5-walk-3-fire": [
+    -18.507,
+    60.68
+  ],
+  "actor-razryad-5-dash-3": [
+    12.661,
+    33.416
+  ],
+  "actor-razryad-5-overdrive-3": [
+    -16.714,
+    61.542
+  ],
+  "actor-razryad-5-overdrive-walk-3": [
+    -21.547,
+    62.587
+  ],
+  "actor-razryad-5-walk-4": [
+    -19.891,
+    59.118
+  ],
+  "actor-razryad-5-walk-4-fire": [
+    -18.507,
+    60.009
+  ],
+  "actor-razryad-5-dash-4": [
+    -14.324,
+    26.504
+  ],
+  "actor-razryad-5-overdrive-4": [
+    -16.866,
+    61.851
+  ],
+  "actor-razryad-5-overdrive-walk-4": [
+    -21.317,
+    61.526
+  ],
+  "actor-razryad-5-walk-5": [
+    -19.891,
+    59.788
+  ],
+  "actor-razryad-5-walk-5-fire": [
+    -18.507,
+    60.68
+  ],
+  "actor-razryad-5-dash-5": [
+    -33.258,
+    40.845
+  ],
+  "actor-razryad-5-overdrive-5": [
+    -18.201,
+    64.572
+  ],
+  "actor-razryad-5-overdrive-walk-5": [
+    -21.087,
+    61.809
+  ],
+  "actor-razryad-5-walk-6": [
+    -19.891,
+    60.066
+  ],
+  "actor-razryad-5-walk-6-fire": [
+    -18.507,
+    60.958
+  ],
+  "actor-razryad-5-dash-6": [
+    -30.262,
+    50.392
+  ],
+  "actor-razryad-5-overdrive-6": [
+    -17.45,
+    63.041
+  ],
+  "actor-razryad-5-overdrive-walk-6": [
+    -20.995,
+    61.931
+  ],
+  "actor-razryad-5-walk-7": [
+    -19.891,
+    59.788
+  ],
+  "actor-razryad-5-walk-7-fire": [
+    -18.507,
+    60.68
+  ],
+  "actor-razryad-5-dash-7": [
+    -16.384,
+    60.87
+  ],
+  "actor-razryad-5-overdrive-7": [
+    -17.895,
+    63.948
+  ],
+  "actor-razryad-5-overdrive-walk-7": [
+    -21.093,
+    61.819
+  ],
+  "actor-razryad-6": [
+    -22.716,
+    54.266
+  ],
+  "actor-razryad-6-fire": [
+    -22.716,
+    54.871
+  ],
+  "actor-razryad-6-walk-0": [
+    -22.716,
+    51.921
+  ],
+  "actor-razryad-6-walk-0-fire": [
+    -22.716,
+    53.047
+  ],
+  "actor-razryad-6-dash-0": [
+    -22.716,
+    54.266
+  ],
+  "actor-razryad-6-overdrive-0": [
+    -22.716,
+    54.266
+  ],
+  "actor-razryad-6-overdrive-walk-0": [
+    -24.209,
+    53.842
+  ],
+  "actor-razryad-6-walk-1": [
+    -22.716,
+    52.592
+  ],
+  "actor-razryad-6-walk-1-fire": [
+    -22.716,
+    53.717
+  ],
+  "actor-razryad-6-dash-1": [
+    -20.7,
+    69.123
+  ],
+  "actor-razryad-6-overdrive-1": [
+    -22.749,
+    54.31
+  ],
+  "actor-razryad-6-overdrive-walk-1": [
+    -24.449,
+    54.821
+  ],
+  "actor-razryad-6-walk-2": [
+    -22.716,
+    52.869
+  ],
+  "actor-razryad-6-walk-2-fire": [
+    -22.716,
+    53.995
+  ],
+  "actor-razryad-6-dash-2": [
+    -3.741,
+    80.894
+  ],
+  "actor-razryad-6-overdrive-2": [
+    -22.932,
+    54.563
+  ],
+  "actor-razryad-6-overdrive-walk-2": [
+    -24.548,
+    55.226
+  ],
+  "actor-razryad-6-walk-3": [
+    -22.716,
+    52.592
+  ],
+  "actor-razryad-6-walk-3-fire": [
+    -22.716,
+    53.717
+  ],
+  "actor-razryad-6-dash-3": [
+    21.883,
+    64.205
+  ],
+  "actor-razryad-6-overdrive-3": [
+    -23.115,
+    54.815
+  ],
+  "actor-razryad-6-overdrive-walk-3": [
+    -24.447,
+    54.819
+  ],
+  "actor-razryad-6-walk-4": [
+    -22.716,
+    51.921
+  ],
+  "actor-razryad-6-walk-4-fire": [
+    -22.716,
+    53.047
+  ],
+  "actor-razryad-6-dash-4": [
+    13.14,
+    42.204
+  ],
+  "actor-razryad-6-overdrive-4": [
+    -23.298,
+    55.067
+  ],
+  "actor-razryad-6-overdrive-walk-4": [
+    -24.206,
+    53.838
+  ],
+  "actor-razryad-6-walk-5": [
+    -22.716,
+    52.592
+  ],
+  "actor-razryad-6-walk-5-fire": [
+    -22.716,
+    53.717
+  ],
+  "actor-razryad-6-dash-5": [
+    -13.468,
+    33.809
+  ],
+  "actor-razryad-6-overdrive-5": [
+    -24.912,
+    57.291
+  ],
+  "actor-razryad-6-overdrive-walk-5": [
+    -23.967,
+    54.2
+  ],
+  "actor-razryad-6-walk-6": [
+    -22.716,
+    52.869
+  ],
+  "actor-razryad-6-walk-6-fire": [
+    -22.716,
+    53.995
+  ],
+  "actor-razryad-6-dash-6": [
+    -22.445,
+    39.665
+  ],
+  "actor-razryad-6-overdrive-6": [
+    -24.004,
+    56.04
+  ],
+  "actor-razryad-6-overdrive-walk-6": [
+    -23.87,
+    54.353
+  ],
+  "actor-razryad-6-walk-7": [
+    -22.716,
+    52.592
+  ],
+  "actor-razryad-6-walk-7-fire": [
+    -22.716,
+    53.717
+  ],
+  "actor-razryad-6-dash-7": [
+    -22.716,
+    54.266
+  ],
+  "actor-razryad-6-overdrive-7": [
+    -24.542,
+    56.781
+  ],
+  "actor-razryad-6-overdrive-walk-7": [
+    -23.973,
+    54.208
+  ],
+  "actor-razryad-7": [
+    -15.742,
+    47.77
+  ],
+  "actor-razryad-7-fire": [
+    -16.564,
+    48.237
+  ],
+  "actor-razryad-7-walk-0": [
+    -12.234,
+    46.018
+  ],
+  "actor-razryad-7-walk-0-fire": [
+    -13.619,
+    46.91
+  ],
+  "actor-razryad-7-dash-0": [
+    -15.742,
+    47.77
+  ],
+  "actor-razryad-7-overdrive-0": [
+    -15.742,
+    47.77
+  ],
+  "actor-razryad-7-overdrive-walk-0": [
+    -12.918,
+    47.572
+  ],
+  "actor-razryad-7-walk-1": [
+    -12.234,
+    46.689
+  ],
+  "actor-razryad-7-walk-1-fire": [
+    -13.619,
+    47.58
+  ],
+  "actor-razryad-7-dash-1": [
+    -27.109,
+    59.852
+  ],
+  "actor-razryad-7-overdrive-1": [
+    -15.761,
+    47.806
+  ],
+  "actor-razryad-7-overdrive-walk-1": [
+    -13.029,
+    48.492
+  ],
+  "actor-razryad-7-walk-2": [
+    -12.234,
+    46.966
+  ],
+  "actor-razryad-7-walk-2-fire": [
+    -13.619,
+    47.858
+  ],
+  "actor-razryad-7-dash-2": [
+    -15.506,
+    81.054
+  ],
+  "actor-razryad-7-overdrive-2": [
+    -15.868,
+    48.009
+  ],
+  "actor-razryad-7-overdrive-walk-2": [
+    -13.074,
+    48.873
+  ],
+  "actor-razryad-7-walk-3": [
+    -12.234,
+    46.689
+  ],
+  "actor-razryad-7-walk-3-fire": [
+    -13.619,
+    47.58
+  ],
+  "actor-razryad-7-dash-3": [
+    26.243,
+    85.211
+  ],
+  "actor-razryad-7-overdrive-3": [
+    -15.976,
+    48.213
+  ],
+  "actor-razryad-7-overdrive-walk-3": [
+    -13.028,
+    48.49
+  ],
+  "actor-razryad-7-walk-4": [
+    -12.234,
+    46.018
+  ],
+  "actor-razryad-7-walk-4-fire": [
+    -13.619,
+    46.91
+  ],
+  "actor-razryad-7-dash-4": [
+    40.725,
+    65.118
+  ],
+  "actor-razryad-7-overdrive-4": [
+    -16.083,
+    48.416
+  ],
+  "actor-razryad-7-overdrive-walk-4": [
+    -12.917,
+    47.569
+  ],
+  "actor-razryad-7-walk-5": [
+    -12.234,
+    46.689
+  ],
+  "actor-razryad-7-walk-5-fire": [
+    -13.619,
+    47.58
+  ],
+  "actor-razryad-7-dash-5": [
+    16.627,
+    40.473
+  ],
+  "actor-razryad-7-overdrive-5": [
+    -17.031,
+    50.208
+  ],
+  "actor-razryad-7-overdrive-walk-5": [
+    -12.807,
+    47.99
+  ],
+  "actor-razryad-7-walk-6": [
+    -12.234,
+    46.966
+  ],
+  "actor-razryad-7-walk-6-fire": [
+    -13.619,
+    47.858
+  ],
+  "actor-razryad-7-dash-6": [
+    -1.408,
+    37.658
+  ],
+  "actor-razryad-7-overdrive-6": [
+    -16.498,
+    49.2
+  ],
+  "actor-razryad-7-overdrive-walk-6": [
+    -12.763,
+    48.167
+  ],
+  "actor-razryad-7-walk-7": [
+    -12.234,
+    46.689
+  ],
+  "actor-razryad-7-walk-7-fire": [
+    -13.619,
+    47.58
+  ],
+  "actor-razryad-7-dash-7": [
+    -15.742,
+    47.77
+  ],
+  "actor-razryad-7-overdrive-7": [
+    -16.814,
+    49.797
+  ],
+  "actor-razryad-7-overdrive-walk-7": [
+    -12.81,
+    47.996
+  ],
+  "actor-goliath-0": [
+    20.354,
+    24.23
+  ],
+  "actor-goliath-0-fire": [
+    20.354,
+    21.631
+  ],
+  "actor-goliath-0-walk-0": [
+    20.819,
+    21.972
+  ],
+  "actor-goliath-0-walk-0-fire": [
+    20.471,
+    20.111
+  ],
+  "actor-goliath-0-dash-0": [
+    20.354,
+    24.23
+  ],
+  "actor-goliath-0-overdrive-0": [
+    20.354,
+    24.23
+  ],
+  "actor-goliath-0-overdrive-walk-0": [
+    22.906,
+    21.186
+  ],
+  "actor-goliath-0-walk-1": [
+    20.819,
+    22.762
+  ],
+  "actor-goliath-0-walk-1-fire": [
+    20.471,
+    20.902
+  ],
+  "actor-goliath-0-dash-1": [
+    1.341,
+    24.947
+  ],
+  "actor-goliath-0-overdrive-1": [
+    20.401,
+    24.218
+  ],
+  "actor-goliath-0-overdrive-walk-1": [
+    23.242,
+    21.85
+  ],
+  "actor-goliath-0-walk-2": [
+    20.819,
+    23.09
+  ],
+  "actor-goliath-0-walk-2-fire": [
+    20.471,
+    21.229
+  ],
+  "actor-goliath-0-dash-2": [
+    -8.903,
+    31.559
+  ],
+  "actor-goliath-0-overdrive-2": [
+    20.67,
+    24.145
+  ],
+  "actor-goliath-0-overdrive-walk-2": [
+    23.38,
+    22.125
+  ],
+  "actor-goliath-0-walk-3": [
+    20.819,
+    22.762
+  ],
+  "actor-goliath-0-walk-3-fire": [
+    20.471,
+    20.902
+  ],
+  "actor-goliath-0-dash-3": [
+    3.648,
+    49.762
+  ],
+  "actor-goliath-0-overdrive-3": [
+    20.939,
+    24.073
+  ],
+  "actor-goliath-0-overdrive-walk-3": [
+    23.239,
+    21.851
+  ],
+  "actor-goliath-0-walk-4": [
+    20.819,
+    21.972
+  ],
+  "actor-goliath-0-walk-4-fire": [
+    20.471,
+    20.111
+  ],
+  "actor-goliath-0-dash-4": [
+    40.784,
+    41.174
+  ],
+  "actor-goliath-0-overdrive-4": [
+    21.208,
+    24.001
+  ],
+  "actor-goliath-0-overdrive-walk-4": [
+    22.902,
+    21.187
+  ],
+  "actor-goliath-0-walk-5": [
+    20.819,
+    22.762
+  ],
+  "actor-goliath-0-walk-5-fire": [
+    20.471,
+    20.902
+  ],
+  "actor-goliath-0-dash-5": [
+    52.247,
+    27.595
+  ],
+  "actor-goliath-0-overdrive-5": [
+    23.577,
+    23.365
+  ],
+  "actor-goliath-0-overdrive-walk-5": [
+    22.567,
+    22.104
+  ],
+  "actor-goliath-0-walk-6": [
+    20.819,
+    23.09
+  ],
+  "actor-goliath-0-walk-6-fire": [
+    20.471,
+    21.229
+  ],
+  "actor-goliath-0-dash-6": [
+    40.232,
+    24.326
+  ],
+  "actor-goliath-0-overdrive-6": [
+    22.244,
+    23.723
+  ],
+  "actor-goliath-0-overdrive-walk-6": [
+    22.432,
+    22.482
+  ],
+  "actor-goliath-0-walk-7": [
+    20.819,
+    22.762
+  ],
+  "actor-goliath-0-walk-7-fire": [
+    20.471,
+    20.902
+  ],
+  "actor-goliath-0-dash-7": [
+    20.354,
+    24.23
+  ],
+  "actor-goliath-0-overdrive-7": [
+    23.034,
+    23.511
+  ],
+  "actor-goliath-0-overdrive-walk-7": [
+    22.576,
+    22.101
+  ],
+  "actor-goliath-1": [
+    14.392,
+    30.099
+  ],
+  "actor-goliath-1-fire": [
+    14.392,
+    27.5
+  ],
+  "actor-goliath-1-walk-0": [
+    14.722,
+    27.975
+  ],
+  "actor-goliath-1-walk-0-fire": [
+    14.475,
+    26.014
+  ],
+  "actor-goliath-1-dash-0": [
+    14.392,
+    30.099
+  ],
+  "actor-goliath-1-overdrive-0": [
+    14.392,
+    30.099
+  ],
+  "actor-goliath-1-overdrive-walk-0": [
+    16.567,
+    27.852
+  ],
+  "actor-goliath-1-walk-1": [
+    14.722,
+    28.765
+  ],
+  "actor-goliath-1-walk-1-fire": [
+    14.475,
+    26.804
+  ],
+  "actor-goliath-1-dash-1": [
+    -0.042,
+    20.569
+  ],
+  "actor-goliath-1-overdrive-1": [
+    14.434,
+    30.101
+  ],
+  "actor-goliath-1-overdrive-walk-1": [
+    16.864,
+    28.623
+  ],
+  "actor-goliath-1-walk-2": [
+    14.722,
+    29.093
+  ],
+  "actor-goliath-1-walk-2-fire": [
+    14.475,
+    27.132
+  ],
+  "actor-goliath-1-dash-2": [
+    -15.841,
+    19.522
+  ],
+  "actor-goliath-1-overdrive-2": [
+    14.669,
+    30.114
+  ],
+  "actor-goliath-1-overdrive-walk-2": [
+    16.987,
+    28.943
+  ],
+  "actor-goliath-1-walk-3": [
+    14.722,
+    28.765
+  ],
+  "actor-goliath-1-walk-3-fire": [
+    14.475,
+    26.804
+  ],
+  "actor-goliath-1-dash-3": [
+    -22.839,
+    41.312
+  ],
+  "actor-goliath-1-overdrive-3": [
+    14.904,
+    30.127
+  ],
+  "actor-goliath-1-overdrive-walk-3": [
+    16.862,
+    28.623
+  ],
+  "actor-goliath-1-walk-4": [
+    14.722,
+    27.975
+  ],
+  "actor-goliath-1-walk-4-fire": [
+    14.475,
+    26.014
+  ],
+  "actor-goliath-1-dash-4": [
+    9.663,
+    53.144
+  ],
+  "actor-goliath-1-overdrive-4": [
+    15.139,
+    30.14
+  ],
+  "actor-goliath-1-overdrive-walk-4": [
+    16.564,
+    27.853
+  ],
+  "actor-goliath-1-walk-5": [
+    14.722,
+    28.765
+  ],
+  "actor-goliath-1-walk-5-fire": [
+    14.475,
+    26.804
+  ],
+  "actor-goliath-1-dash-5": [
+    32.373,
+    48.83
+  ],
+  "actor-goliath-1-overdrive-5": [
+    17.211,
+    30.253
+  ],
+  "actor-goliath-1-overdrive-walk-5": [
+    16.268,
+    28.663
+  ],
+  "actor-goliath-1-walk-6": [
+    14.722,
+    29.093
+  ],
+  "actor-goliath-1-walk-6-fire": [
+    14.475,
+    27.132
+  ],
+  "actor-goliath-1-dash-6": [
+    28.316,
+    40.556
+  ],
+  "actor-goliath-1-overdrive-6": [
+    16.045,
+    30.19
+  ],
+  "actor-goliath-1-overdrive-walk-6": [
+    16.148,
+    28.998
+  ],
+  "actor-goliath-1-walk-7": [
+    14.722,
+    28.765
+  ],
+  "actor-goliath-1-walk-7-fire": [
+    14.475,
+    26.804
+  ],
+  "actor-goliath-1-dash-7": [
+    14.392,
+    30.099
+  ],
+  "actor-goliath-1-overdrive-7": [
+    16.736,
+    30.227
+  ],
+  "actor-goliath-1-overdrive-walk-7": [
+    16.275,
+    28.662
+  ],
+  "actor-goliath-2": [
+    0,
+    32.53
+  ],
+  "actor-goliath-2-fire": [
+    0,
+    29.931
+  ],
+  "actor-goliath-2-walk-0": [
+    0,
+    30.461
+  ],
+  "actor-goliath-2-walk-0-fire": [
+    0,
+    28.458
+  ],
+  "actor-goliath-2-dash-0": [
+    0,
+    32.53
+  ],
+  "actor-goliath-2-overdrive-0": [
+    0,
+    32.53
+  ],
+  "actor-goliath-2-overdrive-walk-0": [
+    0.524,
+    30.739
+  ],
+  "actor-goliath-2-walk-1": [
+    0,
+    31.252
+  ],
+  "actor-goliath-2-walk-1-fire": [
+    0,
+    29.249
+  ],
+  "actor-goliath-2-dash-1": [
+    -1.59,
+    18.423
+  ],
+  "actor-goliath-2-overdrive-1": [
+    0.011,
+    32.541
+  ],
+  "actor-goliath-2-overdrive-walk-1": [
+    0.609,
+    31.574
+  ],
+  "actor-goliath-2-walk-2": [
+    0,
+    31.579
+  ],
+  "actor-goliath-2-walk-2-fire": [
+    0,
+    29.576
+  ],
+  "actor-goliath-2-dash-2": [
+    -15.214,
+    11.798
+  ],
+  "actor-goliath-2-overdrive-2": [
+    0.075,
+    32.604
+  ],
+  "actor-goliath-2-overdrive-walk-2": [
+    0.643,
+    31.92
+  ],
+  "actor-goliath-2-walk-3": [
+    0,
+    31.252
+  ],
+  "actor-goliath-2-walk-3-fire": [
+    0,
+    29.249
+  ],
+  "actor-goliath-2-dash-3": [
+    -38.794,
+    31.206
+  ],
+  "actor-goliath-2-overdrive-3": [
+    0.139,
+    32.668
+  ],
+  "actor-goliath-2-overdrive-walk-3": [
+    0.608,
+    31.574
+  ],
+  "actor-goliath-2-walk-4": [
+    0,
+    30.461
+  ],
+  "actor-goliath-2-walk-4-fire": [
+    0,
+    28.458
+  ],
+  "actor-goliath-2-dash-4": [
+    -29.917,
+    53.144
+  ],
+  "actor-goliath-2-overdrive-4": [
+    0.203,
+    32.731
+  ],
+  "actor-goliath-2-overdrive-walk-4": [
+    0.523,
+    30.738
+  ],
+  "actor-goliath-2-walk-5": [
+    0,
+    31.252
+  ],
+  "actor-goliath-2-walk-5-fire": [
+    0,
+    29.249
+  ],
+  "actor-goliath-2-dash-5": [
+    -7.329,
+    56.197
+  ],
+  "actor-goliath-2-overdrive-5": [
+    0.765,
+    33.289
+  ],
+  "actor-goliath-2-overdrive-walk-5": [
+    0.439,
+    31.484
+  ],
+  "actor-goliath-2-walk-6": [
+    0,
+    31.579
+  ],
+  "actor-goliath-2-walk-6-fire": [
+    0,
+    29.576
+  ],
+  "actor-goliath-2-dash-6": [
+    -0.214,
+    47.233
+  ],
+  "actor-goliath-2-overdrive-6": [
+    0.448,
+    32.975
+  ],
+  "actor-goliath-2-overdrive-walk-6": [
+    0.405,
+    31.794
+  ],
+  "actor-goliath-2-walk-7": [
+    0,
+    31.252
+  ],
+  "actor-goliath-2-walk-7-fire": [
+    0,
+    29.249
+  ],
+  "actor-goliath-2-dash-7": [
+    0,
+    32.53
+  ],
+  "actor-goliath-2-overdrive-7": [
+    0.636,
+    33.161
+  ],
+  "actor-goliath-2-overdrive-walk-7": [
+    0.441,
+    31.485
+  ],
+  "actor-goliath-3": [
+    -14.392,
+    30.099
+  ],
+  "actor-goliath-3-fire": [
+    -14.392,
+    27.5
+  ],
+  "actor-goliath-3-walk-0": [
+    -14.722,
+    27.975
+  ],
+  "actor-goliath-3-walk-0-fire": [
+    -14.475,
+    26.014
+  ],
+  "actor-goliath-3-dash-0": [
+    -14.392,
+    30.099
+  ],
+  "actor-goliath-3-overdrive-0": [
+    -14.392,
+    30.099
+  ],
+  "actor-goliath-3-overdrive-walk-0": [
+    -15.825,
+    28.154
+  ],
+  "actor-goliath-3-walk-1": [
+    -14.722,
+    28.765
+  ],
+  "actor-goliath-3-walk-1-fire": [
+    -14.475,
+    26.804
+  ],
+  "actor-goliath-3-dash-1": [
+    -2.398,
+    19.768
+  ],
+  "actor-goliath-3-overdrive-1": [
+    -14.418,
+    30.108
+  ],
+  "actor-goliath-3-overdrive-walk-1": [
+    -16.003,
+    28.974
+  ],
+  "actor-goliath-3-walk-2": [
+    -14.722,
+    29.093
+  ],
+  "actor-goliath-3-walk-2-fire": [
+    -14.475,
+    27.132
+  ],
+  "actor-goliath-3-dash-2": [
+    -7.389,
+    12.912
+  ],
+  "actor-goliath-3-overdrive-2": [
+    -14.563,
+    30.157
+  ],
+  "actor-goliath-3-overdrive-walk-2": [
+    -16.076,
+    29.313
+  ],
+  "actor-goliath-3-walk-3": [
+    -14.722,
+    28.765
+  ],
+  "actor-goliath-3-walk-3-fire": [
+    -14.475,
+    26.804
+  ],
+  "actor-goliath-3-dash-3": [
+    -34.872,
+    25.364
+  ],
+  "actor-goliath-3-overdrive-3": [
+    -14.708,
+    30.207
+  ],
+  "actor-goliath-3-overdrive-walk-3": [
+    -16.001,
+    28.973
+  ],
+  "actor-goliath-3-walk-4": [
+    -14.722,
+    27.975
+  ],
+  "actor-goliath-3-walk-4-fire": [
+    -14.475,
+    26.014
+  ],
+  "actor-goliath-3-dash-4": [
+    -54.769,
+    41.174
+  ],
+  "actor-goliath-3-overdrive-4": [
+    -14.853,
+    30.256
+  ],
+  "actor-goliath-3-overdrive-walk-4": [
+    -15.823,
+    28.154
+  ],
+  "actor-goliath-3-walk-5": [
+    -14.722,
+    28.765
+  ],
+  "actor-goliath-3-walk-5-fire": [
+    -14.475,
+    26.804
+  ],
+  "actor-goliath-3-dash-5": [
+    -43.602,
+    45.379
+  ],
+  "actor-goliath-3-overdrive-5": [
+    -16.129,
+    30.693
+  ],
+  "actor-goliath-3-overdrive-walk-5": [
+    -15.646,
+    28.915
+  ],
+  "actor-goliath-3-walk-6": [
+    -14.722,
+    29.093
+  ],
+  "actor-goliath-3-walk-6-fire": [
+    -14.475,
+    27.132
+  ],
+  "actor-goliath-3-dash-6": [
+    -28.644,
+    40.447
+  ],
+  "actor-goliath-3-overdrive-6": [
+    -15.411,
+    30.447
+  ],
+  "actor-goliath-3-overdrive-walk-6": [
+    -15.574,
+    29.231
+  ],
+  "actor-goliath-3-walk-7": [
+    -14.722,
+    28.765
+  ],
+  "actor-goliath-3-walk-7-fire": [
+    -14.475,
+    26.804
+  ],
+  "actor-goliath-3-dash-7": [
+    -14.392,
+    30.099
+  ],
+  "actor-goliath-3-overdrive-7": [
+    -15.836,
+    30.593
+  ],
+  "actor-goliath-3-overdrive-walk-7": [
+    -15.65,
+    28.916
+  ],
+  "actor-goliath-4": [
+    -20.354,
+    24.23
+  ],
+  "actor-goliath-4-fire": [
+    -20.354,
+    21.631
+  ],
+  "actor-goliath-4-walk-0": [
+    -20.819,
+    21.972
+  ],
+  "actor-goliath-4-walk-0-fire": [
+    -20.471,
+    20.111
+  ],
+  "actor-goliath-4-dash-0": [
+    -20.354,
+    24.23
+  ],
+  "actor-goliath-4-overdrive-0": [
+    -20.354,
+    24.23
+  ],
+  "actor-goliath-4-overdrive-walk-0": [
+    -22.904,
+    21.613
+  ],
+  "actor-goliath-4-walk-1": [
+    -20.819,
+    22.762
+  ],
+  "actor-goliath-4-walk-1-fire": [
+    -20.471,
+    20.902
+  ],
+  "actor-goliath-4-dash-1": [
+    -1.991,
+    23.814
+  ],
+  "actor-goliath-4-overdrive-1": [
+    -20.401,
+    24.227
+  ],
+  "actor-goliath-4-overdrive-walk-1": [
+    -23.239,
+    22.345
+  ],
+  "actor-goliath-4-walk-2": [
+    -20.819,
+    23.09
+  ],
+  "actor-goliath-4-walk-2-fire": [
+    -20.471,
+    21.229
+  ],
+  "actor-goliath-4-dash-2": [
+    3.05,
+    22.212
+  ],
+  "actor-goliath-4-overdrive-2": [
+    -20.67,
+    24.206
+  ],
+  "actor-goliath-4-overdrive-walk-2": [
+    -23.377,
+    22.649
+  ],
+  "actor-goliath-4-walk-3": [
+    -20.819,
+    22.762
+  ],
+  "actor-goliath-4-walk-3-fire": [
+    -20.471,
+    20.902
+  ],
+  "actor-goliath-4-dash-3": [
+    -13.369,
+    27.208
+  ],
+  "actor-goliath-4-overdrive-3": [
+    -20.938,
+    24.186
+  ],
+  "actor-goliath-4-overdrive-walk-3": [
+    -23.236,
+    22.346
+  ],
+  "actor-goliath-4-walk-4": [
+    -20.819,
+    21.972
+  ],
+  "actor-goliath-4-walk-4-fire": [
+    -20.471,
+    20.111
+  ],
+  "actor-goliath-4-dash-4": [
+    -50.337,
+    24.245
+  ],
+  "actor-goliath-4-overdrive-4": [
+    -21.207,
+    24.166
+  ],
+  "actor-goliath-4-overdrive-walk-4": [
+    -22.9,
+    21.613
+  ],
+  "actor-goliath-4-walk-5": [
+    -20.819,
+    22.762
+  ],
+  "actor-goliath-4-walk-5-fire": [
+    -20.471,
+    20.902
+  ],
+  "actor-goliath-4-dash-5": [
+    -55.198,
+    22.714
+  ],
+  "actor-goliath-4-overdrive-5": [
+    -23.573,
+    23.987
+  ],
+  "actor-goliath-4-overdrive-walk-5": [
+    -22.565,
+    22.461
+  ],
+  "actor-goliath-4-walk-6": [
+    -20.819,
+    23.09
+  ],
+  "actor-goliath-4-walk-6-fire": [
+    -20.471,
+    21.229
+  ],
+  "actor-goliath-4-dash-6": [
+    -40.32,
+    24.171
+  ],
+  "actor-goliath-4-overdrive-6": [
+    -22.242,
+    24.088
+  ],
+  "actor-goliath-4-overdrive-walk-6": [
+    -22.43,
+    22.812
+  ],
+  "actor-goliath-4-walk-7": [
+    -20.819,
+    22.762
+  ],
+  "actor-goliath-4-walk-7-fire": [
+    -20.471,
+    20.902
+  ],
+  "actor-goliath-4-dash-7": [
+    -20.354,
+    24.23
+  ],
+  "actor-goliath-4-overdrive-7": [
+    -23.031,
+    24.028
+  ],
+  "actor-goliath-4-overdrive-walk-7": [
+    -22.574,
+    22.46
+  ],
+  "actor-goliath-5": [
+    -14.392,
+    18.362
+  ],
+  "actor-goliath-5-fire": [
+    -14.392,
+    15.763
+  ],
+  "actor-goliath-5-walk-0": [
+    -14.722,
+    15.969
+  ],
+  "actor-goliath-5-walk-0-fire": [
+    -14.475,
+    14.209
+  ],
+  "actor-goliath-5-dash-0": [
+    -14.392,
+    18.362
+  ],
+  "actor-goliath-5-overdrive-0": [
+    -14.392,
+    18.362
+  ],
+  "actor-goliath-5-overdrive-walk-0": [
+    -16.565,
+    14.946
+  ],
+  "actor-goliath-5-walk-1": [
+    -14.722,
+    16.759
+  ],
+  "actor-goliath-5-walk-1-fire": [
+    -14.475,
+    14.999
+  ],
+  "actor-goliath-5-dash-1": [
+    -0.609,
+    28.192
+  ],
+  "actor-goliath-5-overdrive-1": [
+    -14.434,
+    18.343
+  ],
+  "actor-goliath-5-overdrive-walk-1": [
+    -16.862,
+    15.572
+  ],
+  "actor-goliath-5-walk-2": [
+    -14.722,
+    17.087
+  ],
+  "actor-goliath-5-walk-2-fire": [
+    -14.475,
+    15.327
+  ],
+  "actor-goliath-5-dash-2": [
+    9.987,
+    34.248
+  ],
+  "actor-goliath-5-overdrive-2": [
+    -14.669,
+    18.238
+  ],
+  "actor-goliath-5-overdrive-walk-2": [
+    -16.984,
+    15.831
+  ],
+  "actor-goliath-5-walk-3": [
+    -14.722,
+    16.759
+  ],
+  "actor-goliath-5-walk-3-fire": [
+    -14.475,
+    14.999
+  ],
+  "actor-goliath-5-dash-3": [
+    13.118,
+    35.658
+  ],
+  "actor-goliath-5-overdrive-3": [
+    -14.903,
+    18.132
+  ],
+  "actor-goliath-5-overdrive-walk-3": [
+    -16.859,
+    15.573
+  ],
+  "actor-goliath-5-walk-4": [
+    -14.722,
+    15.969
+  ],
+  "actor-goliath-5-walk-4-fire": [
+    -14.475,
+    14.209
+  ],
+  "actor-goliath-5-dash-4": [
+    -19.216,
+    12.275
+  ],
+  "actor-goliath-5-overdrive-4": [
+    -15.138,
+    18.027
+  ],
+  "actor-goliath-5-overdrive-walk-4": [
+    -16.561,
+    14.948
+  ],
+  "actor-goliath-5-walk-5": [
+    -14.722,
+    16.759
+  ],
+  "actor-goliath-5-walk-5-fire": [
+    -14.475,
+    14.999
+  ],
+  "actor-goliath-5-dash-5": [
+    -35.324,
+    1.479
+  ],
+  "actor-goliath-5-overdrive-5": [
+    -17.207,
+    17.099
+  ],
+  "actor-goliath-5-overdrive-walk-5": [
+    -16.265,
+    15.903
+  ],
+  "actor-goliath-5-walk-6": [
+    -14.722,
+    17.087
+  ],
+  "actor-goliath-5-walk-6-fire": [
+    -14.475,
+    15.327
+  ],
+  "actor-goliath-5-dash-6": [
+    -28.403,
+    7.942
+  ],
+  "actor-goliath-5-overdrive-6": [
+    -16.043,
+    17.621
+  ],
+  "actor-goliath-5-overdrive-walk-6": [
+    -16.146,
+    16.296
+  ],
+  "actor-goliath-5-walk-7": [
+    -14.722,
+    16.759
+  ],
+  "actor-goliath-5-walk-7-fire": [
+    -14.475,
+    14.999
+  ],
+  "actor-goliath-5-dash-7": [
+    -14.392,
+    18.362
+  ],
+  "actor-goliath-5-overdrive-7": [
+    -16.733,
+    17.311
+  ],
+  "actor-goliath-5-overdrive-walk-7": [
+    -16.273,
+    15.898
+  ],
+  "actor-goliath-6": [
+    0,
+    15.931
+  ],
+  "actor-goliath-6-fire": [
+    0,
+    13.332
+  ],
+  "actor-goliath-6-walk-0": [
+    0,
+    13.483
+  ],
+  "actor-goliath-6-walk-0-fire": [
+    0,
+    11.764
+  ],
+  "actor-goliath-6-dash-0": [
+    0,
+    15.931
+  ],
+  "actor-goliath-6-overdrive-0": [
+    0,
+    15.931
+  ],
+  "actor-goliath-6-overdrive-walk-0": [
+    -0.522,
+    12.06
+  ],
+  "actor-goliath-6-walk-1": [
+    0,
+    14.273
+  ],
+  "actor-goliath-6-walk-1-fire": [
+    0,
+    12.555
+  ],
+  "actor-goliath-6-dash-1": [
+    0.939,
+    30.337
+  ],
+  "actor-goliath-6-overdrive-1": [
+    -0.011,
+    15.903
+  ],
+  "actor-goliath-6-overdrive-walk-1": [
+    -0.606,
+    12.621
+  ],
+  "actor-goliath-6-walk-2": [
+    0,
+    14.6
+  ],
+  "actor-goliath-6-walk-2-fire": [
+    0,
+    12.882
+  ],
+  "actor-goliath-6-dash-2": [
+    9.36,
+    41.972
+  ],
+  "actor-goliath-6-overdrive-2": [
+    -0.075,
+    15.747
+  ],
+  "actor-goliath-6-overdrive-walk-2": [
+    -0.64,
+    12.854
+  ],
+  "actor-goliath-6-walk-3": [
+    0,
+    14.273
+  ],
+  "actor-goliath-6-walk-3-fire": [
+    0,
+    12.555
+  ],
+  "actor-goliath-6-dash-3": [
+    29.073,
+    45.764
+  ],
+  "actor-goliath-6-overdrive-3": [
+    -0.138,
+    15.592
+  ],
+  "actor-goliath-6-overdrive-walk-3": [
+    -0.605,
+    12.623
+  ],
+  "actor-goliath-6-walk-4": [
+    0,
+    13.483
+  ],
+  "actor-goliath-6-walk-4-fire": [
+    0,
+    11.764
+  ],
+  "actor-goliath-6-dash-4": [
+    20.364,
+    12.275
+  ],
+  "actor-goliath-6-overdrive-4": [
+    -0.202,
+    15.436
+  ],
+  "actor-goliath-6-overdrive-walk-4": [
+    -0.521,
+    12.062
+  ],
+  "actor-goliath-6-walk-5": [
+    0,
+    14.273
+  ],
+  "actor-goliath-6-walk-5-fire": [
+    0,
+    12.555
+  ],
+  "actor-goliath-6-dash-5": [
+    4.378,
+    -5.888
+  ],
+  "actor-goliath-6-overdrive-5": [
+    -0.761,
+    14.063
+  ],
+  "actor-goliath-6-overdrive-walk-5": [
+    -0.437,
+    13.081
+  ],
+  "actor-goliath-6-walk-6": [
+    0,
+    14.6
+  ],
+  "actor-goliath-6-walk-6-fire": [
+    0,
+    12.882
+  ],
+  "actor-goliath-6-dash-6": [
+    0.126,
+    1.264
+  ],
+  "actor-goliath-6-overdrive-6": [
+    -0.446,
+    14.835
+  ],
+  "actor-goliath-6-overdrive-walk-6": [
+    -0.403,
+    13.501
+  ],
+  "actor-goliath-6-walk-7": [
+    0,
+    14.273
+  ],
+  "actor-goliath-6-walk-7-fire": [
+    0,
+    12.555
+  ],
+  "actor-goliath-6-dash-7": [
+    0,
+    15.931
+  ],
+  "actor-goliath-6-overdrive-7": [
+    -0.633,
+    14.378
+  ],
+  "actor-goliath-6-overdrive-walk-7": [
+    -0.439,
+    13.075
+  ],
+  "actor-goliath-7": [
+    14.392,
+    18.362
+  ],
+  "actor-goliath-7-fire": [
+    14.392,
+    15.763
+  ],
+  "actor-goliath-7-walk-0": [
+    14.722,
+    15.969
+  ],
+  "actor-goliath-7-walk-0-fire": [
+    14.475,
+    14.209
+  ],
+  "actor-goliath-7-dash-0": [
+    14.392,
+    18.362
+  ],
+  "actor-goliath-7-overdrive-0": [
+    14.392,
+    18.362
+  ],
+  "actor-goliath-7-overdrive-walk-0": [
+    15.828,
+    14.644
+  ],
+  "actor-goliath-7-walk-1": [
+    14.722,
+    16.759
+  ],
+  "actor-goliath-7-walk-1-fire": [
+    14.475,
+    14.999
+  ],
+  "actor-goliath-7-dash-1": [
+    1.747,
+    28.993
+  ],
+  "actor-goliath-7-overdrive-1": [
+    14.418,
+    18.337
+  ],
+  "actor-goliath-7-overdrive-walk-1": [
+    16.006,
+    15.221
+  ],
+  "actor-goliath-7-walk-2": [
+    14.722,
+    17.087
+  ],
+  "actor-goliath-7-walk-2-fire": [
+    14.475,
+    15.327
+  ],
+  "actor-goliath-7-dash-2": [
+    1.535,
+    40.858
+  ],
+  "actor-goliath-7-overdrive-2": [
+    14.563,
+    18.194
+  ],
+  "actor-goliath-7-overdrive-walk-2": [
+    16.079,
+    15.461
+  ],
+  "actor-goliath-7-walk-3": [
+    14.722,
+    16.759
+  ],
+  "actor-goliath-7-walk-3-fire": [
+    14.475,
+    14.999
+  ],
+  "actor-goliath-7-dash-3": [
+    25.151,
+    51.606
+  ],
+  "actor-goliath-7-overdrive-3": [
+    14.708,
+    18.052
+  ],
+  "actor-goliath-7-overdrive-walk-3": [
+    16.004,
+    15.223
+  ],
+  "actor-goliath-7-walk-4": [
+    14.722,
+    15.969
+  ],
+  "actor-goliath-7-walk-4-fire": [
+    14.475,
+    14.209
+  ],
+  "actor-goliath-7-dash-4": [
+    45.216,
+    24.245
+  ],
+  "actor-goliath-7-overdrive-4": [
+    14.854,
+    17.91
+  ],
+  "actor-goliath-7-overdrive-walk-4": [
+    15.826,
+    14.647
+  ],
+  "actor-goliath-7-walk-5": [
+    14.722,
+    16.759
+  ],
+  "actor-goliath-7-walk-5-fire": [
+    14.475,
+    14.999
+  ],
+  "actor-goliath-7-dash-5": [
+    40.651,
+    4.93
+  ],
+  "actor-goliath-7-overdrive-5": [
+    16.132,
+    16.659
+  ],
+  "actor-goliath-7-overdrive-walk-5": [
+    15.648,
+    15.65
+  ],
+  "actor-goliath-7-walk-6": [
+    14.722,
+    17.087
+  ],
+  "actor-goliath-7-walk-6-fire": [
+    14.475,
+    15.327
+  ],
+  "actor-goliath-7-dash-6": [
+    28.556,
+    8.051
+  ],
+  "actor-goliath-7-overdrive-6": [
+    15.413,
+    17.363
+  ],
+  "actor-goliath-7-overdrive-walk-6": [
+    15.576,
+    16.063
+  ],
+  "actor-goliath-7-walk-7": [
+    14.722,
+    16.759
+  ],
+  "actor-goliath-7-walk-7-fire": [
+    14.475,
+    14.999
+  ],
+  "actor-goliath-7-dash-7": [
+    14.392,
+    18.362
+  ],
+  "actor-goliath-7-overdrive-7": [
+    15.839,
+    16.946
+  ],
+  "actor-goliath-7-overdrive-walk-7": [
+    15.653,
+    15.644
+  ],
+  "actor-pepel-0": [
+    29.267,
+    43.048
+  ],
+  "actor-pepel-0-fire": [
+    28.401,
+    39.82
+  ],
+  "actor-pepel-0-walk-0": [
+    31.021,
+    39.742
+  ],
+  "actor-pepel-0-walk-0-fire": [
+    29.698,
+    36.75
+  ],
+  "actor-pepel-0-dash-0": [
+    29.267,
+    43.048
+  ],
+  "actor-pepel-0-overdrive-0": [
+    29.267,
+    43.048
+  ],
+  "actor-pepel-0-overdrive-walk-0": [
+    33.629,
+    40.661
+  ],
+  "actor-pepel-0-walk-1": [
+    31.021,
+    40.447
+  ],
+  "actor-pepel-0-walk-1-fire": [
+    29.698,
+    37.456
+  ],
+  "actor-pepel-0-dash-1": [
+    9.405,
+    42.72
+  ],
+  "actor-pepel-0-overdrive-1": [
+    29.323,
+    43.074
+  ],
+  "actor-pepel-0-overdrive-walk-1": [
+    34.05,
+    41.515
+  ],
+  "actor-pepel-0-walk-2": [
+    31.021,
+    40.74
+  ],
+  "actor-pepel-0-walk-2-fire": [
+    29.698,
+    37.748
+  ],
+  "actor-pepel-0-dash-2": [
+    -4.793,
+    34.733
+  ],
+  "actor-pepel-0-overdrive-2": [
+    29.642,
+    43.216
+  ],
+  "actor-pepel-0-overdrive-walk-2": [
+    34.222,
+    41.869
+  ],
+  "actor-pepel-0-walk-3": [
+    31.021,
+    40.447
+  ],
+  "actor-pepel-0-walk-3-fire": [
+    29.698,
+    37.456
+  ],
+  "actor-pepel-0-dash-3": [
+    -6.398,
+    11.821
+  ],
+  "actor-pepel-0-overdrive-3": [
+    29.961,
+    43.358
+  ],
+  "actor-pepel-0-overdrive-walk-3": [
+    34.046,
+    41.514
+  ],
+  "actor-pepel-0-walk-4": [
+    31.021,
+    39.742
+  ],
+  "actor-pepel-0-walk-4-fire": [
+    29.698,
+    36.75
+  ],
+  "actor-pepel-0-dash-4": [
+    25.793,
+    5.976
+  ],
+  "actor-pepel-0-overdrive-4": [
+    30.28,
+    43.5
+  ],
+  "actor-pepel-0-overdrive-walk-4": [
+    33.624,
+    40.66
+  ],
+  "actor-pepel-0-walk-5": [
+    31.021,
+    40.447
+  ],
+  "actor-pepel-0-walk-5-fire": [
+    29.698,
+    37.456
+  ],
+  "actor-pepel-0-dash-5": [
+    53.553,
+    29.533
+  ],
+  "actor-pepel-0-overdrive-5": [
+    33.087,
+    44.754
+  ],
+  "actor-pepel-0-overdrive-walk-5": [
+    33.206,
+    41.218
+  ],
+  "actor-pepel-0-walk-6": [
+    31.021,
+    40.74
+  ],
+  "actor-pepel-0-walk-6-fire": [
+    29.698,
+    37.748
+  ],
+  "actor-pepel-0-dash-6": [
+    48.091,
+    41.83
+  ],
+  "actor-pepel-0-overdrive-6": [
+    31.507,
+    44.049
+  ],
+  "actor-pepel-0-overdrive-walk-6": [
+    33.037,
+    41.45
+  ],
+  "actor-pepel-0-walk-7": [
+    31.021,
+    40.447
+  ],
+  "actor-pepel-0-walk-7-fire": [
+    29.698,
+    37.456
+  ],
+  "actor-pepel-0-dash-7": [
+    29.267,
+    43.048
+  ],
+  "actor-pepel-0-overdrive-7": [
+    32.444,
+    44.466
+  ],
+  "actor-pepel-0-overdrive-walk-7": [
+    33.216,
+    41.222
+  ],
+  "actor-pepel-1": [
+    2.309,
+    48.382
+  ],
+  "actor-pepel-1-fire": [
+    1.728,
+    44.908
+  ],
+  "actor-pepel-1-walk-0": [
+    3.549,
+    45.58
+  ],
+  "actor-pepel-1-walk-0-fire": [
+    2.645,
+    42.213
+  ],
+  "actor-pepel-1-dash-0": [
+    2.309,
+    48.382
+  ],
+  "actor-pepel-1-overdrive-0": [
+    2.309,
+    48.382
+  ],
+  "actor-pepel-1-overdrive-walk-0": [
+    4.178,
+    47.047
+  ],
+  "actor-pepel-1-walk-1": [
+    3.549,
+    46.286
+  ],
+  "actor-pepel-1-walk-1-fire": [
+    2.645,
+    42.919
+  ],
+  "actor-pepel-1-dash-1": [
+    -11.588,
+    37.724
+  ],
+  "actor-pepel-1-overdrive-1": [
+    2.323,
+    48.419
+  ],
+  "actor-pepel-1-overdrive-walk-1": [
+    4.279,
+    47.989
+  ],
+  "actor-pepel-1-walk-2": [
+    3.549,
+    46.578
+  ],
+  "actor-pepel-1-walk-2-fire": [
+    2.645,
+    43.211
+  ],
+  "actor-pepel-1-dash-2": [
+    -18.304,
+    24.091
+  ],
+  "actor-pepel-1-overdrive-2": [
+    2.399,
+    48.628
+  ],
+  "actor-pepel-1-overdrive-walk-2": [
+    4.321,
+    48.379
+  ],
+  "actor-pepel-1-walk-3": [
+    3.549,
+    46.286
+  ],
+  "actor-pepel-1-walk-3-fire": [
+    2.645,
+    42.919
+  ],
+  "actor-pepel-1-dash-3": [
+    -11.931,
+    8.852
+  ],
+  "actor-pepel-1-overdrive-3": [
+    2.476,
+    48.837
+  ],
+  "actor-pepel-1-overdrive-walk-3": [
+    4.278,
+    47.987
+  ],
+  "actor-pepel-1-walk-4": [
+    3.549,
+    45.58
+  ],
+  "actor-pepel-1-walk-4-fire": [
+    2.645,
+    42.213
+  ],
+  "actor-pepel-1-dash-4": [
+    12.593,
+    23.294
+  ],
+  "actor-pepel-1-overdrive-4": [
+    2.552,
+    49.046
+  ],
+  "actor-pepel-1-overdrive-walk-4": [
+    4.176,
+    47.044
+  ],
+  "actor-pepel-1-walk-5": [
+    3.549,
+    46.286
+  ],
+  "actor-pepel-1-walk-5-fire": [
+    2.645,
+    42.919
+  ],
+  "actor-pepel-1-dash-5": [
+    24.87,
+    50.856
+  ],
+  "actor-pepel-1-overdrive-5": [
+    3.225,
+    50.887
+  ],
+  "actor-pepel-1-overdrive-walk-5": [
+    4.076,
+    47.515
+  ],
+  "actor-pepel-1-walk-6": [
+    3.549,
+    46.578
+  ],
+  "actor-pepel-1-walk-6-fire": [
+    2.645,
+    43.211
+  ],
+  "actor-pepel-1-dash-6": [
+    16.164,
+    57.253
+  ],
+  "actor-pepel-1-overdrive-6": [
+    2.846,
+    49.851
+  ],
+  "actor-pepel-1-overdrive-walk-6": [
+    4.035,
+    47.712
+  ],
+  "actor-pepel-1-walk-7": [
+    3.549,
+    46.286
+  ],
+  "actor-pepel-1-walk-7-fire": [
+    2.645,
+    42.919
+  ],
+  "actor-pepel-1-dash-7": [
+    2.309,
+    48.382
+  ],
+  "actor-pepel-1-overdrive-7": [
+    3.071,
+    50.465
+  ],
+  "actor-pepel-1-overdrive-walk-7": [
+    4.078,
+    47.521
+  ],
+  "actor-pepel-2": [
+    -26.001,
+    44.38
+  ],
+  "actor-pepel-2-fire": [
+    -25.958,
+    40.816
+  ],
+  "actor-pepel-2-walk-0": [
+    -26.001,
+    41.788
+  ],
+  "actor-pepel-2-walk-0-fire": [
+    -25.958,
+    38.275
+  ],
+  "actor-pepel-2-dash-0": [
+    -26.001,
+    44.38
+  ],
+  "actor-pepel-2-overdrive-0": [
+    -26.001,
+    44.38
+  ],
+  "actor-pepel-2-overdrive-walk-0": [
+    -27.721,
+    43.07
+  ],
+  "actor-pepel-2-walk-1": [
+    -26.001,
+    42.494
+  ],
+  "actor-pepel-2-walk-1-fire": [
+    -25.958,
+    38.981
+  ],
+  "actor-pepel-2-dash-1": [
+    -25.81,
+    29.663
+  ],
+  "actor-pepel-2-overdrive-1": [
+    -26.039,
+    44.413
+  ],
+  "actor-pepel-2-overdrive-walk-1": [
+    -27.998,
+    43.983
+  ],
+  "actor-pepel-2-walk-2": [
+    -26.001,
+    42.786
+  ],
+  "actor-pepel-2-walk-2-fire": [
+    -25.958,
+    39.273
+  ],
+  "actor-pepel-2-dash-2": [
+    -21.538,
+    19.1
+  ],
+  "actor-pepel-2-overdrive-2": [
+    -26.249,
+    44.599
+  ],
+  "actor-pepel-2-overdrive-walk-2": [
+    -28.112,
+    44.36
+  ],
+  "actor-pepel-2-walk-3": [
+    -26.001,
+    42.494
+  ],
+  "actor-pepel-2-walk-3-fire": [
+    -25.958,
+    38.981
+  ],
+  "actor-pepel-2-dash-3": [
+    -12.007,
+    23.563
+  ],
+  "actor-pepel-2-overdrive-3": [
+    -26.46,
+    44.786
+  ],
+  "actor-pepel-2-overdrive-walk-3": [
+    -27.996,
+    43.981
+  ],
+  "actor-pepel-2-walk-4": [
+    -26.001,
+    41.788
+  ],
+  "actor-pepel-2-walk-4-fire": [
+    -25.958,
+    38.275
+  ],
+  "actor-pepel-2-dash-4": [
+    -9.712,
+    51.044
+  ],
+  "actor-pepel-2-overdrive-4": [
+    -26.671,
+    44.972
+  ],
+  "actor-pepel-2-overdrive-walk-4": [
+    -27.718,
+    43.068
+  ],
+  "actor-pepel-2-walk-5": [
+    -26.001,
+    42.494
+  ],
+  "actor-pepel-2-walk-5-fire": [
+    -25.958,
+    38.981
+  ],
+  "actor-pepel-2-dash-5": [
+    -19.099,
+    62.704
+  ],
+  "actor-pepel-2-overdrive-5": [
+    -28.526,
+    46.613
+  ],
+  "actor-pepel-2-overdrive-walk-5": [
+    -27.442,
+    43.568
+  ],
+  "actor-pepel-2-walk-6": [
+    -26.001,
+    42.786
+  ],
+  "actor-pepel-2-walk-6-fire": [
+    -25.958,
+    39.273
+  ],
+  "actor-pepel-2-dash-6": [
+    -25.298,
+    58.246
+  ],
+  "actor-pepel-2-overdrive-6": [
+    -27.482,
+    45.69
+  ],
+  "actor-pepel-2-overdrive-walk-6": [
+    -27.33,
+    43.777
+  ],
+  "actor-pepel-2-walk-7": [
+    -26.001,
+    42.494
+  ],
+  "actor-pepel-2-walk-7-fire": [
+    -25.958,
+    38.981
+  ],
+  "actor-pepel-2-dash-7": [
+    -26.001,
+    44.38
+  ],
+  "actor-pepel-2-overdrive-7": [
+    -28.101,
+    46.237
+  ],
+  "actor-pepel-2-overdrive-walk-7": [
+    -27.449,
+    43.573
+  ],
+  "actor-pepel-3": [
+    -39.081,
+    33.388
+  ],
+  "actor-pepel-3-fire": [
+    -38.438,
+    29.939
+  ],
+  "actor-pepel-3-walk-0": [
+    -40.321,
+    30.586
+  ],
+  "actor-pepel-3-walk-0-fire": [
+    -39.355,
+    27.244
+  ],
+  "actor-pepel-3-dash-0": [
+    -39.081,
+    33.388
+  ],
+  "actor-pepel-3-overdrive-0": [
+    -39.081,
+    33.388
+  ],
+  "actor-pepel-3-overdrive-walk-0": [
+    -43.381,
+    31.061
+  ],
+  "actor-pepel-3-walk-1": [
+    -40.321,
+    31.292
+  ],
+  "actor-pepel-3-walk-1-fire": [
+    -39.355,
+    27.949
+  ],
+  "actor-pepel-3-dash-1": [
+    -24.931,
+    23.26
+  ],
+  "actor-pepel-3-overdrive-1": [
+    -39.147,
+    33.403
+  ],
+  "actor-pepel-3-overdrive-walk-1": [
+    -43.874,
+    31.843
+  ],
+  "actor-pepel-3-walk-2": [
+    -40.321,
+    31.584
+  ],
+  "actor-pepel-3-walk-2-fire": [
+    -39.355,
+    28.242
+  ],
+  "actor-pepel-3-dash-2": [
+    -12.602,
+    22.684
+  ],
+  "actor-pepel-3-overdrive-2": [
+    -39.521,
+    33.491
+  ],
+  "actor-pepel-3-overdrive-walk-2": [
+    -44.077,
+    32.167
+  ],
+  "actor-pepel-3-walk-3": [
+    -40.321,
+    31.292
+  ],
+  "actor-pepel-3-walk-3-fire": [
+    -39.355,
+    27.949
+  ],
+  "actor-pepel-3-dash-3": [
+    -6.583,
+    47.338
+  ],
+  "actor-pepel-3-overdrive-3": [
+    -39.895,
+    33.578
+  ],
+  "actor-pepel-3-overdrive-walk-3": [
+    -43.87,
+    31.842
+  ],
+  "actor-pepel-3-walk-4": [
+    -40.321,
+    30.586
+  ],
+  "actor-pepel-3-walk-4-fire": [
+    -39.355,
+    27.244
+  ],
+  "actor-pepel-3-dash-4": [
+    -28.057,
+    72.971
+  ],
+  "actor-pepel-3-overdrive-4": [
+    -40.27,
+    33.666
+  ],
+  "actor-pepel-3-overdrive-walk-4": [
+    -43.376,
+    31.06
+  ],
+  "actor-pepel-3-walk-5": [
+    -40.321,
+    31.292
+  ],
+  "actor-pepel-3-walk-5-fire": [
+    -39.355,
+    27.949
+  ],
+  "actor-pepel-3-dash-5": [
+    -52.598,
+    58.136
+  ],
+  "actor-pepel-3-overdrive-5": [
+    -43.567,
+    34.436
+  ],
+  "actor-pepel-3-overdrive-walk-5": [
+    -42.884,
+    31.689
+  ],
+  "actor-pepel-3-walk-6": [
+    -40.321,
+    31.584
+  ],
+  "actor-pepel-3-walk-6-fire": [
+    -39.355,
+    28.242
+  ],
+  "actor-pepel-3-dash-6": [
+    -52.006,
+    44.229
+  ],
+  "actor-pepel-3-overdrive-6": [
+    -41.712,
+    34.003
+  ],
+  "actor-pepel-3-overdrive-walk-6": [
+    -42.686,
+    31.951
+  ],
+  "actor-pepel-3-walk-7": [
+    -40.321,
+    31.292
+  ],
+  "actor-pepel-3-walk-7-fire": [
+    -39.355,
+    27.949
+  ],
+  "actor-pepel-3-dash-7": [
+    -39.081,
+    33.388
+  ],
+  "actor-pepel-3-overdrive-7": [
+    -42.811,
+    34.26
+  ],
+  "actor-pepel-3-overdrive-walk-7": [
+    -42.897,
+    31.691
+  ],
+  "actor-pepel-4": [
+    -29.267,
+    21.844
+  ],
+  "actor-pepel-4-fire": [
+    -28.401,
+    18.65
+  ],
+  "actor-pepel-4-walk-0": [
+    -31.021,
+    18.537
+  ],
+  "actor-pepel-4-walk-0-fire": [
+    -29.698,
+    15.581
+  ],
+  "actor-pepel-4-dash-0": [
+    -29.267,
+    21.844
+  ],
+  "actor-pepel-4-overdrive-0": [
+    -29.267,
+    21.844
+  ],
+  "actor-pepel-4-overdrive-walk-0": [
+    -33.629,
+    18.053
+  ],
+  "actor-pepel-4-walk-1": [
+    -31.021,
+    19.243
+  ],
+  "actor-pepel-4-walk-1-fire": [
+    -29.698,
+    16.286
+  ],
+  "actor-pepel-4-dash-1": [
+    -9.466,
+    22.265
+  ],
+  "actor-pepel-4-overdrive-1": [
+    -29.323,
+    21.838
+  ],
+  "actor-pepel-4-overdrive-walk-1": [
+    -34.049,
+    18.681
+  ],
+  "actor-pepel-4-walk-2": [
+    -31.021,
+    19.535
+  ],
+  "actor-pepel-4-walk-2-fire": [
+    -29.698,
+    16.579
+  ],
+  "actor-pepel-4-dash-2": [
+    3.27,
+    32.743
+  ],
+  "actor-pepel-4-overdrive-2": [
+    -29.642,
+    21.809
+  ],
+  "actor-pepel-4-overdrive-walk-2": [
+    -34.222,
+    18.941
+  ],
+  "actor-pepel-4-walk-3": [
+    -31.021,
+    19.243
+  ],
+  "actor-pepel-4-walk-3-fire": [
+    -29.698,
+    16.286
+  ],
+  "actor-pepel-4-dash-3": [
+    1.165,
+    66.249
+  ],
+  "actor-pepel-4-overdrive-3": [
+    -29.961,
+    21.779
+  ],
+  "actor-pepel-4-overdrive-walk-3": [
+    -34.046,
+    18.682
+  ],
+  "actor-pepel-4-walk-4": [
+    -31.021,
+    18.537
+  ],
+  "actor-pepel-4-walk-4-fire": [
+    -29.698,
+    15.581
+  ],
+  "actor-pepel-4-dash-4": [
+    -31.694,
+    76.23
+  ],
+  "actor-pepel-4-overdrive-4": [
+    -30.279,
+    21.75
+  ],
+  "actor-pepel-4-overdrive-walk-4": [
+    -33.624,
+    18.054
+  ],
+  "actor-pepel-4-walk-5": [
+    -31.021,
+    19.243
+  ],
+  "actor-pepel-4-walk-5-fire": [
+    -29.698,
+    16.286
+  ],
+  "actor-pepel-4-dash-5": [
+    -56.004,
+    39.829
+  ],
+  "actor-pepel-4-overdrive-5": [
+    -33.087,
+    21.489
+  ],
+  "actor-pepel-4-overdrive-walk-5": [
+    -33.206,
+    18.837
+  ],
+  "actor-pepel-4-walk-6": [
+    -31.021,
+    19.535
+  ],
+  "actor-pepel-4-walk-6-fire": [
+    -29.698,
+    16.579
+  ],
+  "actor-pepel-4-dash-6": [
+    -48.316,
+    23.411
+  ],
+  "actor-pepel-4-overdrive-6": [
+    -31.507,
+    21.635
+  ],
+  "actor-pepel-4-overdrive-walk-6": [
+    -33.036,
+    19.161
+  ],
+  "actor-pepel-4-walk-7": [
+    -31.021,
+    19.243
+  ],
+  "actor-pepel-4-walk-7-fire": [
+    -29.698,
+    16.286
+  ],
+  "actor-pepel-4-dash-7": [
+    -29.267,
+    21.844
+  ],
+  "actor-pepel-4-overdrive-7": [
+    -32.444,
+    21.548
+  ],
+  "actor-pepel-4-overdrive-walk-7": [
+    -33.216,
+    18.835
+  ],
+  "actor-pepel-5": [
+    -2.309,
+    16.51
+  ],
+  "actor-pepel-5-fire": [
+    -1.728,
+    13.562
+  ],
+  "actor-pepel-5-walk-0": [
+    -3.549,
+    12.698
+  ],
+  "actor-pepel-5-walk-0-fire": [
+    -2.645,
+    10.118
+  ],
+  "actor-pepel-5-dash-0": [
+    -2.309,
+    16.51
+  ],
+  "actor-pepel-5-overdrive-0": [
+    -2.309,
+    16.51
+  ],
+  "actor-pepel-5-overdrive-walk-0": [
+    -4.177,
+    11.667
+  ],
+  "actor-pepel-5-walk-1": [
+    -3.549,
+    13.404
+  ],
+  "actor-pepel-5-walk-1-fire": [
+    -2.645,
+    10.824
+  ],
+  "actor-pepel-5-dash-1": [
+    11.527,
+    27.262
+  ],
+  "actor-pepel-5-overdrive-1": [
+    -2.323,
+    16.493
+  ],
+  "actor-pepel-5-overdrive-walk-1": [
+    -4.279,
+    12.207
+  ],
+  "actor-pepel-5-walk-2": [
+    -3.549,
+    13.696
+  ],
+  "actor-pepel-5-walk-2-fire": [
+    -2.645,
+    11.116
+  ],
+  "actor-pepel-5-dash-2": [
+    16.78,
+    43.385
+  ],
+  "actor-pepel-5-overdrive-2": [
+    -2.399,
+    16.397
+  ],
+  "actor-pepel-5-overdrive-walk-2": [
+    -4.32,
+    12.431
+  ],
+  "actor-pepel-5-walk-3": [
+    -3.549,
+    13.404
+  ],
+  "actor-pepel-5-walk-3-fire": [
+    -2.645,
+    10.824
+  ],
+  "actor-pepel-5-dash-3": [
+    6.697,
+    69.219
+  ],
+  "actor-pepel-5-overdrive-3": [
+    -2.476,
+    16.301
+  ],
+  "actor-pepel-5-overdrive-walk-3": [
+    -4.278,
+    12.209
+  ],
+  "actor-pepel-5-walk-4": [
+    -3.549,
+    12.698
+  ],
+  "actor-pepel-5-walk-4-fire": [
+    -2.645,
+    10.118
+  ],
+  "actor-pepel-5-dash-4": [
+    -18.494,
+    58.913
+  ],
+  "actor-pepel-5-overdrive-4": [
+    -2.552,
+    16.204
+  ],
+  "actor-pepel-5-overdrive-walk-4": [
+    -4.176,
+    11.669
+  ],
+  "actor-pepel-5-walk-5": [
+    -3.549,
+    13.404
+  ],
+  "actor-pepel-5-walk-5-fire": [
+    -2.645,
+    10.824
+  ],
+  "actor-pepel-5-dash-5": [
+    -27.321,
+    18.506
+  ],
+  "actor-pepel-5-overdrive-5": [
+    -3.225,
+    15.355
+  ],
+  "actor-pepel-5-overdrive-walk-5": [
+    -4.075,
+    12.54
+  ],
+  "actor-pepel-5-walk-6": [
+    -3.549,
+    13.696
+  ],
+  "actor-pepel-5-walk-6-fire": [
+    -2.645,
+    11.116
+  ],
+  "actor-pepel-5-dash-6": [
+    -16.389,
+    7.988
+  ],
+  "actor-pepel-5-overdrive-6": [
+    -2.846,
+    15.833
+  ],
+  "actor-pepel-5-overdrive-walk-6": [
+    -4.035,
+    12.9
+  ],
+  "actor-pepel-5-walk-7": [
+    -3.549,
+    13.404
+  ],
+  "actor-pepel-5-walk-7-fire": [
+    -2.645,
+    10.824
+  ],
+  "actor-pepel-5-dash-7": [
+    -2.309,
+    16.51
+  ],
+  "actor-pepel-5-overdrive-7": [
+    -3.071,
+    15.55
+  ],
+  "actor-pepel-5-overdrive-walk-7": [
+    -4.078,
+    12.536
+  ],
+  "actor-pepel-6": [
+    26.001,
+    20.512
+  ],
+  "actor-pepel-6-fire": [
+    25.958,
+    17.654
+  ],
+  "actor-pepel-6-walk-0": [
+    26.001,
+    16.49
+  ],
+  "actor-pepel-6-walk-0-fire": [
+    25.958,
+    14.055
+  ],
+  "actor-pepel-6-dash-0": [
+    26.001,
+    20.512
+  ],
+  "actor-pepel-6-overdrive-0": [
+    26.001,
+    20.512
+  ],
+  "actor-pepel-6-overdrive-walk-0": [
+    27.721,
+    15.644
+  ],
+  "actor-pepel-6-walk-1": [
+    26.001,
+    17.196
+  ],
+  "actor-pepel-6-walk-1-fire": [
+    25.958,
+    14.761
+  ],
+  "actor-pepel-6-dash-1": [
+    25.749,
+    35.322
+  ],
+  "actor-pepel-6-overdrive-1": [
+    26.039,
+    20.499
+  ],
+  "actor-pepel-6-overdrive-walk-1": [
+    27.998,
+    16.214
+  ],
+  "actor-pepel-6-walk-2": [
+    26.001,
+    17.488
+  ],
+  "actor-pepel-6-walk-2-fire": [
+    25.958,
+    15.054
+  ],
+  "actor-pepel-6-dash-2": [
+    20.015,
+    48.376
+  ],
+  "actor-pepel-6-overdrive-2": [
+    26.249,
+    20.425
+  ],
+  "actor-pepel-6-overdrive-walk-2": [
+    28.112,
+    16.45
+  ],
+  "actor-pepel-6-walk-3": [
+    26.001,
+    17.196
+  ],
+  "actor-pepel-6-walk-3-fire": [
+    25.958,
+    14.761
+  ],
+  "actor-pepel-6-dash-3": [
+    6.774,
+    54.507
+  ],
+  "actor-pepel-6-overdrive-3": [
+    26.46,
+    20.352
+  ],
+  "actor-pepel-6-overdrive-walk-3": [
+    27.996,
+    16.215
+  ],
+  "actor-pepel-6-walk-4": [
+    26.001,
+    16.49
+  ],
+  "actor-pepel-6-walk-4-fire": [
+    25.958,
+    14.055
+  ],
+  "actor-pepel-6-dash-4": [
+    3.812,
+    31.163
+  ],
+  "actor-pepel-6-overdrive-4": [
+    26.671,
+    20.278
+  ],
+  "actor-pepel-6-overdrive-walk-4": [
+    27.718,
+    15.646
+  ],
+  "actor-pepel-6-walk-5": [
+    26.001,
+    17.196
+  ],
+  "actor-pepel-6-walk-5-fire": [
+    25.958,
+    14.761
+  ],
+  "actor-pepel-6-dash-5": [
+    16.648,
+    6.659
+  ],
+  "actor-pepel-6-overdrive-5": [
+    28.526,
+    19.629
+  ],
+  "actor-pepel-6-overdrive-walk-5": [
+    27.442,
+    16.487
+  ],
+  "actor-pepel-6-walk-6": [
+    26.001,
+    17.488
+  ],
+  "actor-pepel-6-walk-6-fire": [
+    25.958,
+    15.054
+  ],
+  "actor-pepel-6-dash-6": [
+    25.073,
+    6.995
+  ],
+  "actor-pepel-6-overdrive-6": [
+    27.482,
+    19.994
+  ],
+  "actor-pepel-6-overdrive-walk-6": [
+    27.331,
+    16.834
+  ],
+  "actor-pepel-6-walk-7": [
+    26.001,
+    17.196
+  ],
+  "actor-pepel-6-walk-7-fire": [
+    25.958,
+    14.761
+  ],
+  "actor-pepel-6-dash-7": [
+    26.001,
+    20.512
+  ],
+  "actor-pepel-6-overdrive-7": [
+    28.101,
+    19.778
+  ],
+  "actor-pepel-6-overdrive-walk-7": [
+    27.449,
+    16.484
+  ],
+  "actor-pepel-7": [
+    39.081,
+    31.504
+  ],
+  "actor-pepel-7-fire": [
+    38.438,
+    28.531
+  ],
+  "actor-pepel-7-walk-0": [
+    40.321,
+    27.692
+  ],
+  "actor-pepel-7-walk-0-fire": [
+    39.355,
+    25.087
+  ],
+  "actor-pepel-7-dash-0": [
+    39.081,
+    31.504
+  ],
+  "actor-pepel-7-overdrive-0": [
+    39.081,
+    31.504
+  ],
+  "actor-pepel-7-overdrive-walk-0": [
+    43.382,
+    27.654
+  ],
+  "actor-pepel-7-walk-1": [
+    40.321,
+    28.398
+  ],
+  "actor-pepel-7-walk-1-fire": [
+    39.355,
+    25.793
+  ],
+  "actor-pepel-7-dash-1": [
+    24.87,
+    41.725
+  ],
+  "actor-pepel-7-overdrive-1": [
+    39.147,
+    31.509
+  ],
+  "actor-pepel-7-overdrive-walk-1": [
+    43.875,
+    28.353
+  ],
+  "actor-pepel-7-walk-2": [
+    40.321,
+    28.69
+  ],
+  "actor-pepel-7-walk-2-fire": [
+    39.355,
+    26.085
+  ],
+  "actor-pepel-7-dash-2": [
+    11.079,
+    44.792
+  ],
+  "actor-pepel-7-overdrive-2": [
+    39.521,
+    31.534
+  ],
+  "actor-pepel-7-overdrive-walk-2": [
+    44.077,
+    28.643
+  ],
+  "actor-pepel-7-walk-3": [
+    40.321,
+    28.398
+  ],
+  "actor-pepel-7-walk-3-fire": [
+    39.355,
+    25.793
+  ],
+  "actor-pepel-7-dash-3": [
+    1.35,
+    30.733
+  ],
+  "actor-pepel-7-overdrive-3": [
+    39.895,
+    31.559
+  ],
+  "actor-pepel-7-overdrive-walk-3": [
+    43.87,
+    28.354
+  ],
+  "actor-pepel-7-walk-4": [
+    40.321,
+    27.692
+  ],
+  "actor-pepel-7-walk-4-fire": [
+    39.355,
+    25.087
+  ],
+  "actor-pepel-7-dash-4": [
+    22.156,
+    9.236
+  ],
+  "actor-pepel-7-overdrive-4": [
+    40.27,
+    31.584
+  ],
+  "actor-pepel-7-overdrive-walk-4": [
+    43.376,
+    27.654
+  ],
+  "actor-pepel-7-walk-5": [
+    40.321,
+    28.398
+  ],
+  "actor-pepel-7-walk-5-fire": [
+    39.355,
+    25.793
+  ],
+  "actor-pepel-7-dash-5": [
+    50.147,
+    11.226
+  ],
+  "actor-pepel-7-overdrive-5": [
+    43.567,
+    31.806
+  ],
+  "actor-pepel-7-overdrive-walk-5": [
+    42.885,
+    28.366
+  ],
+  "actor-pepel-7-walk-6": [
+    40.321,
+    28.69
+  ],
+  "actor-pepel-7-walk-6-fire": [
+    39.355,
+    26.085
+  ],
+  "actor-pepel-7-dash-6": [
+    51.782,
+    21.012
+  ],
+  "actor-pepel-7-overdrive-6": [
+    41.712,
+    31.681
+  ],
+  "actor-pepel-7-overdrive-walk-6": [
+    42.686,
+    28.661
+  ],
+  "actor-pepel-7-walk-7": [
+    40.321,
+    28.398
+  ],
+  "actor-pepel-7-walk-7-fire": [
+    39.355,
+    25.793
+  ],
+  "actor-pepel-7-dash-7": [
+    39.081,
+    31.504
+  ],
+  "actor-pepel-7-overdrive-7": [
+    42.811,
+    31.755
+  ],
+  "actor-pepel-7-overdrive-walk-7": [
+    42.897,
+    28.366
+  ]
+}

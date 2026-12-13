@@ -1,0 +1,2689 @@
+import Foundation
+import IskraCore
+import SpriteKit
+import UIKit
+
+/// Shared sampling of the web model's staggered assembly and radial phase change.
+struct LiveMeshPieceAnimation {
+    typealias Point = SIMD3<Double>
+
+    enum Kind: Equatable, Sendable { case arrival, reconfigure }
+
+    struct Transform: Equatable, Sendable {
+        let center: Point
+        let offset: Point
+        let axis: Point
+        let sine: Double
+        let cosine: Double
+
+        init(center: Point, offset: Point, axis: Point, angle: Double) {
+            self.center = center
+            self.offset = offset
+            self.axis = axis / sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z)
+            sine = sin(angle)
+            cosine = cos(angle)
+        }
+
+        func apply(_ point: Point) -> Point {
+            let p = point - center
+            let cross = Point(axis.y * p.z - axis.z * p.y, axis.z * p.x - axis.x * p.z, axis.x * p.y - axis.y * p.x)
+            let parallel = (axis.x * p.x + axis.y * p.y + axis.z * p.z) * (1 - cosine)
+            let turned: Point = p * cosine + cross * sine
+            return center + offset + turned + axis * parallel
+        }
+    }
+
+    struct Sample {
+        let transform: Transform?
+        let opacity: Double
+        let mutesDecals: Bool
+
+        static let resting = Sample(transform: nil, opacity: 1, mutesDecals: false)
+        static let hidden = Sample(transform: nil, opacity: 0, mutesDecals: true)
+    }
+
+    private let kind: Kind
+    private let progress: Double
+    private let seed: Int
+    private let visualScale: Double
+    private let extent: Double
+    var isAtRest: Bool { kind == .reconfigure && extent <= 0.002 }
+
+    init(kind: Kind, progress: Double, seed: Int, visualScale: Double) {
+        self.kind = kind
+        self.progress = max(0, min(1, progress))
+        self.seed = seed
+        self.visualScale = visualScale
+        extent = 0.45 * sin(.pi * self.progress)
+    }
+
+    func sample(index: Int, count: Int, center: Point, reconfigureHash: Double) -> Sample {
+        switch kind {
+        case .arrival:
+            let p = max(0, min(1, (progress - Double(index) / Double(count) * 0.55) / 0.42))
+            guard p > 0 else { return .hidden }
+            guard p < 1 else { return .resting }
+            let h1 = Self.hash(index + 1, seed: Double(seed))
+            let h2 = Self.hash(index + 5, seed: Double(seed) + 2)
+            let t = p - 1
+            let rebound = -(2.70158 * t + 1.70158) * t * t
+            let offset = Point((h1 - 0.5) * 40, (h2 - 0.5) * 40, 170) * (rebound / visualScale)
+            let motion = Transform(center: center, offset: offset, axis: Point(h2 - 0.5, h1 - 0.5, 0.4),
+                                   angle: (1 - p) * (2 + h1 * 3))
+            return Sample(transform: motion, opacity: min(1, p * 3), mutesDecals: true)
+        case .reconfigure:
+            guard !isAtRest else { return .resting }
+            let h = reconfigureHash - 0.5
+            let motion = Transform(center: center, offset: explodeOffset(center),
+                                   axis: Point(h, -h, 1), angle: extent * 0.3 * h)
+            return Sample(transform: motion, opacity: 1, mutesDecals: false)
+        }
+    }
+
+    func freeDecal(at point: Point) -> Point? {
+        switch kind {
+        case .arrival: progress < 0.97 ? nil : point
+        case .reconfigure: isAtRest ? point : point + explodeOffset(point)
+        }
+    }
+
+    private static func hash(_ number: Int, seed: Double) -> Double {
+        let value = sin(Double(number) * 127.1 + seed * 311.7) * 43758.5453
+        return value - floor(value)
+    }
+
+    private func explodeOffset(_ center: Point) -> Point {
+        // The web burst is measured in world points around the model axis at z=21.
+        let p = center * visualScale
+        let direction = Point(p.x, p.y, (p.z - 21) * 0.9)
+        let distance = sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z)
+        guard distance > 0 else { return .zero }
+        return direction * (extent * (4 + distance * 0.6) / (distance * visualScale))
+    }
+}
+
+/// Projects the same authored mesh used by the web renderer into the battle's drawing plane.
+@MainActor
+final class LiveHeroMeshPresentation: SKNode {
+    enum AssetFamily: String {
+        case hero = "Hero"
+        case mixedHero = "MixedHero"
+        case enemy = "Enemy"
+        case hammer = "Hammer"
+        case serpent = "Serpent"
+        case warden = "Warden"
+        case sluice = "Sluice"
+        case dockkeeper = "Dockkeeper"
+        case hive = "Hive"
+        case reaper = "Reaper"
+
+        var spriteName: String {
+            switch self {
+            case .hero: "hero-live-mesh"
+            case .mixedHero: "mixed-hero-live-mesh"
+            case .enemy: "enemy-live-mesh"
+            case .hammer: "hammer-live-mesh"
+            case .serpent: "serpent-live-mesh"
+            case .warden: "warden-live-mesh"
+            case .sluice: "sluice-live-mesh"
+            case .dockkeeper: "dockkeeper-live-mesh"
+            case .hive: "hive-live-mesh"
+            case .reaper: "reaper-live-mesh"
+            }
+        }
+    }
+
+    struct Pose: Equatable, Sendable {
+        let torsoHeading: Double
+        let legsHeading: Double
+        let headHeading: Double
+        let stridePhase: Double
+        let strideWeight: Double
+        let recoil: Double
+        var repeatsCycle = true
+        var pieceAnimation: PieceAnimation? = nil
+        var secondaryPhase: Double? = nil
+        var reactorOpacity: Double? = nil
+        var turretRadius: Double? = nil
+        var worldGlowScale: Double? = nil
+        var lensCharge: Double? = nil
+        var dockHoist: DockHoist? = nil
+        var hiveMotion: HiveMotion? = nil
+        var reaperMotion: ReaperMotion? = nil
+        var weaponRecoil: [String: Double] = [:]
+        var hiddenMountParts: Set<MountPart> = []
+        var mixedTailJoints: [SIMD2<Double>] = []
+        var mixedTreadPhase: Double? = nil
+        var mixedHeadLift = 0.0
+        var blueprint = false
+        var mixedSawAngle = 0.0
+    }
+
+    enum MountPart: Hashable, Sendable {
+        case saw(slot: String)
+        case rocket(slot: String, port: Int)
+        case triangle(slot: String, port: Int)
+    }
+
+    struct HiveMotion: Equatable, Sendable {
+        let fire: Double
+        let exposure: Double
+        let time: Double
+        let launching: Bool
+    }
+
+    struct ReaperMotion: Equatable, Sendable {
+        let shoulder: Double
+        let elbow: Double
+        let pitch: Double
+        let time: Double
+        let scytheMask: UInt8
+    }
+
+    struct DockHoist: Equatable, Sendable {
+        let side: Int
+        let closed: Bool
+    }
+
+    struct PieceAnimation: Equatable, Sendable {
+        let kind: LiveMeshPieceAnimation.Kind
+        let progress: Double
+        let seed: Int
+        let actorScale: Double
+    }
+
+    private let sprite = SKSpriteNode()
+    private let family: AssetFamily
+    private var mesh: Mesh?
+    private var surface: Surface?
+    private var displayedSurface: Surface?
+    private var immediateFrame: PaintedFrame?
+    private var currentKey: String?
+    private var currentPose: Pose?
+
+    override init() {
+        family = .hero
+        super.init()
+        prepareSprite()
+    }
+
+    init(family: AssetFamily) {
+        self.family = family
+        super.init()
+        prepareSprite()
+    }
+
+    private func prepareSprite() {
+        sprite.name = family.spriteName
+        addChild(sprite)
+        isHidden = true
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    static func prepareMixedHero(_ fit: LiveMixedHeroFit) {
+        if fit.replacements.isEmpty {
+            MeshCatalog.prepareModels([fit.baseModel], family: .mixedHero)
+        } else {
+            MeshCatalog.prepareMixedHero(fit)
+        }
+    }
+
+    static func mixedHeroMotionKeys(for key: String) -> Set<String> {
+        MeshCatalog.mesh(for: key, family: .mixedHero)?.motionKeys ?? []
+    }
+
+    static func enemyReferenceRadius(for key: String) -> Double? {
+        MeshCatalog.mesh(for: key, family: .enemy)?.referenceRadius
+    }
+
+    static func enemyCyclePeriod(for key: String) -> Double? {
+        MeshCatalog.mesh(for: key, family: .enemy)?.framePeriod
+    }
+
+    static func hammerReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
+        guard let mesh = MeshCatalog.mesh(for: key, family: .hammer),
+              !requiresParts || mesh.canAnimatePieces else { return nil }
+        return mesh.referenceRadius
+    }
+
+    static func prepareHammerModels(_ models: [String]) {
+        MeshCatalog.prepareModels(models, family: .hammer)
+    }
+
+    static func serpentReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
+        guard let mesh = MeshCatalog.mesh(for: key, family: .serpent),
+              !requiresParts || mesh.canAnimatePieces else { return nil }
+        return mesh.referenceRadius
+    }
+
+    static func prepareSerpentModels(_ models: [String]) {
+        MeshCatalog.prepareModels(models, family: .serpent)
+    }
+
+    static func wardenReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
+        guard let mesh = MeshCatalog.mesh(for: key, family: .warden),
+              !requiresParts || mesh.canAnimatePieces else { return nil }
+        return mesh.referenceRadius
+    }
+
+    static func prepareWardenModel(_ key: String) {
+        MeshCatalog.prepareModels([key], family: .warden)
+    }
+
+    static func sluiceReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
+        guard let mesh = MeshCatalog.mesh(for: key, family: .sluice),
+              !requiresParts || mesh.canAnimatePieces else { return nil }
+        return mesh.referenceRadius
+    }
+
+    static func prepareSluiceModel(_ key: String) {
+        MeshCatalog.prepareModels([key], family: .sluice)
+    }
+
+    static func dockkeeperReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
+        guard let mesh = MeshCatalog.mesh(for: key, family: .dockkeeper),
+              !requiresParts || mesh.canAnimatePieces else { return nil }
+        return mesh.referenceRadius
+    }
+
+    static func prepareDockkeeperModel(_ key: String) {
+        MeshCatalog.prepareModels([key], family: .dockkeeper)
+    }
+
+    static func hiveReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
+        guard let mesh = MeshCatalog.mesh(for: key, family: .hive),
+              !requiresParts || mesh.canAnimatePieces else { return nil }
+        return mesh.referenceRadius
+    }
+
+    static func prepareHiveModel(_ key: String) {
+        MeshCatalog.prepareModels([key], family: .hive)
+    }
+
+    static func reaperReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
+        guard let mesh = MeshCatalog.mesh(for: key, family: .reaper),
+              !requiresParts || mesh.canAnimatePieces else { return nil }
+        return mesh.referenceRadius
+    }
+
+    static func prepareReaperModel(_ key: String) {
+        MeshCatalog.prepareModels([key], family: .reaper)
+    }
+
+    func setHitFlash(_ intensity: CGFloat) {
+        if sprite.colorBlendFactor != intensity {
+            sprite.color = .white
+            sprite.colorBlendFactor = intensity
+        }
+    }
+
+    func render(model key: String, pose: Pose, at origin: CGPoint, depth: CGFloat, scale: CGFloat = 1,
+                requiredSockets: Set<String> = []) -> Bool {
+        render(model: key, pose: pose, at: origin, depth: depth, scale: scale, requiredSockets: requiredSockets, preview: false)
+    }
+
+    func renderPreview(model key: String, pose: Pose, at origin: CGPoint, depth: CGFloat, scale: CGFloat = 1,
+                       requiredSockets: Set<String> = []) -> Bool {
+        render(model: key, pose: pose, at: origin, depth: depth, scale: scale, requiredSockets: requiredSockets, preview: true)
+    }
+
+    func render(fit: LiveMixedHeroFit, pose: Pose, at origin: CGPoint, depth: CGFloat, scale: CGFloat = 1,
+                requiredSockets: Set<String> = []) -> Bool {
+        render(model: fit.baseModel, pose: pose, at: origin, depth: depth, scale: scale,
+               requiredSockets: requiredSockets, preview: false, fit: fit)
+    }
+
+    func renderPreview(fit: LiveMixedHeroFit, pose: Pose, at origin: CGPoint, depth: CGFloat, scale: CGFloat = 1,
+                       requiredSockets: Set<String> = []) -> Bool {
+        render(model: fit.baseModel, pose: pose, at: origin, depth: depth, scale: scale,
+               requiredSockets: requiredSockets, preview: true, fit: fit)
+    }
+
+    private func render(model key: String, pose requestedPose: Pose, at origin: CGPoint, depth: CGFloat, scale: CGFloat,
+                        requiredSockets: Set<String>, preview: Bool, fit: LiveMixedHeroFit? = nil) -> Bool {
+        var pose = requestedPose
+        pose.blueprint = family == .mixedHero || family == .hero
+        let composed = fit.flatMap { $0.replacements.isEmpty ? nil : $0 }
+        let fittedKey = composed?.renderKey ?? key
+        guard pose.torsoHeading.isFinite, pose.legsHeading.isFinite, pose.headHeading.isFinite,
+              pose.stridePhase.isFinite, pose.strideWeight.isFinite, pose.recoil.isFinite,
+              pose.secondaryPhase?.isFinite != false, pose.reactorOpacity?.isFinite != false,
+              pose.turretRadius?.isFinite != false, pose.worldGlowScale?.isFinite != false,
+              pose.lensCharge?.isFinite != false else {
+            hide()
+            return false
+        }
+        if fittedKey != currentKey || mesh == nil {
+            currentKey = fittedKey
+            currentPose = nil
+            if let composed {
+                mesh = MeshCatalog.mixedHero(for: composed, immediate: preview)
+            } else {
+                mesh = MeshCatalog.mesh(for: key, family: family, allowPending: preview)
+            }
+            if family != .hammer {
+                surface = nil
+                present(nil)
+            }
+        }
+        guard let mesh else {
+            hide()
+            surface = nil
+            present(nil)
+            return false
+        }
+        if family == .mixedHero, !pose.weaponRecoil.isEmpty {
+            // Some mounts have a fixed receiver with a painted muzzle socket.
+            let authored = mesh.motionKeys
+            pose.weaponRecoil = pose.weaponRecoil.filter { authored.contains($0.key) }
+        }
+        guard mesh.supports(requiredSockets, pose: pose) else {
+            hide()
+            return false
+        }
+        let bounds = mesh.canvas(for: pose.pieceAnimation)
+        if surface?.bounds != bounds {
+            surface = Surface(bounds: bounds, family: family, animation: pose.pieceAnimation?.kind,
+                              isSerpentHead: family == .serpent && key.hasSuffix("-head"))
+            currentPose = nil
+        }
+        guard let surface else { return false }
+        position = origin
+        zPosition = depth
+        if xScale != scale || yScale != scale { setScale(scale) }
+        let visibility: MountVisibility? = if let reaper = pose.reaperMotion { .reaper(reaper.scytheMask) }
+            else if family == .mixedHero { .mixedHero(pose.hiddenMountParts) }
+            else { nil }
+        if preview {
+            if currentPose != pose || immediateFrame == nil {
+                guard let (texture, frame) = surface.paintNow(mesh, pose: pose, visibility: visibility, measureBounds: true) else {
+                    hide()
+                    return false
+                }
+                takeImmediate(texture, frame: frame, bounds: surface.bounds)
+                currentPose = pose
+            }
+            isHidden = false
+            return true
+        }
+        if currentPose != pose {
+            if composed != nil, paintedFrame == nil,
+               let (texture, frame) = surface.paintNow(mesh, pose: pose, visibility: visibility) {
+                takeImmediate(texture, frame: frame, bounds: surface.bounds)
+            }
+            surface.submit(mesh, pose: pose, visibility: visibility)
+            currentPose = pose
+        }
+        // Hold the last painted facing while a taller arrival canvas is exchanged.
+        if let visibility {
+            if surface.paintedFrame?.visibility == visibility {
+                if displayedSurface !== surface || immediateFrame != nil { present(surface) }
+            } else if (paintedFrame?.visibility ?? visibility.withAllParts) != visibility,
+                      let (texture, frame) = surface.paintNow(mesh, pose: pose, visibility: visibility) {
+                // A launch or catch needs the new silhouette in this frame, even when SpriteKit defers the update.
+                takeImmediate(texture, frame: frame, bounds: surface.bounds)
+            }
+        } else if surface.hasPaintedFrame && displayedSurface !== surface {
+            present(surface)
+        }
+        let isReady = paintedFrame.map { $0.visibility == visibility } ?? false
+        isHidden = !isReady
+        return isReady
+    }
+
+    private func takeImmediate(_ texture: SKTexture, frame: PaintedFrame, bounds: CGRect) {
+        sprite.texture = texture
+        fitSprite(to: bounds)
+        immediateFrame = frame
+    }
+
+    private func present(_ surface: Surface?) {
+        displayedSurface = surface
+        immediateFrame = nil
+        sprite.texture = surface?.texture
+        if let surface {
+            fitSprite(to: surface.bounds)
+        }
+    }
+
+    private func fitSprite(to bounds: CGRect) {
+        sprite.size = bounds.size
+        sprite.anchorPoint = CGPoint(x: -bounds.minX / bounds.width, y: -bounds.minY / bounds.height)
+    }
+
+    private var paintedFrame: PaintedFrame? { immediateFrame ?? displayedSurface?.paintedFrame }
+
+    var previewBounds: CGRect? {
+        guard !isHidden, let bounds = immediateFrame?.geometryBounds else { return nil }
+        return CGRect(origin: sceneSocket(bounds.origin), size: CGSize(width: bounds.width * xScale, height: bounds.height * yScale))
+    }
+
+    func hide() {
+        isHidden = true
+        currentPose = nil
+    }
+
+    func recycle() {
+        hide()
+        currentKey = nil
+        mesh = nil
+        surface = nil
+        present(nil)
+        removeFromParent()
+    }
+
+    func socket(named name: String, matchingHeadHeading: Double? = nil) -> CGPoint? {
+        guard !isHidden, let frame = paintedFrame, let point = frame.sockets[name] else { return nil }
+        if let matchingHeadHeading {
+            let delta = matchingHeadHeading - frame.headHeading
+            guard abs(atan2(sin(delta), cos(delta))) < 0.00001 else { return nil }
+        }
+        return sceneSocket(point)
+    }
+
+    func sockets() -> [String: CGPoint] {
+        guard !isHidden, let frame = paintedFrame else { return [:] }
+        return frame.sockets.mapValues(sceneSocket)
+    }
+
+    func wreckPieces(limit: Int) -> [BossWreckPiece] {
+        guard !isHidden, limit > 0, let pose = paintedFrame?.wreckPose else { return [] }
+        let frame = pose.mesh.project(pose.pose)
+        return frame.wreckFragments(limit: limit).compactMap { fragment in
+            guard let texture = Surface.paintWreck(frame, fragment: fragment) else { return nil }
+            let bounds = fragment.bounds
+            return BossWreckPiece(texture: texture, position: sceneSocket(CGPoint(x: bounds.midX, y: bounds.midY)),
+                                  size: CGSize(width: bounds.width * xScale, height: bounds.height * yScale),
+                                  depth: zPosition + CGFloat(fragment.depth) * 0.0001)
+        }
+    }
+
+    func hiveBaySocket(matchingHeading heading: Double) -> CGPoint? {
+        guard heading.isFinite, !isHidden, let frame = displayedSurface?.paintedFrame, frame.hiveCanLaunch else { return nil }
+        let firstBay = frame.headHeading - .pi / 2
+        let delta = heading - firstBay
+        let step = Double.pi / 3
+        let normalized = atan2(sin(delta), cos(delta))
+        let nearest = (normalized / step).rounded()
+        guard abs(normalized - nearest * step) < 0.00001 else { return nil }
+        let index = (Int(nearest) + 6) % 6
+        return frame.sockets["hiveBay\(index)"].map(sceneSocket)
+    }
+
+    private func sceneSocket(_ point: CGPoint) -> CGPoint {
+        CGPoint(x: position.x + point.x * xScale, y: position.y + point.y * yScale)
+    }
+}
+
+private extension LiveHeroMeshPresentation {
+    typealias Point3 = SIMD3<Double>
+
+    enum Group: String, Decodable {
+        case legs, head, upper
+        case reaperShoulderLeft, reaperShoulderRight, reaperElbowLeft, reaperElbowRight, reaperScytheLeft, reaperScytheRight
+
+        var scytheBit: UInt8 {
+            switch self {
+            case .reaperScytheLeft: 1
+            case .reaperScytheRight: 2
+            default: 0
+            }
+        }
+
+        static func socket(_ name: String) -> Group {
+            let isLower = name == "legs" || name == "part_legs" || name == "pelvis" || name == "gimbal"
+                || name.hasPrefix("hip") || name.hasPrefix("knee") || name.hasPrefix("ankle")
+                || name.hasPrefix("snake") || name.hasPrefix("track") || name.hasPrefix("jet")
+            if isLower { return .legs }
+            if name.hasPrefix("hiveBay") { return .head }
+            return switch name {
+            case "head", "headOptic", "part_head", "eyeL", "eyeR", "hackEmitter", "cascadeEmitter",
+                 "visorShutterTop", "visorShutterBottom", "wardenPort", "wardenDoorL", "wardenDoorR": .head
+            case "reaperScytheLeft": .reaperScytheLeft
+            case "reaperScytheRight": .reaperScytheRight
+            default: .upper
+            }
+        }
+    }
+
+    struct ReaperRig {
+        private struct Arm {
+            let shoulder: LiveMeshPieceAnimation.Transform
+            let elbow: LiveMeshPieceAnimation.Transform
+
+            init(side: Double, motion: ReaperMotion) {
+                let angle = side * 0.35
+                let axis = Point3(cos(angle), sin(angle), 0)
+                let mount = Point3(side * 10, 0, 43)
+                let forearm = mount + Point3(-sin(angle) * sin(0.9), cos(angle) * sin(0.9), -cos(0.9)) * 11
+                shoulder = .init(center: mount, offset: .zero, axis: axis, angle: motion.shoulder - 0.9)
+                elbow = .init(center: forearm, offset: .zero, axis: axis, angle: motion.elbow - 0.3)
+            }
+        }
+
+        private let left: Arm
+        private let right: Arm
+        private let pitch: LiveMeshPieceAnimation.Transform
+
+        init(_ motion: ReaperMotion) {
+            left = Arm(side: -1, motion: motion)
+            right = Arm(side: 1, motion: motion)
+            pitch = .init(center: Point3(0, 0, 14), offset: .zero, axis: Point3(1, 0, 0), angle: motion.pitch)
+        }
+
+        func turn(_ point: Point3, in group: Group) -> Point3 {
+            let articulated = switch group {
+            case .reaperShoulderLeft: left.shoulder.apply(point)
+            case .reaperShoulderRight: right.shoulder.apply(point)
+            case .reaperElbowLeft, .reaperScytheLeft: left.shoulder.apply(left.elbow.apply(point))
+            case .reaperElbowRight, .reaperScytheRight: right.shoulder.apply(right.elbow.apply(point))
+            default: point
+            }
+            return pitch.apply(articulated)
+        }
+    }
+
+    struct Geometry: Decodable {
+        struct Frame: Decodable {
+            let vertices: [[Double]]
+            let sockets: [String: [Double]]
+            let decalAlpha: [Double]?
+            let decalRadius: [Double]?
+        }
+
+        struct Face: Decodable {
+            let indices: [Int]
+            let group: Group
+            let material: Int
+            let contour: String
+            let crease: String
+            let edges: [Int]
+            let beltCover: Bool?
+        }
+
+        struct Decal: Decodable {
+            enum Kind: String, Decodable { case line, glow, ring, inlay, armorPanel, flame }
+            enum Role: String, Decodable {
+                case shellLight, reactor, turret, wardenLensLine, wardenLensGlow, wardenCoreGlow, sluiceOutletLine, sluiceDriveGlow
+                case dockDriveLine
+                case hiveEngine, hiveCoreGlow, hiveRing, hiveBayBar, hiveLidInner
+            }
+            let kind: Kind
+            let face: Int
+            let group: Group
+            let color: String
+            let points: [Int]
+            let alpha: Double
+            let width: Double
+            let radius: Double
+            let material: Int?
+            let automaticDepth: Bool?
+            let role: Role?
+            let phase: Double?
+            let depthPoint: Int?
+        }
+
+        struct Primitive: Decodable {
+            let vertices: [Int]
+            let faces: [Int]
+            let decals: [Int]
+            let center: [Double]
+            let reconfigureHash: Double
+            let group: Group?
+        }
+
+        struct SecondaryCycle: Decodable {
+            let vertices: [Int]
+            let frames: [[[Double]]]
+        }
+
+        struct Linkage: Decodable {
+            let vertices: [Int]
+            let points: [[Double]]
+            let start: [Double]
+            let end: [Double]
+            let pressDelta: [Double]
+            let exposureDelta: [Double]
+        }
+
+        struct Hinge: Decodable {
+            let vertices: [Int]
+            let pivot: [Double]
+            let axis: [Double]
+            let radians: Double
+        }
+
+        struct HiveBayFaces: Decodable {
+            let socket: Int
+            let lidInner: Int
+        }
+
+        struct WeaponRecoil: Decodable {
+            let slot: String
+            let frame: Frame
+        }
+
+        struct SnakeLink: Decodable {
+            let vertices: [Int]
+            let sockets: [String]
+            let pivot: [Double]
+            let heading: Double
+            let length: Double
+        }
+
+        struct VisibilityGroup: Decodable {
+            enum Kind: String, Decodable { case saw, rocket, triangle }
+            let kind: Kind
+            let slot: String
+            let port: Int
+            let faces: [Int]
+            let decals: [Int]
+            let vertices: [Int]?
+            let pivotSocket: String?
+            let axisSocket: String?
+
+            var part: MountPart {
+                switch kind {
+                case .saw: .saw(slot: slot)
+                case .rocket: .rocket(slot: slot, port: port)
+                case .triangle: .triangle(slot: slot, port: port)
+                }
+            }
+        }
+
+        let scale: Double
+        let materials: [[String]]
+        let faces: [Face]
+        let decals: [Decal]
+        let idle: Frame
+        let walk: [Frame]
+        let fire: Frame
+        let primitives: [Primitive]?
+        let secondaryCycle: SecondaryCycle?
+        let ventFaces: [Int]?
+        let lensFace: Int?
+        let driveFace: Int?
+        let driveOpenColor: String?
+        let hoistFaces: [Int]?
+        let linkages: [Linkage]?
+        let hinges: [Hinge]?
+        let hiveSpokes: [Hinge]?
+        let hiveBayFaces: [HiveBayFaces]?
+        let reaperCloaks: [Hinge]?
+        let weaponRecoil: [WeaponRecoil]?
+        let snakeLinks: [SnakeLink]?
+        struct Component: Decodable {
+            let faces: [Int]
+            let decals: [Int]
+            let sockets: [String]
+            let anchor: String
+        }
+
+        let visibilityGroups: [VisibilityGroup]?
+        let components: [String: Component]?
+        var mountPalette: [String: String]? = nil
+    }
+
+    @MainActor enum MeshCatalog {
+        struct Asset: Decodable {
+            let pitch: Double
+            let light: [Double]
+            let referenceRadius: Double?
+            let framePeriod: Double?
+            let projectionCenter: Double?
+            let canvas: [Double]?
+            let lift: Double?
+            let model: Geometry
+        }
+
+        private static var fittedMeshes: [LiveMixedHeroFit: Mesh] = [:]
+        private static var fittedOrder: [LiveMixedHeroFit] = []
+        private static var fittedPending: Set<LiveMixedHeroFit> = []
+        private static var unsupportedFits: [LiveMixedHeroFit] = []
+
+        static func prepareMixedHero(_ fit: LiveMixedHeroFit) {
+            guard fittedMeshes[fit] == nil, !fittedPending.contains(fit), !unsupportedFits.contains(fit) else { return }
+            let sources = fittedSources(fit)
+            fittedPending.insert(fit)
+            Task {
+                let mesh = await Task.detached(priority: .userInitiated) { fitMesh(fit, sources: sources) }.value
+                fittedPending.remove(fit)
+                storeFit(fit, mesh: mesh)
+            }
+        }
+
+        static func mixedHero(for fit: LiveMixedHeroFit, immediate: Bool) -> Mesh? {
+            if let cached = fittedMeshes[fit] { return cached }
+            guard !unsupportedFits.contains(fit) else { return nil }
+            if immediate {
+                let mesh = fitMesh(fit, sources: fittedSources(fit))
+                storeFit(fit, mesh: mesh)
+                return mesh
+            }
+            prepareMixedHero(fit)
+            return nil
+        }
+
+        private static func fittedSources(_ fit: LiveMixedHeroFit) -> [String: Data] {
+            let keys = Set(fit.replacements.values.filter { !$0.isEmpty } + [fit.baseModel])
+            return Dictionary(uniqueKeysWithValues: keys.compactMap { id in
+                NSDataAsset(name: "LiveMixedHeroMesh-\(id)").map { (id, $0.data) }
+            })
+        }
+
+        private static func storeFit(_ fit: LiveMixedHeroFit, mesh: Mesh?) {
+            if let mesh {
+                if fittedMeshes.updateValue(mesh, forKey: fit) == nil {
+                    fittedOrder.append(fit)
+                    if fittedOrder.count > 8 { fittedMeshes.removeValue(forKey: fittedOrder.removeFirst()) }
+                }
+            } else if !unsupportedFits.contains(fit) {
+                unsupportedFits.append(fit)
+                if unsupportedFits.count > 32 { unsupportedFits.removeFirst() }
+            }
+        }
+
+        private nonisolated static func fitMesh(_ fit: LiveMixedHeroFit, sources: [String: Data]) -> Mesh? {
+            let assets = sources.compactMapValues { try? JSONDecoder().decode(Asset.self, from: $0) }
+            guard let base = assets[fit.baseModel], let light = Mesh.point(base.light),
+                  let geometry = Geometry.compose(fit: fit, assets: assets) else { return nil }
+            return Mesh(geometry, pitch: base.pitch, light: light, family: .mixedHero,
+                        referenceRadius: nil, framePeriod: nil, projectionCenter: base.projectionCenter,
+                        canvas: base.canvas)
+        }
+
+        private static var prepared: [String: Mesh] = [:]
+        private static var preparedEnemies: [String] = []
+        private static var preparedHammers: [String] = []
+        private static var preparedSerpents: [String] = []
+        private static var missing: Set<String> = []
+        private static var pending: Set<String> = []
+        private static var preparationQueue: [(key: String, family: AssetFamily)] = []
+        private static var preparing = false
+        private static let enemyCacheLimit = 32
+
+        static func mesh(for model: String, family: AssetFamily, allowPending: Bool = false) -> Mesh? {
+            let key = "Live\(family.rawValue)Mesh-\(model)"
+            if let mesh = prepared[key] { return mesh }
+            guard !missing.contains(key), allowPending || !pending.contains(key) else { return nil }
+            guard let data = NSDataAsset(name: key)?.data,
+                  let mesh = decode(data, family: family) else {
+                missing.insert(key)
+                return nil
+            }
+            remember(mesh, for: key, family: family)
+            return mesh
+        }
+
+        static func prepareModels(_ models: [String], family: AssetFamily) {
+            for model in models {
+                let key = "Live\(family.rawValue)Mesh-\(model)"
+                guard prepared[key] == nil, !missing.contains(key), pending.insert(key).inserted else { continue }
+                preparationQueue.append((key, family))
+            }
+            guard !preparationQueue.isEmpty, !preparing else { return }
+            preparing = true
+            Task { await runPreparationQueue() }
+        }
+
+        private static func runPreparationQueue() async {
+            while !preparationQueue.isEmpty {
+                let (key, family) = preparationQueue.removeFirst()
+                guard prepared[key] == nil else {
+                    pending.remove(key)
+                    continue
+                }
+                if let data = NSDataAsset(name: key)?.data,
+                   let mesh = await Task.detached(priority: .utility, operation: { decode(data, family: family) }).value {
+                    if prepared[key] == nil { remember(mesh, for: key, family: family) }
+                } else {
+                    missing.insert(key)
+                }
+                pending.remove(key)
+            }
+            preparing = false
+        }
+
+        private nonisolated static func decode(_ data: Data, family: AssetFamily) -> Mesh? {
+            guard let asset = try? JSONDecoder().decode(Asset.self, from: data),
+                  let light = Mesh.point(asset.light) else { return nil }
+            return Mesh(asset.model, pitch: asset.pitch, light: light, family: family,
+                        referenceRadius: asset.referenceRadius, framePeriod: asset.framePeriod,
+                        projectionCenter: asset.projectionCenter, canvas: asset.canvas)
+        }
+
+        private static func remember(_ mesh: Mesh, for key: String, family: AssetFamily) {
+            if family == .enemy {
+                if preparedEnemies.count == enemyCacheLimit {
+                    prepared.removeValue(forKey: preparedEnemies.removeFirst())
+                }
+                preparedEnemies.append(key)
+            }
+            if family == .hammer {
+                if preparedHammers.count == 10 { prepared.removeValue(forKey: preparedHammers.removeFirst()) }
+                preparedHammers.append(key)
+            }
+            if family == .serpent {
+                if preparedSerpents.count == 12 { prepared.removeValue(forKey: preparedSerpents.removeFirst()) }
+                preparedSerpents.append(key)
+            }
+            prepared[key] = mesh
+        }
+    }
+
+    // Prepared geometry and CG resources are immutable after loading. SpriteKit reads them from
+    // its texture-update callback, while the scene prepares the next pose on its own thread.
+    final class Mesh: @unchecked Sendable {
+        struct Frame {
+            let vertices: [Point3]
+            let sockets: [String: Point3]
+            let alpha: [Double]?
+            let radius: [Double]?
+        }
+
+        struct Edge {
+            let start: Int
+            let end: Int
+            let neighbor: Int
+            let contourOnly: Bool
+        }
+
+        struct Face {
+            let indices: [Int]
+            let group: Group
+            let material: Int
+            let contour: CGColor
+            let crease: CGColor
+            let edges: [Edge]
+            let beltCover: Bool
+        }
+
+        struct Decal {
+            let data: Geometry.Decal
+            let color: CGColor
+            let glow: CGGradient?
+            let flame: CGGradient?
+        }
+
+        private struct Primitive {
+            let data: Geometry.Primitive
+            let center: Point3
+        }
+
+        private struct PieceEnvelope {
+            var reach = 0.0
+            var low = 0.0
+            var high = 0.0
+        }
+
+        private struct SecondaryCycle {
+            let vertices: [Int]
+            let frames: [[Point3]]
+        }
+
+        private struct Linkage {
+            let vertices: [Int]
+            let points: [Point3]
+            let start: Point3
+            let end: Point3
+            let pressDelta: Point3
+            let exposureDelta: Point3
+        }
+
+        private struct Hinge {
+            let vertices: [Int]
+            let pivot: Point3
+            let axis: Point3
+            let radians: Double
+        }
+
+        private struct TailLink {
+            let vertices: [Int]
+            let sockets: [String]
+            let pivot: Point3
+            let heading: Double
+            let length: Double
+        }
+
+        let bounds: CGRect
+        let scale: Double
+        let screenSine: Double
+        let screenCosine: Double
+        let light: Point3
+        let materials: [[CGColor]]
+        let faces: [Face]
+        let decals: [Decal]
+        let faceDecals: [[Int]]
+        let floorDecals: [Int]
+        let foregroundDecals: [Int]
+        let automaticDecals: [Int]
+        let lineWidth: CGFloat
+        let referenceRadius: Double?
+        let framePeriod: Double?
+        let lensFace: Int?
+        let driveFace: Int?
+        private let driveOpenColor: Point3?
+        private let hoistFaces: [Int]?
+        private let softensEdges: Bool
+        private let decalSeparator: Double
+        private let primitives: [Primitive]
+        private let pieceEnvelope: PieceEnvelope
+        private let secondaryCycle: SecondaryCycle?
+        private let ventFaces: Set<Int>
+        private let linkages: [Linkage]
+        private let hinges: [Hinge]
+        private let hiveSpokes: [Hinge]
+        private let hiveBayFaces: [Geometry.HiveBayFaces]
+        private let hiveEngines: [Int]
+        private let reaperCloaks: [Hinge]
+        private let isMixedHero: Bool
+        private let weaponTracks: [String: Frame]
+        private let tailLinks: [TailLink]
+        private let mountParts: [MountPart: Geometry.VisibilityGroup]
+        private let sawPart: Geometry.VisibilityGroup?
+        private let socketNames: Set<String>
+        var canAnimatePieces: Bool { !primitives.isEmpty }
+        let canCaptureWreck: Bool
+        private let vertexGroups: [Group]
+        private let idle: Frame
+        private let walk: [Frame]
+        private let fire: Frame
+
+        var motionKeys: Set<String> { Set(weaponTracks.keys) }
+
+        func wreckFaceGroups() -> [[Int]] {
+            // Some battle poses omit assembly metadata. Their source primitives still have separate vertex ranges.
+            var assigned = Set<Int>()
+            var groups = primitives.compactMap { primitive -> [Int]? in
+                let selected = primitive.data.faces.filter { assigned.insert($0).inserted }
+                return selected.isEmpty ? nil : selected
+            }
+            var parents = Array(faces.indices)
+            var faceAtVertex: [Int: Int] = [:]
+            func root(_ start: Int) -> Int {
+                var index = start
+                while parents[index] != index {
+                    parents[index] = parents[parents[index]]
+                    index = parents[index]
+                }
+                return index
+            }
+            for index in faces.indices where !assigned.contains(index) {
+                for vertex in faces[index].indices {
+                    if let other = faceAtVertex[vertex] {
+                        let first = root(index), second = root(other)
+                        parents[max(first, second)] = min(first, second)
+                    } else {
+                        faceAtVertex[vertex] = index
+                    }
+                }
+            }
+            var connected: [Int: [Int]] = [:]
+            for index in faces.indices where !assigned.contains(index) {
+                connected[root(index), default: []].append(index)
+            }
+            groups += connected.keys.sorted().compactMap { connected[$0] }
+            return groups
+        }
+
+        func supports(_ requiredSockets: Set<String>, pose: Pose) -> Bool {
+            guard requiredSockets.isEmpty || pose.pieceAnimation == nil && requiredSockets.isSubset(of: socketNames) else { return false }
+            guard isMixedHero else { return true }
+            return pose.weaponRecoil.allSatisfy { weaponTracks[$0.key] != nil && $0.value.isFinite }
+                && pose.hiddenMountParts.allSatisfy { mountParts[$0] != nil }
+                && pose.mixedTreadPhase?.isFinite != false && pose.mixedHeadLift.isFinite && pose.mixedSawAngle.isFinite
+                && (pose.mixedTailJoints.isEmpty || (!tailLinks.isEmpty && pose.mixedTailJoints.count == tailLinks.count + 1
+                    && pose.mixedTailJoints.allSatisfy { $0.x.isFinite && $0.y.isFinite }))
+        }
+
+        static func point(_ values: [Double]) -> Point3? {
+            guard values.count >= 3, values[0].isFinite, values[1].isFinite, values[2].isFinite else { return nil }
+            return Point3(values[0], values[1], values[2])
+        }
+
+        init?(_ geometry: Geometry, pitch: Double, light: Point3, family: AssetFamily,
+              referenceRadius: Double?, framePeriod: Double?, projectionCenter: Double?, canvas: [Double]?) {
+            canCaptureWreck = switch family {
+            case .hammer, .serpent, .warden, .sluice, .dockkeeper, .hive, .reaper: true
+            case .hero, .mixedHero, .enemy: false
+            }
+            let vertexCount = geometry.idle.vertices.count
+            let moveFrames = [geometry.idle] + geometry.walk + [geometry.fire]
+            let tracks = geometry.weaponRecoil ?? []
+            let allFrames = moveFrames + tracks.map(\.frame)
+            guard pitch.isFinite, (0...Double.pi / 2).contains(pitch),
+                  geometry.scale.isFinite, (0.25...4).contains(geometry.scale),
+                  (1...8_192).contains(vertexCount), !geometry.walk.isEmpty,
+                  !geometry.faces.isEmpty, geometry.faces.count <= 5_000,
+                  tracks.count <= 12, Set(tracks.map(\.slot)).count == tracks.count,
+                  geometry.materials.allSatisfy({ $0.count == 16 }) else { return nil }
+            func vertexIndex(_ index: Int) -> Bool { (0..<vertexCount).contains(index) }
+            let builtFrames = allFrames.compactMap { source -> Frame? in
+                guard source.vertices.count == vertexCount else { return nil }
+                let vertices = source.vertices.compactMap(Self.point)
+                guard vertices.count == vertexCount else { return nil }
+                return Frame(vertices: vertices, sockets: source.sockets.compactMapValues(Self.point),
+                             alpha: source.decalAlpha, radius: source.decalRadius)
+            }
+            guard builtFrames.count == allFrames.count else { return nil }
+            idle = builtFrames[0]
+            fire = builtFrames[moveFrames.count - 1]
+            walk = Array(builtFrames[1..<(moveFrames.count - 1)])
+            socketNames = Set(builtFrames[0].sockets.keys)
+            isMixedHero = family == .mixedHero
+            weaponTracks = Dictionary(uniqueKeysWithValues: zip(tracks.map(\.slot), builtFrames.dropFirst(moveFrames.count)))
+            scale = geometry.scale
+            screenSine = sin(pitch)
+            screenCosine = cos(pitch)
+            self.light = light
+            self.referenceRadius = referenceRadius.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+            self.framePeriod = framePeriod.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+            softensEdges = family == .hero || family == .mixedHero
+            decalSeparator = (projectionCenter ?? 0) * sin(pitch)
+            lineWidth = CGFloat(max(0.75, min(1.4, 0.5 + geometry.scale * 0.2)))
+            materials = geometry.materials.map { $0.map(Ink.init).map(\.color) }
+            var groups = [Group](repeating: .upper, count: vertexCount)
+            var builtFaces: [Face] = []
+            for source in geometry.faces {
+                guard (3...32).contains(source.indices.count), source.indices.allSatisfy(vertexIndex),
+                      geometry.materials.indices.contains(source.material), source.edges.count.isMultiple(of: 3) else { return nil }
+                for index in source.indices { groups[index] = source.group }
+                var edges: [Edge] = []
+                for index in stride(from: 0, to: source.edges.count, by: 3) {
+                    let start = source.edges[index], end = source.edges[index + 1], marking = source.edges[index + 2]
+                    guard vertexIndex(start), vertexIndex(end), marking != Int.min else { return nil }
+                    let neighbor = marking <= -3 ? -marking - 3 : marking
+                    guard neighbor < geometry.faces.count else { return nil }
+                    edges.append(Edge(start: start, end: end, neighbor: neighbor, contourOnly: marking <= -3))
+                }
+                builtFaces.append(Face(indices: source.indices, group: source.group, material: source.material,
+                                       contour: Ink(source.contour).color, crease: Ink(source.crease).color, edges: edges,
+                                       beltCover: source.beltCover == true))
+            }
+            var byFace = [[Int]](repeating: [], count: builtFaces.count)
+            var under: [Int] = []
+            var foreground: [Int] = []
+            var automatic: [Int] = []
+            var builtDecals: [Decal] = []
+            let colorSpace = CGColorSpaceCreateDeviceRGB()
+            var glowOverhang = 0.0
+            for source in geometry.decals {
+                let minimum = switch source.kind {
+                case .glow: 1
+                case .line, .ring, .flame: 2
+                case .inlay, .armorPanel: 3
+                }
+                guard source.points.count >= minimum, source.points.allSatisfy(vertexIndex),
+                      source.face >= -2, source.face < builtFaces.count,
+                      source.depthPoint.map(vertexIndex) ?? true,
+                      source.phase?.isFinite != false,
+                      source.material.map({ source.face >= 0 && geometry.materials.indices.contains($0) }) ?? true else { return nil }
+                for index in source.points { groups[index] = source.group }
+                if let depthPoint = source.depthPoint { groups[depthPoint] = source.group }
+                let ink = Ink(source.color)
+                let glow: CGGradient?
+                if source.kind == .glow || source.kind == .flame {
+                    let stops: [CGFloat] = family == .hive ? [0, 0.25, 0.6, 1] : [0, 0.38, 1]
+                    let alphas: [CGFloat] = family == .hive ? [1, 0.55, 0.15, 0] : [1, 0.26, 0]
+                    let components = alphas.flatMap { [ink.red, ink.green, ink.blue, $0] }
+                    glow = CGGradient(colorSpace: colorSpace, colorComponents: components,
+                                      locations: stops, count: stops.count)
+                    glowOverhang = max(glowOverhang, source.kind == .flame ? source.width * 2.2 : source.radius)
+                } else {
+                    glow = nil
+                }
+                let flame: CGGradient? = source.kind == .flame ? CGGradient(
+                    colorSpace: colorSpace, colorComponents: [1, 1, 1, 0.95, ink.red, ink.green, ink.blue, 0.85,
+                                                             ink.red, ink.green, ink.blue, 0],
+                    locations: [0, 0.3, 1], count: 3
+                ) : nil
+                let index = builtDecals.count
+                builtDecals.append(Decal(data: source, color: ink.color, glow: glow, flame: flame))
+                if source.face < 0, source.automaticDepth == true { automatic.append(index) }
+                else if source.face == -2 { under.append(index) }
+                else if source.face == -1 { foreground.append(index) }
+                else { byFace[source.face].append(index) }
+            }
+            faces = builtFaces
+            decals = builtDecals
+            faceDecals = byFace
+            floorDecals = under
+            foregroundDecals = foreground
+            automaticDecals = automatic
+            vertexGroups = groups
+
+            var parts: [Primitive] = []
+            var envelope = PieceEnvelope()
+            for primitive in geometry.primitives ?? [] {
+                guard let center = Self.point(primitive.center), primitive.reconfigureHash.isFinite,
+                      primitive.vertices.allSatisfy(vertexIndex), primitive.faces.allSatisfy(builtFaces.indices.contains),
+                      primitive.decals.allSatisfy(builtDecals.indices.contains) else { return nil }
+                let points = primitive.vertices + primitive.decals.flatMap { geometry.decals[$0].points }
+                let radius = points.map { index -> Double in
+                    let vector = builtFrames[0].vertices[index] - center
+                    return sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z)
+                }.max() ?? 0
+                envelope.reach = max(envelope.reach, hypot(center.x, center.y) + radius)
+                envelope.low = min(envelope.low, center.z - radius)
+                envelope.high = max(envelope.high, center.z + radius)
+                parts.append(Primitive(data: primitive, center: center))
+            }
+            primitives = parts
+            pieceEnvelope = envelope
+            let vents = Set(geometry.ventFaces ?? [])
+            guard vents.allSatisfy(builtFaces.indices.contains) else { return nil }
+            ventFaces = vents
+            guard geometry.lensFace.map(builtFaces.indices.contains) ?? true else { return nil }
+            lensFace = geometry.lensFace
+            guard geometry.driveFace.map(builtFaces.indices.contains) ?? true else { return nil }
+            driveFace = geometry.driveFace
+            driveOpenColor = geometry.driveOpenColor.map { css in
+                let ink = Ink(css)
+                return Point3(Double(ink.red), Double(ink.green), Double(ink.blue)) * 255
+            }
+            if let faces = geometry.hoistFaces {
+                guard faces.count == 2, faces.allSatisfy(builtFaces.indices.contains) else { return nil }
+            }
+            hoistFaces = geometry.hoistFaces
+            var rods: [Linkage] = []
+            for source in geometry.linkages ?? [] {
+                let points = source.points.compactMap(Self.point)
+                guard source.vertices.allSatisfy(vertexIndex), points.count == source.vertices.count,
+                      let start = Self.point(source.start), let end = Self.point(source.end),
+                      let pressDelta = Self.point(source.pressDelta), let exposureDelta = Self.point(source.exposureDelta) else {
+                    return nil
+                }
+                rods.append(Linkage(vertices: source.vertices, points: points, start: start, end: end,
+                                    pressDelta: pressDelta, exposureDelta: exposureDelta))
+            }
+            linkages = rods
+            func prepareHinges(_ definitions: [Geometry.Hinge]?) -> [Hinge]? {
+                var result: [Hinge] = []
+                for source in definitions ?? [] {
+                    guard source.vertices.allSatisfy(vertexIndex),
+                          let pivot = Self.point(source.pivot), let axis = Self.point(source.axis), axis != .zero,
+                          source.radians.isFinite else { return nil }
+                    result.append(Hinge(vertices: source.vertices, pivot: pivot, axis: axis, radians: source.radians))
+                }
+                return result
+            }
+            guard let lids = prepareHinges(geometry.hinges), let spokes = prepareHinges(geometry.hiveSpokes),
+                  let cloaks = prepareHinges(geometry.reaperCloaks) else { return nil }
+            hinges = lids
+            hiveSpokes = spokes
+            reaperCloaks = cloaks
+            var links: [TailLink] = []
+            for link in geometry.snakeLinks ?? [] {
+                guard link.vertices.allSatisfy(vertexIndex), link.sockets.allSatisfy(socketNames.contains),
+                      let pivot = Self.point(link.pivot), link.heading.isFinite,
+                      link.length.isFinite, link.length > 0 else { return nil }
+                links.append(TailLink(vertices: link.vertices, sockets: link.sockets, pivot: pivot,
+                                      heading: link.heading, length: link.length))
+            }
+            guard links.isEmpty || (links.count == 5 && pitch > 0) else { return nil }
+            tailLinks = links
+            let partsByKey = geometry.visibilityGroups ?? []
+            guard Set(partsByKey.map(\.part)).count == partsByKey.count else { return nil }
+            for part in partsByKey {
+                guard part.faces.allSatisfy(builtFaces.indices.contains), part.decals.allSatisfy(builtDecals.indices.contains),
+                      part.vertices?.allSatisfy(vertexIndex) != false,
+                      part.pivotSocket.map(socketNames.contains) != false, part.axisSocket.map(socketNames.contains) != false
+                else { return nil }
+            }
+            mountParts = Dictionary(uniqueKeysWithValues: partsByKey.map { ($0.part, $0) })
+            sawPart = partsByKey.first { $0.kind == .saw && $0.vertices != nil && $0.pivotSocket != nil && $0.axisSocket != nil }
+            let bays = geometry.hiveBayFaces ?? []
+            guard bays.allSatisfy({ builtFaces.indices.contains($0.socket) && builtFaces.indices.contains($0.lidInner) }) else {
+                return nil
+            }
+            hiveBayFaces = bays
+            hiveEngines = builtDecals.indices.filter { builtDecals[$0].data.role == .hiveEngine }
+            if let motion = geometry.secondaryCycle {
+                let frames = motion.frames.map { $0.compactMap(Self.point) }
+                guard !motion.vertices.isEmpty, motion.vertices.allSatisfy(vertexIndex), !frames.isEmpty,
+                      frames.allSatisfy({ $0.count == motion.vertices.count }) else { return nil }
+                secondaryCycle = SecondaryCycle(vertices: motion.vertices, frames: frames)
+            } else {
+                secondaryCycle = nil
+            }
+
+            var reach = 0.0, low = 0.0, high = 0.0
+            for frame in builtFrames {
+                for p in frame.vertices {
+                    reach = max(reach, hypot(p.x, p.y))
+                    low = min(low, p.z)
+                    high = max(high, p.z)
+                }
+                if let maximumRadius = frame.radius?.max() {
+                    if maximumRadius.isFinite { glowOverhang = max(glowOverhang, maximumRadius) }
+                }
+            }
+            if let secondaryCycle {
+                for frame in secondaryCycle.frames {
+                    for p in frame {
+                        reach = max(reach, hypot(p.x, p.y))
+                        low = min(low, p.z)
+                        high = max(high, p.z)
+                    }
+                }
+            }
+            if let pin = tailLinks.first?.pivot {
+                let chain = tailLinks.reduce(0) { $0 + $1.length }
+                reach = max(reach, hypot(pin.x, pin.y) + chain + 5)
+            }
+            let padding = min(16, 5 + glowOverhang * geometry.scale)
+            let across = ceil(reach * geometry.scale + padding)
+            let bottom = floor((low * cos(pitch) - reach * sin(pitch)) * geometry.scale - padding)
+            let top = ceil((high * cos(pitch) + reach * sin(pitch)) * geometry.scale + padding)
+            guard across <= 256, top - bottom <= 512 else { return nil }
+            let occupiedBounds = CGRect(x: -across, y: bottom, width: 2 * across, height: top - bottom)
+            if let canvas, canvas.count == 4, canvas.allSatisfy(\.isFinite) {
+                let shared = CGRect(x: canvas[0], y: canvas[1], width: canvas[2], height: canvas[3])
+                bounds = (0...512).contains(shared.size.width) && (0...512).contains(shared.size.height)
+                    && shared.contains(occupiedBounds) ? shared : occupiedBounds
+            } else {
+                bounds = occupiedBounds
+            }
+        }
+
+        func canvas(for animation: PieceAnimation?) -> CGRect {
+            guard let animation, canAnimatePieces else { return bounds }
+            let padding = 16.0
+            let reach = pieceEnvelope.reach * scale
+            let low = (pieceEnvelope.low * screenCosine - pieceEnvelope.reach * screenSine) * scale
+            let high = (pieceEnvelope.high * screenCosine + pieceEnvelope.reach * screenSine) * scale
+            let expansion: Double
+            let drop: Double
+            let rise: Double
+            switch animation.kind {
+            case .arrival:
+                expansion = 20 / animation.actorScale
+                rise = (170 * screenCosine + 20 * screenSine) / animation.actorScale
+                drop = rise * 0.11
+            case .reconfigure:
+                let worldReach = reach * animation.actorScale
+                let worldLow = abs(pieceEnvelope.low * scale * animation.actorScale - 21)
+                let worldHigh = abs(pieceEnvelope.high * scale * animation.actorScale - 21)
+                let worldExtent = hypot(worldReach, max(worldLow, worldHigh) * 0.9)
+                expansion = 0.45 * (4 + worldExtent * 0.6) / animation.actorScale
+                drop = expansion
+                rise = expansion
+            }
+            let halfWidth = ceil(reach + expansion + padding)
+            let bottom = floor(low - drop - padding)
+            let top = ceil(high + rise + padding)
+            return CGRect(x: -halfWidth, y: bottom, width: 2 * halfWidth, height: top - bottom)
+        }
+
+        private struct AnimatedPieces {
+            var faceOpacity: [Double]
+            var mutedDecals: [Bool]
+        }
+
+        private func animatePieces(_ animation: PieceAnimation, bob: Double,
+                                   rotate: (Point3, Group) -> Point3, world: inout [Point3]) -> AnimatedPieces {
+            let sampler = LiveMeshPieceAnimation(kind: animation.kind, progress: animation.progress, seed: animation.seed,
+                                                 visualScale: scale * animation.actorScale)
+            var result = AnimatedPieces(faceOpacity: [Double](repeating: 1, count: faces.count),
+                                        mutedDecals: [Bool](repeating: false, count: decals.count))
+            if sampler.isAtRest { return result }
+
+            for (index, part) in primitives.enumerated() {
+                let center = rotate(part.center, part.data.group ?? .upper) + Point3(0, 0, bob)
+                let sample = sampler.sample(index: index, count: primitives.count, center: center,
+                                            reconfigureHash: part.data.reconfigureHash)
+                if sample.opacity < 1 {
+                    for id in part.data.faces { result.faceOpacity[id] = sample.opacity }
+                }
+                if sample.mutesDecals {
+                    for id in part.data.decals { result.mutedDecals[id] = true }
+                }
+                guard let motion = sample.transform else { continue }
+                for index in part.data.vertices { world[index] = motion.apply(world[index]) }
+                for id in part.data.decals where !result.mutedDecals[id] {
+                    for point in decals[id].data.points { world[point] = motion.apply(world[point]) }
+                }
+            }
+            for id in decals.indices where decals[id].data.face < 0 {
+                let placement = decals[id].data
+                let reference = placement.depthPoint ?? placement.points[0]
+                let origin = world[reference]
+                if let point = sampler.freeDecal(at: origin) {
+                    let offset = point - origin
+                    for index in placement.points { world[index] += offset }
+                    if !placement.points.contains(reference) { world[reference] = point }
+                } else {
+                    result.mutedDecals[id] = true
+                }
+            }
+            return result
+        }
+
+        func project(_ pose: Pose) -> ProjectedFrame {
+            typealias CycleSample = (first: Frame, second: Frame, blend: Double, weight: Double)
+            func cycle(_ phase: Double, weight: Double, repeats: Bool) -> CycleSample {
+                let progress = repeats ? phase - floor(phase) : max(0, min(1, phase))
+                let step = progress * Double(repeats ? walk.count : walk.count - 1)
+                let index = min(walk.count - 1, Int(step))
+                let next = repeats ? (index + 1) % walk.count : min(index + 1, walk.count - 1)
+                return (walk[index], walk[next], step - Double(index), weight)
+            }
+            let stride = max(0, min(1, pose.strideWeight))
+            let recoil = max(0, min(1, pose.recoil))
+            let movement = cycle(pose.stridePhase, weight: stride, repeats: pose.repeatsCycle)
+            let tread = pose.mixedTreadPhase.map { cycle($0, weight: 1, repeats: true) }
+            // Tread position follows travel, but the collar and both tracks share the body's lift.
+            let treadLiftOffset = tread.map { tread in
+                let rest = idle.sockets["pelvis"]?.z ?? 0
+                func lift(_ sample: CycleSample) -> Double {
+                    let first = sample.first.sockets["pelvis"]?.z ?? rest
+                    let second = sample.second.sockets["pelvis"]?.z ?? rest
+                    return (first + (second - first) * sample.blend - rest) * sample.weight
+                }
+                return lift(movement) - lift(tread)
+            } ?? 0
+            let weaponMotion = pose.weaponRecoil.keys.sorted().compactMap { name -> (frame: Frame, strength: Double)? in
+                guard let frame = weaponTracks[name], let amount = pose.weaponRecoil[name], amount > 0 else { return nil }
+                return (frame, min(1, amount))
+            }
+            func samples(for group: Group) -> CycleSample {
+                group == .legs ? tread ?? movement : movement
+            }
+            func animated(_ rest: Point3, _ first: Point3, _ second: Point3, _ fired: Point3,
+                          blend: Double, weight: Double) -> Point3 {
+                let walkStep: Point3 = (second - first) * blend
+                let walkOffset: Point3 = (first + walkStep - rest) * weight
+                let fireOffset: Point3 = (fired - rest) * recoil
+                return (rest + walkOffset) + fireOffset
+            }
+
+            let legs = Rotation(pose.legsHeading), torso = Rotation(pose.torsoHeading)
+            func animatedSocket(_ name: String, _ rest: Point3) -> Point3 {
+                let group = Group.socket(name)
+                let sample = samples(for: group)
+                var point = animated(rest, sample.first.sockets[name] ?? rest, sample.second.sockets[name] ?? rest,
+                                     fire.sockets[name] ?? rest, blend: sample.blend, weight: sample.weight)
+                for track in weaponMotion {
+                    if let anchor = track.frame.sockets[name] { point += (anchor - rest) * track.strength }
+                }
+                if group == .legs { point.z += treadLiftOffset }
+                return point
+            }
+            func animatedVertex(_ index: Int) -> Point3 {
+                let rest = idle.vertices[index]
+                let group = vertexGroups[index]
+                let sample = samples(for: group)
+                var point = animated(rest, sample.first.vertices[index], sample.second.vertices[index], fire.vertices[index],
+                                     blend: sample.blend, weight: sample.weight)
+                for track in weaponMotion { point += (track.frame.vertices[index] - rest) * track.strength }
+                if group == .legs { point.z += treadLiftOffset }
+                return point
+            }
+            // Both web joints lie on the torso's local vertical. Their animated positions give
+            // the tilted rotation axis, including its displacement during the walk cycle.
+            let neck = animatedSocket("neck", idle.sockets["neck"] ?? Point3(0, 0, 33))
+            let waist = animatedSocket("waist", idle.sockets["waist"] ?? Point3(0, 0, 15.15))
+            let shaft = neck - waist
+            let shaftLength = sqrt(shaft.x * shaft.x + shaft.y * shaft.y + shaft.z * shaft.z)
+            let axis = shaftLength > 1e-6 ? shaft / shaftLength : Point3(0, 0, 1)
+            let headLift = axis * pose.mixedHeadLift
+            let relative = pose.headHeading - pose.torsoHeading
+            let headSine = sin(relative), headCosine = cos(relative)
+            let reaper = pose.reaperMotion
+            let reaperRig = reaper.map(ReaperRig.init)
+            let scytheMask = reaper?.scytheMask ?? 0
+            func rotate(_ point: Point3, _ group: Group) -> Point3 {
+                if let reaperRig { return torso.apply(reaperRig.turn(point, in: group)) }
+                switch group {
+                case .legs: return legs.apply(point)
+                case .head:
+                    let offset = point - neck
+                    let turn = Point3(axis.y * offset.z - axis.z * offset.y,
+                                      axis.z * offset.x - axis.x * offset.z,
+                                      axis.x * offset.y - axis.y * offset.x)
+                    let parallel = (axis.x * offset.x + axis.y * offset.y + axis.z * offset.z) * (1 - headCosine)
+                    let sweep: Point3 = offset * headCosine + turn * headSine
+                    let rotated: Point3 = sweep + axis * parallel
+                    return torso.apply(neck + rotated + headLift)
+                default: return torso.apply(point)
+                }
+            }
+            func screen(_ point: Point3) -> CGPoint {
+                CGPoint(x: point.x * scale, y: (point.y * screenSine + point.z * screenCosine) * scale)
+            }
+            var world = idle.vertices.indices.map { index in
+                rotate(animatedVertex(index), vertexGroups[index])
+            }
+
+            // Orient the solid links toward the projected trail. Rebuild the chain from the first
+            // pin so the stretched ground projection cannot pull any hinge out of its socket.
+            var tailSockets: [String: Point3] = [:]
+            if let first = tailLinks.first, !pose.mixedTailJoints.isEmpty {
+                let pin = legs.apply(first.pivot)
+                var cursor = SIMD2(pin.x, pin.y)
+                for (index, link) in tailLinks.enumerated() {
+                    let delta = pose.mixedTailJoints[index + 1] - pose.mixedTailJoints[index]
+                    let direction = (delta.x == 0 && delta.y == 0) ? pose.legsHeading + .pi : atan2(delta.y / screenSine, delta.x)
+                    let offset = Point3(cursor.x - link.pivot.x, cursor.y - link.pivot.y, 0)
+                    let transform = LiveMeshPieceAnimation.Transform(center: link.pivot, offset: offset,
+                                                                     axis: Point3(0, 0, 1), angle: direction - link.heading)
+                    for vertex in link.vertices { world[vertex] = transform.apply(animatedVertex(vertex)) }
+                    for key in link.sockets {
+                        if let rest = idle.sockets[key] { tailSockets[key] = transform.apply(animatedSocket(key, rest)) }
+                    }
+                    cursor += SIMD2(cos(direction), sin(direction)) * link.length
+                }
+            }
+            if pose.mixedSawAngle != 0, let saw = sawPart, !pose.hiddenMountParts.contains(saw.part),
+               let vertices = saw.vertices, let pivotKey = saw.pivotSocket, let axisKey = saw.axisSocket,
+               let base = idle.sockets[pivotKey], let end = idle.sockets[axisKey] {
+                let pivot = animatedSocket(pivotKey, base)
+                let rotorAxis = animatedSocket(axisKey, end) - pivot
+                if rotorAxis != .zero {
+                    let spin = LiveMeshPieceAnimation.Transform(center: pivot, offset: .zero, axis: rotorAxis, angle: pose.mixedSawAngle)
+                    for vertex in vertices { world[vertex] = rotate(spin.apply(animatedVertex(vertex)), vertexGroups[vertex]) }
+                }
+            }
+            if stride > 0 || recoil > 0 {
+                for rod in linkages {
+                    // Orient each piston from its fixed pivot to the displaced gate hinge.
+                    let pivot = rod.end + rod.pressDelta * stride + rod.exposureDelta * recoil
+                    let basis = ArticulatedLinkBasis.strut(from: rod.start, to: pivot)
+                    for (vertex, point) in zip(rod.vertices, rod.points) {
+                        world[vertex] = rotate(basis.move(point), vertexGroups[vertex])
+                    }
+                }
+            }
+            func articulate(_ parts: [Hinge], phase: Double) {
+                guard phase != 0 else { return }
+                for part in parts {
+                    let hinge = LiveMeshPieceAnimation.Transform(center: part.pivot, offset: .zero, axis: part.axis,
+                                                                angle: part.radians * phase)
+                    for vertex in part.vertices {
+                        world[vertex] = rotate(hinge.apply(idle.vertices[vertex]), vertexGroups[vertex])
+                    }
+                }
+            }
+            articulate(hinges, phase: stride)
+            articulate(hiveSpokes, phase: pose.headHeading - pose.torsoHeading)
+            if let reaper, reaper.time != 0 {
+                for (index, cloak) in reaperCloaks.enumerated() {
+                    let bend = 0.32 + sin(reaper.time * 4 + Double(index)) * 0.1 - cloak.radians
+                    let hinge = LiveMeshPieceAnimation.Transform(center: cloak.pivot, offset: .zero,
+                                                                axis: cloak.axis, angle: bend)
+                    for vertex in cloak.vertices {
+                        world[vertex] = rotate(hinge.apply(idle.vertices[vertex]), vertexGroups[vertex])
+                    }
+                }
+            }
+            if let secondaryCycle, let phase = pose.secondaryPhase {
+                let step = (phase - floor(phase)) * Double(secondaryCycle.frames.count)
+                let index = min(secondaryCycle.frames.count - 1, Int(step))
+                let blend = step - Double(index)
+                let a = secondaryCycle.frames[index], b = secondaryCycle.frames[(index + 1) % secondaryCycle.frames.count]
+                for (sample, vertex) in secondaryCycle.vertices.enumerated() {
+                    let point = a[sample] + (b[sample] - a[sample]) * blend
+                    world[vertex] = rotate(point, vertexGroups[vertex])
+                }
+            }
+            let bob: Double
+            if let reaper {
+                bob = 2 * sin(reaper.time * 2) - 7.5 * recoil
+            } else {
+                bob = pose.hiveMotion.map { 2 * sin($0.time * 1.4) } ?? 0
+            }
+            if let hive = pose.hiveMotion {
+                for index in hiveEngines {
+                    let source = decals[index].data
+                    world[source.points[1]].z -= 2 * sin(hive.time * 25 + (source.phase ?? 0))
+                }
+            }
+            if bob != 0 { for index in world.indices { world[index].z += bob } }
+            let pieces = pose.pieceAnimation.map { animatePieces($0, bob: bob, rotate: rotate, world: &world) }
+            let drawing = world.map(screen)
+            let sockets: [String: CGPoint] = pieces == nil ? Dictionary(uniqueKeysWithValues: idle.sockets.map { name, rest in
+                let anchor = tailSockets[name] ?? rotate(animatedSocket(name, rest), Group.socket(name))
+                let point = anchor + Point3(0, 0, bob)
+                return (name, screen(point))
+            }) : [:]
+
+            var hiddenFaces = Set<Int>(), hiddenDecals = Set<Int>()
+            for key in pose.hiddenMountParts {
+                guard let part = mountParts[key] else { continue }
+                hiddenFaces.formUnion(part.faces)
+                hiddenDecals.formUnion(part.decals)
+            }
+            var visible: [Int] = []
+            visible.reserveCapacity(faces.count / 2)
+            // The broad chest face sorts by its midpoint, 5–6 units above
+            // the flush receiver. Correct that height difference only while
+            // looking at the front. The actual projection stays at the belt.
+            let beltDepth = screenSine * 6 * min(1, max(0, -sin(pose.torsoHeading) * 2))
+            let projected = faces.enumerated().map { index, face -> ProjectedFrame.Face in
+                var nx = 0.0, ny = 0.0, nz = 0.0, depth = 0.0
+                for (offset, start) in face.indices.enumerated() {
+                    let end = face.indices[(offset + 1) % face.indices.count]
+                    let v = world[start], w = world[end]
+                    nx += (v.y - w.y) * (v.z + w.z)
+                    ny += (v.z - w.z) * (v.x + w.x)
+                    nz += (v.x - w.x) * (v.y + w.y)
+                    depth += -v.y * screenCosine + v.z * screenSine
+                }
+                let magnitude = sqrt(nx * nx + ny * ny + nz * nz)
+                let normal = magnitude > 1e-6 ? Point3(nx, ny, nz) / magnitude : Point3.zero
+                let facing = -normal.y * screenCosine + normal.z * screenSine
+                let opacity = pieces?.faceOpacity[index] ?? 1
+                let scytheIsVisible = scytheMask == 0 || (face.group.scytheBit & scytheMask) == 0
+                let visibleFace = facing > 0.0005 && opacity >= 0.004 && scytheIsVisible && !hiddenFaces.contains(index)
+                    && (recoil > 0.05 || !ventFaces.contains(index))
+                if visibleFace { visible.append(index) }
+                let lit = normal.x * light.x + normal.y * light.y + normal.z * light.z
+                let shade = Int((max(0, min(1, lit)) * 15).rounded())
+                let area = magnitude * 0.5 * facing * scale * scale
+                let sortDepth = depth / Double(face.indices.count) + (face.beltCover ? beltDepth : 0)
+                return ProjectedFrame.Face(normal: normal, visible: visibleFace, depth: sortDepth,
+                                           shade: shade, edgeAlpha: softensEdges ? 0.39 + 0.61 * max(0, min(1, area / 19)) : 1,
+                                           opacity: opacity)
+            }
+            visible.sort {
+                let a = projected[$0].depth, b = projected[$1].depth
+                return a == b ? $0 < $1 : a < b
+            }
+
+            func intensity(_ id: Int, _ fallback: Double, group: Group, _ value: (Frame) -> [Double]?) -> Double {
+                func sample(_ frame: Frame) -> Double {
+                    guard let values = value(frame), values.indices.contains(id) else { return fallback }
+                    return values[id]
+                }
+                let motion = samples(for: group)
+                let rest = sample(idle), first = sample(motion.first), second = sample(motion.second)
+                var result = rest + (first + (second - first) * motion.blend - rest) * motion.weight + (sample(fire) - rest) * recoil
+                for track in weaponMotion { result += (sample(track.frame) - rest) * track.strength }
+                return result
+            }
+            let charge = min(max(pose.lensCharge ?? 0, 0), 1)
+            let hiveFire = pose.hiveMotion?.fire ?? 0
+            let accents = decals.enumerated().map { index, decal in
+                var alpha = intensity(index, decal.data.alpha, group: decal.data.group, \.alpha)
+                var radius = intensity(index, decal.data.radius, group: decal.data.group, \.radius)
+                switch decal.data.role {
+                case .shellLight:
+                    // The emitting strip is flush with the shell. At grazing
+                    // angles a full-width additive stroke bleeds over its edge.
+                    guard projected.indices.contains(decal.data.face) else {
+                        return ProjectedFrame.Accent(alpha: 0, radius: 0)
+                    }
+                    let n = projected[decal.data.face].normal
+                    let facing = max(0, min(1, (-n.y * screenCosine + n.z * screenSine) / 0.62))
+                    alpha *= facing * facing * (3 - 2 * facing)
+                    radius *= 0.68 + 0.32 * facing
+                case .reactor: alpha = pose.reactorOpacity ?? alpha
+                case .turret: radius = pose.turretRadius ?? radius
+                case .wardenLensLine: alpha = 0.5 + charge * 0.45
+                case .wardenLensGlow:
+                    alpha = charge > 0.05 ? charge * 0.86 : 0
+                    radius = 1.5 + charge * 5
+                case .wardenCoreGlow:
+                    alpha = recoil > 0.05 ? recoil * 0.52 : 0
+                    radius = 5 + recoil * 5
+                case .sluiceOutletLine: alpha = 0.45 + stride * 0.54
+                case .sluiceDriveGlow:
+                    alpha = recoil > 0.03 ? recoil * 0.7 : 0
+                    radius = decal.data.radius
+                case .dockDriveLine: alpha = recoil > 0.05 ? decal.data.alpha : 0
+                case .hiveEngine: radius = decal.data.width
+                case .hiveCoreGlow: radius = 11 + hiveFire * 6
+                case .hiveRing: alpha = 0.3 + hiveFire * 0.6
+                case .hiveBayBar: alpha = stride > 0.04 ? decal.data.alpha : 0
+                case .hiveLidInner: alpha = pose.hiveMotion?.launching == true ? decal.data.alpha : 0
+                case nil: break
+                }
+                if pieces?.mutedDecals[index] == true || hiddenDecals.contains(index)
+                    || (scytheMask != 0 && (decal.data.group.scytheBit & scytheMask) != 0) {
+                    alpha = 0
+                }
+                let glowScale = pose.worldGlowScale ?? scale
+                return ProjectedFrame.Accent(alpha: CGFloat(max(0, min(1, alpha))), radius: CGFloat(max(0, radius) * glowScale))
+            }
+            var under: [Int] = [], over: [Int] = []
+            for index in automaticDecals {
+                let placement = decals[index].data
+                let center = world[placement.depthPoint ?? placement.points[0]]
+                if -center.y * screenCosine + center.z * screenSine < decalSeparator { under.append(index) }
+                else { over.append(index) }
+            }
+            let signal: ProjectedFrame.Signal?
+            if let lensFace {
+                let off = Point3(0x65, 0x3a, 0x25), on = Point3(0xff, 0xeb, 0xa8)
+                signal = ProjectedFrame.Signal(face: lensFace, tint: off + (on - off) * (charge * 0.8))
+            } else if let driveFace {
+                if let driveOpenColor {
+                    signal = recoil > 0.05 ? ProjectedFrame.Signal(face: driveFace, tint: driveOpenColor) : nil
+                } else {
+                    let off = Point3(0x36, 0x53, 0x5c), on = Point3(0xca, 0xff, 0xf5)
+                    signal = ProjectedFrame.Signal(face: driveFace, tint: off + (on - off) * recoil)
+                }
+            } else {
+                signal = nil
+            }
+            let hoistSignal = pose.dockHoist.flatMap { hoist in
+                hoistFaces.map { indices in
+                    let off = Point3(0x3b, 0x32, 0x4e)
+                    let on = hoist.closed ? Point3(0xff, 0xae, 0x98) : Point3(0xff, 0xd0, 0x8a)
+                    return ProjectedFrame.Signal(face: indices[hoist.side < 0 ? 0 : 1], tint: off + (on - off) * 0.85)
+                }
+            }
+            var baySignals: [ProjectedFrame.Signal] = []
+            var barTint: Point3?
+            if let hive = pose.hiveMotion {
+                let venting = hive.exposure > 0.04
+                let socket: Point3
+                if venting {
+                    let off = Point3(0x3b, 0x56, 0x4f), on = Point3(0xa6, 0xff, 0xbf)
+                    socket = off + (on - off) * (hive.exposure * 0.65)
+                } else {
+                    socket = hive.launching ? Point3(0xac, 0x66, 0x2e) : Point3(0x67, 0x41, 0x33)
+                }
+                barTint = venting ? Point3(0xd5, 0xff, 0xe2) : Point3(0xff, 0xe1, 0x94)
+                for bay in hiveBayFaces {
+                    if stride > 0.04 { baySignals.append(ProjectedFrame.Signal(face: bay.socket, tint: socket)) }
+                    if hive.launching {
+                        baySignals.append(ProjectedFrame.Signal(face: bay.lidInner, tint: Point3(0x75, 0x41, 0x25)))
+                    }
+                }
+            }
+            let depths = pose.blueprint ? world.map { (-$0.y * screenCosine + $0.z * screenSine) * scale } : nil
+            return ProjectedFrame(mesh: self, vertices: drawing, depths: depths, faces: projected, visible: visible,
+                                  accents: accents, automaticUnder: under, automaticOver: over,
+                                  signal: signal, hoistSignal: hoistSignal, baySignals: baySignals, barTint: barTint,
+                                  sockets: sockets)
+        }
+    }
+
+    struct Rotation {
+        let sine: Double
+        let cosine: Double
+
+        init(_ heading: Double) { sine = sin(heading); cosine = cos(heading) }
+
+        func apply(_ p: Point3) -> Point3 {
+            // The web rig's local y axis points forward. Battle headings point up on screen.
+            Point3(sine * p.x + cosine * p.y, -cosine * p.x + sine * p.y, p.z)
+        }
+    }
+
+    struct Ink {
+        let red: CGFloat
+        let green: CGFloat
+        let blue: CGFloat
+        let alpha: CGFloat
+
+        init(_ css: String) {
+            if css.first == "#", let value = UInt32(css.dropFirst(), radix: 16) {
+                red = CGFloat((value >> 16) & 255) / 255
+                green = CGFloat((value >> 8) & 255) / 255
+                blue = CGFloat(value & 255) / 255
+                alpha = 1
+            } else {
+                let raw = css.drop(while: { $0 != "(" }).dropFirst().dropLast()
+                let channels = raw.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+                red = channels.count >= 3 ? channels[0] / 255 : 0.27
+                green = channels.count >= 3 ? channels[1] / 255 : 0.32
+                blue = channels.count >= 3 ? channels[2] / 255 : 0.38
+                alpha = channels.count == 4 ? channels[3] : 1
+            }
+        }
+
+        var color: CGColor { CGColor(red: red, green: green, blue: blue, alpha: alpha) }
+    }
+
+    struct ProjectedFrame: Sendable {
+        struct Face: Sendable {
+            let normal: Point3
+            let visible: Bool
+            let depth: Double
+            let shade: Int
+            let edgeAlpha: Double
+            let opacity: Double
+        }
+
+        struct Accent: Sendable {
+            let alpha: CGFloat
+            let radius: CGFloat
+        }
+
+        struct Signal: Sendable {
+            let face: Int
+            let tint: Point3
+
+            var color: CGColor {
+                CGColor(red: CGFloat(tint.x.rounded() / 255), green: CGFloat(tint.y.rounded() / 255),
+                        blue: CGFloat(tint.z.rounded() / 255), alpha: 1)
+            }
+        }
+
+        struct WreckFragment {
+            var faces: Set<Int>
+            var bounds: CGRect
+            var depth: Double
+            var paintOrder: [Int] = []
+
+            var area: CGFloat { bounds.width * bounds.height }
+
+            func distance(to other: Self) -> Double {
+                let dx = Double(bounds.midX - other.bounds.midX), dy = Double(bounds.midY - other.bounds.midY)
+                let dz = depth - other.depth
+                return dx * dx + dy * dy + dz * dz
+            }
+        }
+
+        private struct PaintColors {
+            let signal: CGColor?
+            let hoist: CGColor?
+            let bays: [Int: CGColor]
+            let bar: CGColor?
+        }
+
+        let mesh: Mesh
+        let vertices: [CGPoint]
+        let depths: [Double]?
+        let faces: [Face]
+        let visible: [Int]
+        let accents: [Accent]
+        let automaticUnder: [Int]
+        let automaticOver: [Int]
+        let signal: Signal?
+        let hoistSignal: Signal?
+        let baySignals: [Signal]
+        let barTint: Point3?
+        let sockets: [String: CGPoint]
+
+        var geometryBounds: CGRect? {
+            bounds(for: visible)?.insetBy(dx: -2, dy: -2)
+        }
+
+        private func bounds(for indices: [Int]) -> CGRect? {
+            guard !indices.isEmpty else { return nil }
+            var x0 = CGFloat.infinity, y0 = CGFloat.infinity, x1 = -CGFloat.infinity, y1 = -CGFloat.infinity
+            for index in indices {
+                for vertex in mesh.faces[index].indices {
+                    let point = vertices[vertex]
+                    x0 = min(x0, point.x)
+                    y0 = min(y0, point.y)
+                    x1 = max(x1, point.x)
+                    y1 = max(y1, point.y)
+                }
+            }
+            return CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+        }
+
+        func wreckFragments(limit: Int) -> [WreckFragment] {
+            let visibleFaces = Set(visible)
+            let parts = mesh.wreckFaceGroups().compactMap { group -> WreckFragment? in
+                let selected = group.filter(visibleFaces.contains)
+                guard let bounds = bounds(for: selected) else { return nil }
+                let depth = selected.reduce(0.0) { $0 + faces[$1].depth } / Double(selected.count)
+                return WreckFragment(faces: Set(selected), bounds: bounds, depth: depth)
+            }.sorted {
+                if $0.area == $1.area { return ($0.faces.min() ?? 0) < ($1.faces.min() ?? 0) }
+                return $0.area > $1.area
+            }
+            var fragments = Array(parts.prefix(limit))
+            // Keep the entire silhouette within the piece budget by joining small trim to nearby armor.
+            for part in parts.dropFirst(limit) {
+                guard let closest = fragments.indices.min(by: { fragments[$0].distance(to: part) < fragments[$1].distance(to: part) }) else { continue }
+                fragments[closest].faces.formUnion(part.faces)
+                fragments[closest].bounds = fragments[closest].bounds.union(part.bounds)
+            }
+            let extents = Dictionary(uniqueKeysWithValues: visible.compactMap { index in
+                bounds(for: [index]).map { (index, $0.insetBy(dx: -mesh.lineWidth, dy: -mesh.lineWidth)) }
+            })
+            return fragments.map { fragment in
+                var result = fragment
+                let padding = max(1.5, mesh.lineWidth * 1.5)
+                result.bounds = result.bounds.insetBy(dx: -padding, dy: -padding).integral
+                // Later front-facing plates still occlude their neighbors at the moment of defeat.
+                result.paintOrder = visible.drop(while: { !fragment.faces.contains($0) }).filter { face in
+                    fragment.faces.contains(face) || extents[face]?.intersects(result.bounds) == true
+                }
+                return result
+            }
+        }
+
+        private var colors: PaintColors {
+            PaintColors(signal: signal?.color, hoist: hoistSignal?.color,
+                        bays: baySignals.reduce(into: [:]) { $0[$1.face] = $1.color },
+                        bar: barTint.map { CGColor(red: $0.x / 255, green: $0.y / 255, blue: $0.z / 255, alpha: 1) })
+        }
+
+        // Most faces are already in the right order. A long plate can sort
+        // after a protruding part even where that part is in front of it.
+        // Cut out only the portion on the camera side of the plate's plane.
+        struct Occlusion {
+            var holes: [Int: [[CGPoint]]] = [:]
+            var hidden: Set<Int> = []
+        }
+
+        private struct ProjectedPlate {
+            let face: Int
+            let order: Int
+            let points: [CGPoint]
+            let bounds: CGRect
+            let near: Double
+            let far: Double
+            // Camera depth at a screen point is ax + by + c.
+            let a: Double
+            let b: Double
+            let c: Double
+
+            func portionInFront(of other: ProjectedPlate, tolerance: Double) -> [CGPoint]? {
+                let dx = a - other.a, dy = b - other.b, offset = c - other.c
+                func gap(_ p: CGPoint) -> Double { dx * p.x + dy * p.y + offset }
+                guard points.contains(where: { gap($0) > tolerance }),
+                      other.points.contains(where: { gap($0) > tolerance }) else { return nil }
+                if points.allSatisfy({ gap($0) >= 0 }) { return points }
+
+                var cut = [CGPoint]()
+                cut.reserveCapacity(points.count + 1)
+                var p = points.last!, previous = gap(p)
+                for q in points {
+                    let d = gap(q)
+                    if (previous > 0) != (d > 0) {
+                        let t = previous / (previous - d)
+                        cut.append(CGPoint(x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y)))
+                    }
+                    if d > 0 { cut.append(q) }
+                    p = q
+                    previous = d
+                }
+                return cut.count >= 3 ? cut : nil
+            }
+        }
+
+        // Visible convex polygons wind counterclockwise in the y-up projection.
+        // A separating edge on either polygon rules out an overlap.
+        private enum Coverage { case separate, partial, full }
+        private func coverage(of subject: [CGPoint], by polygon: [CGPoint]) -> Coverage {
+            var full = true
+            var p = polygon.last!
+            for q in polygon {
+                let dx = q.x - p.x, dy = q.y - p.y
+                if abs(dx) + abs(dy) > 0.0001 {
+                    var inside = false
+                    for v in subject {
+                        let d = dx * (v.y - p.y) - dy * (v.x - p.x)
+                        if d < 0 { full = false }
+                        if d > 0.0001 { inside = true }
+                    }
+                    if !inside { return .separate }
+                }
+                p = q
+            }
+            return full ? .full : .partial
+        }
+
+        func occlusion() -> Occlusion {
+            var result = Occlusion()
+            guard let depths else { return result }
+            let sine = mesh.screenSine, cosine = mesh.screenCosine
+            var surfaces = [ProjectedPlate]()
+            surfaces.reserveCapacity(visible.count)
+            for (order, index) in visible.enumerated() {
+                let indices = mesh.faces[index].indices
+                let points = indices.map { vertices[$0] }
+                let n = faces[index].normal
+                // Backface culling has already removed edge-on planes.
+                let facing = -n.y * cosine + n.z * sine
+                let a = -n.x / facing, b = -(n.y * sine + n.z * cosine) / facing
+                let c = depths[indices[0]] - a * points[0].x - b * points[0].y
+                var left = CGFloat.infinity, bottom = CGFloat.infinity, far = Double.infinity
+                var right = -left, top = -bottom, near = -far
+                for i in indices {
+                    let p = vertices[i]
+                    left = min(left, p.x)
+                    right = max(right, p.x)
+                    bottom = min(bottom, p.y)
+                    top = max(top, p.y)
+                    // Chamfered quads can twist slightly. Bound their real
+                    // vertices so a grazing plane cannot reach a distant part.
+                    far = min(far, depths[i])
+                    near = max(near, depths[i])
+                }
+                surfaces.append(ProjectedPlate(face: index, order: order, points: points,
+                    bounds: CGRect(x: left, y: bottom, width: right - left, height: top - bottom),
+                    near: near, far: far, a: a, b: b, c: c))
+            }
+            surfaces.sort { $0.bounds.minX < $1.bounds.minX }
+            // Ignore nearly flush seams, well below one texel at battle size.
+            let tolerance = 0.06 * mesh.scale
+            // Sweep across screen X. Only compare faces that overlap in the
+            // projection and could have reversed depth within that overlap.
+            for i in surfaces.indices {
+                let a = surfaces[i]
+                for j in (i + 1)..<surfaces.count {
+                    let b = surfaces[j]
+                    if b.bounds.minX >= a.bounds.maxX { break }
+                    guard b.bounds.minY < a.bounds.maxY, a.bounds.minY < b.bounds.maxY else { continue }
+                    let (front, plate) = a.order < b.order ? (a, b) : (b, a)
+                    guard front.near > plate.far + tolerance, faces[front.face].opacity >= 0.999,
+                          !result.hidden.contains(plate.face) else { continue }
+                    guard let hole = front.portionInFront(of: plate, tolerance: tolerance) else { continue }
+                    switch coverage(of: plate.points, by: hole) {
+                    case .separate: continue
+                    case .full:
+                        result.hidden.insert(plate.face)
+                        result.holes[plate.face] = nil
+                    case .partial:
+                        if coverage(of: hole, by: plate.points) != .separate {
+                            result.holes[plate.face, default: []].append(hole)
+                        }
+                    }
+                }
+            }
+            return result
+        }
+
+        private func exclude(_ holes: [[CGPoint]], from index: Int, in context: CGContext) {
+            // Opposite winding subtracts the foreground polygon. Clip them
+            // successively so two overlapping holes never expose the plate.
+            let region = mesh.faceDecals[index].isEmpty ? bounds(for: [index]) : nil
+            let r = (region ?? mesh.bounds).insetBy(dx: -2, dy: -2)
+            for hole in holes {
+                context.beginPath()
+                context.move(to: CGPoint(x: r.minX, y: r.minY))
+                context.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+                context.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+                context.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+                context.closePath()
+                context.move(to: hole[0])
+                for p in hole.dropFirst() { context.addLine(to: p) }
+                context.closePath()
+                context.clip()
+            }
+        }
+
+        func draw(in context: CGContext) {
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+            let colors = self.colors
+            for index in mesh.floorDecals { drawDecal(index, in: context, barColor: colors.bar) }
+            for index in automaticUnder { drawDecal(index, in: context, barColor: colors.bar) }
+            if depths != nil {
+                let mask = occlusion()
+                for index in visible where !mask.hidden.contains(index) {
+                    if let holes = mask.holes[index] {
+                        context.saveGState()
+                        exclude(holes, from: index, in: context)
+                        drawFace(index, colors: colors, in: context)
+                        context.restoreGState()
+                    } else {
+                        drawFace(index, colors: colors, in: context)
+                    }
+                }
+            } else {
+                for index in visible { drawFace(index, colors: colors, in: context) }
+            }
+            for index in mesh.foregroundDecals { drawDecal(index, in: context, barColor: colors.bar) }
+            for index in automaticOver { drawDecal(index, in: context, barColor: colors.bar) }
+        }
+
+        func drawWreck(_ fragment: WreckFragment, in context: CGContext) {
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+            let colors = self.colors
+            for index in fragment.paintOrder {
+                if fragment.faces.contains(index) {
+                    drawFace(index, colors: colors, in: context)
+                } else {
+                    context.saveGState()
+                    context.setBlendMode(.destinationOut)
+                    context.setFillColor(mesh.materials[mesh.faces[index].material][faces[index].shade])
+                    context.setAlpha(CGFloat(faces[index].opacity))
+                    path(mesh.faces[index].indices, closed: true, in: context)
+                    context.fillPath()
+                    context.restoreGState()
+                }
+            }
+        }
+
+        private func drawFace(_ index: Int, colors: PaintColors, in context: CGContext) {
+            let part = mesh.faces[index], face = faces[index]
+            let override: CGColor?
+            if index == signal?.face { override = colors.signal }
+            else if index == hoistSignal?.face { override = colors.hoist }
+            else { override = colors.bays[index] }
+            if face.opacity < 1 { context.setAlpha(CGFloat(face.opacity)) }
+            context.setFillColor(override ?? mesh.materials[part.material][face.shade])
+            path(part.indices, closed: true, in: context)
+            context.fillPath()
+            if face.opacity < 1 { context.setAlpha(1) }
+            for decal in mesh.faceDecals[index] where mesh.decals[decal].data.kind == .armorPanel {
+                drawDecal(decal, in: context, barColor: colors.bar)
+            }
+            strokeEdges(part, projected: face, index: index, signal: override, in: context)
+            for decal in mesh.faceDecals[index] where mesh.decals[decal].data.kind != .armorPanel {
+                drawDecal(decal, in: context, barColor: colors.bar)
+            }
+        }
+
+        private func path(_ indices: [Int], closed: Bool, in context: CGContext) {
+            context.beginPath()
+            context.move(to: vertices[indices[0]])
+            for index in indices.dropFirst() { context.addLine(to: vertices[index]) }
+            if closed { context.closePath() }
+        }
+
+        private func strokeEdges(_ part: Mesh.Face, projected face: Face, index: Int, signal: CGColor?, in context: CGContext) {
+            let blueprint = depths != nil
+            let weight = CGFloat(face.edgeAlpha * face.opacity)
+            context.setAlpha(weight)
+            context.setLineWidth(blueprint ? mesh.lineWidth * (0.89 + 0.32 * weight) : mesh.lineWidth)
+            context.setStrokeColor(signal ?? part.contour)
+            if part.edges.isEmpty {
+                path(part.indices, closed: true, in: context)
+                context.strokePath()
+            } else {
+                context.beginPath()
+                for edge in part.edges where edge.neighbor < 0 || !faces[edge.neighbor].visible {
+                    context.move(to: vertices[edge.start])
+                    context.addLine(to: vertices[edge.end])
+                }
+                context.strokePath()
+
+                // Heavy outer stroke, finer folds. Suppress the individual
+                // sides of round joints and tiny bevels at battle scale.
+                if blueprint {
+                    context.setLineWidth(mesh.lineWidth * 0.83)
+                    context.setAlpha(weight * 0.60)
+                }
+                context.setStrokeColor(signal ?? (blueprint ? part.contour : part.crease))
+                context.beginPath()
+                for edge in part.edges where !edge.contourOnly && edge.neighbor >= 0 {
+                    let neighbor = faces[edge.neighbor]
+                    guard neighbor.visible, face.depth > neighbor.depth || face.depth == neighbor.depth && index >= edge.neighbor else { continue }
+                    let n = face.normal, p = neighbor.normal
+                    let cosine = n.x * p.x + n.y * p.y + n.z * p.z
+                    if let depths {
+                        let a = vertices[edge.start], b = vertices[edge.end]
+                        // Use the physical edge length so a long crease does
+                        // not switch off when it turns towards the camera.
+                        let dx = a.x - b.x, dy = a.y - b.y, dz = depths[edge.start] - depths[edge.end]
+                        let length2 = dx * dx + dy * dy + dz * dz
+                        let major = length2 >= 64
+                        guard length2 >= 5, cosine <= (major ? 0.988 : 0.62) else { continue }
+                    } else if cosine > 0.58 { continue }
+                    context.move(to: vertices[edge.start])
+                    context.addLine(to: vertices[edge.end])
+                }
+                context.strokePath()
+            }
+            context.setAlpha(1)
+        }
+
+        private func drawDecal(_ index: Int, in context: CGContext, barColor: CGColor?) {
+            let decal = mesh.decals[index], placement = decal.data, accent = accents[index]
+            guard accent.alpha > 0 else { return }
+            switch placement.kind {
+            case .armorPanel, .inlay:
+                // Preserve the original helmet facets when exchanging heads.
+                if placement.kind == .armorPanel && placement.group == .head { return }
+                let color = placement.material.map { mesh.materials[$0][faces[placement.face].shade] } ?? decal.color
+                context.setAlpha(accent.alpha)
+                context.setFillColor(color)
+                path(placement.points, closed: true, in: context)
+                context.fillPath()
+                context.setAlpha(1)
+            case .line, .ring:
+                context.saveGState()
+                context.setBlendMode(.plusLighter)
+                context.setAlpha(accent.alpha)
+                context.setLineWidth(CGFloat(placement.width) * (placement.role == .shellLight ? 0.92 : 1.3))
+                context.setStrokeColor(placement.role == .hiveBayBar ? barColor ?? decal.color : decal.color)
+                path(placement.points, closed: false, in: context)
+                context.strokePath()
+                context.restoreGState()
+            case .glow:
+                guard let gradient = decal.glow, accent.radius > 0 else { return }
+                let center = vertices[placement.points[0]]
+                context.saveGState()
+                if depths != nil, placement.role == .shellLight, placement.face >= 0 {
+                    path(mesh.faces[placement.face].indices, closed: true, in: context)
+                    context.clip()
+                }
+                context.setBlendMode(.plusLighter)
+                context.setAlpha(accent.alpha)
+                context.drawRadialGradient(gradient, startCenter: center, startRadius: 0, endCenter: center,
+                                           endRadius: accent.radius, options: [])
+                context.restoreGState()
+            case .flame:
+                drawFlame(decal, accent: accent, in: context)
+            }
+        }
+
+        private func drawFlame(_ decal: Mesh.Decal, accent: Accent, in context: CGContext) {
+            guard let gradient = decal.flame, let glow = decal.glow, accent.radius > 0 else { return }
+            let start = vertices[decal.data.points[0]], end = vertices[decal.data.points[1]]
+            let dx = end.x - start.x, dy = end.y - start.y
+            let length = hypot(dx, dy)
+            guard length > 0 else { return }
+            let nx = -dy / length * accent.radius, ny = dx / length * accent.radius
+            context.saveGState()
+            context.setBlendMode(.plusLighter)
+            context.setAlpha(accent.alpha)
+            context.beginPath()
+            context.move(to: CGPoint(x: start.x + nx, y: start.y + ny))
+            context.addQuadCurve(to: CGPoint(x: start.x - nx, y: start.y - ny),
+                                 control: CGPoint(x: end.x + dx * 0.3, y: end.y + dy * 0.3))
+            context.closePath()
+            context.clip()
+            context.drawLinearGradient(gradient, start: start, end: end,
+                                       options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            context.restoreGState()
+
+            context.saveGState()
+            context.setBlendMode(.plusLighter)
+            context.setAlpha(accent.alpha * 0.6)
+            context.drawRadialGradient(glow, startCenter: start, startRadius: 0, endCenter: start,
+                                       endRadius: accent.radius * 2.2, options: [])
+            context.restoreGState()
+        }
+    }
+
+    enum MountVisibility: Equatable, Sendable {
+        case reaper(UInt8)
+        case mixedHero(Set<MountPart>)
+
+        var withAllParts: MountVisibility {
+            switch self {
+            case .reaper: .reaper(0)
+            case .mixedHero: .mixedHero([])
+            }
+        }
+    }
+
+    struct PaintedFrame: Sendable {
+        let headHeading: Double
+        let sockets: [String: CGPoint]
+        let hiveCanLaunch: Bool
+        let visibility: MountVisibility?
+        let geometryBounds: CGRect?
+        let wreckPose: WreckPose?
+    }
+
+    struct WreckPose: Sendable {
+        let mesh: Mesh
+        let pose: Pose
+    }
+
+    @MainActor final class Surface {
+        let bounds: CGRect
+        let texture: SKMutableTexture
+        private let width: Int
+        private let height: Int
+        private let mailbox = TextureUpdates()
+        var paintedFrame: PaintedFrame? { mailbox.paintedFrame }
+        var hasPaintedFrame: Bool { paintedFrame != nil }
+
+        init(bounds: CGRect, family: AssetFamily, animation: LiveMeshPieceAnimation.Kind?, isSerpentHead: Bool) {
+            self.bounds = bounds
+            let longestSide = max(bounds.width, bounds.height)
+            let texels: CGFloat = switch family {
+            case .hero, .mixedHero: min(3, 384 / longestSide)
+            case .enemy: min(2, 128 / longestSide)
+            case .hammer: min(2.5, (animation == .arrival ? 672 : 448) / longestSide)
+            case .serpent: Self.serpentDensity(longestSide: longestSide, head: isSerpentHead, animation: animation)
+            case .warden, .sluice, .dockkeeper, .reaper: Self.bossDensity(longestSide: longestSide, animation: animation)
+            case .hive: min(2.5, (animation == .arrival ? 512 : 448) / longestSide)
+            }
+            width = Int(ceil(bounds.width * texels))
+            height = Int(ceil(bounds.height * texels))
+            texture = SKMutableTexture(size: CGSize(width: width, height: height))
+            texture.filteringMode = .linear
+        }
+
+        private static func serpentDensity(longestSide: CGFloat, head: Bool, animation: LiveMeshPieceAnimation.Kind?) -> CGFloat {
+            guard head else { return min(2, 112 / longestSide) }
+            let limit: CGFloat = switch animation {
+            case .arrival: 512
+            case .reconfigure: 384
+            case nil: 256
+            }
+            return min(2.5, limit / longestSide)
+        }
+
+        private static func bossDensity(longestSide: CGFloat, animation: LiveMeshPieceAnimation.Kind?) -> CGFloat {
+            let limit: CGFloat = switch animation {
+            case .arrival: 512
+            case .reconfigure: 448
+            case nil: 384
+            }
+            return min(2.5, limit / longestSide)
+        }
+
+        func submit(_ mesh: Mesh, pose: Pose, visibility: MountVisibility?) {
+            guard mailbox.replace(with: TextureUpdates.Request(mesh: mesh, pose: pose, visibility: visibility)) else { return }
+            texture.modifyPixelData { [mailbox, bounds, width, height] bytes, count in
+                guard let request = mailbox.take(), let bytes, count >= width * height * 4,
+                      let context = Self.makeContext(bytes: bytes, width: width, height: height) else { return }
+                let frame = Self.paint(request.mesh, pose: request.pose, visibility: request.visibility,
+                                       in: context, bounds: bounds, width: width, height: height, measureBounds: false)
+                mailbox.didPaint(frame)
+            }
+        }
+
+        func paintNow(_ mesh: Mesh, pose: Pose, visibility: MountVisibility?, measureBounds: Bool = false) -> (SKTexture, PaintedFrame)? {
+            var pixels = Data(count: width * height * 4)
+            let frame = pixels.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) -> PaintedFrame? in
+                guard let address = bytes.baseAddress,
+                      let context = Self.makeContext(bytes: address, width: width, height: height) else { return nil }
+                return Self.paint(mesh, pose: pose, visibility: visibility, in: context, bounds: bounds,
+                                  width: width, height: height, measureBounds: measureBounds)
+            }
+            guard let frame else { return nil }
+            let texture = SKTexture(data: pixels, size: CGSize(width: width, height: height))
+            texture.filteringMode = .linear
+            return (texture, frame)
+        }
+
+        static func paintWreck(_ frame: ProjectedFrame, fragment: ProjectedFrame.WreckFragment) -> SKTexture? {
+            let bounds = fragment.bounds
+            let density = min(2.5, 192 / max(bounds.width, bounds.height))
+            let width = Int(ceil(bounds.width * density)), height = Int(ceil(bounds.height * density))
+            var pixels = Data(count: width * height * 4)
+            let rendered = pixels.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) -> Bool in
+                guard let address = bytes.baseAddress,
+                      let context = makeContext(bytes: address, width: width, height: height) else { return false }
+                prepareCanvas(context, bounds: bounds, width: width, height: height)
+                frame.drawWreck(fragment, in: context)
+                return true
+            }
+            guard rendered else { return nil }
+            let texture = SKTexture(data: pixels, size: CGSize(width: width, height: height))
+            texture.filteringMode = .linear
+            return texture
+        }
+
+        private nonisolated static func makeContext(bytes: UnsafeMutableRawPointer?, width: Int, height: Int) -> CGContext? {
+            CGContext(data: bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                      space: CGColorSpaceCreateDeviceRGB(),
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)
+        }
+
+        private nonisolated static func paint(_ mesh: Mesh, pose: Pose, visibility: MountVisibility?,
+                                             in context: CGContext, bounds: CGRect, width: Int, height: Int,
+                                             measureBounds: Bool) -> PaintedFrame {
+            let frame = mesh.project(pose)
+            prepareCanvas(context, bounds: bounds, width: width, height: height)
+            frame.draw(in: context)
+            return PaintedFrame(headHeading: pose.headHeading, sockets: frame.sockets,
+                                hiveCanLaunch: pose.hiveMotion?.launching == true && pose.strideWeight > 0.04,
+                                visibility: visibility, geometryBounds: measureBounds ? frame.geometryBounds : nil,
+                                wreckPose: mesh.canCaptureWreck ? WreckPose(mesh: mesh, pose: pose) : nil)
+        }
+
+        private nonisolated static func prepareCanvas(_ context: CGContext, bounds: CGRect, width: Int, height: Int) {
+            context.clear(CGRect(x: 0, y: 0, width: width, height: height))
+            // Mutable texture rows begin at the sprite's lower edge.
+            context.translateBy(x: 0, y: CGFloat(height))
+            context.scaleBy(x: CGFloat(width) / bounds.width, y: -CGFloat(height) / bounds.height)
+            context.translateBy(x: -bounds.minX, y: -bounds.minY)
+        }
+    }
+
+    /// Keep the latest requested pose when several simulation frames share a texture update.
+    final class TextureUpdates: @unchecked Sendable {
+        struct Request: Sendable {
+            let mesh: Mesh
+            let pose: Pose
+            let visibility: MountVisibility?
+        }
+
+        private let lock = NSLock()
+        private var pending: Request?
+        private var painted: PaintedFrame?
+
+        var paintedFrame: PaintedFrame? {
+            lock.lock()
+            defer { lock.unlock() }
+            return painted
+        }
+
+        func replace(with request: Request) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            let queued = pending != nil
+            pending = request
+            return !queued
+        }
+
+        func take() -> Request? {
+            lock.lock()
+            defer { lock.unlock() }
+            let request = pending
+            pending = nil
+            return request
+        }
+
+        func didPaint(_ frame: PaintedFrame) {
+            lock.lock()
+            defer { lock.unlock() }
+            painted = frame
+        }
+    }
+}
+
+private extension LiveHeroMeshPresentation.Geometry {
+    // Modules are authored once in wrist coordinates. Rebuild an orthonormal
+    // basis from the current arm's markers at fit time, before interpolation.
+    struct WristFrame {
+        typealias Vector = SIMD3<Double>
+        let origin: Vector
+        let across: Vector
+        let forward: Vector
+        let up: Vector
+
+        init?(slot: String, sockets: [String: [Double]]) {
+            let side = String(slot.suffix(1))
+            func point(_ name: String) -> Vector? {
+                sockets[name].flatMap(LiveHeroMeshPresentation.Mesh.point)
+            }
+            func cross(_ a: Vector, _ b: Vector) -> Vector {
+                Vector(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
+            }
+            func unit(_ v: Vector) -> Vector? {
+                let length = sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
+                return length > 0.001 ? v / length : nil
+            }
+            guard let o = point("socket_" + slot), let a = point("wristAcross" + side),
+                  let b = point("wristUp" + side), let x = unit(a - o),
+                  let y = unit(cross(b - o, x)) else { return nil }
+            origin = o
+            across = x
+            forward = y
+            up = cross(x, y)
+        }
+
+        func place(_ p: [Double]) -> [Double] {
+            let v = origin + across * p[0] + forward * p[1] + up * p[2]
+            return [v.x, v.y, v.z]
+        }
+    }
+
+    /// Index remapping is done once for a fitting. Walking, recoil, and muzzle
+    /// placement then use its joint projection and shared depth sort as usual.
+    struct Slice {
+        let geometry: LiveHeroMeshPresentation.Geometry
+        let anchor: String?
+        let faceIndices: [Int]
+        let decalIndices: [Int]
+        let vertexIndices: [Int]
+        let socketNames: Set<String>
+        let faceMap: [Int: Int]
+        let decalMap: [Int: Int]
+        let vertexMap: [Int: Int]
+        let materialStart: Int
+        var mountPalette: [String: String]?
+        var wristSlot: String?
+        let recoil: [String: Frame]
+        let lift: Double
+
+        init(geometry: LiveHeroMeshPresentation.Geometry, anchor: String?,
+             faces: [Int], decals: [Int], sockets: Set<String>, recoil: [String: Frame],
+             faceStart: Int, decalStart: Int, vertexStart: Int, materialStart: Int, lift: Double) {
+            self.geometry = geometry
+            self.anchor = anchor
+            self.faceIndices = faces
+            self.decalIndices = decals
+            self.socketNames = sockets
+            self.materialStart = materialStart
+            self.recoil = recoil
+            self.lift = lift
+            let polygons = faces.map { geometry.faces[$0] }
+            let art = decals.map { geometry.decals[$0] }
+            var vertices = Set(polygons.flatMap(\.indices))
+            for polygon in polygons {
+                for index in stride(from: 0, to: polygon.edges.count, by: 3) {
+                    vertices.insert(polygon.edges[index])
+                    vertices.insert(polygon.edges[index + 1])
+                }
+            }
+            for item in art {
+                vertices.formUnion(item.points)
+                if let depth = item.depthPoint { vertices.insert(depth) }
+            }
+            vertexIndices = vertices.sorted()
+            faceMap = Self.indexMap(faces, from: faceStart)
+            decalMap = Self.indexMap(decals, from: decalStart)
+            vertexMap = Self.indexMap(vertexIndices, from: vertexStart)
+        }
+
+        private static func indexMap(_ indices: [Int], from start: Int) -> [Int: Int] {
+            Dictionary(uniqueKeysWithValues: indices.enumerated().map { ($0.element, start + $0.offset) })
+        }
+
+        // Resolve once when the module is fitted. The painted frames, recoil
+        // samples and motion cache all use the same material indices.
+        var materials: [[String]] {
+            guard let mountPalette else { return geometry.materials }
+            return geometry.materials.map { ramp in ramp.map { mountPalette[$0] ?? $0 } }
+        }
+
+        var faces: [Face] {
+            faceIndices.map { index in
+                let old = geometry.faces[index]
+                let edges = old.edges.enumerated().map { offset, value in
+                    if offset % 3 != 2 { return vertexMap[value] ?? -1 }
+                    if value <= -3 {
+                        return faceMap[-value - 3].map { -$0 - 3 } ?? -1
+                    }
+                    return value < 0 ? value : faceMap[value] ?? -1
+                }
+                return Face(indices: old.indices.compactMap { vertexMap[$0] }, group: old.group,
+                            material: old.material + materialStart,
+                            contour: mountPalette?[old.contour] ?? old.contour,
+                            crease: mountPalette?[old.crease] ?? old.crease, edges: edges,
+                            beltCover: old.beltCover)
+            }
+        }
+
+        var decals: [Decal] {
+            decalIndices.map { index in
+                let old = geometry.decals[index]
+                return Decal(kind: old.kind, face: old.face < 0 ? old.face : faceMap[old.face] ?? -1,
+                             group: old.group, color: mountPalette?[old.color] ?? old.color,
+                             points: old.points.compactMap { vertexMap[$0] },
+                             alpha: old.alpha, width: old.width, radius: old.radius,
+                             material: old.material.map { $0 + materialStart }, automaticDepth: old.automaticDepth,
+                             role: old.role, phase: old.phase, depthPoint: old.depthPoint.flatMap { vertexMap[$0] })
+            }
+        }
+
+        var groups: [VisibilityGroup] {
+            (geometry.visibilityGroups ?? []).compactMap { item in
+                let faces = item.faces.compactMap { faceMap[$0] }
+                let decals = item.decals.compactMap { decalMap[$0] }
+                guard !faces.isEmpty || !decals.isEmpty else { return nil }
+                return VisibilityGroup(kind: item.kind, slot: item.slot, port: item.port, faces: faces, decals: decals,
+                                       vertices: item.vertices?.compactMap { vertexMap[$0] },
+                                       pivotSocket: item.pivotSocket, axisSocket: item.axisSocket)
+            }
+        }
+
+        func snakeLinks(offset: SIMD3<Double>) -> [SnakeLink] {
+            (geometry.snakeLinks ?? []).compactMap { link in
+                let vertices = link.vertices.compactMap { vertexMap[$0] }
+                guard !vertices.isEmpty, let pivot = LiveHeroMeshPresentation.Mesh.point(link.pivot) else { return nil }
+                let moved = pivot + offset
+                return SnakeLink(vertices: vertices, sockets: link.sockets, pivot: [moved.x, moved.y, moved.z],
+                                 heading: link.heading, length: link.length)
+            }
+        }
+
+        func offset(source: Frame, target: Frame) -> SIMD3<Double>? {
+            let rise = SIMD3(0.0, 0.0, lift)
+            guard let anchor else { return rise }
+            guard let source = source.sockets[anchor].flatMap(LiveHeroMeshPresentation.Mesh.point),
+                  let target = target.sockets[anchor].flatMap(LiveHeroMeshPresentation.Mesh.point) else { return nil }
+            return target - source + rise
+        }
+    }
+
+    static func compose(fit: LiveMixedHeroFit, assets: [String: LiveHeroMeshPresentation.MeshCatalog.Asset]) -> Self? {
+        guard let host = assets[fit.baseModel], let components = host.model.components else { return nil }
+        let base = host.model
+        let walkCount = base.walk.count
+        let lift = fit.restLift - (host.lift ?? fit.restLift)
+        // Attach the receiver at the fixed seat. Its visible socket can move
+        // during recoil and sits farther forward when the cover is removed.
+        // Back, carrier and waist share the structural origin. The rear
+        // socket is an output of the installed boom, never its translation.
+        let torsoSeats = Set(["armSeatL", "armSeatR", "neck",
+                              "bearing_shL", "bearing_shR", "chestSeat",
+                              "socket_shL", "socket_shR", "socket_chest"])
+        var placements = fit.replacements
+        if placements["part_core"] != nil {
+            // These are still the owner's original parts, but their seating
+            // follows the replacement torso during rest, gait and recoil.
+            for (key, part) in components where torsoSeats.contains(part.anchor) && placements[key] == nil {
+                placements[key] = fit.baseModel
+            }
+        }
+        var hiddenFaces = Set<Int>()
+        var hiddenDecals = Set<Int>()
+        var replacedSockets = Set<String>()
+        let replacements = placements.sorted { $0.key < $1.key }
+        for (key, _) in replacements where !key.hasPrefix("tool_") {
+            guard let part = components[key] else { return nil }
+            hiddenFaces.formUnion(part.faces)
+            hiddenDecals.formUnion(part.decals)
+            replacedSockets.formUnion(part.sockets)
+        }
+        // Keep the host's structural markers for an empty mount. An installed
+        // donor can supply a different socket together with its receiver.
+        replacedSockets = replacedSockets.filter { !$0.hasPrefix("socket_") && !$0.hasPrefix("bearing_") }
+        func channelWasReplaced(_ channel: String) -> Bool {
+            replacements.contains { key, _ in key.hasPrefix("slot_") && channel.hasPrefix(key.dropFirst(5)) }
+        }
+        func tracks(_ mesh: Self, where include: (String) -> Bool) -> [String: Frame] {
+            Dictionary((mesh.weaponRecoil ?? []).filter { include($0.slot) }.map { ($0.slot, $0.frame) },
+                       uniquingKeysWith: { first, _ in first })
+        }
+
+        var slices = [
+            Slice(geometry: base, anchor: nil, faces: base.faces.indices.filter { !hiddenFaces.contains($0) },
+                  decals: base.decals.indices.filter { !hiddenDecals.contains($0) },
+                  sockets: Set(base.idle.sockets.keys).subtracting(replacedSockets),
+                  recoil: tracks(base) { !channelWasReplaced($0) },
+                  faceStart: 0, decalStart: 0, vertexStart: 0, materialStart: 0, lift: lift)
+        ]
+        var torsoIndex: Int?
+        for (key, model) in replacements where !model.isEmpty {
+            let isTool = key.hasPrefix("tool_")
+            let slot = String(key.dropFirst(5))
+            guard let donor = assets[model]?.model, let part = donor.components?[key],
+                  donor.walk.isEmpty || donor.walk.count == walkCount,
+                  part.faces.allSatisfy(donor.faces.indices.contains),
+                  part.decals.allSatisfy(donor.decals.indices.contains),
+                  part.anchor == (isTool ? "socket_" + slot : components[key]?.anchor) else { return nil }
+            let faceStart = slices.reduce(0) { $0 + $1.faceIndices.count }
+            let decalStart = slices.reduce(0) { $0 + $1.decalIndices.count }
+            let vertexStart = slices.reduce(0) { $0 + $1.vertexIndices.count }
+            let materialStart = slices.reduce(0) { $0 + $1.geometry.materials.count }
+            let isSlot = key.hasPrefix("slot_")
+            let isTorso = key == "part_core"
+            if isTorso { torsoIndex = slices.count }
+            var motion = tracks(donor) { isTorso || ((isSlot || isTool) && $0.hasPrefix(slot)) }
+            // Both ports of a twin module move the same arm. The charge
+            // sample animates the optic alone and must leave the cuff still.
+            if isSlot, let tool = placements["tool_" + slot], let arm = motion[slot] {
+                for track in assets[tool]?.model.weaponRecoil ?? [] where track.slot.hasPrefix(slot + "Belt") {
+                    motion[track.slot] = arm
+                }
+            }
+            slices.append(Slice(geometry: donor, anchor: part.anchor, faces: part.faces, decals: part.decals,
+                                sockets: Set(part.sockets), recoil: motion,
+                                faceStart: faceStart, decalStart: decalStart, vertexStart: vertexStart,
+                                materialStart: materialStart, lift: lift))
+            if model.hasPrefix("mount-") { slices[slices.count - 1].mountPalette = base.mountPalette }
+            if isTool { slices[slices.count - 1].wristSlot = slot }
+        }
+
+        func frame(target original: Frame, sample: (Slice) -> Frame) -> Frame? {
+            var target = original
+            var vertices: [[Double]] = []
+            var sockets: [String: [Double]] = [:]
+            var alpha: [Double] = []
+            var radius: [Double] = []
+            if let torsoIndex {
+                let torso = slices[torsoIndex]
+                let source = sample(torso)
+                guard let offset = torso.offset(source: source, target: original) else { return nil }
+                var seats = original.sockets
+                for name in torsoSeats {
+                    guard let point = source.sockets[name].flatMap(LiveHeroMeshPresentation.Mesh.point) else { return nil }
+                    let moved = point + offset
+                    seats[name] = [moved.x, moved.y, moved.z - lift]
+                }
+                target = Frame(vertices: original.vertices, sockets: seats,
+                               decalAlpha: original.decalAlpha, decalRadius: original.decalRadius)
+            }
+            for (index, slice) in slices.enumerated() {
+                let source = sample(slice)
+                guard source.vertices.count == slice.geometry.idle.vertices.count else { return nil }
+                let offset: SIMD3<Double>
+                let wrist: WristFrame?
+                if let slot = slice.wristSlot {
+                    // Sorted tool_* slices follow their slot_* sleeves and
+                    // inherit the already-applied torso placement and lift.
+                    guard let basis = WristFrame(slot: slot, sockets: sockets) else { return nil }
+                    wrist = basis
+                    offset = .zero
+                } else {
+                    guard let delta = slice.offset(source: source, target: target) else { return nil }
+                    wrist = nil
+                    offset = delta
+                }
+                func translate(_ point: [Double]) -> [Double] {
+                    if let wrist { return wrist.place(point) }
+                    return [point[0] + offset.x, point[1] + offset.y, point[2] + offset.z]
+                }
+                vertices += slice.vertexIndices.map { translate(source.vertices[$0]) }
+                for name in slice.socketNames {
+                    if let torsoIndex, index == 0 || index == torsoIndex, torsoSeats.contains(name),
+                       let point = target.sockets[name] {
+                        sockets[name] = [point[0], point[1], point[2] + lift]
+                    } else if let point = source.sockets[name] ?? slice.geometry.idle.sockets[name] {
+                        sockets[name] = translate(point)
+                    }
+                }
+                alpha += slice.decalIndices.map { source.decalAlpha?[$0] ?? slice.geometry.decals[$0].alpha }
+                radius += slice.decalIndices.map { source.decalRadius?[$0] ?? slice.geometry.decals[$0].radius }
+            }
+            return Frame(vertices: vertices, sockets: sockets, decalAlpha: alpha, decalRadius: radius)
+        }
+
+        guard let idle = frame(target: base.idle, sample: { $0.geometry.idle }),
+              let fire = frame(target: base.fire, sample: { $0.geometry.fire }) else { return nil }
+        let walk = base.walk.indices.compactMap { index in
+            frame(target: base.walk[index]) { $0.geometry.walk.isEmpty ? $0.geometry.idle : $0.geometry.walk[index] }
+        }
+        guard walk.count == walkCount else { return nil }
+        let channels = Set(slices.flatMap { $0.recoil.keys }).sorted()
+        let recoil = channels.compactMap { channel -> WeaponRecoil? in
+            let target = base.weaponRecoil?.first(where: { $0.slot == channel })?.frame ?? base.idle
+            return frame(target: target) { $0.recoil[channel] ?? $0.geometry.idle }
+                .map { WeaponRecoil(slot: channel, frame: $0) }
+        }
+        let snake = slices.flatMap { slice -> [SnakeLink] in
+            guard let offset = slice.offset(source: slice.geometry.idle, target: base.idle) else { return [] }
+            return slice.snakeLinks(offset: offset)
+        }
+        let groups = slices.flatMap(\.groups)
+        return Self(scale: fit.scale, materials: slices.flatMap(\.materials), faces: slices.flatMap(\.faces),
+                    decals: slices.flatMap(\.decals), idle: idle, walk: walk, fire: fire,
+                    primitives: nil, secondaryCycle: nil, ventFaces: nil, lensFace: nil, driveFace: nil, driveOpenColor: nil,
+                    hoistFaces: nil, linkages: nil, hinges: nil, hiveSpokes: nil, hiveBayFaces: nil, reaperCloaks: nil,
+                    weaponRecoil: recoil, snakeLinks: snake, visibilityGroups: groups, components: nil)
+    }
+}

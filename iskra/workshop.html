@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b121a">
+  <meta name="description" content="Соберите своего робота в конструкторе игры «Протокол Искра».">
+  <title>Конструктор роботов · Протокол «Искра»</title>
+  <link rel="stylesheet" href="workshop.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="top-inner">
+    <a class="brand" href="index.html" title="Вернуться в игру" aria-label="Протокол Искра — вернуться в игру"><i aria-hidden="true"></i> ИСКРА</a>
+    <h1>Конструктор</h1>
+    <div class="top-actions">
+      <button type="button" id="library" class="quiet">Сборки</button>
+      <button type="button" id="save" class="primary">Сохранить</button>
+    </div>
+  </div>
+</header>
+<main class="workspace">
+  <section class="viewer" aria-label="Модель робота">
+    <div class="run-preview" id="run-preview" hidden>
+      <div><strong id="run-preview-title">Сборка из вылазки</strong><span id="run-preview-sector"></span><span id="run-preview-tip" hidden></span></div>
+      <button type="button" class="subtle" id="run-preview-close">К черновику</button>
+    </div>
+    <div class="model-head">
+      <div class="model-name"><label for="base">Основа</label><select id="base" aria-label="Основа робота"></select></div>
+      <button type="button" id="ready-builds" class="primary" aria-haspopup="dialog">Готовые сборки</button>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="model" tabindex="0" aria-label="Трёхмерная модель. Перетащите для вращения или используйте клавиши со стрелками."></canvas>
+      <div class="stage-caption" aria-hidden="true"><span id="form-label">Прототип</span><span id="slot-count"></span></div>
+      <div class="camera-tools" aria-label="Управление камерой">
+        <button type="button" id="turn-left" title="Повернуть влево" aria-label="Повернуть влево">↶</button>
+        <button type="button" id="turn-right" title="Повернуть вправо" aria-label="Повернуть вправо">↷</button>
+        <button type="button" id="tilt" title="Вид сверху" aria-label="Вид сверху" aria-pressed="false">Сверху</button>
+        <button type="button" id="focus" title="Приблизить выбранный узел" aria-pressed="false">Узел</button>
+      </div>
+    </div>
+    <div class="posebar" aria-label="Проверка модели">
+      <div id="actions" class="segment" aria-label="Действие робота"></div>
+      <div class="pose-actions"><button type="button" id="map-viewer-undo" class="subtle" hidden aria-label="Отменить последнее изменение карты">Отменить</button><button type="button" id="scale" class="subtle" aria-pressed="false">Боевой размер</button><button type="button" id="test" class="launch">Испытать в бою</button><button type="button" id="compare-builds" class="subtle" aria-haspopup="dialog" aria-label="Сравнить сборки" hidden>Сравнить</button></div>
+    </div>
+    <div class="trial-options"><label for="trial-sector">Сектор испытания</label><select id="trial-sector"></select><button type="button" id="random" class="subtle">Перемешать</button></div>
+  </section>
+  <section class="inspector" aria-label="Настройка робота">
+    <div class="tabs" aria-label="Раздел конструктора" id="tabs">
+      <button type="button" data-tab="parts">Детали</button>
+      <button type="button" data-tab="slots">Орудия</button>
+      <button type="button" data-tab="forms">Форма</button>
+      <button type="button" data-tab="map" aria-label="Карта трансформаций">Карта</button>
+    </div>
+    <div id="inspector-content"></div>
+  </section>
+</main>
+<p id="status" role="status" aria-live="polite"></p>
+<dialog id="benchmark-dialog" aria-labelledby="benchmark-title">
+  <div class="benchmark-head"><h2 id="benchmark-title" tabindex="-1">Сравнение сборок</h2><button type="button" id="benchmark-close" aria-label="Закрыть сравнение">×</button></div>
+  <div class="benchmark-body">
+    <p class="benchmark-note">Закрепите две сборки, затем отдельно испытайте каждую в одной сцене.</p>
+    <div class="field">
+      <label for="benchmark-scenario">Сцена</label>
+      <select id="benchmark-scenario" aria-describedby="benchmark-description"></select>
+      <p class="benchmark-note" id="benchmark-description"></p>
+    </div>
+    <div class="benchmark-builds" id="benchmark-builds"></div>
+    <p id="benchmark-status" class="benchmark-note" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div id="benchmark-results"></div>
+  </div>
+</dialog>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" id="close-dialog" aria-label="Закрыть">×</button></div>
+  <div id="dialog-content"></div>
+</dialog>
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/robot.js"></script>
+<script src="js/robot3d.js"></script>
+<script src="js/mounts.js"></script>
+<script src="js/workshop-upper.js"></script>
+<script src="js/workshop-limbs.js"></script>
+<script src="js/workshop-weapons.js"></script>
+<script src="js/workshop-mounts.js"></script>
+<script src="js/workshop-presets.js"></script>
+<script src="js/transform.js"></script>
+<script src="js/workshop-engine.js"></script>
+<script src="js/workshop-progression.js"></script>
+<script src="js/workshop-ui.js"></script>
+</body>
+</html>

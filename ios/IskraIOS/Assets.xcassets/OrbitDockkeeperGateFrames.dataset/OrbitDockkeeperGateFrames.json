@@ -1,0 +1,106 @@
+{
+  "boss-orbit-dockkeeper-gate-idle": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-left-warning-0": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-left-closed-0": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-right-warning-0": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-right-closed-0": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-left-warning-1": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-left-closed-1": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-left-signature-warning-1": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-right-warning-1": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-right-closed-1": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-right-signature-warning-1": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-recover-1": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-left-warning-2": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-left-closed-2": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-left-signature-warning-2": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-right-warning-2": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-right-closed-2": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-right-signature-warning-2": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-recover-2": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-left-warning-3": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-left-closed-3": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-left-signature-warning-3": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-right-warning-3": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-right-closed-3": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-right-signature-warning-3": [
+    384,
+    384
+  ],
+  "boss-orbit-dockkeeper-gate-recover-3": [
+    384,
+    384
+  ]
+}

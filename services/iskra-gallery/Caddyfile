@@ -1,0 +1,15 @@
+{$ISKRA_GALLERY_DOMAIN} {
+    header {
+        -Server
+        Strict-Transport-Security "max-age=31536000"
+    }
+
+    @writes method POST PUT
+    request_body @writes {
+        max_size 26000
+    }
+
+    reverse_proxy gallery:8080 {
+        header_up X-Iskra-Client-IP {remote_host}
+    }
+}

@@ -1,0 +1,1218 @@
+{
+  "boss-orbit-reaper-routine-0-idle-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-idle-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-dash-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-dash-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-wind-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-wind-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-throw-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-throw-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-brake-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-brake-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-wind-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-wind-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-throw-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-throw-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-brake-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-brake-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-signature-recover-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-signature-recover-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-wind-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-wind-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-throw-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-throw-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-brake-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-brake-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-signature-recover-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-signature-recover-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-wind-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-wind-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-throw-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-throw-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-brake-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-brake-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-signature-recover-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-signature-recover-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-idle-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-idle-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-dash-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-dash-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-wind-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-wind-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-throw-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-throw-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-brake-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-brake-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-wind-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-wind-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-throw-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-throw-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-brake-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-brake-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-signature-recover-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-signature-recover-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-wind-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-wind-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-throw-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-throw-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-brake-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-brake-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-signature-recover-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-signature-recover-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-wind-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-wind-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-throw-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-throw-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-brake-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-brake-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-signature-recover-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-signature-recover-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-idle-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-idle-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-dash-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-dash-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-wind-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-wind-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-throw-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-throw-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-brake-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-brake-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-wind-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-wind-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-throw-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-throw-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-brake-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-brake-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-signature-recover-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-signature-recover-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-wind-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-wind-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-throw-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-throw-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-brake-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-brake-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-signature-recover-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-signature-recover-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-wind-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-wind-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-throw-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-throw-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-brake-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-brake-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-signature-recover-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-signature-recover-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-idle-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-idle-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-dash-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-dash-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-wind-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-wind-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-throw-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-throw-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-brake-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-brake-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-wind-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-wind-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-throw-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-throw-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-brake-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-brake-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-signature-recover-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-signature-recover-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-wind-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-wind-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-throw-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-throw-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-brake-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-brake-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-signature-recover-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-signature-recover-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-wind-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-wind-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-throw-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-throw-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-brake-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-brake-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-signature-recover-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-signature-recover-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-idle-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-idle-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-dash-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-dash-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-wind-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-wind-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-throw-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-throw-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-brake-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-brake-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-wind-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-wind-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-throw-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-throw-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-brake-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-brake-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-signature-recover-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-signature-recover-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-wind-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-wind-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-throw-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-throw-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-brake-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-brake-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-signature-recover-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-signature-recover-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-wind-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-wind-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-throw-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-throw-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-brake-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-brake-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-signature-recover-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-signature-recover-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-idle-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-idle-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-dash-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-dash-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-wind-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-wind-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-throw-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-throw-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-brake-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-brake-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-wind-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-wind-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-throw-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-throw-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-brake-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-brake-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-signature-recover-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-signature-recover-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-wind-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-wind-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-throw-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-throw-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-brake-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-brake-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-signature-recover-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-signature-recover-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-wind-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-wind-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-throw-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-throw-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-brake-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-brake-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-signature-recover-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-signature-recover-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-idle-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-idle-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-dash-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-dash-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-wind-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-wind-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-throw-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-throw-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-brake-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-brake-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-wind-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-wind-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-throw-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-throw-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-brake-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-brake-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-signature-recover-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-signature-recover-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-wind-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-wind-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-throw-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-throw-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-brake-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-brake-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-signature-recover-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-signature-recover-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-wind-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-wind-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-throw-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-throw-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-brake-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-brake-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-signature-recover-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-signature-recover-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-idle-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-idle-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-dash-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-dash-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-wind-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-wind-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-throw-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-throw-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-brake-0-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-brake-0-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-wind-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-wind-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-throw-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-throw-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-brake-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-brake-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-signature-recover-1-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-signature-recover-1-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-wind-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-wind-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-throw-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-throw-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-brake-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-brake-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-signature-recover-2-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-signature-recover-2-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-wind-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-wind-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-throw-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-throw-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-brake-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-brake-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-signature-recover-3-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-signature-recover-3-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-0-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-1-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-2-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-3-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-4-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-5-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-6-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-7-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-8-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-8-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-9-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-9-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-10-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-10-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-11-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-11-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-12-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-12-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-13-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-13-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-14-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-14-whirl-detached": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-15-whirl-held": [
+    384,
+    384
+  ],
+  "boss-orbit-reaper-routine-15-whirl-detached": [
+    384,
+    384
+  ]
+}

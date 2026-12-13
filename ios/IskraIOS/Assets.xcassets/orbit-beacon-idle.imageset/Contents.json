@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "orbit-beacon-idle.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
