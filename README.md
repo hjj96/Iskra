@@ -1,8 +1,12 @@
 # Протокол «Искра»
 
-Версия для проверки 0.72.0 · сборка 103
+Версия для проверки 0.73.0 · сборка 104
 
-[Скачать весь проект одним ZIP](https://github.com/hjj96/Iskra/archive/refs/heads/feature/blueprint-3d.zip)
+[Скачать весь проект одним ZIP](https://github.com/hjj96/Iskra/archive/refs/heads/feature/iskra-073.zip)
+
+В ангаре откройте **Цель и протокол → Цель сборки → Весь робот**. Выберите один из пяти обликов и посмотрите, какие ветки нужны для сборки.
+
+[Сравнить пять обликов спереди и сзади](ios/Docs/Iskra-forms.png) · [Открыть таблицу аудита](ios/Docs/Iskra-audit-status-073.xlsx)
 
 Нажмите **Робот** во время забега, чтобы осмотреть текущую 3D-сборку и открыть карту развития. [Сравнить силуэты роботов](ios/Docs/Iskra-3D.png).
 
@@ -22,4 +26,4 @@
 
 - [Сервер галереи](services/iskra-gallery/README.md) подключается отдельно.
 - Для проверки ресурсов и API галереи выполните `python3 -B ios/Tools/release-preflight.py`.
-- Шаблон GitHub Actions сохранён в `.github/iskra-ios.yml.example`. В полном ZIP он находится в исходном каталоге `.github/workflows/`.
+- Шаблон GitHub Actions сохранён в `.github/iskra-ios.yml.example`. В ZIP этой ветки он лежит там же.

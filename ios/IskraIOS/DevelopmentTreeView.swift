@@ -518,6 +518,7 @@ struct DevelopmentTreeView: View {
             if expanded {
                 VStack(alignment: .leading, spacing: 10) {
                     nodeDetail(.family(id))
+                    if let goal = entry.node.buildGoal { goalAction(goal) }
                     ForEach(entry.requirements, id: \.part) { requirement in
                         let name = requirement.part.chassisDefinition.branch(requirement.branch)?.name ?? requirement.part.displayName
                         action("\(name) · \(mk(requirement.rank))", symbol: "arrow.up.right",
@@ -745,6 +746,7 @@ struct DevelopmentTreeView: View {
             let active = chosenGoal == goal
             let node: DevelopmentNode = switch goal {
             case let .part(part, branch): .branch(part, branch)
+            case let .family(family): .family(family)
             case let .weapon(weapon): .weapon(weapon)
             }
             let state = progress.status(for: node).state

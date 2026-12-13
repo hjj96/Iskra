@@ -96,6 +96,38 @@ final class BattleCheckpointTests: XCTestCase {
         XCTAssertEqual(reloadedProfile.scrap, profile.scrap)
     }
 
+    func testRestoringFinalMontageKeepsWinningAndRewardedBuildsDistinct() throws {
+        var weapons = RobotLoadout()
+        XCTAssertTrue(weapons.equip(.blaster, level: 12))
+        let config = BattleConfiguration(bossTimeScale: 0.02, bossHealthScale: 0.001, waveIntervalScale: 1_000,
+                                         restBetweenBosses: 0, quickSortie: true)
+        let setup = BattleCheckpoint.Setup(map: .rust, robot: .iskra, seed: 42, configuration: config,
+                                           startingLoadout: weapons, startingChassis: ChassisBuild())
+        let battle = setup.makeBattle(runID: UUID())
+        for frame in 0..<1_800 {
+            if battle.snapshot.hud.bossesDefeated == BattleConfiguration.quickSortieBosses.count { break }
+            steerTowardEncounter(battle, frame: frame)
+        }
+        XCTAssertNotNil(battle.snapshot.chassisAssembly)
+        let checkpoint = try roundTrip(battle)
+        let restored = try checkpoint.restore()
+        assertSameState(battle, restored)
+        for run in [battle, restored] {
+            for _ in 0..<15 where run.snapshot.result == nil { run.step(seconds: 1, movement: .zero) }
+        }
+        let result = try XCTUnwrap(restored.snapshot.result)
+        XCTAssertEqual(result.phase, .victory)
+        XCTAssertEqual(result, battle.snapshot.result)
+        let winning = try XCTUnwrap(result.winningBuild)
+        let awarded = try XCTUnwrap(result.lastCombatBuild)
+        XCTAssertLessThan(winning.chassis.totalRanks, awarded.chassis.totalRanks)
+        var profile = PilotProgress()
+        XCTAssertTrue(profile.record(result, runID: checkpoint.runID))
+        XCTAssertFalse(profile.record(result, runID: checkpoint.runID))
+        XCTAssertEqual(profile.lastCombatBuild, awarded)
+        XCTAssertEqual(profile.scrap, result.scrap)
+    }
+
     func testUnacceptedUpgradeOfferAndRerollSurviveRestart() throws {
         let tank = try XCTUnwrap(WorkshopReadyBuild.catalog.first { $0.id == .tank }).blueprint
         let setup = BattleCheckpoint.Setup(map: .rust, robot: tank.robot, seed: 42,

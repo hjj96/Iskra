@@ -116,8 +116,22 @@ struct EncounterNotebookView: View {
         .pickerStyle(.menu)
         .accessibilityIdentifier("notebookBossSector")
 
-        ForEach(map.data.encounters) { boss in
-            let status = profile.progress.bossStatus(boss.id, on: map)
+        if map == .rust {
+            sectionHeading("Быстрая вылазка".gameLocalized)
+            bossCards(on: map, quick: true)
+            sectionHeading("Кампания".gameLocalized).padding(.top, 6)
+        }
+        bossCards(on: map, quick: false)
+    }
+
+    private func bossCards(on map: MapID, quick: Bool) -> some View {
+        let source = quick ? EncounterSource.quickSortie : .campaign(map)
+        let ids = quick ? BattleConfiguration.quickSortieBosses : map.data.bosses
+        let key = quick ? "quick" : map.rawValue
+        return ForEach(Array(ids.enumerated()), id: \.element) { index, id in
+            let boss = map.bossDefinition(id)
+            let arrival = quick ? BattleConfiguration.quickSortieArrivals[index] : boss.appearsAt
+            let status = profile.progress.bossStatus(id, in: source)
             let unknown = status == .unknown
             let specific = "boss-\(map.rawValue)-\(boss.id.rawValue)"
             let image = UIImage(named: specific) != nil ? specific : "boss-\(boss.id.rawValue)"
@@ -128,11 +142,11 @@ struct EncounterNotebookView: View {
                     Text(boss.tactic).font(.subheadline.weight(.semibold))
                     Text(EncounterCatalog.advice(for: boss.id, on: map)).foregroundStyle(IskraStyle.secondary)
                 }
-                Text("С \(IskraStyle.elapsed(boss.appearsAt)) · \(bossLabel(status))")
+                Text("С \(IskraStyle.elapsed(arrival)) · \(bossLabel(status))")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(status == .defeated ? IskraStyle.cyan : IskraStyle.secondary)
             }
-            .accessibilityIdentifier("notebook-boss-\(map.rawValue)-\(boss.id.rawValue)")
+            .accessibilityIdentifier("notebook-boss-\(key)-\(boss.id.rawValue)")
         }
     }
 

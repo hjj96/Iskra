@@ -21,6 +21,7 @@ final class TrophyRewardTests: XCTestCase {
 
         for boss in MapID.rust.data.bosses.dropLast() { try defeat(boss, in: battle) }
         let priorScrap = battle.snapshot.hud.scrap
+        let priorLoadout = battle.snapshot.loadout
         try defeat(XCTUnwrap(MapID.rust.data.bosses.last), in: battle)
 
         let snapshot = battle.snapshot
@@ -29,6 +30,28 @@ final class TrophyRewardTests: XCTestCase {
         XCTAssertEqual(result.phase, .victory)
         XCTAssertEqual(reward.items, [.evolution(weapon: .beltgun, evolution: .crossbelt),
                                       .evolution(weapon: .blaster, evolution: .needleline)])
+        let winning = try XCTUnwrap(result.winningBuild)
+        let awarded = try XCTUnwrap(result.lastCombatBuild)
+        XCTAssertEqual(winning.location, .campaign(.rust))
+        XCTAssertEqual(winning.loadout, priorLoadout)
+        XCTAssertNil(winning.loadout[.beltgun]?.evolution)
+        XCTAssertNil(winning.loadout[.blaster]?.evolution)
+        XCTAssertEqual(awarded.loadout[.beltgun]?.evolution, .crossbelt)
+        XCTAssertEqual(awarded.loadout[.blaster]?.evolution, .needleline)
+        for build in [winning, awarded] {
+            let saved = try XCTUnwrap(WorkshopRunBuild(build: build).named("Проверка"))
+            XCTAssertEqual(saved.loadout, build.loadout)
+            XCTAssertEqual(saved.chassis, build.chassis)
+            let practice = Battle(map: .rust, robot: build.robot, seed: 1, startingLoadout: build.loadout,
+                                  sandbox: true, startingChassis: build.chassis)
+            XCTAssertTrue(practice.snapshot.isPractice)
+            XCTAssertEqual(practice.snapshot.loadout, build.loadout)
+            XCTAssertEqual(practice.snapshot.chassis, build.chassis)
+            practice.withdraw()
+            XCTAssertNil(practice.snapshot.result?.winningBuild)
+            XCTAssertNil(practice.snapshot.result?.lastCombatBuild)
+            XCTAssertEqual(practice.snapshot.result?.scrap, 0)
+        }
         XCTAssertTrue((25...45).contains(reward.scrap))
         XCTAssertEqual(result.scrap, priorScrap + 38 + reward.scrap + (snapshot.editionSettlement?.scrap ?? 0))
         XCTAssertEqual(snapshot.loadout?[.blaster]?.slot, .armR)
@@ -176,6 +199,9 @@ final class TrophyRewardTests: XCTestCase {
         XCTAssertEqual(result.lastCombatBuild?.chassis[.core].rank, 1)
         XCTAssertEqual(result.lastCombatBuild?.chassis[.back].rank, 2)
         XCTAssertEqual(result.lastCombatBuild?.chassis.form, .combatUnit)
+        XCTAssertEqual(result.winningBuild?.chassis[.core].rank, 0)
+        XCTAssertEqual(result.winningBuild?.chassis[.back].rank, 1)
+        XCTAssertEqual(result.winningBuild?.chassis.form, .prototype)
         XCTAssertEqual(result.finalTrophy?.items.count, 2)
         XCTAssertEqual(battle.snapshot.hud.scrap, scrap)
         battle.withdraw()
@@ -226,6 +252,8 @@ final class TrophyRewardTests: XCTestCase {
         XCTAssertEqual(snapshot.result?.finalTrophy?.items,
                        [.weaponRank(weapon: .blaster, level: 4), .weaponRank(weapon: .blaster, level: 5)])
         XCTAssertEqual(snapshot.loadout?[.blaster]?.variant, "heavy-kernel")
+        XCTAssertNil(snapshot.result?.winningBuild?.loadout[.blaster]?.variant)
+        XCTAssertEqual(snapshot.result?.winningBuild?.loadout[.blaster]?.level, 3)
         XCTAssertEqual(snapshot.result?.lastCombatBuild?.loadout[.blaster]?.variant, "heavy-kernel")
         XCTAssertEqual(snapshot.result?.lastCombatBuild?.loadout[.blaster]?.level, 5)
         XCTAssertEqual(snapshot.editionSettlement?.finds.first?.source, .boss(1))

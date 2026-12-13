@@ -45,6 +45,13 @@ public struct WorkshopRunBuild: Equatable, Identifiable, Sendable {
     public let loadout: RobotLoadout
     public let chassis: ChassisBuild
 
+    public init(id: UUID = UUID(), build: LastCombatBuild) {
+        self.id = id
+        self.robot = build.robot
+        self.loadout = build.loadout
+        self.chassis = build.chassis
+    }
+
     public init?(id: UUID = UUID(), snapshot: BattleSnapshot, robot: RobotID, isCampaign: Bool) {
         let activeRobot = snapshot.result?.robot ?? robot
         guard isCampaign || snapshot.supplementalExpedition != nil,

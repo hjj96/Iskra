@@ -155,6 +155,17 @@
         }
       }
     },
+    "%@ → %@ · %@ → МК-III": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ · %3$@ → MK-III"
+          }
+        }
+      }
+    },
     "%@ → МК-%@": {
       "extractionState": "manual",
       "localizations": {
@@ -173,6 +184,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, %2$@, Mk %3$@"
+          }
+        }
+      }
+    },
+    "%lld · нужно %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld · need %2$lld"
           }
         }
       }
@@ -793,6 +815,28 @@
         }
       }
     },
+    "В бою": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In combat"
+          }
+        }
+      }
+    },
+    "В быстрой вылазке ОСА не открывается. Победите Молота в кампании или экспедиции.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick sorties don’t unlock WASP. Defeat Hammer in the campaign or an expedition."
+          }
+        }
+      }
+    },
     "В зоне · дождитесь сброса": {
       "extractionState": "manual",
       "localizations": {
@@ -899,6 +943,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Go back"
+          }
+        }
+      }
+    },
+    "Весь робот": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole robot"
           }
         }
       }
@@ -1174,6 +1229,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a Mk III branch"
+          }
+        }
+      }
+    },
+    "Выберите облик. Сначала найдите две нужные ветки, затем наберите 9 рангов шасси в сумме. Вы сами решаете, какие детали ставить.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a form. Get both branches and reach 9 chassis ranks in total. You choose which parts to fit."
           }
         }
       }
@@ -1838,6 +1904,17 @@
         }
       }
     },
+    "Деталь": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part"
+          }
+        }
+      }
+    },
     "Диск рикошетит от врага к врагу.": {
       "extractionState": "manual",
       "localizations": {
@@ -2054,6 +2131,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Collect the cargo"
+          }
+        }
+      }
+    },
+    "Заблокировано в этой вылазке": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked in this sortie"
           }
         }
       }
@@ -2542,6 +2630,17 @@
         }
       }
     },
+    "Испытать на полигоне": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try at the range"
+          }
+        }
+      }
+    },
     "Испытать сборку": {
       "extractionState": "manual",
       "localizations": {
@@ -2758,6 +2857,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Campaign maps"
+          }
+        }
+      }
+    },
+    "Карусель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carousel"
           }
         }
       }
@@ -3070,6 +3180,17 @@
         }
       }
     },
+    "Ланцет": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancet"
+          }
+        }
+      }
+    },
     "Левое плечо": {
       "extractionState": "manual",
       "localizations": {
@@ -3187,6 +3308,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrap"
+          }
+        }
+      }
+    },
+    "Лом и привод Молота · без зачёта кампании": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrap and Hammer Drive · no campaign progress"
           }
         }
       }
@@ -3374,6 +3506,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Broodmother"
+          }
+        }
+      }
+    },
+    "Маяк": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beacon"
           }
         }
       }
@@ -3818,6 +3961,17 @@
         }
       }
     },
+    "Недостаточно доступных рангов шасси": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough chassis ranks available"
+          }
+        }
+      }
+    },
     "Недоступно": {
       "extractionState": "manual",
       "localizations": {
@@ -3961,6 +4115,17 @@
         }
       }
     },
+    "Нужные ветки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required branches"
+          }
+        }
+      }
+    },
     "ОМЕГА": {
       "extractionState": "manual",
       "localizations": {
@@ -3979,6 +4144,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "WASP"
+          }
+        }
+      }
+    },
+    "Обе ветки готовы. Улучшайте шасси до формы III.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both branches are ready. Upgrade the chassis to form III."
           }
         }
       }
@@ -4852,6 +5028,17 @@
         }
       }
     },
+    "Перехватчик": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interceptor"
+          }
+        }
+      }
+    },
     "Перехватчик налёта": {
       "extractionState": "manual",
       "localizations": {
@@ -4958,6 +5145,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Defeat Hammer in the Rust Wastes."
+          }
+        }
+      }
+    },
+    "Победите Молота в кампании (Ржавые пустоши) или в экспедиции.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defeat Hammer in the campaign (Rust Wastes) or in an expedition."
+          }
+        }
+      }
+    },
+    "Победите Молота в кампании, чтобы открыть ОСУ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defeat Hammer in the campaign to unlock WASP."
           }
         }
       }
@@ -5112,6 +5321,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Collect XP, scrap, and repairs. Choose an upgrade each time you level up."
+          }
+        }
+      }
+    },
+    "Подвижный форт": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile Fort"
           }
         }
       }
@@ -5677,6 +5897,28 @@
         }
       }
     },
+    "Применить облик": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply form"
+          }
+        }
+      }
+    },
+    "Примерка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
+          }
+        }
+      }
+    },
     "Примерка сборки": {
       "extractionState": "manual",
       "localizations": {
@@ -6025,6 +6267,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scout"
+          }
+        }
+      }
+    },
+    "Развернуть на 180 градусов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotate 180 degrees"
           }
         }
       }
@@ -6432,6 +6685,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "A dash leaves a delayed fissure. A phase dash creates it at the exit."
+          }
+        }
+      }
+    },
+    "С %@ · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "С трофеем": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With trophy"
           }
         }
       }
@@ -7063,6 +7338,17 @@
         }
       }
     },
+    "Снять цель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear goal"
+          }
+        }
+      }
+    },
     "Собранный лом и результат останутся в этой сессии.": {
       "extractionState": "manual",
       "localizations": {
@@ -7400,6 +7686,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "A stream of plasma ignites everything in its path."
+          }
+        }
+      }
+    },
+    "Сумма рангов шасси": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chassis ranks"
           }
         }
       }

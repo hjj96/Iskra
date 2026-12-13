@@ -60,6 +60,110 @@ final class EncounterNotebookTests: XCTestCase {
         XCTAssertNil(tracker.observe(battle.snapshot))
     }
 
+    func testQuickAndCampaignDefeatsSurviveReplayWithoutSharingProgress() throws {
+        for quick in [true, false] {
+            let source: EncounterSource = quick ? .quickSortie : .campaign(.rust)
+            let lineup: [BossID] = quick ? [.hammer, .warden, .hive] : [.hammer, .dockkeeper, .warden, .serpent, .hive]
+            let setup = BattleCheckpoint.Setup(map: .rust, robot: .iskra, seed: 42, configuration: .init(
+                bossTimeScale: 0.005, bossHealthScale: 0.0001, waveIntervalScale: 1_000,
+                restBetweenBosses: 1, quickSortie: quick))
+            let runID = UUID()
+            var battle = setup.makeBattle(runID: runID)
+            var profile = PilotProgress()
+            for count in 0...lineup.count {
+                for _ in 0..<300 {
+                    let state = battle.snapshot
+                    if state.hud.bossesDefeated >= count || state.result != nil { break }
+                    if let choice = state.armoryChoices.first { battle.choose(choice) }
+                    let target = state.enemies.first { $0.boss != nil }?.position ?? state.playerPosition
+                    battle.step(seconds: 0.1, movement: .init(x: target.x - state.playerPosition.x,
+                                                             y: target.y - state.playerPosition.y))
+                }
+                let expected = Array(lineup.prefix(count))
+                XCTAssertEqual(battle.snapshot.defeatedBossIDs, expected)
+                if battle.snapshot.result == nil {
+                    let saved = try JSONEncoder().encode(XCTUnwrap(battle.makeCheckpoint()))
+                    battle = try JSONDecoder().decode(BattleCheckpoint.self, from: saved).restore()
+                }
+                let snapshot = battle.snapshot
+                XCTAssertEqual(snapshot.isQuickSortie, quick)
+                XCTAssertEqual(snapshot.defeatedBossIDs, expected)
+                XCTAssertEqual(snapshot.hud.bossesDefeated, count)
+                var tracker = EncounterTracker(source: .campaign(.rust))
+                let discovery = tracker.observe(snapshot)
+                XCTAssertEqual(discovery?.defeatedBosses ?? [], Set(expected))
+                if let discovery {
+                    XCTAssertEqual(discovery.source, source)
+                    profile.recordEncounters(discovery)
+                    XCTAssertFalse(profile.recordEncounters(discovery))
+                }
+                XCTAssertNil(tracker.observe(snapshot))
+                XCTAssertFalse(profile.isUnlocked(MapID.cryo))
+                if count == lineup.count {
+                    // The last trophy may still be assembling on the replayed frame.
+                    for _ in 0..<60 where battle.snapshot.result == nil {
+                        battle.step(seconds: 0.1, movement: .zero)
+                    }
+                    XCTAssertTrue(profile.record(try XCTUnwrap(battle.snapshot.result), runID: runID))
+                }
+                profile = try JSONDecoder().decode(PilotProgress.self, from: JSONEncoder().encode(profile))
+                for boss in MapID.rust.data.bosses {
+                    XCTAssertEqual(profile.bossStatus(boss, in: source), expected.contains(boss) ? .defeated : .unknown)
+                    XCTAssertEqual(profile.bossStatus(boss, in: quick ? .campaign(.rust) : .quickSortie), .unknown)
+                }
+                let clearedCampaign = !quick && count == lineup.count
+                XCTAssertEqual(profile.isUnlocked(MapID.cryo), clearedCampaign)
+                XCTAssertEqual(profile.isUnlocked(RobotID.osa), clearedCampaign)
+                XCTAssertEqual(profile.bestBosses(on: .rust), clearedCampaign ? 5 : 0)
+                if quick { XCTAssertTrue(profile.unlockedCampaignProtocols.isEmpty) }
+            }
+        }
+    }
+
+    func testTrackerUsesTheDefeatedActorEvenWhenObservedOutOfSchedule() throws {
+        let battle = Battle(seed: 40, configuration: .init(quickSortie: true))
+        battle.deployBoss(.hive)
+        var tracker = EncounterTracker(source: .quickSortie)
+        var wrongSector = EncounterTracker(source: .campaign(.cryo))
+        XCTAssertNil(wrongSector.observe(battle.snapshot))
+        let sighting = try XCTUnwrap(tracker.observe(battle.snapshot))
+        XCTAssertEqual(sighting.bosses, [.hive])
+        XCTAssertTrue(sighting.defeatedBosses.isEmpty)
+        let index = try XCTUnwrap(battle.units.firstIndex { $0.boss == .hive })
+        battle.units[index].health = 0
+        battle.reapDestroyedUnits()
+        XCTAssertEqual(tracker.observe(battle.snapshot)?.defeatedBosses, [.hive])
+        XCTAssertEqual(battle.snapshot.defeatedBossIDs, [.hive])
+    }
+
+    func testLegacyCollectionAndQuickWinRemainVisibleAlongsideNewQuickDiscoveries() throws {
+        let json = Data("""
+        {"schemaVersion":2,"quickSortieBestTime":320,"encounterNotebook":{"campaign.rust":{
+        "defeatedBosses":["hammer","dockkeeper","warden","futureBoss"],"links":["support"]}}}
+        """.utf8)
+        var profile = try JSONDecoder().decode(PilotProgress.self, from: json)
+        let battle = Battle(seed: 41, configuration: .init(quickSortie: true))
+        battle.armoryLoadout = try threeLinkLoadout()
+        battle.deployEnemy(.brute, at: .zero)
+        var tracker = EncounterTracker(source: .campaign(.rust))
+        XCTAssertTrue(profile.recordEncounters(try XCTUnwrap(tracker.observe(battle.snapshot))))
+        let encoded = try JSONEncoder().encode(profile)
+        XCTAssertTrue(String(decoding: encoded, as: UTF8.self).contains("futureBoss"))
+        let restored = try JSONDecoder().decode(PilotProgress.self, from: encoded)
+        XCTAssertEqual(restored.bossStatus(.dockkeeper, on: .rust), .defeated)
+        XCTAssertEqual(restored.bossStatus(.hive, on: .rust), .unknown)
+        XCTAssertEqual(restored.bossStatus(.dockkeeper, in: .quickSortie), .unknown)
+        for boss in BattleConfiguration.quickSortieBosses {
+            XCTAssertEqual(restored.bossStatus(boss, in: .quickSortie), .defeated)
+        }
+        XCTAssertEqual(restored.seenEnemies(in: .quickSortie), [.brute])
+        XCTAssertTrue(restored.seenEnemies(in: .campaign(.rust)).isEmpty)
+        XCTAssertEqual(restored.discoveredWeaponLinks, [.support, .icebreak, .detonator])
+        XCTAssertEqual(restored.scrap, 250)
+        XCTAssertFalse(restored.isUnlocked(MapID.cryo))
+        XCTAssertFalse(restored.isUnlocked(RobotID.osa))
+    }
+
     func testOperationObservationsStaySeparateFromTheCampaign() throws {
         let battle = Battle(seed: 52, startingOperation: .beacon)
         battle.deployEnemy(.gunner, at: .zero)

@@ -108,6 +108,7 @@ struct WorkshopAbilityTrialsView: View {
     @ViewBuilder
     private func art(for trial: WorkshopAbilityTrial, preset: WorkshopBlueprint) -> some View {
         let icon: UIImage? = switch trial.focus {
+        case .family(let family): UIImage(named: "form-tree-\(family.rawValue)-A")
         case .weapon(let weapon): preset.loadout[weapon].flatMap { UIImage(named: ArmoryArt.iconKey(for: $0)) }
         case .part(let part, _): ChassisArt.partImage(robot: preset.robot, module: preset.chassis[part])
         }

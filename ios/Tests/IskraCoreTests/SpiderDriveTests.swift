@@ -23,6 +23,10 @@ final class SpiderDriveTests: XCTestCase {
         }
         XCTAssertEqual(battle.snapshot.result?.phase, .victory)
         XCTAssertNotNil(battle.snapshot.result?.finalTrophy)
+        XCTAssertEqual(battle.snapshot.result?.winningBuild?.chassis.snakeDrive, .back)
+        XCTAssertNil(battle.snapshot.result?.winningBuild?.chassis.spiderDrive)
+        XCTAssertEqual(battle.snapshot.result?.lastCombatBuild?.chassis.spiderDrive, .back)
+        XCTAssertNil(battle.snapshot.result?.lastCombatBuild?.chassis.snakeDrive)
     }
 
     func testStoringRewardKeepsTrophyAndPracticeGrantsNothing() throws {

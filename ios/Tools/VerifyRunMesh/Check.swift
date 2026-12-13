@@ -50,6 +50,21 @@ func cases() -> [Sample] {
     samples.append(wrists)
     guard !workshopOnly else { return samples }
     samples += RobotID.allCases.map { Sample($0) }
+    // Use the same starter and family preview as the hangar, including the
+    // unarmed placeholder for the random starter. Validate all 30 pairings.
+    for robot in RobotID.allCases {
+        for family in BuildGoal.families {
+            var sample = Sample(robot)
+            sample.name = "goal-\(robot.rawValue)-\(family.rawValue)"
+            if robot.prototype.starter == .randomDamaging { sample.loadout = RobotLoadout() }
+            let route = FamilyGoalRoute(family: family, chassis: sample.chassis, achievements: [])
+            guard let preview = route.preview(on: sample.chassis) else {
+                preconditionFailure("Cannot preview \(sample.name)")
+            }
+            sample.chassis = preview
+            samples.append(sample)
+        }
+    }
     for build in catalog {
         var advanced = Sample("advanced-" + build.id.rawValue, build.blueprint)
         for part in advanced.chassis.modules { advanced.chassis.fit(part.withFinish(nil)) }

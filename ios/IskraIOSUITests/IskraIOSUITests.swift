@@ -28,6 +28,8 @@ final class IskraIOSUITests: XCTestCase {
         let launch = app.buttons["launchQuickSortie"]
         XCTAssertTrue(launch.waitForExistence(timeout: 5))
         XCTAssertEqual(launch.label, "Quick sortie · 5–7 min")
+        XCTAssertEqual(app.staticTexts["quickSortieTargets"].label, "Rust Wastes · Hammer → Scorcher → Rust Hive")
+        XCTAssertEqual(app.buttons["pickMap"].label, "Campaign")
         for _ in 0..<2 where !launch.isHittable { app.scrollViews.firstMatch.swipeUp() }
         launch.tap()
 
@@ -281,6 +283,9 @@ final class IskraIOSUITests: XCTestCase {
 
         let quickStart = app.buttons["launchQuickSortie"]
         XCTAssertTrue(quickStart.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["quickSortieTargets"].label, "Ржавые пустоши · Молот → Прожигатель → Ржавый улей")
+        XCTAssertTrue(app.staticTexts["quickSortieRewards"].label.contains("без зачёта кампании"))
+        XCTAssertEqual(app.buttons["pickMap"].label, "Кампания")
         for _ in 0..<2 where !quickStart.isHittable { app.scrollViews.firstMatch.swipeUp() }
         quickStart.tap()
 
@@ -381,6 +386,37 @@ final class IskraIOSUITests: XCTestCase {
             }
         }
         return nil
+    }
+
+    func testWholeRobotGoalCanBePreviewedAndRestoredInQuickSortie() {
+        let app = isolatedApp()
+        app.launch()
+        buildGoalFromHangar(app).tap()
+        let wholeRobot = app.segmentedControls["goalType"].buttons["Весь робот"]
+        XCTAssertTrue(wholeRobot.waitForExistence(timeout: 5))
+        wholeRobot.tap()
+        let turn = app.buttons["goalPreviewRotate"]
+        XCTAssertTrue(turn.waitForExistence(timeout: 5))
+        if !turn.isHittable { app.swipeUp() }
+        turn.tap()
+        app.buttons["goalPreviewReverse"].tap()
+        let select = app.buttons["buildGoal-family:fort"]
+        XCTAssertTrue(select.waitForExistence(timeout: 5))
+        if !select.isHittable { app.swipeUp() }
+        select.tap()
+        XCTAssertTrue(app.buttons["openBuildGoal"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        XCTAssertEqual(buildGoalFromHangar(app).value as? String, "Подвижный форт")
+        let launch = app.buttons["launchQuickSortie"]
+        for _ in 0..<3 where !launch.isHittable { app.swipeDown() }
+        launch.tap()
+        let pause = app.buttons["pauseRun"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 8))
+        pause.tap()
+        let goal = app.buttons["pauseBuildGoal"]
+        XCTAssertTrue(goal.waitForExistence(timeout: 5))
+        XCTAssertEqual(goal.value as? String, "Подвижный форт")
     }
 
     func testBuildGoalSurvivesRelaunchAndPauseChangeCarriesIntoRetry() {

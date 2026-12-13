@@ -97,7 +97,7 @@ public enum RobotID: String, Codable, Hashable, CaseIterable, Sendable {
         let weapon = prototype.starter.weapon().definition
         let interval = weapon.baseStats.number("cd", default: weapon.baseStats.number("icd", default: 0.95))
         let weaponName = prototype.starter == .randomDamaging ? "Случайное орудие" : weapon.name
-        let note = id == .osa ? "Победите Молота в Ржавых пустошах" : prototype.unlock?.displayText ?? "Доступен"
+        let note = prototype.unlock?.displayText ?? "Доступен"
         let definition = RobotDefinition(
             id: id, name: prototype.name, role: prototype.role, summary: prototype.summary,
             weaponName: weaponName, overdriveName: prototype.overdrive.name, accentHex: prototype.palette.accentHex,

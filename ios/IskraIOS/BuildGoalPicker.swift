@@ -5,11 +5,16 @@ import SwiftUI
 struct BuildGoalPicker: View {
     let selected: BuildGoal?
     let achievements: Set<String>
+    let robot: RobotID
+    let chassis: ChassisBuild?
+    let loadout: RobotLoadout?
     let progress: ((BuildGoal) -> BuildGoalProgress?)?
     let select: (BuildGoal?) -> Bool
 
     @Environment(\.dismiss) private var dismiss
     @AccessibilityFocusState private var headingFocused: Bool
+    @State private var showFamilies = false
+    @State private var family: ChassisFamily = .fort
 
     var body: some View {
         let goals = BuildGoal.catalog
@@ -42,13 +47,25 @@ struct BuildGoalPicker: View {
                                 .foregroundStyle(IskraStyle.cyan)
                         }
                     }
-                    Text("После трёх повышений без нужной карточки она появится на следующем. С 7-го уровня орудия цель подскажет катализатор. Готовое орудие получает приоритет в золотом трофее.")
+                    Text(showFamilies
+                        ? "Выберите облик. Сначала найдите две нужные ветки, затем наберите 9 рангов шасси в сумме. Вы сами решаете, какие детали ставить.".gameLocalized
+                        : "После трёх повышений без нужной карточки она появится на следующем. С 7-го уровня орудия цель подскажет катализатор. Готовое орудие получает приоритет в золотом трофее.".gameLocalized)
                         .font(.footnote)
                         .foregroundStyle(IskraStyle.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     row(nil, detail: nil, available: true)
-                    ForEach(groups, id: \.self) { groupName in
-                        group(groupName, goals: goals.filter { $0.group == groupName })
+                    Picker("Цель сборки", selection: $showFamilies) {
+                        Text("Деталь").tag(false)
+                        Text("Весь робот").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("goalType")
+                    if showFamilies {
+                        familyChooser
+                    } else {
+                        ForEach(groups, id: \.self) { groupName in
+                            group(groupName, goals: goals.filter { $0.group == groupName })
+                        }
                     }
                 }
                 .padding(18)
@@ -60,7 +77,59 @@ struct BuildGoalPicker: View {
         .foregroundStyle(IskraStyle.ink)
         .background(IskraStyle.background)
         .accessibilityAction(.escape) { dismiss() }
-        .onAppear { headingFocused = true }
+        .onAppear {
+            if case .family(let id) = selected {
+                family = id
+                showFamilies = true
+            }
+            headingFocused = true
+        }
+    }
+
+    private var familyChooser: some View {
+        let chassis = self.chassis ?? ChassisBuild(robot: robot)
+        let goal = BuildGoal.family(family)
+        let route = progress?(goal)?.familyRoute ??
+            FamilyGoalRoute(family: family, chassis: chassis, achievements: achievements)
+        return VStack(alignment: .leading, spacing: 12) {
+            Menu {
+                ForEach(BuildGoal.families) { id in
+                    Button { family = id } label: {
+                        if id == family { Label(id.displayName.gameLocalized, systemImage: "checkmark") }
+                        else { Text(id.displayName.gameLocalized) }
+                    }
+                }
+            } label: {
+                HStack {
+                    Text(family.displayName.gameLocalized).font(.headline)
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down")
+                }
+            }
+            .buttonStyle(PanelAction())
+            .accessibilityIdentifier("goalFamilyPicker")
+            FamilyGoalPreview(route: route, robot: robot, chassis: chassis, loadout: loadout ?? RobotLoadout())
+            ForEach(route.steps) { step in
+                HStack {
+                    Image(systemName: step.isMet ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(step.isMet ? IskraStyle.cyan : IskraStyle.secondary)
+                    Text(step.name.gameLocalized)
+                    Spacer()
+                    Text(step.isMet ? displayRank(step.current.rank) :
+                            displayRank(step.current.rank) + " → " + displayRank(step.requirement.rank))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(IskraStyle.secondary)
+                }
+                .font(.subheadline)
+            }
+            if route.status == .active {
+                Button { if select(goal) { dismiss() } } label: {
+                    Label((selected == goal ? "Цель выбрана" : "Сделать целью сборки").gameLocalized, systemImage: "scope")
+                }
+                .buttonStyle(PanelAction())
+                .accessibilityIdentifier("buildGoal-\(goal.id)")
+            }
+        }
     }
 
     private func group(_ title: String, goals: [BuildGoal]) -> some View {
@@ -149,7 +218,9 @@ private extension BuildGoalProgress {
             return (reason ?? "Цель недоступна в этой вылазке").gameLocalized
         case .active:
             let current: String
-            if let catalyst, let catalystRank {
+            if let route = familyRoute {
+                current = route.guidance
+            } else if let catalyst, let catalystRank {
                 current = String(localized: "\(catalyst.displayName.gameLocalized) · \(displayRank(catalystRank)) → МК-III")
             } else if case .part = goal {
                 current = String(localized: "\(displayRank(rank)) → МК-\(rankCode(targetRank))")
@@ -168,4 +239,82 @@ private func displayRank(_ rank: Int) -> String { rank > 0 ? String(localized: "
 
 private func rankCode(_ rank: Int) -> String {
     [1: "I", 2: "II", 3: "III", 4: "IV", 5: "V"][rank] ?? String(rank)
+}
+
+private extension FamilyGoalRoute {
+    var guidance: String {
+        if let reason { return reason.gameLocalized }
+        if status == .complete { return (isEquipped ? "Текущий облик" : "Облик доступен").gameLocalized }
+        if let next {
+            let item = next.id.displayName.gameLocalized
+            let name = next.name.gameLocalized
+            return String(localized: "\(item) → \(name) · \(displayRank(next.current.rank)) → МК-III")
+        }
+        return String(localized: "Обе ветки готовы. Улучшайте шасси до формы III.")
+    }
+}
+
+@MainActor
+struct FamilyGoalPreview: View {
+    let route: FamilyGoalRoute
+    let robot: RobotID
+    let chassis: ChassisBuild
+    let loadout: RobotLoadout
+    @State private var heading = 7
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            if let preview = route.preview(on: chassis) {
+                WorkshopAssemblySurface(robot: robot, chassis: preview, loadout: loadout, heading: heading,
+                                        fitsAllHeadings: true) { _, _ in EmptyView() }
+                    .frame(height: 194)
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
+                        let movement = drag.translation
+                        guard abs(movement.width) > abs(movement.height) * 1.5 else { return }
+                        heading = (heading + (movement.width < 0 ? 1 : 7)) % 8
+                    })
+                    .onChange(of: route.family, initial: true) { _, _ in
+                        heading = route.steps.contains { $0.id == .back } ? 3 : 7
+                    }
+                    .overlay(alignment: .bottomLeading) {
+                        Button { heading = (heading + 4) % 8 } label: {
+                            Text(verbatim: "180°").font(.caption.weight(.bold))
+                        }
+                        .buttonStyle(IconAction())
+                        .accessibilityLabel("Развернуть на 180 градусов")
+                        .accessibilityIdentifier("goalPreviewReverse")
+                        .padding(6)
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        Button { heading = (heading + 1) % 8 } label: {
+                            Image(systemName: "rotate.right")
+                        }
+                        .buttonStyle(IconAction())
+                        .accessibilityLabel("Повернуть вправо")
+                        .accessibilityIdentifier("goalPreviewRotate")
+                        .padding(6)
+                    }
+                    .overlay(alignment: .topLeading) {
+                        Text(route.isEquipped ? "Текущий облик".gameLocalized : "Примерка".gameLocalized)
+                            .font(.caption.weight(.bold)).padding(8)
+                            .background(IskraStyle.background, in: RoundedRectangle(cornerRadius: 8))
+                            .padding(6)
+                    }
+            }
+            HStack {
+                Text("Сумма рангов шасси").font(.subheadline)
+                Spacer()
+                Text("\(route.totalRanks) · нужно \(route.requiredRanks)")
+                    .font(.headline.monospacedDigit()).foregroundStyle(IskraStyle.cyan)
+            }
+            InterfaceMeter(progress: min(1, Double(route.totalRanks) / Double(route.requiredRanks)), color: IskraStyle.cyan)
+            Label(route.guidance, systemImage: route.status == .active ? "arrow.right.circle" :
+                    route.status == .complete ? "checkmark.circle.fill" : "lock.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(route.status == .active || route.status == .complete ? IskraStyle.cyan : IskraStyle.gold)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("runBlueprintNextStep")
+        }
+    }
 }

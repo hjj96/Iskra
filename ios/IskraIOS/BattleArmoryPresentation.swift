@@ -439,7 +439,8 @@ final class BattleArmoryPresentation: SKNode {
         var auxiliaryBeam = false
 
         var floorMark: Bool {
-            groundCue != nil || kind == .warning || kind == .zone || kind == .guidance || (weapon == .shock && kind == .swing)
+            // The robot occludes traces from the far pad as it turns or dashes.
+            groundCue != nil || kind == .warning || kind == .zone || kind == .guidance || kind == .swing
         }
         var thunderclap: Bool { evolution == .stormdome && kind == .blast }
 
@@ -1262,7 +1263,7 @@ final class BattleArmoryPresentation: SKNode {
                 field = true
             case .shield, .swing:
                 path = effect.kind == .swing && place != end
-                    ? line(from: place, to: end)
+                    ? line(from: start, to: end)
                     : arc(at: start, heading: effect.heading, radius: CGFloat(max(14, effect.radius)),
                           halfAngle: effect.kind == .shield ? 1.05 : 0.72)
                 accentWidth = effect.kind == .shield ? 3.4 : 2.4

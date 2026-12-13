@@ -258,7 +258,8 @@ private extension RobotPrototype {
         mass: 288, buildScale: 0.9,
         palette: .init(metalHex: "#d2bd57", accentHex: "#ffef5c", emissionHex: "#ff6b6b", darkMetalHex: "#3a3320"),
         starter: .fixed(.drones), innateStats: .init([.speed: 0.18, .magnet: 0.3, .maxHp: -20]),
-        unlock: .init(achievementID: "boss1", condition: .defeatBoss(.hammer), displayText: "Уничтожьте «Молота»", scrapReward: 120),
+        unlock: .init(achievementID: "boss1", condition: .defeatBoss(.hammer),
+                      displayText: "Победите Молота в кампании (Ржавые пустоши) или в экспедиции.", scrapReward: 120),
         overdrive: .init(id: .swarm, name: "Осиный рой", summary: "восемь боевых дронов облетают корпус и таранят машины",
                          duration: 8, effect: .swarm(.init(count: 8, orbitRadius: 62, angularSpeed: 3.4, hitRadius: 12,
                                                           targetCooldown: 0.3, damage: 16, knockback: 120, colorHex: "#ffef5c")))

@@ -119,6 +119,12 @@ private struct GameRoot: View {
                         guard self.activeRun?.id == activeRun.id, activeRun.allowsBuildExport else { return }
                         launchFriendBenchmark(build)
                     },
+                    onPracticeBuild: { build in
+                        guard self.activeRun?.id == activeRun.id, activeRun.isCampaign else { return }
+                        restoredRun = nil
+                        self.activeRun = RunRequest(map: .rust, robot: build.robot, loadout: build.loadout,
+                                                    isPractice: true, startingChassis: build.chassis)
+                    },
                     onNextMap: { nextMap in
                         guard self.activeRun?.id == activeRun.id, activeRun.isCampaign, !activeRun.isQuickSortie,
                               activeRun.map.nextCampaignMap == nextMap,

@@ -205,19 +205,21 @@ public struct PilotProgress: Codable, Equatable, Sendable {
         return Set(encounterNotebook.values.flatMap(\.variants).compactMap(EnemyVariant.init(rawValue:)))
     }
 
+    private var combatRecords: [EncounterNotebookRecord] {
+        let sources = MapID.campaignCases.map(EncounterSource.campaign) + [.quickSortie]
+        return sources.compactMap { encounterNotebook[$0.storageKey] }
+    }
+
     public var discoveredStatusReactions: Set<StatusReaction> {
-        Set(MapID.campaignCases.flatMap { encounterNotebook[EncounterSource.campaign($0).storageKey]?.reactions ?? [] }
-            .compactMap(StatusReaction.init(rawValue:)))
+        Set(combatRecords.flatMap(\.reactions).compactMap(StatusReaction.init(rawValue:)))
     }
 
     public var discoveredWeaponLinks: Set<WeaponLink> {
-        Set(MapID.campaignCases.flatMap { encounterNotebook[EncounterSource.campaign($0).storageKey]?.links ?? [] }
-            .compactMap(WeaponLink.init(rawValue:)))
+        Set(combatRecords.flatMap(\.links).compactMap(WeaponLink.init(rawValue:)))
     }
 
     public var discoveredEvolutions: Set<EvolutionID> {
-        Set(MapID.campaignCases.flatMap { encounterNotebook[EncounterSource.campaign($0).storageKey]?.evolutions ?? [] }
-            .compactMap(EvolutionID.init(rawValue:)))
+        Set(combatRecords.flatMap(\.evolutions).compactMap(EvolutionID.init(rawValue:)))
     }
 
     public var combatNotebookAchievements: Set<CombatNotebookAchievement> {
@@ -225,9 +227,17 @@ public struct PilotProgress: Codable, Equatable, Sendable {
     }
 
     public func bossStatus(_ boss: BossID, on map: MapID) -> EncounterBossStatus {
-        guard let index = map.data.bosses.firstIndex(of: boss) else { return .unknown }
-        let encounters = encounterNotebook[EncounterSource.campaign(map).storageKey]
-        if bestBosses(on: map) > index || encounters?.defeatedBosses.contains(boss.rawValue) == true { return .defeated }
+        bossStatus(boss, in: .campaign(map))
+    }
+
+    public func bossStatus(_ boss: BossID, in source: EncounterSource) -> EncounterBossStatus {
+        guard let index = source.bosses.firstIndex(of: boss) else { return .unknown }
+        // Old notebooks combined both routes. Keep their collection intact. A saved
+        // quick victory is proof of its full lineup, never of campaign progress.
+        if case .campaign(let map) = source, bestBosses(on: map) > index { return .defeated }
+        if source == .quickSortie, quickSortieBestTime != nil { return .defeated }
+        let encounters = encounterNotebook[source.storageKey]
+        if encounters?.defeatedBosses.contains(boss.rawValue) == true { return .defeated }
         return encounters?.bosses.contains(boss.rawValue) == true ? .sighted : .unknown
     }
 
@@ -235,6 +245,7 @@ public struct PilotProgress: Codable, Equatable, Sendable {
     public mutating func recordEncounters(_ discovery: EncounterObservation) -> Bool {
         switch discovery.source {
         case .campaign(let map): guard isUnlocked(map) else { return false }
+        case .quickSortie: break
         case .operation(let operation): guard isOperationUnlocked(operation) else { return false }
         }
         let key = discovery.source.storageKey
@@ -246,7 +257,7 @@ public struct PilotProgress: Codable, Equatable, Sendable {
         if next != previous { encounterNotebook[key] = next }
 
         let previousAchievements = combatNotebookAchievementIDs.count
-        if case .campaign = discovery.source {
+        if discovery.source.tracksCombat {
             for achievement in discovery.achievements where combatNotebookAchievementIDs.insert(achievement.rawValue).inserted {
                 scrap += min(achievement.scrapReward, Int.max - scrap)
             }

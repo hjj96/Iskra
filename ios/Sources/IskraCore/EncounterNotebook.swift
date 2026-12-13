@@ -2,12 +2,29 @@ import Foundation
 
 public enum EncounterSource: Hashable, Sendable {
     case campaign(MapID)
+    case quickSortie
     case operation(OperationID)
 
     var storageKey: String {
         switch self {
         case .campaign(let map): "campaign.\(map.rawValue)"
+        case .quickSortie: "quickSortie.rust"
         case .operation(let operation): "operation.\(operation.rawValue)"
+        }
+    }
+
+    var bosses: [BossID] {
+        switch self {
+        case .campaign(let map): map.data.bosses
+        case .quickSortie: BattleConfiguration.quickSortieBosses
+        case .operation: []
+        }
+    }
+
+    var tracksCombat: Bool {
+        switch self {
+        case .campaign, .quickSortie: true
+        case .operation: false
         }
     }
 }
@@ -88,14 +105,18 @@ public struct EncounterTracker: Sendable {
 
     public mutating func observe(_ snapshot: BattleSnapshot, viewport: PrototypeOverdriveViewport? = nil) -> EncounterObservation? {
         guard !snapshot.isPractice, snapshot.supplementalExpedition == nil else { return nil }
-        let bossSequence: [BossID]
+        let origin: EncounterSource
         switch source {
         case .campaign(let map):
-            guard snapshot.operation == nil, MapID.campaignCases.contains(map) else { return nil }
-            bossSequence = map.data.bosses
+            // Both Rust modes enter through the campaign route, including on resume.
+            guard snapshot.campaignRoute?.sector == map else { return nil }
+            origin = snapshot.isQuickSortie ? .quickSortie : source
+        case .quickSortie:
+            guard snapshot.isQuickSortie else { return nil }
+            origin = source
         case .operation(let operation):
             guard snapshot.operation?.id == operation else { return nil }
-            bossSequence = []
+            origin = source
         }
 
         var enemies = Set<EnemyKind>()
@@ -106,11 +127,13 @@ public struct EncounterTracker: Sendable {
             if let variant = actor.variant?.kind, seenVariants.insert(variant).inserted { variants.insert(variant) }
         }
 
-        let bossCount = min(bossSequence.count, max(0, snapshot.hud.bossesDefeated))
-        let defeatedBosses = Set(bossSequence.prefix(bossCount)).subtracting(defeated)
-        defeated.formUnion(defeatedBosses)
+        var defeatedBosses = Set<BossID>()
+        for boss in snapshot.defeatedBossIDs where !defeated.contains(boss) && origin.bosses.contains(boss) {
+            defeated.insert(boss)
+            defeatedBosses.insert(boss)
+        }
         var bosses = defeatedBosses.subtracting(seenBosses)
-        if let boss = snapshot.hud.boss, bossSequence.contains(boss), !seenBosses.contains(boss) {
+        if let boss = snapshot.hud.boss, !seenBosses.contains(boss), origin.bosses.contains(boss) {
             bosses.insert(boss)
         }
         seenBosses.formUnion(bosses)
@@ -119,7 +142,7 @@ public struct EncounterTracker: Sendable {
         var links = Set<WeaponLink>()
         var evolutions = Set<EvolutionID>()
         var achievements = Set<CombatNotebookAchievement>()
-        if case .campaign = source {
+        if origin.tracksCombat {
             let runReactions = snapshot.discoveredStatusReactions
             reactions = runReactions.subtracting(seenReactions)
             seenReactions.formUnion(reactions)
@@ -138,7 +161,7 @@ public struct EncounterTracker: Sendable {
 
         guard !enemies.isEmpty || !variants.isEmpty || !bosses.isEmpty || !defeatedBosses.isEmpty
                 || !reactions.isEmpty || !links.isEmpty || !evolutions.isEmpty || !achievements.isEmpty else { return nil }
-        return EncounterObservation(source: source, enemies: enemies, variants: variants,
+        return EncounterObservation(source: origin, enemies: enemies, variants: variants,
                                     bosses: bosses, defeatedBosses: defeatedBosses,
                                     reactions: reactions, links: links, evolutions: evolutions, achievements: achievements)
     }
@@ -168,7 +191,7 @@ struct EncounterNotebookRecord: Codable, Equatable, Sendable {
         variants.formUnion(discovery.variants.map(\.rawValue))
         bosses.formUnion(discovery.bosses.map(\.rawValue))
         defeatedBosses.formUnion(discovery.defeatedBosses.map(\.rawValue))
-        if case .campaign = discovery.source {
+        if discovery.source.tracksCombat {
             reactions.formUnion(discovery.reactions.map(\.rawValue))
             links.formUnion(discovery.links.map(\.rawValue))
             evolutions.formUnion(discovery.evolutions.map(\.rawValue))

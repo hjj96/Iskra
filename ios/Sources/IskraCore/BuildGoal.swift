@@ -1,11 +1,14 @@
 public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
     case weapon(WeaponID)
+    case family(ChassisFamily)
     case part(ChassisPart, ChassisBranchID)
+
+    public static let families = ChassisFamily.allCases.filter { $0.definition.isActive }
 
     public static var catalog: [BuildGoal] {
         ChassisPart.allCases.flatMap { part in
             part.chassisDefinition.campaignBranches.map { .part(part, $0.id) }
-        } + WeaponID.allCases.map(Self.weapon)
+        } + WeaponID.allCases.map(Self.weapon) + families.map(Self.family)
     }
 
     public init?(id: String) {
@@ -23,6 +26,9 @@ public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
             } else {
                 return nil
             }
+        case "family" where fields.count == 2:
+            guard let family = ChassisFamily(rawValue: fields[1]), Self.families.contains(family) else { return nil }
+            self = .family(family)
         case "part" where fields.count == 3:
             guard let part = ChassisPart(rawValue: fields[1]), let branch = ChassisBranchID(rawValue: fields[2]),
                   part.chassisDefinition.campaignBranches.contains(where: { $0.id == branch }) else { return nil }
@@ -34,6 +40,7 @@ public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
 
     public var id: String {
         switch self {
+        case .family(let family): "family:\(family.rawValue)"
         case .weapon(let weapon): "weapon:\(weapon.rawValue)"
         case .part(let part, let branch): "part:\(part.rawValue):\(branch.rawValue)"
         }
@@ -41,6 +48,7 @@ public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
 
     public var name: String {
         switch self {
+        case .family(let family): family.displayName
         case .weapon(let weapon): weapon.displayName
         case .part(let part, let branch): part.chassisDefinition.branch(branch)?.name ?? part.displayName
         }
@@ -48,6 +56,7 @@ public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
 
     public var group: String {
         switch self {
+        case .family: "Облики"
         case .weapon: "Орудия"
         case .part(let part, _): part.displayName
         }
@@ -55,6 +64,7 @@ public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
 
     public var targetRank: Int {
         switch self {
+        case .family: ChassisForm.assault.threshold
         case .weapon: Armory.campaignLevelLimit
         case .part: ChassisBuild.branchRank
         }
@@ -62,6 +72,10 @@ public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
 
     public func isAvailable(achievements: Set<String>) -> Bool {
         switch self {
+        case .family(let family):
+            family.definition.requirements.allSatisfy {
+                Self.part($0.part, $0.branch).isAvailable(achievements: achievements)
+            }
         case .weapon: true
         case .part(let part, let branch):
             part.chassisDefinition.campaignBranches.contains { $0.id == branch && $0.isUnlocked(achievements: achievements) }
@@ -70,6 +84,12 @@ public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
 
     public func detail(achievements: Set<String>) -> String {
         switch self {
+        case .family(let family):
+            for item in family.definition.requirements {
+                let part = Self.part(item.part, item.branch)
+                if !part.isAvailable(achievements: achievements) { return part.detail(achievements: achievements) }
+            }
+            return family.definition.requirements.map { Self.part($0.part, $0.branch).name }.joined(separator: " + ")
         case .weapon: return "До уровня \(targetRank)"
         case .part(let part, let branch):
             if isAvailable(achievements: achievements) { return "До МК-III" }
@@ -107,9 +127,11 @@ public struct BuildGoalProgress: Equatable, Sendable {
     public let catalystRank: Int?
     public let trophyReady: Bool
     public let reason: String?
+    public internal(set) var familyRoute: FamilyGoalRoute? = nil
 
     public func matches(_ choice: ArmoryChoice) -> Bool {
         guard status == .active else { return false }
+        if let familyRoute { return familyRoute.matches(choice) }
         switch (goal, choice.kind) {
         case (.weapon(let goalWeapon), .equip(let weapon, _)), (.weapon(let goalWeapon), .rankUp(let weapon)):
             return catalyst == nil && goalWeapon == weapon
@@ -155,9 +177,10 @@ struct BuildGoalDirector {
     }
 
     func progress(for goal: BuildGoal, loadout: RobotLoadout, chassis: ChassisBuild, achievements: Set<String>,
-                  banished: Set<String>, showingChoices: Bool) -> BuildGoalProgress {
+                  banished: Set<String>, showingChoices: Bool, displayedChoices: [ArmoryChoice] = []) -> BuildGoalProgress {
         let rank: Int
         switch goal {
+        case .family: rank = min(chassis.totalRanks, goal.targetRank)
         case .weapon(let weapon): rank = loadout[weapon]?.level ?? 0
         case .part(let part, _): rank = chassis[part].rank
         }
@@ -174,6 +197,12 @@ struct BuildGoalDirector {
         }
         let banishedReason = "Заблокировано в этой вылазке"
         switch goal {
+        case .family(let family):
+            let route = FamilyGoalRoute(family: family, chassis: chassis, achievements: achievements, banished: banished,
+                                        displayedChoices: displayedChoices)
+            var progress = state(route.status, reason: route.reason)
+            progress.familyRoute = route
+            return progress
         case .part(let part, let branch):
             if rank >= goal.targetRank {
                 if chassis[part].branch == branch { return state(.complete) }

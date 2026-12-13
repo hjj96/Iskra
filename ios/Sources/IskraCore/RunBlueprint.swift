@@ -4,6 +4,7 @@ public struct RunBlueprint: Equatable, Sendable {
     public let progression: ArmoryProgression
     public let goal: BuildGoalProgress?
     public let canSetGoal: Bool
+    public let canEquipFamily: Bool
     public let goldTrophies: Int
     public let slots: [Slot]
     public let weapons: [Weapon]
@@ -116,14 +117,22 @@ public struct RunBlueprint: Equatable, Sendable {
         public let id: ChassisFamily
         public let status: BuildGoalProgress.Status
         public let isSelected: Bool
+        public let goalProgress: BuildGoalProgress
         public let requirements: [BuildGoalProgress]
         public let nextStep: String
 
-        fileprivate init(_ entry: ProgressionMap.Family, tracker: DevelopmentProgress, requirements: [BuildGoalProgress]) {
+        fileprivate init(_ entry: ProgressionMap.Family, tracker: DevelopmentProgress, requirements: [BuildGoalProgress],
+                         goalProgress: BuildGoalProgress) {
+            self.goalProgress = goalProgress
             id = entry.id
             self.requirements = requirements
             let progress = tracker.status(for: entry.node)
             isSelected = progress.state == .installed
+            if goalProgress.status == .unavailable {
+                status = .unavailable
+                nextStep = goalProgress.reason ?? "Недоступно в этой вылазке"
+                return
+            }
             switch progress.state {
             case .available, .installed:
                 status = .complete
@@ -136,7 +145,9 @@ public struct RunBlueprint: Equatable, Sendable {
                 nextStep = requirements.first { $0.status == .unavailable }?.reason ?? "Недоступно в этой вылазке"
             default:
                 status = .active
-                if let target = requirements.first(where: { $0.status == .active }) {
+                if let next = goalProgress.familyRoute?.next {
+                    nextStep = "\(next.id.displayName) → \(next.name)"
+                } else if let target = requirements.first(where: { $0.status == .active }) {
                     nextStep = "\(target.goal.group) → \(target.goal.name)"
                 } else {
                     let form = ChassisForm.assault
@@ -154,6 +165,7 @@ public struct RunBlueprint: Equatable, Sendable {
         goldTrophies = snapshot.goldTrophies
         let canSetGoal = tracker.mode == .campaign && snapshot.result == nil && snapshot.loadout != nil
         self.canSetGoal = canSetGoal
+        canEquipFamily = canSetGoal && snapshot.phase == .playing && snapshot.chassisAssembly == nil && snapshot.chassis != nil
         let loadout = snapshot.loadout ?? RobotLoadout()
         let chassis = snapshot.chassis ?? ChassisBuild()
         let director = BuildGoalDirector()
@@ -162,7 +174,8 @@ public struct RunBlueprint: Equatable, Sendable {
             if let selected = snapshot.buildGoal, selected.goal == goal { return selected }
             return director.progress(for: goal, loadout: loadout, chassis: chassis,
                                      achievements: tracker.mode == .operation ? [] : achievements,
-                                     banished: snapshot.banishedArmoryChoiceKeys, showingChoices: false)
+                                     banished: snapshot.banishedArmoryChoiceKeys, showingChoices: false,
+                                     displayedChoices: snapshot.armoryChoices)
         }
 
         let weapons: [Weapon] = snapshot.loadout == nil ? [] : ProgressionMap.weapons.compactMap { entry in
@@ -178,7 +191,8 @@ public struct RunBlueprint: Equatable, Sendable {
             Module(module: chassis[entry.id], branches: entry.branches.compactMap(\.goal).map(progress), tracker: tracker)
         }
         families = snapshot.chassis == nil ? [] : ProgressionMap.families().map { entry in
-            Family(entry, tracker: tracker, requirements: entry.requirementNodes.compactMap(\.buildGoal).map(progress))
+            Family(entry, tracker: tracker, requirements: entry.requirementNodes.compactMap(\.buildGoal).map(progress),
+                   goalProgress: progress(for: .family(entry.id)))
         }
     }
 }

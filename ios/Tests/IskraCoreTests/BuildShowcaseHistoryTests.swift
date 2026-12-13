@@ -2,6 +2,20 @@ import XCTest
 @testable import IskraCore
 
 final class BuildShowcaseHistoryTests: XCTestCase {
+    func testExportingWinningBuildExcludesPostVictoryFramesAtTheSameTimestamp() {
+        let before = WorkshopReadyBuild.catalog[0].blueprint
+        let after = WorkshopReadyBuild.catalog[1].blueprint
+        let winning = BuildShowcaseHistory.Frame(robot: before.robot, chassis: before.chassis,
+                                                 loadout: before.loadout, elapsed: 42)
+        let rewarded = BuildShowcaseHistory.Frame(robot: after.robot, chassis: after.chassis,
+                                                  loadout: after.loadout, elapsed: 42)
+        var history = BuildShowcaseHistory()
+        history.record(.init(robot: before.robot, chassis: before.chassis, loadout: before.loadout, elapsed: 0))
+        history.record(rewarded)
+        XCTAssertEqual(history.before(42).montage(endingWith: winning), [winning])
+        XCTAssertEqual(history.montage(endingWith: rewarded).count, 2)
+    }
+
     func testMontageSkipsLevelChangesWithinStageAndKeepsLastEquipment() throws {
         let chassis = ChassisBuild(robot: .iskra)
         var history = BuildShowcaseHistory()

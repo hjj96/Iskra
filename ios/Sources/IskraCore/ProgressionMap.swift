@@ -24,7 +24,8 @@ public enum DevelopmentNode: Hashable, Identifiable, Sendable {
         case .branch(let part, let branch): ProgressionMap.branch(part, branch)?.goal
         case .weapon(let weapon): .weapon(weapon)
         case .evolution(let evolution): .weapon(evolution.definition.weapon)
-        case .part, .form, .family: nil
+        case .family(let family): BuildGoal.families.contains(family) ? .family(family) : nil
+        case .part, .form: nil
         }
     }
 

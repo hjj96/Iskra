@@ -54,6 +54,13 @@ public struct BuildShowcaseHistory: Codable, Sendable {
         }
     }
 
+    /// Reward animations share the victory timestamp. Exclude them from a combat-only export.
+    public func before(_ elapsed: Double) -> Self {
+        var copy = self
+        copy.frames.removeAll { $0.elapsed >= elapsed }
+        return copy
+    }
+
     public func montage(endingWith final: Frame) -> [Frame] {
         guard let latest = frames.last else { return [final] }
         var timeline = frames

@@ -28,6 +28,8 @@ final class QuickSortieTests: XCTestCase {
         XCTAssertEqual(battle.snapshot.result?.scheduledBossCount, 3)
         XCTAssertEqual(battle.snapshot.result?.lastCombatBuild?.location, .quickSortie)
         XCTAssertEqual(battle.snapshot.result?.lastCombatBuild?.chassis.hammerDrive, .legs)
+        XCTAssertEqual(battle.snapshot.result?.winningBuild?.location, .quickSortie)
+        XCTAssertEqual(battle.snapshot.result?.winningBuild?.chassis.hammerDrive, .legs)
     }
 
     func testQuickSortieTimerAndFirstModuleOffer() {
@@ -60,5 +62,22 @@ final class QuickSortieTests: XCTestCase {
         let restored = try JSONDecoder().decode(PilotProgress.self, from: JSONEncoder().encode(profile))
         XCTAssertEqual(restored.quickSortieBestTime, 331)
         XCTAssertEqual(restored.bestBosses(on: .rust), 0)
+    }
+
+    func testOsaRequiresCampaignHammerCreditAfterQuickVictory() throws {
+        var profile = PilotProgress()
+        let quick = BattleResult(phase: .victory, map: .rust, robot: .iskra, elapsed: 331,
+                                 kills: 12, bossesDefeated: 3, scrap: 24, level: 8, isQuickSortie: true)
+        XCTAssertTrue(profile.record(quick, runID: UUID()))
+        XCTAssertFalse(profile.isUnlocked(RobotID.osa))
+        XCTAssertEqual(profile.scrap, 24)
+        let campaign = BattleResult(phase: .withdrawn, map: .rust, robot: .iskra, elapsed: 201,
+                                    kills: 9, bossesDefeated: 1, scrap: 13, level: 4)
+        XCTAssertTrue(profile.record(campaign, runID: UUID()))
+        XCTAssertTrue(profile.isUnlocked(RobotID.osa))
+        XCTAssertFalse(profile.isUnlocked(MapID.cryo))
+        let restored = try JSONDecoder().decode(PilotProgress.self, from: JSONEncoder().encode(profile))
+        XCTAssertTrue(restored.isUnlocked(RobotID.osa))
+        XCTAssertEqual(restored.quickSortieBestTime, quick.elapsed)
     }
 }

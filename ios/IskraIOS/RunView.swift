@@ -15,6 +15,7 @@ struct RunView: View {
     let onBuildGoalChange: (BuildGoal?) -> Void
     let onSaveWorkshopRunBuild: (WorkshopBlueprint) -> Bool
     let onStartFriendBenchmark: (WorkshopBlueprint) -> Void
+    let onPracticeBuild: (LastCombatBuild) -> Void
     let onNextMap: (MapID) -> Void
     let onRetry: (BuildGoal?) -> Void
     let onReturn: () -> Void
@@ -27,6 +28,7 @@ struct RunView: View {
     @State private var inspection: Inspection?
     @State private var buildToSave: WorkshopRunBuild?
     @State private var buildToShare: RunBuildShare?
+    @State private var showsWinningBuild = false
     @State private var showsShareError = false
     @State private var copiedFriendCode = false
     @Environment(\.scenePhase) private var scenePhase
@@ -55,6 +57,7 @@ struct RunView: View {
         onBuildGoalChange: @escaping (BuildGoal?) -> Void,
         onSaveWorkshopRunBuild: @escaping (WorkshopBlueprint) -> Bool,
         onStartFriendBenchmark: @escaping (WorkshopBlueprint) -> Void = { _ in },
+        onPracticeBuild: @escaping (LastCombatBuild) -> Void,
         onNextMap: @escaping (MapID) -> Void,
         onRetry: @escaping (BuildGoal?) -> Void,
         onReturn: @escaping () -> Void
@@ -67,6 +70,7 @@ struct RunView: View {
         self.onBuildGoalChange = onBuildGoalChange
         self.onSaveWorkshopRunBuild = onSaveWorkshopRunBuild
         self.onStartFriendBenchmark = onStartFriendBenchmark
+        self.onPracticeBuild = onPracticeBuild
         self.onNextMap = onNextMap
         self.onRetry = onRetry
         self.onReturn = onReturn
@@ -106,6 +110,15 @@ struct RunView: View {
                                  choosingPart: presentation.choosingChassisPart,
                                  selectGoal: { refreshBlueprint(after: setDevelopmentGoal($0)) },
                                  selectPlan: { refreshBlueprint(after: presentation.setEvolutionPlan($0)) },
+                                 clearGoal: {
+                                     guard refreshBlueprint(after: presentation.setBuildGoal(nil)) else { return false }
+                                     onBuildGoalChange(nil)
+                                     return true
+                                 },
+                                 equipFamily: { family in
+                                     presentation.scene.selectChassisFamily(family)
+                                     return refreshBlueprint(after: presentation.scene.currentSnapshot.chassis?.resolvedFormAppearance.family == family)
+                                 },
                                  close: closeBlueprint)
             } else if presentation.isPaused {
                 curtain(scrolls: false) {
@@ -172,6 +185,7 @@ struct RunView: View {
             if presentation.isPaused { focus = .buildGoalButton }
         }) {
             BuildGoalPicker(selected: presentation.buildGoal?.goal, achievements: request.chassisAchievements,
+                            robot: request.robot, chassis: presentation.chassis, loadout: presentation.loadout,
                             progress: presentation.buildGoalProgress(for:)) { goal in
                 guard presentation.setBuildGoal(goal) else { return false }
                 onBuildGoalChange(goal)
@@ -360,7 +374,10 @@ struct RunView: View {
 
     private func refreshBlueprint(after accepted: Bool) -> Bool {
         guard accepted else { return false }
-        inspection?.map = RunBlueprint(snapshot: presentation.scene.currentSnapshot, achievements: request.chassisAchievements)
+        let snapshot = presentation.scene.currentSnapshot
+        guard let origin = inspection?.origin, let chassis = snapshot.chassis, let loadout = snapshot.loadout else { return false }
+        inspection = Inspection(origin: origin, chassis: chassis, loadout: loadout, hud: snapshot.hud,
+                                map: RunBlueprint(snapshot: snapshot, achievements: request.chassisAchievements))
         return true
     }
 
@@ -1218,16 +1235,26 @@ struct RunView: View {
         return true
     }
 
+    private var selectedResultBuild: LastCombatBuild? {
+        guard let result = presentation.result else { return nil }
+        return showsWinningBuild ? result.winningBuild : result.lastCombatBuild
+    }
+
+    private func captureBuild() -> WorkshopRunBuild? {
+        if let selectedResultBuild { return WorkshopRunBuild(build: selectedResultBuild) }
+        return WorkshopRunBuild(snapshot: presentation.scene.currentSnapshot, robot: request.robot,
+                                isCampaign: request.isCampaign)
+    }
+
     private func prepareWorkshopSave() {
         guard presentation.isPaused || presentation.result != nil else { return }
-        buildToSave = WorkshopRunBuild(snapshot: presentation.scene.currentSnapshot, robot: request.robot,
-                                       isCampaign: request.isCampaign)
+        buildToSave = captureBuild()
     }
 
     private func prepareWorkshopShare(_ result: BattleResult) {
-        guard let capture = WorkshopRunBuild(snapshot: presentation.scene.currentSnapshot,
-                                             robot: request.robot, isCampaign: request.isCampaign),
-              let share = RunBuildShare(build: capture, result: result, history: presentation.buildHistory) else {
+        let history = showsWinningBuild ? presentation.buildHistory.before(result.elapsed) : presentation.buildHistory
+        guard let capture = captureBuild(),
+              let share = RunBuildShare(build: capture, result: result, history: history) else {
             showsShareError = true
             return
         }
@@ -1235,8 +1262,7 @@ struct RunView: View {
     }
 
     private func prepareFriendBenchmark() {
-        guard let capture = WorkshopRunBuild(snapshot: presentation.scene.currentSnapshot, robot: request.robot,
-                                             isCampaign: request.isCampaign),
+        guard let capture = captureBuild(),
               let build = capture.named(capture.suggestedName) else {
             showsShareError = true
             return
@@ -1359,6 +1385,7 @@ struct RunView: View {
                     armoryChoiceCard(offer)
                 }
                 .buttonStyle(PanelAction())
+                .disabled(isChoosingBanish && !presentation.banishableArmoryChoices.contains(offer.choice))
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("armory-\(offer.choice.id)")
             }
@@ -1387,12 +1414,12 @@ struct RunView: View {
                     .buttonStyle(PanelAction())
                     .accessibilityIdentifier("cancelChassisBranch")
             } else if !evolution && !presentation.armoryChoices.isEmpty {
-                if presentation.rerollsRemaining > 0 {
+                if presentation.canRerollArmoryChoices {
                     Button("Другие варианты ×\(presentation.rerollsRemaining)") { presentation.reroll() }
                         .buttonStyle(PanelAction())
                         .accessibilityIdentifier("rerollArmory")
                 }
-                if presentation.banishesRemaining > 0 {
+                if !presentation.banishableArmoryChoices.isEmpty {
                     Button(isChoosingBanish ? "Отменить".gameLocalized : String(localized: "Исключить вариант ×\(presentation.banishesRemaining)")) {
                         isChoosingBanish.toggle()
                     }
@@ -1591,6 +1618,7 @@ struct RunView: View {
 
     private func resultPanel(_ result: BattleResult) -> some View {
         let nextMap = continuationMap(for: result)
+        let resultChassis = selectedResultBuild?.chassis ?? presentation.chassis
         let returnsToEditor = request.startingModulePractice != nil || request.readyBuild != nil
         let retryTitle = if bossDuel != nil { "Повторить дуэль" }
             else if request.startingOperation != nil { "Повторить операцию" }
@@ -1688,6 +1716,13 @@ struct RunView: View {
                 }
                 .padding(.vertical, 6)
             }
+            if result.isQuickSortie, result.bossesDefeated > 0, pilotProgress?.isUnlocked(RobotID.osa) != true {
+                Label("В быстрой вылазке ОСА не открывается. Победите Молота в кампании или экспедиции.", systemImage: "lock")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(IskraStyle.gold)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("quickSortieOsaUnlock")
+            }
             if let metrics = result.workshopBenchmarkMetrics {
                 WorkshopTrialMetricsCard(metrics: metrics)
             }
@@ -1700,19 +1735,21 @@ struct RunView: View {
                     .foregroundStyle(IskraStyle.gold)
             }
             if let trophy = result.finalTrophy {
-                FinalTrophyCard(trophy: trophy, motion: settings.motion)
+                FinalTrophyCard(trophy: trophy, motion: settings.motion, winningBuild: result.winningBuild,
+                                rewardedBuild: result.lastCombatBuild, showsWinningBuild: $showsWinningBuild,
+                                practice: onPracticeBuild)
             }
-            if let mount = presentation.chassis?.hammerDrive {
+            if let mount = resultChassis?.hammerDrive {
                 Label("Привод Молота · \(mount.title.gameLocalized)", systemImage: "wrench.and.screwdriver")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(IskraStyle.gold)
                     .accessibilityIdentifier("resultHammerDrive")
-            } else if let mount = presentation.chassis?.snakeDrive {
+            } else if let mount = resultChassis?.snakeDrive {
                 Label("Хвост Змея · \(mount.title.gameLocalized)", systemImage: "link")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color(uiColor: SnakeDriveArt.light))
                     .accessibilityIdentifier("resultSnakeDrive")
-            } else if let mount = presentation.chassis?.spiderDrive {
+            } else if let mount = resultChassis?.spiderDrive {
                 Label("Паучий привод · \(mount.title.gameLocalized)", systemImage: "hexagon")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color(uiColor: SpiderDriveArt.light))
@@ -1937,6 +1974,10 @@ private struct ArmoryUpgradeOffer {
 private struct FinalTrophyCard: View {
     let trophy: BattleTrophyReward
     let motion: GameMotionPreference
+    let winningBuild: LastCombatBuild?
+    let rewardedBuild: LastCombatBuild?
+    @Binding var showsWinningBuild: Bool
+    let practice: (LastCombatBuild) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
     @State private var revealed = false
@@ -1952,12 +1993,29 @@ private struct FinalTrophyCard: View {
                     .accessibilityAddTraits(.isHeader)
             }
             .foregroundStyle(IskraStyle.gold)
-            ForEach(Array(trophy.items.enumerated()), id: \.offset) { _, item in
-                reward(item)
-            }
             Label("+\(trophy.scrap.formatted()) лома", systemImage: "hexagon.fill")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(IskraStyle.gold)
+            if let winningBuild, let rewardedBuild, winningBuild != rewardedBuild {
+                let selected = showsWinningBuild ? winningBuild : rewardedBuild
+                Picker("Сборка", selection: $showsWinningBuild) {
+                    Text("В бою").tag(true)
+                    Text("С трофеем").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("resultBuildVersion")
+                changes(in: selected, comparedTo: showsWinningBuild ? rewardedBuild : winningBuild)
+                Button { practice(selected) } label: {
+                    Label("Испытать на полигоне", systemImage: "scope")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(PanelAction())
+                .accessibilityIdentifier("practiceResultBuild")
+            } else {
+                ForEach(Array(trophy.items.enumerated()), id: \.offset) { _, item in
+                    reward(item)
+                }
+            }
         }
         .padding(11)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1970,13 +2028,27 @@ private struct FinalTrophyCard: View {
         }
     }
 
-    private func reward(_ item: BattleTrophyItem) -> some View {
+    @ViewBuilder
+    private func changes(in build: LastCombatBuild, comparedTo other: LastCombatBuild) -> some View {
+        ForEach(build.loadout.weapons.filter { $0 != other.loadout[$0.weapon] }) { mount in
+            let item = mount.evolution.map { BattleTrophyItem.evolution(weapon: mount.weapon, evolution: $0) }
+                ?? .weaponRank(weapon: mount.weapon, level: mount.level)
+            reward(item, edition: mount.variantDefinition?.name)
+        }
+        ForEach(build.chassis.modules.filter { $0 != other.chassis[$0.part] }, id: \.part) { module in
+            reward(.chassisRank(part: module.part, rank: module.rank, branch: module.branch),
+                   edition: module.edition?.name)
+        }
+    }
+
+    private func reward(_ item: BattleTrophyItem, edition: String? = nil) -> some View {
         let info = item.readout
         return HStack(spacing: 8) {
             Image(info.icon).resizable().scaledToFit().frame(width: 29, height: 29).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(info.title.gameLocalized).font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: info.colorHex))
-                Text(info.detail.gameLocalized).font(.caption).foregroundStyle(IskraStyle.secondary)
+                Text([info.detail, edition].compactMap { $0?.gameLocalized }.joined(separator: " · "))
+                    .font(.caption).foregroundStyle(IskraStyle.secondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -2201,6 +2273,8 @@ private final class RunPresentation: ObservableObject {
     @Published private(set) var editionComparison: CampaignEditionComparison?
     @Published private(set) var rerollsRemaining = 0
     @Published private(set) var banishesRemaining = 0
+    @Published private(set) var canRerollArmoryChoices = false
+    @Published private(set) var banishableArmoryChoices: [ArmoryChoice] = []
     @Published private(set) var isPaused = false
     @Published private(set) var unlockedRobots: [RobotID] = []
     @Published private(set) var moduleActivationObserved = false
@@ -2556,6 +2630,8 @@ private final class RunPresentation: ObservableObject {
         if armoryChoices != snapshot.armoryChoices { armoryChoices = snapshot.armoryChoices }
         if rerollsRemaining != snapshot.rerollsRemaining { rerollsRemaining = snapshot.rerollsRemaining }
         if banishesRemaining != snapshot.banishesRemaining { banishesRemaining = snapshot.banishesRemaining }
+        if canRerollArmoryChoices != snapshot.canRerollArmoryChoices { canRerollArmoryChoices = snapshot.canRerollArmoryChoices }
+        if banishableArmoryChoices != snapshot.banishableArmoryChoices { banishableArmoryChoices = snapshot.banishableArmoryChoices }
         if loadout != snapshot.loadout || chassis != snapshot.chassis { recordShowcase(snapshot) }
         if loadout != snapshot.loadout { loadout = snapshot.loadout }
         if chassis != snapshot.chassis { chassis = snapshot.chassis }

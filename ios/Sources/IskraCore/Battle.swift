@@ -379,6 +379,9 @@ public struct BattleResult: Equatable, Sendable {
     public let supplementalArena: SupplementalArenaResult?
     public let supplementalExpedition: SupplementalExpeditionResult?
     public let isPractice: Bool
+    /// What defeated the final boss, before its edition, drive or trophy was fitted.
+    public let winningBuild: LastCombatBuild?
+    /// The settled build, including any rewards. This remains the profile archive.
     public let lastCombatBuild: LastCombatBuild?
     public let workshopBenchmarkMetrics: WorkshopBenchmarkMetrics?
     public let isQuickSortie: Bool
@@ -387,7 +390,7 @@ public struct BattleResult: Equatable, Sendable {
                 scrap: Int, level: Int, operation: OperationResult? = nil, relaysCaptured: Int = 0,
                 abilityTrial: WorkshopAbilityTrialResult? = nil, finalTrophy: BattleTrophyReward? = nil,
                 supplementalArena: SupplementalArenaResult? = nil, supplementalExpedition: SupplementalExpeditionResult? = nil,
-                isPractice: Bool = false, lastCombatBuild: LastCombatBuild? = nil,
+                isPractice: Bool = false, winningBuild: LastCombatBuild? = nil, lastCombatBuild: LastCombatBuild? = nil,
                 workshopBenchmarkMetrics: WorkshopBenchmarkMetrics? = nil, isQuickSortie: Bool = false) {
         self.phase = phase
         self.map = map
@@ -404,6 +407,7 @@ public struct BattleResult: Equatable, Sendable {
         self.supplementalArena = supplementalArena
         self.supplementalExpedition = supplementalExpedition
         self.isPractice = isPractice || abilityTrial != nil || supplementalArena != nil || workshopBenchmarkMetrics != nil
+        self.winningBuild = winningBuild
         self.lastCombatBuild = lastCombatBuild
         self.workshopBenchmarkMetrics = workshopBenchmarkMetrics
         self.isQuickSortie = isQuickSortie
@@ -679,6 +683,9 @@ public struct HiveCoreShieldHaloState: Equatable, Sendable {
 public struct BattleSnapshot: Equatable, Sendable {
     public let phase: BattlePhase
     public let isPractice: Bool
+    public let isQuickSortie: Bool
+    /// Ordered kills from this run, including those before a checkpoint replay.
+    public let defeatedBossIDs: [BossID]
     public let visualTime: Double
     public let hud: BattleHUD
     public let playerPosition: Vector2
@@ -723,6 +730,8 @@ public struct BattleSnapshot: Equatable, Sendable {
     public let goldTrophies: Int
     public let rerollsRemaining: Int
     public let banishesRemaining: Int
+    public let canRerollArmoryChoices: Bool
+    public let banishableArmoryChoices: [ArmoryChoice]
     public let weaponEffects: [WeaponEffectState]
     public let siegeAim: SiegeAimCue?
     public let rocketAudioPulses: [RocketAudioPulse]
@@ -791,8 +800,8 @@ public struct BattleSnapshot: Equatable, Sendable {
 
 public struct BattleConfiguration: Codable, Sendable {
     public static let quickSortieDuration: Double = 420
-    static let quickSortieBosses: [BossID] = [.hammer, .warden, .hive]
-    static let quickSortieArrivals: [Double] = [85, 187, 290]
+    public static let quickSortieBosses: [BossID] = [.hammer, .warden, .hive]
+    public static let quickSortieArrivals: [Double] = [85, 187, 290]
 
     let bossTimeScale: Double
     let bossHealthScale: Double
@@ -1372,7 +1381,13 @@ public final class Battle {
     private var snakeSalvageOrigin: Vector2?
     private var spiderDriveCombat = SpiderDriveCombat()
     private var spiderSalvageOrigin: Vector2?
-    private var bossSalvagePending: Bool { hammerSalvageOrigin != nil || snakeSalvageOrigin != nil || spiderSalvageOrigin != nil }
+    // A module or form impact can defeat a boss during assembly. Retain the drop immediately,
+    // but only let an actionable reward pause the simulation or appear in the snapshot.
+    var replaysLegacySalvageTiming = false
+    private var canOfferSalvage: Bool { chassisAssemblies.isEmpty || replaysLegacySalvageTiming }
+    private var bossSalvagePending: Bool {
+        canOfferSalvage && (hammerSalvageOrigin != nil || snakeSalvageOrigin != nil || spiderSalvageOrigin != nil)
+    }
     private(set) var chassisBuild: ChassisBuild?
     private(set) var chassisAttributes = ChassisStats([:])
     let chassisAchievements: Set<String>
@@ -1387,6 +1402,7 @@ public final class Battle {
     private var goldTrophies = 0
     private var operationTrophy: BattleTrophyReceipt?
     private var expeditionTrophy: BattleTrophyReceipt?
+    private var winningBuild: LastCombatBuild?
     private var campaignFinalTrophy: BattleTrophyReward?
     private var finishAfterAssembly: (phase: BattlePhase, operationOutcome: OperationOutcome?)?
     private var expeditionFillerModifiers: [ChassisStat: Double] = [:]
@@ -1459,7 +1475,8 @@ public final class Battle {
     private var nextSupply = 28.0
     private var nextBossAt = 0.0
     var nextBossAttack = 0.0
-    private var bossesDefeated = 0
+    private var defeatedBossIDs = [BossID]()
+    private var bossesDefeated: Int { defeatedBossIDs.count }
     private var kills = 0
     private var scrap = 0
     private var experience = 0.0
@@ -1680,7 +1697,8 @@ public final class Battle {
             pose.dockkeeperBody = attack.dockkeeperBodyPose(for: pose)
             return pose
         }
-        return BattleSnapshot(phase: phase, isPractice: isSandbox, visualTime: visualTime, hud: hud, playerPosition: position.vector,
+        return BattleSnapshot(phase: phase, isPractice: isSandbox, isQuickSortie: isQuickSortie,
+                              defeatedBossIDs: defeatedBossIDs, visualTime: visualTime, hud: hud, playerPosition: position.vector,
                               playerHeading: facing.direction, playerOrientation: orientationMotion.pose,
                               playerRadius: Self.playerRadius, playerShot: playerShot,
                               enemies: living, fieldCaches: caches,
@@ -1693,14 +1711,15 @@ public final class Battle {
                               buildGoal: buildGoalDirector.goal.flatMap { buildGoalProgress(for: $0) },
                               campaignProtocol: campaignProtocol, campaignProtocolRepairUsed: protocolCombat.repairUsed,
                               campaignProtocolPulseRemaining: protocolCombat.shieldRemaining(at: time), catalystRanks: catalystRanks,
-                              chassis: chassisBuild, hammerSalvageOrigin: hammerSalvageOrigin,
-                              hammerCracks: hammerDriveCombat.presentation, snakeSalvageOrigin: snakeSalvageOrigin,
-                              spiderSalvageOrigin: spiderSalvageOrigin, spiderDriveWeb: spiderDriveCombat.web,
+                              chassis: chassisBuild, hammerSalvageOrigin: canOfferSalvage ? hammerSalvageOrigin : nil,
+                              hammerCracks: hammerDriveCombat.presentation, snakeSalvageOrigin: canOfferSalvage ? snakeSalvageOrigin : nil,
+                              spiderSalvageOrigin: canOfferSalvage ? spiderSalvageOrigin : nil, spiderDriveWeb: spiderDriveCombat.web,
                               snakeDriveStrike: snakeDriveCombat.strike, chassisAssembly: chassisAssemblies.first,
                               chassisAssemblyCommit: chassisAssemblyCommit,
                               discoveredChassisAssemblies: discoveredChassisAssemblies,
                               choosingChassisPart: chassisBranchOffer?.part,
                               goldTrophies: goldTrophies, rerollsRemaining: rerollsRemaining, banishesRemaining: banishesRemaining,
+                              canRerollArmoryChoices: nextArmoryReroll != nil, banishableArmoryChoices: banishableArmoryChoices,
                               weaponEffects: weaponEffectsForPresentation, siegeAim: siegeAimCue,
                               rocketAudioPulses: armory.rocketAudioPulses(at: visualTime),
                               skyguardTargetLock: skyguardTargetLock,
@@ -2125,6 +2144,7 @@ public final class Battle {
         hammerDriveCombat.resetArming()
         snakeDriveCombat.clearStrike()
         spiderDriveCombat.clearWeb()
+        resumeAfterSalvage()
         return true
     }
 
@@ -2140,14 +2160,16 @@ public final class Battle {
         snakeDriveCombat.clearStrike()
         hammerDriveCombat.resetArming()
         spiderDriveCombat.clearWeb()
+        resumeAfterSalvage()
         return true
     }
 
     @discardableResult
     public func storeSnakeDrive() -> Bool {
-        guard phase == .playing, result == nil, snakeSalvageOrigin != nil else { return false }
+        guard phase == .playing, result == nil, canOfferSalvage, snakeSalvageOrigin != nil else { return false }
         recordCheckpointCommand(.storeSnake)
         snakeSalvageOrigin = nil
+        resumeAfterSalvage()
         return true
     }
 
@@ -2163,17 +2185,26 @@ public final class Battle {
         spiderDriveCombat.clearWeb()
         snakeDriveCombat.clearStrike()
         hammerDriveCombat.resetArming()
-        if clearedCampaignBosses, overdriveIntro == nil { completeCampaignVictory() }
+        resumeAfterSalvage()
         return true
     }
 
     @discardableResult
     public func storeSpiderDrive() -> Bool {
-        guard phase == .playing, result == nil, spiderSalvageOrigin != nil else { return false }
+        guard phase == .playing, result == nil, canOfferSalvage, spiderSalvageOrigin != nil else { return false }
         recordCheckpointCommand(.storeSpider)
         spiderSalvageOrigin = nil
-        if clearedCampaignBosses, overdriveIntro == nil { completeCampaignVictory() }
+        resumeAfterSalvage()
         return true
+    }
+
+    private func resumeAfterSalvage() {
+        guard overdriveIntro == nil, !bossSalvagePending else { return }
+        if clearedCampaignBosses {
+            completeCampaignVictory()
+        } else if !replaysLegacySalvageTiming, pendingLevels > 0 || goldTrophies > 0 {
+            presentChoices()
+        }
     }
 
     private func placeSpiderDashWeb() {
@@ -2306,7 +2337,7 @@ public final class Battle {
             completeCampaignVictory()
         } else {
             reconsiderCampaignEditionReserve()
-            presentChoices()
+            if !bossSalvagePending { presentChoices() }
         }
     }
 
@@ -2354,6 +2385,7 @@ public final class Battle {
     public func setBuildGoal(_ goal: BuildGoal?) -> Bool {
         guard !isSandbox, usesCampaignRewardRules, armoryLoadout != nil, result == nil,
               goal?.isAvailable(achievements: chassisAchievements) ?? true else { return false }
+        if let goal, case .family = goal, buildGoalProgress(for: goal)?.status == .unavailable { return false }
         recordCheckpointCommand(.goal(goal))
         buildGoalDirector.select(goal)
         return true
@@ -2364,7 +2396,7 @@ public final class Battle {
         let showingChoices = phase == .choosingUpgrade && pendingLevels > 0 && !armoryChoices.contains(where: \.isEvolution)
         return buildGoalDirector.progress(for: goal, loadout: armoryLoadout, chassis: chassisBuild,
                                           achievements: chassisAchievements, banished: banishedChoices,
-                                          showingChoices: showingChoices)
+                                          showingChoices: showingChoices, displayedChoices: showingChoices ? armoryChoices : [])
     }
 
     @discardableResult
@@ -2500,25 +2532,53 @@ public final class Battle {
         return true
     }
 
+    private var isChoosingArmoryLevel: Bool {
+        phase == .choosingUpgrade && chassisBranchOffer == nil && pendingLevels > 0
+            && !armoryChoices.isEmpty && !armoryChoices.contains(where: \.isEvolution)
+    }
+
+    private var nextArmoryReroll: ArmoryRoll? {
+        guard rerollsRemaining > 0, isChoosingArmoryLevel, let armoryLoadout else { return nil }
+        let next = makeArmoryRoll(for: armoryLoadout)
+        let currentIDs = Set(armoryChoices.map(\.id))
+        return next.choices.contains { !currentIDs.contains($0.id) } ? next : nil
+    }
+
     @discardableResult
     public func rerollArmoryChoices() -> Bool {
-        guard phase == .choosingUpgrade, chassisBranchOffer == nil, pendingLevels > 0, rerollsRemaining > 0,
-              !armoryChoices.contains(where: \.isEvolution), !armoryChoices.isEmpty else { return false }
+        guard let next = nextArmoryReroll else { return false }
         recordCheckpointCommand(.reroll)
+        applyArmoryRoll(next)
+        rerollsRemaining -= 1
+        return true
+    }
+
+    // Older journals paid even for repeats. Replay the recorded draw exactly to preserve their signatures.
+    func replayArmoryReroll() -> Bool {
+        guard rerollsRemaining > 0, isChoosingArmoryLevel else { return false }
         presentChoices()
         rerollsRemaining -= 1
         return true
     }
 
+    private var banishableArmoryChoices: [ArmoryChoice] {
+        guard banishesRemaining > 0, isChoosingArmoryLevel, armoryChoices.count > 1 else { return [] }
+        return armoryChoices.filter { $0.canBeBanished }
+    }
+
     @discardableResult
     public func banish(_ choice: ArmoryChoice) -> Bool {
-        guard phase == .choosingUpgrade, chassisBranchOffer == nil, pendingLevels > 0, banishesRemaining > 0,
-              armoryChoices.contains(choice), !choice.isEvolution, choice.kind != .upgrade(.repair) else { return false }
+        guard banishableArmoryChoices.contains(choice) else { return false }
         recordCheckpointCommand(.banish(choice.id))
-        switch choice.kind {
-        case .expeditionFiller: break
-        default: banishedChoices.insert(choice.banishKey)
+        return replayArmoryBanish(choice)
+    }
+
+    // Older campaign journals also allowed removing a single remaining option.
+    func replayArmoryBanish(_ choice: ArmoryChoice) -> Bool {
+        guard banishesRemaining > 0, isChoosingArmoryLevel, armoryChoices.contains(choice), choice.canBeBanished else {
+            return false
         }
+        banishedChoices.insert(choice.banishKey)
         banishesRemaining -= 1
         presentChoices()
         return true
@@ -3052,7 +3112,8 @@ public final class Battle {
                               level: level, operation: operationResult, relaysCaptured: campaignRelay.capturedCount,
                               abilityTrial: workshopTrial?.abilityResult, finalTrophy: campaignFinalTrophy,
                               supplementalArena: supplementalArenaDirector?.result,
-                              supplementalExpedition: expedition, isPractice: isSandbox, lastCombatBuild: lastCombatBuild,
+                              supplementalExpedition: expedition, isPractice: isSandbox,
+                              winningBuild: winningBuild, lastCombatBuild: lastCombatBuild,
                               workshopBenchmarkMetrics: benchmarkMetrics, isQuickSortie: isQuickSortie)
     }
 
@@ -3137,7 +3198,7 @@ public final class Battle {
                 }
             }
             if pendingLevels > 0 {
-                armoryChoices = makeArmoryChoices(for: loadout)
+                applyArmoryRoll(makeArmoryRoll(for: loadout))
                 phase = .choosingUpgrade
                 return
             }
@@ -3157,7 +3218,22 @@ public final class Battle {
         phase = .choosingUpgrade
     }
 
-    private func makeArmoryChoices(for loadout: RobotLoadout) -> [ArmoryChoice] {
+    // A preview must not advance the simulation RNG or the selected build's offer history.
+    private struct ArmoryRoll {
+        let choices: [ArmoryChoice]
+        let random: BattleRandom
+        let director: BuildGoalDirector
+    }
+
+    private func applyArmoryRoll(_ roll: ArmoryRoll) {
+        armoryChoices = roll.choices
+        random = roll.random
+        buildGoalDirector = roll.director
+    }
+
+    private func makeArmoryRoll(for loadout: RobotLoadout) -> ArmoryRoll {
+        var random = self.random
+        var buildGoalDirector = self.buildGoalDirector
         let progression = armoryProgression
         let campaign = progression == .campaign
         let equipped = Set(loadout.weapons.map(\.weapon))
@@ -3183,9 +3259,15 @@ public final class Battle {
                 if case .module(let part) = offer.kind { return [.legs, .arms, .head].contains(part) }
                 return false
             }
-            if firstModules.count >= 2 { return Array(firstModules.prefix(3)) }
+            if firstModules.count >= 2 {
+                return ArmoryRoll(choices: Array(firstModules.prefix(3)), random: random, director: buildGoalDirector)
+            }
         }
-        let target = available.first { goal?.matches($0) == true }
+        // A family can have two valid next modules. Prefer the one closest
+        // to its branch and count either one as a useful offer.
+        let matching = available.filter { goal?.matches($0) == true }
+        let nextPart = goal?.familyRoute?.priority?.id
+        let target = nextPart.flatMap { part in matching.first { $0.kind == .module(part) } } ?? matching.first
         let isNewLevel = buildGoalDirector.beginOffer(level: level - pendingLevels + 1, hasTarget: target != nil)
         let boostTarget: Bool
         if let goal, case .weapon = goal.goal { boostTarget = goal.rank > 0 }
@@ -3197,7 +3279,7 @@ public final class Battle {
             case .rankUp(let weapon): weight = WeaponLink.hasEquippedPartner(for: weapon, in: loadout) ? 11 : 10
             default: weight = 9
             }
-            let priority = boostTarget && choice == target
+            let priority = (boostTarget || nextPart != nil) && choice == target
             return LevelChoices.Candidate(choice: choice, weight: priority ? weight * 2 : weight)
         }
         let fallback = progression == .expedition
@@ -3206,10 +3288,11 @@ public final class Battle {
         let luck = trophyLuck
         let offers = LevelChoices.roll(pool: pool, fallback: fallback, campaign: campaign, equippedCount: loadout.weapons.count,
                                       luck: luck, target: target, forceTarget: buildGoalDirector.isGuaranteed,
-                                      random: { self.random.next() })
-        buildGoalDirector.finishOffer(hasTarget: target != nil, includedTarget: target.map { offers.contains($0) } ?? false,
+                                      random: { random.next() })
+        buildGoalDirector.finishOffer(hasTarget: target != nil, includedTarget: offers.contains { matching.contains($0) },
                                       isNewLevel: isNewLevel)
-        return offers.isEmpty ? [ArmoryChoice(kind: .upgrade(.repair), level: 0)] : offers
+        let choices = offers.isEmpty ? [ArmoryChoice(kind: .upgrade(.repair), level: 0)] : offers
+        return ArmoryRoll(choices: choices, random: random, director: buildGoalDirector)
     }
 
     private func chassisUpgradeOffers() -> [ArmoryChoice] {
@@ -4182,15 +4265,15 @@ extension Battle {
             emitVisualEvent(enemy.boss == nil ? .enemyBreak : .bossBreak, at: enemy.position,
                             heading: enemy.heading, radius: enemy.radius, bossBreak: bossBreak)
             if workshopTrial != nil || supplementalArenaDirector != nil {
-                if enemy.boss != nil {
-                    if enemy.boss == .twins {
+                if let boss = enemy.boss {
+                    if boss == .twins {
                         for partner in units where partner.workshopPartnerOf == enemy.id {
                             emitVisualEvent(.bossBreak, at: partner.position, heading: partner.heading, radius: partner.radius,
                                             bossBreak: BossBreakPresentation(actorID: partner.id, boss: .twins, parentID: enemy.id))
                         }
                         units.removeAll { $0.workshopPartnerOf == enemy.id }
                     }
-                    bossesDefeated += 1
+                    defeatedBossIDs.append(boss)
                     attack = nil
                     seams.removeAll()
                 }
@@ -4205,7 +4288,7 @@ extension Battle {
                     units.removeAll { $0.kind == .coreNode }
                     acidGlobs.removeAll()
                 }
-                bossesDefeated += 1
+                defeatedBossIDs.append(boss)
                 if supplementalExpeditionDirector != nil {
                     supplementalExpeditionDirector?.defeat(boss, at: time)
                     applySupplementalBossRewards(at: enemy.position)
@@ -4213,6 +4296,11 @@ extension Battle {
                     seams.removeAll()
                     shots.removeAll { $0.side == .hostile }
                     continue
+                }
+                // The last boss can offer a drive before the trophy montage starts.
+                if clearedCampaignBosses, !isSandbox {
+                    winningBuild = LastCombatBuild(location: isQuickSortie ? .quickSortie : .campaign(map),
+                                                   robot: robot, loadout: armoryLoadout, chassis: chassisBuild)
                 }
                 receiveCampaignEdition(.boss(bossesDefeated), at: enemy.position)
                 if tuning.offersHammerSalvage && boss == .hammer && map == .rust && !isSandbox &&

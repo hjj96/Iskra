@@ -2,6 +2,40 @@ import XCTest
 @testable import IskraCore
 
 final class ChassisCombatTests: XCTestCase {
+    func testPadSwingsShareGroundTargetsAcrossEightHeadingsAndDashLandings() throws {
+        let build = try XCTUnwrap(ChassisBuild(modules: [
+            try XCTUnwrap(ChassisModule(part: .arms, rank: 5, branch: .e)),
+            try XCTUnwrap(ChassisModule(part: .legs, rank: 5, branch: .f))
+        ]))
+        for heading in 0..<8 {
+            let facing = BattlePoint(angle: Double(heading) * .pi / 4)
+            let motion = facing.perpendicular
+            for landing in [false, true] {
+                let battle = Battle(seed: 712, startingLoadout: RobotLoadout(), sandbox: true, startingChassis: build)
+                battle.facing = facing
+                battle.position = BattlePoint(x: 25, y: -70)
+                // Put one target inside both sectors while the robot strafes.
+                let enemy = battle.position + (facing + motion) * 28
+                addEnemy(to: battle, id: 501, x: enemy.x, y: enemy.y)
+                battle.advanceChassis(1.0 / 60, walked: 2, motion: motion, dashDirection: motion,
+                                      dashing: landing, endedDash: landing)
+                let swings = battle.snapshot.chassisEffects.filter { $0.kind == .swing }
+                for mechanic in [ChassisMechanic.shove, .interrupt] {
+                    let pair = swings.filter { $0.mechanic == mechanic }
+                    let pad = mechanic == .shove ? "shovePad" : "interruptPad"
+                    XCTAssertEqual(Set(pair.compactMap(\.emitter)), [pad + "L", pad + "R"])
+                    let direction = mechanic == .shove || landing ? motion : facing
+                    let radius = mechanic == .shove ? 86.0 : landing ? 90.0 : 76.0
+                    let ground = battle.position + direction * radius
+                    for swing in pair {
+                        XCTAssertEqual(swing.target.x, ground.x, accuracy: 1e-8)
+                        XCTAssertEqual(swing.target.y, ground.y, accuracy: 1e-8)
+                    }
+                }
+            }
+        }
+    }
+
     func testVisorEmitsFromBothEyesButAppliesOneHit() throws {
         let battle = try fixture(.head, .c, rank: 3)
         addEnemy(to: battle, id: 501, x: 120, y: 0)

@@ -28,6 +28,13 @@ public struct ArmoryChoice: Equatable, Identifiable, Sendable {
 
     public var id: String { "\(banishKey)/\(level)" }
 
+    var canBeBanished: Bool {
+        switch kind {
+        case .branch, .evolve, .expeditionFiller, .upgrade(.repair): false
+        case .equip, .rankUp, .module, .upgrade: true
+        }
+    }
+
     public var isEvolution: Bool {
         if case .evolve = kind { return true }
         return false

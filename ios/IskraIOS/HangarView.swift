@@ -122,6 +122,7 @@ struct HangarView: View {
                 .frame(maxWidth: 1190)
                 .frame(maxWidth: .infinity)
             } else {
+                let pinLaunchControls = !dynamicTypeSize.isAccessibilitySize && proxy.size.height >= 485
                 ScrollView {
                     VStack(spacing: 11) {
                         header
@@ -130,6 +131,7 @@ struct HangarView: View {
                                    + (stageAssembly.draft == nil ? 0 : 42))
                         choices
                         if !profile.isSavingAvailable { TemporaryProgressNotice() }
+                        if !pinLaunchControls { launchControls }
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
@@ -138,12 +140,14 @@ struct HangarView: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    launchControls
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 9)
-                        .frame(maxWidth: 500)
-                        .frame(maxWidth: .infinity)
-                        .background(IskraStyle.background)
+                    if pinLaunchControls {
+                        launchControls
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .frame(maxWidth: 500)
+                            .frame(maxWidth: .infinity)
+                            .background(IskraStyle.background)
+                    }
                 }
             }
         }
@@ -167,7 +171,10 @@ struct HangarView: View {
                 case .settings:
                     SettingsView(settings: settings)
                 case .buildGoal:
-                    BuildGoalPicker(selected: buildGoal, achievements: chassisAchievements, progress: nil, select: selectBuildGoal)
+                    BuildGoalPicker(selected: buildGoal, achievements: chassisAchievements,
+                                    robot: stageAssembly.robot, chassis: stageAssembly.starter.chassis,
+                                    loadout: stageAssembly.starter.loadout,
+                                    progress: nil, select: selectBuildGoal)
                 case .campaignProtocol:
                     CampaignProtocolPicker(selected: campaignProtocol, unlocked: profile.progress.unlockedCampaignProtocols,
                                            mastery: profile.progress.campaignProtocolMastery,
@@ -350,6 +357,19 @@ struct HangarView: View {
             if let recoveryWarning {
                 Text(recoveryWarning.gameLocalized).font(.footnote).foregroundStyle(IskraStyle.gold)
             }
+            VStack(spacing: 3) {
+                let sector = MapID.rust
+                let targets = BattleConfiguration.quickSortieBosses.map { sector.bossDefinition($0).name.gameLocalized }
+                Text(sector.data.name.gameLocalized + " · " + targets.joined(separator: " → "))
+                    .fontWeight(.semibold)
+                    .accessibilityIdentifier("quickSortieTargets")
+                Text("Лом и привод Молота · без зачёта кампании")
+                    .foregroundStyle(IskraStyle.secondary)
+                    .accessibilityIdentifier("quickSortieRewards")
+            }
+            .font(.caption)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             Button("Быстрая вылазка · 5–7 мин", action: launchQuickSortie)
                 .buttonStyle(PrimaryAction())
                 .accessibilityIdentifier("launchQuickSortie")
@@ -361,7 +381,7 @@ struct HangarView: View {
                     .foregroundStyle(IskraStyle.secondary)
             }
             HStack(spacing: 7) {
-                choice("Карта", value: selectedMap.name, icon: "map", id: "pickMap") { showPicker(.maps) }
+                choice("Кампания", value: selectedMap.name, icon: "map", id: "pickMap", compact: true) { showPicker(.maps) }
                     .accessibilityFocused($pickerFocus, equals: .maps)
                 Button(action: openOperations) { Image(systemName: "flag.checkered") }
                     .buttonStyle(IconAction())
@@ -373,6 +393,13 @@ struct HangarView: View {
                         .accessibilityLabel("Галерея сборок")
                         .accessibilityIdentifier("openGallery")
                 }
+            }
+            if selectedMap.id == .rust, !profile.progress.isUnlocked(RobotID.osa) {
+                Label("Победите Молота в кампании, чтобы открыть ОСУ.", systemImage: "lock.open")
+                    .font(.caption)
+                    .foregroundStyle(IskraStyle.gold)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("campaignOsaUnlock")
             }
             if selectedRobot.id.prototype.starter == .randomDamaging {
                 Text("На старте — случайное орудие")

@@ -1,7 +1,7 @@
 import IskraCore
 import SwiftUI
 
-/// A snapshot of the suspended run. Only goals and plans can change here.
+/// A snapshot of the suspended run. The pilot may change goals, plans and an unlocked appearance.
 @MainActor
 struct RunBlueprintView: View {
     let robot: RobotID
@@ -13,6 +13,8 @@ struct RunBlueprintView: View {
     let choosingPart: ChassisPart?
     let selectGoal: (BuildGoal) -> Bool
     let selectPlan: (EvolutionID) -> Bool
+    let clearGoal: () -> Bool
+    let equipFamily: (ChassisFamily) -> Bool
     let close: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -23,7 +25,7 @@ struct RunBlueprintView: View {
     @State private var rejected = false
 
     private enum Node: Hashable {
-        case slot(MountSlot), weapon(WeaponID), module(ChassisPart), forms
+        case slot(MountSlot), weapon(WeaponID), module(ChassisPart), forms, family(ChassisFamily)
 
         var title: String {
             switch self {
@@ -31,6 +33,7 @@ struct RunBlueprintView: View {
             case .weapon(let weapon): weapon.displayName
             case .module(let part): part.displayName
             case .forms: "Формы шасси"
+            case .family(let family): family.displayName
             }
         }
     }
@@ -49,6 +52,7 @@ struct RunBlueprintView: View {
         switch goal {
         case .weapon(let weapon): .weapon(weapon)
         case .part(let part, _): .module(part)
+        case .family(let family): .family(family)
         }
     }
 
@@ -406,6 +410,11 @@ struct RunBlueprintView: View {
                         Button(item.id.displayName.gameLocalized) { path = [.module(item.id)] }
                     }
                 }
+                Menu("Облики") {
+                    ForEach(map.families) { item in
+                        Button(item.id.displayName.gameLocalized) { path = [.family(item.id)] }
+                    }
+                }
                 Button("Формы шасси") { path = [.forms] }
             } label: {
                 HStack(spacing: 8) {
@@ -444,6 +453,10 @@ struct RunBlueprintView: View {
             }
         case .forms:
             formsRoute
+        case .family(let id):
+            if let family = map.families.first(where: { $0.id == id }) {
+                familyRoute(family)
+            }
         }
     }
 
@@ -599,23 +612,45 @@ struct RunBlueprintView: View {
             }
             section("Облики")
             ForEach(map.families) { family in
-                DisclosureGroup {
-                    ForEach(family.requirements, id: \.goal) { progress in
-                        if case let .part(part, _) = progress.goal {
-                            routeButton(.module(part), icon: moduleIcon(part), detail: progress.goal.name,
-                                        blocked: locked(progress.status), complete: progress.status == .complete)
-                        }
-                    }
-                } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        statusLine(family.id.displayName, status: family.status)
-                        secondary(family.nextStep)
-                    }
-                    .frame(minHeight: 44)
+                routeButton(.family(family.id), icon: "form-tree-\(family.id.rawValue)-A",
+                            detail: family.nextStep, blocked: locked(family.status), complete: family.status == .complete)
+                    .accessibilityIdentifier("runBlueprintFamily-\(family.id.rawValue)")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func familyRoute(_ family: RunBlueprint.Family) -> some View {
+        let progress = family.goalProgress
+        if let plan = progress.familyRoute {
+            FamilyGoalPreview(route: plan, robot: robot, chassis: chassis, loadout: loadout)
+        }
+        if map.canSetGoal {
+            if map.canEquipFamily && progress.status == .complete && !family.isSelected {
+                Button { rejected = !equipFamily(family.id) } label: {
+                    Label("Применить облик", systemImage: "checkmark.circle")
                 }
-                .padding(10)
-                .background(IskraStyle.panel, in: RoundedRectangle(cornerRadius: 9))
-                .accessibilityIdentifier("runBlueprintFamily-\(family.id.rawValue)")
+                .buttonStyle(PanelAction())
+                .accessibilityIdentifier("runBlueprintEquipFamily")
+            }
+            if map.goal?.goal == progress.goal {
+                Button { rejected = !clearGoal() } label: {
+                    Label("Снять цель", systemImage: "scope")
+                }
+                .buttonStyle(PanelAction())
+                .accessibilityIdentifier("runBlueprintClearGoal")
+            } else {
+                goalButton(progress)
+            }
+        }
+        section("Нужные ветки")
+        ForEach(family.requirements, id: \.goal) { step in
+            if case let .part(part, _) = step.goal {
+                junction(active: step.status == .complete, last: family.requirements.last?.goal == step.goal) {
+                    routeButton(.module(part), icon: moduleIcon(part),
+                                detail: step.reason ?? step.goal.name, blocked: locked(step.status),
+                                complete: step.status == .complete)
+                }
             }
         }
     }
