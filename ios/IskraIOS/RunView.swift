@@ -24,6 +24,7 @@ struct RunView: View {
     @State private var isChoosingBanish = false
     @State private var showsBuildGoalPicker = false
     @State private var showsDevelopment = false
+    @State private var inspection: Inspection?
     @State private var buildToSave: WorkshopRunBuild?
     @State private var buildToShare: RunBuildShare?
     @State private var showsShareError = false
@@ -99,6 +100,13 @@ struct RunView: View {
                 curtain(scrolls: false) {
                     resultPanel(result)
                 }
+            } else if let inspection {
+                RunBlueprintView(robot: request.robot, chassis: inspection.chassis, loadout: inspection.loadout,
+                                 hud: inspection.hud, map: inspection.map, returnTitle: inspection.origin.title,
+                                 choosingPart: presentation.choosingChassisPart,
+                                 selectGoal: { refreshBlueprint(after: setDevelopmentGoal($0)) },
+                                 selectPlan: { refreshBlueprint(after: presentation.setEvolutionPlan($0)) },
+                                 close: closeBlueprint)
             } else if presentation.isPaused {
                 curtain(scrolls: false) {
                     if let practice = request.startingModulePractice {
@@ -219,7 +227,8 @@ struct RunView: View {
     }
 
     private var allowsGamepadInput: Bool {
-        scenePhase == .active && !confirmWithdrawal && !showsBuildGoalPicker && !showsDevelopment && buildToSave == nil
+        scenePhase == .active && inspection == nil && !confirmWithdrawal && !showsBuildGoalPicker
+            && !showsDevelopment && buildToSave == nil
     }
 
     private var isMusicSoftened: Bool {
@@ -246,7 +255,7 @@ struct RunView: View {
                 }
                 .overlay(alignment: .bottom) {
                     HStack(alignment: .bottom, spacing: 8) {
-                        CombatEquipmentHUD(weapons: presentation.weaponCycles)
+                        equipmentDock
                         Spacer(minLength: 0)
                         combatActions(compact: viewport.size.width < 375).layoutPriority(1)
                     }
@@ -268,6 +277,99 @@ struct RunView: View {
         .onPreferenceChange(CombatControlInsetsKey.self) { insets in
             presentation.scene.setCombatControlInsets(top: insets.top, bottom: insets.bottom)
         }
+    }
+
+    private enum InspectionOrigin {
+        case combat, pause, choice
+
+        var title: String {
+            switch self {
+            case .combat: "В бой"
+            case .pause: "К паузе"
+            case .choice: "К улучшениям"
+            }
+        }
+    }
+
+    // The combat HUD is throttled. Read all card data from one simulation tick.
+    private struct Inspection {
+        let origin: InspectionOrigin
+        let chassis: ChassisBuild
+        let loadout: RobotLoadout
+        let hud: BattleHUD
+        var map: RunBlueprint
+    }
+
+    private var canInspect: Bool { presentation.loadout != nil && presentation.chassis != nil }
+
+    private var equipmentDock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            robotCardButton("runRobotCard")
+            // Keep individual cooldowns available to VoiceOver while extending
+            // the same touch target across the equipment strip.
+            CombatEquipmentHUD(weapons: presentation.weaponCycles)
+                .overlay {
+                    if canInspect {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture(perform: openBlueprint)
+                            .accessibilityHidden(true)
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private func robotCardButton(_ id: String) -> some View {
+        if canInspect {
+            Button(action: openBlueprint) {
+                HStack(spacing: 5) {
+                    Image(systemName: "cube")
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Text("Робот").font(.caption.weight(.bold))
+                    }
+                }
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(IskraStyle.cyan)
+                .padding(.horizontal, 9)
+                .frame(minWidth: 44, minHeight: 34)
+                .background(IskraStyle.background.opacity(0.94), in: RoundedRectangle(cornerRadius: 9))
+                .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(IskraStyle.cyan.opacity(0.54)) }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Карточка робота")
+            .accessibilityHint("Открывает карту развития на паузе")
+            .accessibilityIdentifier(id)
+        }
+    }
+
+    private func openBlueprint() {
+        let snapshot = presentation.scene.currentSnapshot
+        guard scenePhase == .active, inspection == nil, snapshot.result == nil,
+              let chassis = snapshot.chassis, let loadout = snapshot.loadout else { return }
+        let origin: InspectionOrigin = presentation.isPaused ? .pause : presentation.hasChoices ? .choice : .combat
+        // Suspend before constructing the map. This also clears pending touch
+        // and controller input, resets the scene clock and saves a checkpoint.
+        presentation.setGamepadEnabled(false)
+        presentation.pause()
+        inspection = Inspection(origin: origin, chassis: chassis, loadout: loadout, hud: snapshot.hud,
+                                map: RunBlueprint(snapshot: snapshot, achievements: request.chassisAchievements))
+    }
+
+    private func refreshBlueprint(after accepted: Bool) -> Bool {
+        guard accepted else { return false }
+        inspection?.map = RunBlueprint(snapshot: presentation.scene.currentSnapshot, achievements: request.chassisAchievements)
+        return true
+    }
+
+    private func closeBlueprint() {
+        guard scenePhase == .active, let origin = inspection?.origin else { return }
+        inspection = nil
+        // The choice screen owns its own simulation freeze. Resume only the
+        // additional manual pause introduced when opening this inspection.
+        if origin != .pause { resumeRun() }
     }
 
     private var battleHUD: some View {
@@ -827,7 +929,7 @@ struct RunView: View {
                     .font(.footnote)
                     .foregroundStyle(IskraStyle.secondary)
             }
-            ForEach(SpiderSalvageMount.allCases, id: .self) { mount in
+            ForEach(SpiderSalvageMount.allCases, id: \.self) { mount in
                 Button { presentation.installSpiderDrive(mount) } label: {
                     HStack(spacing: 10) {
                         Image("module-icon-\(mount.rawValue)")
@@ -868,6 +970,7 @@ struct RunView: View {
                     .accessibilityFocused($focus, equals: .pauseTitle)
                     .onAppear { focus = .pauseTitle }
                 Spacer(minLength: 4)
+                robotCardButton("pauseRobotCard")
                 if request.allowsBuildExport, presentation.loadout != nil, presentation.chassis != nil {
                     Button(action: prepareWorkshopSave) { Image(systemName: "square.and.arrow.down") }
                         .buttonStyle(IconAction())
@@ -1036,11 +1139,15 @@ struct RunView: View {
 
     private func modulePracticePausePanel(_ practice: WorkshopModulePractice) -> some View {
         pinnedModalPanel {
-            Text("Пауза")
-                .font(.title.weight(.heavy))
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused($focus, equals: .pauseTitle)
-                .onAppear { focus = .pauseTitle }
+            HStack {
+                Text("Пауза")
+                    .font(.title.weight(.heavy))
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($focus, equals: .pauseTitle)
+                    .onAppear { focus = .pauseTitle }
+                Spacer(minLength: 4)
+                robotCardButton("pauseRobotCard")
+            }
         } actions: {
             practiceActions {
                 resumeButton
@@ -1231,11 +1338,15 @@ struct RunView: View {
             let offers = presentation.armoryChoices.map(armoryOffer)
             let evolution = offers.contains { $0.choice.isEvolution }
             let part = presentation.choosingChassisPart
-            Text(part?.displayName.gameLocalized ?? (evolution ? "Золотой трофей".gameLocalized : String(localized: "Уровень \(presentation.hud.level)")))
-                .font(.title2.weight(.heavy))
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused($focus, equals: .upgradeTitle)
-                .onAppear { focus = .upgradeTitle }
+            HStack {
+                Text(part?.displayName.gameLocalized ?? (evolution ? "Золотой трофей".gameLocalized : String(localized: "Уровень \(presentation.hud.level)")))
+                    .font(.title2.weight(.heavy))
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($focus, equals: .upgradeTitle)
+                    .onAppear { focus = .upgradeTitle }
+                Spacer(minLength: 4)
+                robotCardButton("upgradeRobotCard")
+            }
             Text((part != nil ? "Выберите ветку МК-III" : evolution ? "Выберите эволюцию" : isChoosingBanish ? "Что больше не предлагать?" : "Выберите улучшение").gameLocalized)
                 .font(.subheadline)
                 .foregroundStyle(IskraStyle.secondary)

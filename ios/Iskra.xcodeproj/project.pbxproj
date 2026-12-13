@@ -12,6 +12,7 @@
 		10FC25000000000000000001 /* IskraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000011 /* IskraApp.swift */; };
 		10FC25000000000000000002 /* HangarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000012 /* HangarView.swift */; };
 		10FC25000000000000000003 /* RunView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000013 /* RunView.swift */; };
+		7D7200000000000000000003 /* RunBlueprintView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D7200000000000000000013 /* RunBlueprintView.swift */; };
 		10FC25000000000000000004 /* InterfaceStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000014 /* InterfaceStyle.swift */; };
 		10FC25000000000000000005 /* BattleScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000015 /* BattleScene.swift */; };
 		10FC250000000000000000EB /* LiveHeroMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000FB /* LiveHeroMeshPresentation.swift */; };
@@ -89,6 +90,7 @@
 		10FC25000000000000000011 /* IskraApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IskraApp.swift; sourceTree = "<group>"; };
 		10FC25000000000000000012 /* HangarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HangarView.swift; sourceTree = "<group>"; };
 		10FC25000000000000000013 /* RunView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunView.swift; sourceTree = "<group>"; };
+		7D7200000000000000000013 /* RunBlueprintView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunBlueprintView.swift; sourceTree = "<group>"; };
 		10FC25000000000000000014 /* InterfaceStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceStyle.swift; sourceTree = "<group>"; };
 		10FC25000000000000000015 /* BattleScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleScene.swift; sourceTree = "<group>"; };
 		10FC250000000000000000FB /* LiveHeroMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveHeroMeshPresentation.swift; sourceTree = "<group>"; };
@@ -173,6 +175,7 @@
 				10FC25000000000000000011 /* IskraApp.swift */,
 				10FC25000000000000000012 /* HangarView.swift */,
 				10FC25000000000000000013 /* RunView.swift */,
+				7D7200000000000000000013 /* RunBlueprintView.swift */,
 				10FC25000000000000000014 /* InterfaceStyle.swift */,
 				10FC25000000000000000015 /* BattleScene.swift */,
 				10FC250000000000000000FB /* LiveHeroMeshPresentation.swift */,
@@ -330,6 +333,7 @@
 				10FC25000000000000000001 /* IskraApp.swift in Sources */,
 				10FC25000000000000000002 /* HangarView.swift in Sources */,
 				10FC25000000000000000003 /* RunView.swift in Sources */,
+				7D7200000000000000000003 /* RunBlueprintView.swift in Sources */,
 				10FC25000000000000000004 /* InterfaceStyle.swift in Sources */,
 				10FC25000000000000000005 /* BattleScene.swift in Sources */,
 				10FC250000000000000000EB /* LiveHeroMeshPresentation.swift in Sources */,
@@ -426,12 +430,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 102;
+				CURRENT_PROJECT_VERSION = 103;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = IskraIOS/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
-				MARKETING_VERSION = 0.71.0;
+				MARKETING_VERSION = 0.72.0;
 				ISKRA_GALLERY_URL = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.verbario.iskra;
 				PRODUCT_NAME = Iskra;
@@ -448,12 +452,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 102;
+				CURRENT_PROJECT_VERSION = 103;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = IskraIOS/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
-				MARKETING_VERSION = 0.71.0;
+				MARKETING_VERSION = 0.72.0;
 				ISKRA_GALLERY_URL = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.verbario.iskra;
 				PRODUCT_NAME = Iskra;

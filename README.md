@@ -1,8 +1,10 @@
 # Протокол «Искра»
 
-Версия 0.71.0 · сборка 102
+Версия для проверки 0.72.0 · сборка 103
 
-[Скачать весь проект одним ZIP](https://github.com/hjj96/Iskra/releases/download/v0.71.0/Iskra-0.71.0-full-source.zip)
+[Скачать весь проект одним ZIP](https://github.com/hjj96/Iskra/archive/refs/heads/feature/blueprint-3d.zip)
+
+Нажмите **Робот** во время забега, чтобы осмотреть текущую 3D-сборку и открыть карту развития. [Сравнить силуэты роботов](ios/Docs/Iskra-3D.png).
 
 ## Запуск на iPhone или в симуляторе
 

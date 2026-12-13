@@ -771,6 +771,17 @@
         }
       }
     },
+    "В бой": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to battle"
+          }
+        }
+      }
+    },
     "В бой со стартовой сборкой": {
       "extractionState": "manual",
       "localizations": {
@@ -800,6 +811,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back to workshop"
+          }
+        }
+      }
+    },
+    "В плане": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned"
           }
         }
       }
@@ -892,6 +914,17 @@
         }
       }
     },
+    "Ветки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branches"
+          }
+        }
+      }
+    },
     "Взрывная приманка": {
       "extractionState": "manual",
       "localizations": {
@@ -910,6 +943,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use the current build for %@"
+          }
+        }
+      }
+    },
+    "Вид модели недоступен": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model preview unavailable"
           }
         }
       }
@@ -1152,6 +1196,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose an evolution"
+          }
+        }
+      }
+    },
+    "Выбрана другая ветка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another branch selected"
+          }
+        }
+      }
+    },
+    "Выбрать другой узел": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a different node"
           }
         }
       }
@@ -1761,6 +1827,17 @@
         }
       }
     },
+    "Детали шасси": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chassis parts"
+          }
+        }
+      }
+    },
     "Диск рикошетит от врага к врагу.": {
       "extractionState": "manual",
       "localizations": {
@@ -1845,6 +1922,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reach Form III"
+          }
+        }
+      }
+    },
+    "Достигнуто": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reached"
           }
         }
       }
@@ -2091,6 +2179,17 @@
         }
       }
     },
+    "Закрыто": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked"
+          }
+        }
+      }
+    },
     "Закрыть": {
       "extractionState": "manual",
       "localizations": {
@@ -2153,6 +2252,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrap cache"
+          }
+        }
+      }
+    },
+    "Запланировать": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan evolution"
           }
         }
       }
@@ -2509,6 +2619,17 @@
         }
       }
     },
+    "К паузе": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to pause"
+          }
+        }
+      }
+    },
     "К сборкам": {
       "extractionState": "manual",
       "localizations": {
@@ -2586,6 +2707,28 @@
         }
       }
     },
+    "Карта развития": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evolution map"
+          }
+        }
+      }
+    },
+    "Карточка робота": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robot blueprint"
+          }
+        }
+      }
+    },
     "Карточка сборки": {
       "extractionState": "manual",
       "localizations": {
@@ -2626,6 +2769,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cascade"
+          }
+        }
+      }
+    },
+    "Катализатор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalyst"
           }
         }
       }
@@ -2747,6 +2901,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Workshop"
+          }
+        }
+      }
+    },
+    "Контейнер элиты": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elite crate"
           }
         }
       }
@@ -3158,6 +3323,17 @@
         }
       }
     },
+    "Максимальный ранг": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum rank"
+          }
+        }
+      }
+    },
     "Маневровые репульсоры": {
       "extractionState": "manual",
       "localizations": {
@@ -3422,6 +3598,17 @@
         }
       }
     },
+    "На руках «Бастиона» стоят пушка и пулемёт, на плече — ракеты, за спиной — нанорой. Гусеницы заменяет сегментный хвост «Змеи».": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A cannon and a machine gun extend Bastion’s heavy arms. Shoulder missiles and a back-mounted nanoswarm complete the build. Serpent’s segmented tail replaces the tracks."
+          }
+        }
+      }
+    },
     "На старте — случайное орудие": {
       "extractionState": "manual",
       "localizations": {
@@ -3451,6 +3638,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tap Dash to get clear of an attack."
+          }
+        }
+      }
+    },
+    "Назад по дереву": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back one step"
           }
         }
       }
@@ -3609,6 +3807,17 @@
         }
       }
     },
+    "Не установлено": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not equipped"
+          }
+        }
+      }
+    },
     "Недоступно": {
       "extractionState": "manual",
       "localizations": {
@@ -3616,6 +3825,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Locked"
+          }
+        }
+      }
+    },
+    "Недоступно в этой вылазке": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable in this sortie"
           }
         }
       }
@@ -3774,6 +3994,28 @@
         }
       }
     },
+    "Облик доступен": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Form available"
+          }
+        }
+      }
+    },
+    "Облики": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forms"
+          }
+        }
+      }
+    },
     "Обмен чертежами": {
       "extractionState": "manual",
       "localizations": {
@@ -3902,6 +4144,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fire Tail"
+          }
+        }
+      }
+    },
+    "Один из катализаторов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any one catalyst"
           }
         }
       }
@@ -4199,6 +4452,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recoil Ring"
+          }
+        }
+      }
+    },
+    "Открывает карту развития на паузе": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pauses the game and opens the evolution map"
           }
         }
       }
@@ -4738,6 +5002,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rotate"
+          }
+        }
+      }
+    },
+    "Повернуть влево": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotate left"
+          }
+        }
+      }
+    },
+    "Повернуть вправо": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotate right"
           }
         }
       }
@@ -6205,6 +6491,17 @@
         }
       }
     },
+    "Сборка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build"
+          }
+        }
+      }
+    },
     "Сборка %@": {
       "extractionState": "manual",
       "localizations": {
@@ -6381,6 +6678,17 @@
         }
       }
     },
+    "Свободно": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty"
+          }
+        }
+      }
+    },
     "Связки": {
       "extractionState": "manual",
       "localizations": {
@@ -6399,6 +6707,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Collapsed"
+          }
+        }
+      }
+    },
+    "Сделать целью сборки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set as build goal"
           }
         }
       }
@@ -6773,6 +7092,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Omega chassis"
+          }
+        }
+      }
+    },
+    "Совместимые орудия": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatible weapons"
           }
         }
       }
@@ -7173,6 +7503,17 @@
         }
       }
     },
+    "Текущий облик": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current form"
+          }
+        }
+      }
+    },
     "Текущий черновик": {
       "extractionState": "manual",
       "localizations": {
@@ -7312,17 +7653,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heavy Weapons"
-          }
-        }
-      }
-    },
-    "На руках «Бастиона» стоят пушка и пулемёт, на плече — ракеты, за спиной — нанорой. Гусеницы заменяет сегментный хвост «Змеи».": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A cannon and a machine gun extend Bastion’s heavy arms. Shoulder missiles and a back-mounted nanoswarm complete the build. Serpent’s segmented tail replaces the tracks."
           }
         }
       }
@@ -7646,6 +7976,17 @@
         }
       }
     },
+    "Ур. %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lv. %lld"
+          }
+        }
+      }
+    },
     "Уровень %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -7877,6 +8218,17 @@
         }
       }
     },
+    "Формы шасси": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chassis forms"
+          }
+        }
+      }
+    },
     "Форсаж": {
       "extractionState": "manual",
       "localizations": {
@@ -8038,6 +8390,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Goal · %@"
+          }
+        }
+      }
+    },
+    "Цель выбрана": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal selected"
           }
         }
       }
@@ -8368,6 +8731,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Evolve any weapon"
+          }
+        }
+      }
+    },
+    "Эволюция": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evolution"
           }
         }
       }

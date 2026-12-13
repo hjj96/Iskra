@@ -239,6 +239,42 @@ final class IskraIOSUITests: XCTestCase {
         XCTAssertTrue(launch.waitForExistence(timeout: 5))
     }
 
+    func testRunBlueprintPreservesElapsedTimeAndPauseOrigin() {
+        let app = isolatedApp()
+        app.launch()
+        let launch = app.buttons["launchQuickSortie"]
+        XCTAssertTrue(launch.waitForExistence(timeout: 10))
+        for _ in 0..<2 where !launch.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        launch.tap()
+
+        let robot = app.buttons["runRobotCard"]
+        XCTAssertTrue(robot.waitForExistence(timeout: 8))
+        robot.tap()
+        let elapsed = app.descendants(matching: .any)["runBlueprintElapsed"]
+        XCTAssertTrue(elapsed.waitForExistence(timeout: 5))
+        let frozen = elapsed.label
+        app.buttons["runBlueprintRotateRight"].tap()
+        app.buttons["runBlueprintRotateLeft"].tap()
+        app.buttons["runBlueprintMap"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["runBlueprintNextStep"].waitForExistence(timeout: 4))
+        app.buttons["runBlueprintAssembly"].tap()
+        XCTAssertTrue(elapsed.waitForExistence(timeout: 4))
+        XCTAssertEqual(elapsed.label, frozen)
+        app.buttons["closeRunBlueprint"].tap()
+        XCTAssertTrue(robot.waitForExistence(timeout: 4))
+
+        app.buttons["pauseRun"].tap()
+        let inspectPaused = app.buttons["pauseRobotCard"]
+        XCTAssertTrue(inspectPaused.waitForExistence(timeout: 5))
+        inspectPaused.tap()
+        XCTAssertTrue(elapsed.waitForExistence(timeout: 5))
+        app.buttons["closeRunBlueprint"].tap()
+        let resume = app.buttons["resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 4))
+        resume.tap()
+        XCTAssertTrue(robot.waitForExistence(timeout: 4))
+    }
+
     func testQuickSortieCountdownAndCampaignAreSeparate() {
         let app = isolatedApp()
         app.launch()
