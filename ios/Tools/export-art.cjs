@@ -2,7 +2,7 @@
 'use strict';
 
 // Export the original models for SpriteKit and SwiftUI. The app only ships the PNGs.
-// Run with Node.js, Playwright, pngjs and Playwright Chromium installed.
+// Run with Node.js, Playwright, sharp, pngjs and Playwright Chromium installed.
 // ISKRA_CHROMIUM can point to an existing Chromium executable.
 const { chromium } = require('playwright');
 const { PNG } = require('pngjs');
@@ -325,11 +325,6 @@ function renderAssets() {
     }
   }
 
-  buildItemSprites();
-  save('pickup-experience', SPR.gems[0].cv);
-  save('pickup-scrap', SPR.items.scrap.cv);
-  save('pickup-repair', SPR.items.heal.cv);
-
   const robot = ROBOTS.find(item => item.id === 'iskra');
   const look = makeLook(robot, startPartsFor(robot), 0, 0);
   const mesh = buildRobot(look, robotPose(look, 0, { static: true, aim: Math.PI / 2 - 0.24 }));
@@ -430,6 +425,7 @@ async function exportAssets() {
     writeJSON(path.join(dataset, 'Contents.json'), { data: [{ filename, idiom: 'universal' }], info });
     writeJSON(path.join(dataset, filename), data);
   }
+  await require('./export-field-loot.cjs').exportFieldLoot(assets);
   console.log(`Exported ${Object.keys(renderedAssets.images).length} native image assets`);
 }
 

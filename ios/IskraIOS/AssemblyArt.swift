@@ -68,11 +68,10 @@ enum HeroAttachmentMotion {
 @MainActor
 final class AssemblyArt: SKNode {
     struct Frame {
-        let zoom: CGFloat
+        let focus: CGFloat
         let dim: CGFloat
         let speed: CGFloat
         var subjectLift: CGFloat = 0
-        var montageFocus: CGFloat?
     }
 
     struct Motion {
@@ -94,7 +93,6 @@ final class AssemblyArt: SKNode {
     private let jointGuides = SKShapeNode()
     private let socketField = SKShapeNode()
     private let socketKeys = SKShapeNode()
-    private let callout = SKLabelNode(fontNamed: "Menlo-Bold")
     private let guideLabels = ChassisPart.allCases.map { part in
         let label = SKLabelNode(fontNamed: "Menlo-Bold")
         label.text = part.chassisDefinition.code
@@ -126,9 +124,9 @@ final class AssemblyArt: SKNode {
         super.init()
         isHidden = true
         scan.strokeColor = Self.accent
-        scan.lineWidth = 8
+        scan.lineWidth = 4
         scanCore.strokeColor = .iskra(0xA0F5FF)
-        scanCore.lineWidth = 2
+        scanCore.lineWidth = 1
         guides.strokeColor = Self.accent
         guides.lineWidth = 0.8
         jointGuides.strokeColor = .iskra(0x9FDCFF)
@@ -140,10 +138,6 @@ final class AssemblyArt: SKNode {
         socketKeys.lineWidth = 1.25
         seal.strokeColor = .iskra(0xEAF6FF)
         seal.lineWidth = 1.8
-        callout.fontColor = .iskra(0xEAF6FF)
-        callout.fontSize = 9
-        callout.horizontalAlignmentMode = .left
-        callout.verticalAlignmentMode = .bottom
         speedLines.fillColor = .iskra(0xEAF6FF)
         speedLines.lineWidth = 0
         speedLines.zPosition = 94
@@ -153,8 +147,6 @@ final class AssemblyArt: SKNode {
             node.zPosition = 12
             addChild(node)
         }
-        callout.zPosition = 12
-        addChild(callout)
         for orbit in orbitHalos + orbits {
             orbit.zPosition = -0.5
             addChild(orbit)
@@ -165,42 +157,31 @@ final class AssemblyArt: SKNode {
     required init?(coder: NSCoder) { nil }
 
     static func framing(_ state: ChassisAssembly?, elapsed: Double? = nil, reduceMotion: Bool) -> Frame {
-        guard let state, !reduceMotion else { return Frame(zoom: 1, dim: 0, speed: 0) }
+        guard let state else { return Frame(focus: 0, dim: 0, speed: 0) }
         let t = bounded(elapsed ?? state.elapsed, 0, state.duration)
-        let stage = stageFraming(state, at: t)
-        guard state.montageCount > 1 else { return stage }
-        let progress = t / state.duration
-        let enter = state.montageIndex == 1 ? outCubic(segment(progress, 0, 0.23)) : 1
-        let leave = state.montageIndex == state.montageCount ? 1 - inOutCubic(segment(progress, 0.74, 1)) : 1
-        let focus = CGFloat(enter * leave)
-        return Frame(zoom: 1 + 0.58 * focus, dim: 0.44 * focus, speed: stage.speed,
-                     subjectLift: stage.subjectLift, montageFocus: focus)
-    }
-
-    private static func stageFraming(_ state: ChassisAssembly, at t: Double) -> Frame {
+        let focus = CGFloat(state.closeUpFocus(at: t, reducesMotion: reduceMotion))
+        if reduceMotion { return Frame(focus: 1, dim: 0.53, speed: 0) }
         switch state.kind {
         case .module:
-            if state.compact {
-                let focus = segment(t, 0, 0.12) * (1 - segment(t, state.commitTime, state.duration))
-                return Frame(zoom: 1 + CGFloat(0.32 * focus), dim: 0, speed: 0)
-            }
-            let zoom = 1 + 1.05 * outCubic(segment(t, 0, 0.47)) * (1 - inOutCubic(segment(t, state.duration - 0.45, state.duration)))
-            let dim = 0.55 * segment(t, 0, 0.2) * (1 - segment(t, state.duration - 0.4, state.duration))
-            let speed = segment(t, 0.05, 0.3) * (1 - segment(t, 1.02, 1.52))
-            return Frame(zoom: CGFloat(zoom), dim: CGFloat(dim), speed: CGFloat(speed))
+            let speed = state.compact ? 0 : segment(t, 0.05, 0.3) * (1 - segment(t, 1.02, 1.52))
+            return Frame(focus: focus, dim: 0.58 * focus, speed: CGFloat(speed))
         case .form:
-            if state.compact { return Frame(zoom: 1.2, dim: 0, speed: 0) }
-            let zoom = 1 + 0.75 * outCubic(segment(t, 0, 0.5)) * (1 - inOutCubic(segment(t, 2.45, 3.1)))
-            let dim = 0.8 * segment(t, 0, 0.4) * (1 - segment(t, 2.4, 3.0))
-            let flash = t > 1.55 && t < 1.75 ? 1.0 : 0
-            let speed = segment(t, 0.2, 0.6) * (1 - segment(t, 1.7, 2.4)) + flash
-            return Frame(zoom: CGFloat(zoom), dim: CGFloat(dim), speed: CGFloat(speed), subjectLift: formLift(t))
+            let speed = state.compact ? 0 : segment(t, 0.2, 0.6) * (1 - segment(t, 1.7, 2.4))
+            return Frame(focus: focus, dim: 0.66 * focus, speed: CGFloat(speed),
+                         subjectLift: state.compact ? 0 : formLift(t))
         }
     }
 
     func motion(_ state: ChassisAssembly?, elapsed: Double?, torso: Double, legs: Double,
                 reduceMotion: Bool) -> Motion? {
-        guard let state, !reduceMotion else { return nil }
+        guard let state else { return nil }
+        if reduceMotion {
+            // A fixed comparison shot. Keep the same viewing angle either side
+            // of the authoritative swap, without camera travel, spin or flash.
+            let fixed = state.kind == .form ? -Double.pi / 4 : angles(state, t: state.commitTime, torsoHeading: torso,
+                                                                      legsHeading: legs).torso
+            return Motion(build: state.displayChassis, torso: fixed, legs: fixed)
+        }
         let t = Self.bounded(elapsed ?? state.elapsed, 0, state.duration)
         let heading = angles(state, t: t, torsoHeading: torso, legsHeading: legs)
         switch state.kind {
@@ -214,27 +195,26 @@ final class AssemblyArt: SKNode {
             var motion = Motion(build: build, torso: heading.torso, legs: heading.legs)
             let shared = Self.keepsCarrier(part: part, old: state.before[part], new: state.after[part])
             if travel > 0, travel < 1 {
-                for (index, group) in Self.groups(part).enumerated() {
-                    let delay = part == .arms ? 0.12 : 0
-                    let q = Self.segment(travel, Double(index) * delay, 1 - Double(1 - index) * delay)
-                    let excursion = q < 0.5 ? Self.outCubic(2 * q) : 1 - Self.outBack(2 * q - 1)
+                for group in Self.groups(part) {
+                    let q = travel
+                    let excursion = q < 0.5 ? Self.outCubic(2 * q) : 1 - Self.inOutCubic(2 * q - 1)
                     let direction = HeroAttachmentMotion.direction(group)
                     let length = sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z)
-                    let distance = shared ? 2.8 : (state.compact ? 7.0 : 20.0)
+                    let distance = shared ? 6.0 : (state.compact ? 13.0 : 17.0)
                     var delta = direction * (distance * excursion / length)
-                    if !state.compact { delta.z += (shared ? 1 : 5) * sin(q * .pi) }
+                    delta.z += (shared ? 1 : 3) * sin(q * .pi)
                     let yaw = group == .legs ? heading.legs : heading.torso
                     motion.offsets[group] = HeroAttachmentMotion.project(delta, heading: yaw, scale: scale)
-                    if !state.compact {
-                        if shared {
-                            let side = group == .leftArm ? -0.5 : 0.5
-                            motion.rotations[group] = SIMD4(1, side, 0.25, 0.19 * sin(q * .pi))
-                        } else {
-                            let seed = Double(state.after[part].rank * 7 + 4)
-                            let sign = Self.modelHash(Double(group.rawValue + 7), seed) < 0.5 ? -1.0 : 1.0
-                            let turn = q < 0.5 ? 2 * q : 1 - Self.outCubic(2 * q - 1)
-                            motion.rotations[group] = SIMD4(0.4, sign * 0.3, 1, sign * 2.8 * turn)
-                        }
+                    if shared {
+                        let side = group == .leftArm ? -0.5 : 0.5
+                        motion.rotations[group] = SIMD4(1, side, 0.25, 0.19 * sin(q * .pi))
+                    } else {
+                        // Paired carriers swing out symmetrically and settle as
+                        // the socket closes. Avoid spinning a gun through the head.
+                        let sign = group == .leftArm ? -1.0 : 1.0
+                        let turn = sin(q * .pi)
+                        let yaw = (part == .arms ? 0.38 : 0.82) * turn
+                        motion.rotations[group] = SIMD4(0.4, sign * 0.3, 1, sign * yaw)
                     }
                 }
             }
@@ -246,8 +226,8 @@ final class AssemblyArt: SKNode {
         case .form:
             var motion = Motion(build: state.displayChassis, torso: heading.torso, legs: heading.legs)
             if state.compact {
-                motion.spread = t < state.commitTime ? 0.2 * Self.segment(t, 0.09, 0.32)
-                    : 0.2 * (1 - Self.outCubic(Self.segment(t, state.commitTime, 0.7)))
+                motion.spread = t < state.commitTime ? 0.52 * Self.segment(t, 0.09, 0.32)
+                    : 0.52 * (1 - Self.outCubic(Self.segment(t, state.commitTime, 0.7)))
             } else {
                 motion.lift = Self.formLift(t)
                 if state.hasCommitted {
@@ -272,7 +252,7 @@ final class AssemblyArt: SKNode {
     }
 
     func render(_ state: ChassisAssembly?, elapsed: Double?, heroAt: CGPoint, motion: Motion?,
-                sockets: [String: CGPoint], viewport: CGRect) {
+                sockets: [String: CGPoint]) {
         installationAnchor = nil
         guard let state, let motion else {
             isHidden = true
@@ -280,7 +260,6 @@ final class AssemblyArt: SKNode {
         }
         isHidden = false
         for node in [scan, scanCore, guides, jointGuides, socketField, socketKeys, seal] { node.isHidden = true }
-        callout.isHidden = true
         for orbit in orbitHalos + orbits { orbit.isHidden = true }
         for label in guideLabels { label.isHidden = true }
         let t = Self.bounded(elapsed ?? state.elapsed, 0, state.duration)
@@ -299,7 +278,7 @@ final class AssemblyArt: SKNode {
             // Stay on the same joint while both arms turn through the camera.
             let anchor = Self.groups(part).compactMap { displaced[$0] }.last ?? axis
             installationAnchor = anchor
-            renderModule(part, state: state, t: t, hero: heroAt, anchor: anchor, scale: scale, depth: 0, viewport: viewport)
+            renderModule(state: state, t: t, hero: heroAt, anchor: anchor, scale: scale, depth: 0)
         case .form:
             installationAnchor = displaced[.core] ?? axis
             guard !state.compact else { return }
@@ -337,19 +316,15 @@ final class AssemblyArt: SKNode {
         speedLines.alpha = min(1, 0.22 * speed)
     }
 
-    private func renderModule(_ part: ChassisPart, state: ChassisAssembly, t: Double, hero: CGPoint,
-                              anchor: CGPoint, scale: CGFloat, depth: CGFloat, viewport: CGRect) {
+    private func renderModule(state: ChassisAssembly, t: Double, hero: CGPoint,
+                              anchor: CGPoint, scale: CGFloat, depth: CGFloat) {
         let removeAt = state.compact ? 0.12 : 0.42
         let installAt = state.compact ? 0.20 : 0.60
         if t < removeAt {
-            if !state.compact { drawScan(at: hero, scale: scale, progress: t / removeAt, depth: depth) }
+            drawScan(at: hero, scale: scale, progress: t / removeAt, depth: depth)
             return
         }
-        let show = state.compact ? Self.segment(t, 0.12, 0.28) : Self.segment(t, 0.52, 0.92)
-        let hide = 1 - Self.segment(t, state.duration - (state.compact ? 0.195 : 0.35), state.duration)
-        let elbow = CGPoint(x: max(viewport.minX + 6, min(anchor.x + 24, viewport.maxX - 76)),
-                            y: min(anchor.y + 22, viewport.maxY - 16))
-        drawCallout(part, module: state.after[part], at: anchor, elbow: elbow, alpha: CGFloat(show * hide), depth: depth)
+        // Show only the mounting point on the rig. The HUD carries the rank.
         let grip = Self.segment(t, removeAt, state.commitTime)
         let gate = Self.segment(t, removeAt, installAt) * (1 - Self.segment(t, state.commitTime, state.commitTime + 0.17))
         drawSocket(at: anchor, scale: scale, progress: grip,
@@ -391,7 +366,7 @@ final class AssemblyArt: SKNode {
             return (torsoHeading - turn, legsHeading - turn)
         case .module(let part):
             let showAt = state.compact ? 0.12 : 0.42
-            let returnAt = state.duration - (state.compact ? 0.16 : 0.55)
+            let returnAt = state.duration * 0.83
             let q = Self.inOutCubic(Self.segment(t, 0, showAt)) * (1 - Self.inOutCubic(Self.segment(t, returnAt, state.duration)))
             let yaw: Double = switch part {
             case .head: .pi / 2 - 0.35
@@ -502,25 +477,6 @@ final class AssemblyArt: SKNode {
         jointGuides.alpha = alpha * 0.81
         jointGuides.zPosition = depth + 2.1
         jointGuides.isHidden = false
-    }
-
-    private func drawCallout(_ part: ChassisPart, module: ChassisModule, at anchor: CGPoint, elbow: CGPoint,
-                             alpha: CGFloat, depth: CGFloat) {
-        guard alpha > 0.01 else { return }
-        let line = CGMutablePath()
-        line.move(to: anchor)
-        line.addLine(to: elbow)
-        line.addLine(to: CGPoint(x: elbow.x + 70 * alpha, y: elbow.y))
-        guides.path = line
-        guides.zPosition = depth + 3
-        guides.alpha = alpha
-        guides.isHidden = false
-        let grade = ["", "I", "II", "III", "IV", "V"][module.rank]
-        callout.text = "\(part.chassisDefinition.code) · МК-\(grade)"
-        callout.position = CGPoint(x: elbow.x + 2, y: elbow.y + 2)
-        callout.zPosition = depth + 3
-        callout.alpha = alpha
-        callout.isHidden = false
     }
 
     private func drawSeal(at point: CGPoint, radius: CGFloat, alpha: CGFloat, depth: CGFloat) {

@@ -45,6 +45,28 @@ final class CampaignFieldRewardsTests: XCTestCase {
         XCTAssertEqual(CampaignFieldRewards.cacheLoot(random: { 0.90 }), .freeze)
     }
 
+    func testCachePulseIsConsumedOnceAndHitsOnlyNearbyMachines() throws {
+        let battle = Battle(seed: 40, armoryEnabled: true)
+        battle.deployBoss(.hammer, campaignEntry: .init(x: 120, y: 0))
+        battle.deployEnemy(.brute, at: .init(x: 160, y: 0))
+        battle.deployEnemy(.brute, at: .init(x: 600, y: 0))
+        let boss = try XCTUnwrap(battle.units.firstIndex { $0.boss == .hammer })
+        battle.time = battle.units[boss].phaseUntil + 0.1 // Arrival grants temporary immunity.
+        let nearby = try XCTUnwrap(battle.units.firstIndex { $0.kind == .brute })
+        let far = try XCTUnwrap(battle.units.lastIndex { $0.kind == .brute })
+        let original = battle.units.map(\.health)
+        battle.drop(.emp, at: .zero, value: 0)
+        XCTAssertEqual(battle.snapshot.pickups.first?.kind, .emp)
+        battle.gatherLoot(1 / 60)
+        XCTAssertTrue(battle.snapshot.pickups.isEmpty)
+        XCTAssertEqual(battle.units[boss].health, original[boss] * 0.96, accuracy: 1e-6)
+        XCTAssertLessThan(battle.units[nearby].health, original[nearby])
+        XCTAssertEqual(battle.units[far].health, original[far])
+        let after = battle.units.map(\.health)
+        battle.gatherLoot(1 / 60)
+        XCTAssertEqual(battle.units.map(\.health), after)
+    }
+
     func testEarlyCacheSweptHitsCanFitEveryEditionWithoutAddingAKill() throws {
         for rarity in [WeaponRarity.rare, .epic, .legendary] {
             let equipped = try XCTUnwrap(EquippedWeapon(weapon: .blaster, slot: .armR, level: 4))

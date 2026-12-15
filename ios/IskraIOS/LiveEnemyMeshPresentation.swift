@@ -1,5 +1,6 @@
 import Foundation
 import SpriteKit
+import IskraCore
 
 /// Keeps the nearby enemy poses live while the authored atlases carry the rest of the horde.
 @MainActor
@@ -9,11 +10,18 @@ final class LiveEnemyMeshPresentation {
     @MainActor private final class Slot {
         let projection = LiveHeroMeshPresentation(family: .enemy)
         var model: String?
+        var lastStrideSample: Int?
         var pose: LiveHeroMeshPresentation.Pose?
     }
 
     private var active: [Int: Slot] = [:]
     private var available: [Slot] = []
+    private var cadence = EnemyPoseCadence()
+
+    func recordFrame(at time: TimeInterval) {
+        cadence.recordFrame(at: time)
+    }
+
     private var seen: Set<Int> = []
 
     static func cyclePeriod(for model: String) -> Double? {
@@ -58,8 +66,11 @@ final class LiveEnemyMeshPresentation {
         let phase = weight == 0 ? 0 : stridePhase - floor(stridePhase)
         let pose = LiveHeroMeshPresentation.Pose(torsoHeading: heading, legsHeading: heading, headHeading: heading,
                                                  stridePhase: phase, strideWeight: weight, recoil: 0)
-        let needsPaint = slot.pose.map { Self.needsPaint(from: $0, to: pose) } ?? true
+        let sample = cadence.strideSample(for: id)
+        let refreshStride = sample == nil || sample != slot.lastStrideSample
+        let needsPaint = slot.pose.map { Self.needsPaint(from: $0, to: pose, refreshStride: refreshStride) } ?? true
         if slot.model != model || needsPaint {
+            slot.lastStrideSample = sample
             slot.pose = pose
             slot.model = model
         }
@@ -85,10 +96,12 @@ final class LiveEnemyMeshPresentation {
         slot.projection.recycle()
         slot.model = nil
         slot.pose = nil
+        slot.lastStrideSample = nil
         available.append(slot)
     }
 
-    private static func needsPaint(from previous: LiveHeroMeshPresentation.Pose, to next: LiveHeroMeshPresentation.Pose) -> Bool {
+    private static func needsPaint(from previous: LiveHeroMeshPresentation.Pose, to next: LiveHeroMeshPresentation.Pose,
+                                   refreshStride: Bool) -> Bool {
         let turn = (next.torsoHeading - previous.torsoHeading).truncatingRemainder(dividingBy: 2 * .pi)
         let headingChange = min(abs(turn), 2 * .pi - abs(turn))
         let phaseChange = abs(next.stridePhase - previous.stridePhase)
@@ -96,6 +109,6 @@ final class LiveEnemyMeshPresentation {
         return headingChange > .pi / 120
             || (previous.strideWeight == 0) != (next.strideWeight == 0)
             || abs(next.strideWeight - previous.strideWeight) > 0.02
-            || animationChange * max(previous.strideWeight, next.strideWeight) > 1 / 120
+            || (refreshStride && animationChange * max(previous.strideWeight, next.strideWeight) > 1 / 120)
     }
 }

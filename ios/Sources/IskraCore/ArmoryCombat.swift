@@ -103,7 +103,12 @@ public enum WeaponVisualBudget {
     public static let renderLimit = 88
 
     public static func active(_ effects: [WeaponEffectState], at visualTime: Double) -> [WeaponEffectState] {
-        let visible = effects.filter { visualTime >= $0.time && visualTime - $0.time < $0.duration }
+        // The carried swarm is rendered continuously, independent of damage
+        // ticks. Secondary goo and saw clouds have fixed world-space origins.
+        let visible = effects.filter {
+            !($0.weapon == .nanites && $0.kind == .zone && $0.usesMountedOrigin)
+                && visualTime >= $0.time && visualTime - $0.time < $0.duration
+        }
         guard visible.count > renderLimit else { return visible }
         var excess = visible.count - renderLimit
         let protected = visible.filter { effect in
@@ -1247,10 +1252,13 @@ extension Battle {
 
     private func spreadNanites(_ mount: EquippedWeapon, _ stats: WeaponStats, _ state: inout MountedWeaponRuntime) {
         guard state.cooldown <= 0 else { return }
-        let radius = stats.number("radius") * stats.number("area", default: 1) * armoryArea
+        let radius = NaniteSwarm(stats: stats, area: armoryArea, evolution: mount.evolution).radius
         state.cooldown = stats.number("tick")
         let candidates = targets(from: position, within: radius)
-        emitWeapon(.zone, mount, from: position, radius: radius, duration: stats.number("tick") * outputCooldown + 0.03)
+        // Keep the hit event and ID sequence for replay, but mark it as a
+        // mounted pulse so it does not spawn another stationary particle field.
+        emitWeapon(.zone, mount, from: position, radius: radius,
+                   duration: stats.number("tick") * outputCooldown + 0.03, mountedOrigin: true)
         let isRepairSwarm = mount.evolution == .repairSwarm
         let repairOrigin = isRepairSwarm ? muzzle(for: mount, direction: facing) : position
         var repaired = 0

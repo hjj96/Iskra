@@ -113,6 +113,8 @@ final class BattleScene: SKScene {
     private let muzzleSpark = SKShapeNode()
     private let muzzleCore = SKShapeNode()
     private let heroShadow = SKShapeNode(ellipseOf: CGSize(width: 40, height: 15))
+    private let heroGroundLight = SKSpriteNode()
+    private let fittingLight = SKSpriteNode()
     private let heroRing = SKShapeNode(ellipseOf: CGSize(width: 44, height: 30))
     private let heroLocator = SKNode()
     private let heroLocatorKeyline = SKShapeNode()
@@ -179,8 +181,6 @@ final class BattleScene: SKScene {
     private var interpolationFrame: InterpolationFrame?
     private var latest: BattleSnapshot
     private var phaseCameraOffset = CGPoint.zero
-    private var assemblyCameraZoom: CGFloat = 1
-    private var assemblyCameraLift: CGFloat = 0
     private var suspendedCinematicSubframe: Double?
     private var frameTime: TimeInterval?
     private var remainder = 0.0
@@ -204,9 +204,11 @@ final class BattleScene: SKScene {
     private var serpentineMotion = SerpentineTail()
     private var previousSerpentineMotion = SerpentineTail()
     private var mixedHeroSelection: (chassis: ChassisBuild, form: ChassisForm, loadout: RobotLoadout,
-                                     fit: LiveMixedHeroFit?, sockets: Set<String>)?
+                                     wrist: MountSlot?, fit: LiveMixedHeroFit?, sockets: Set<String>)?
     private var heroSockets: [String: CGPoint] = [:]
     private var preparedAssemblyID: Int?
+    private var weaponFitting: WeaponFitting?
+    var fittingMount: EquippedWeapon? { weaponFitting?.mount }
     private var mixedHeroRackLaunches: [MountSlot: Double] = [:]
 
     private struct CachedActorPose {
@@ -447,6 +449,20 @@ final class BattleScene: SKScene {
             resetClock()
             return
         }
+        // The next hand may already be queued. Keep its choices hidden until
+        // the attachment is seated, without advancing combat or the replay.
+        if var stage = weaponFitting {
+            stage.advance(seconds: min(5 * Self.tick, max(0, currentTime - (frameTime ?? currentTime))))
+            weaponFitting = stage.isComplete ? nil : stage
+            frameTime = currentTime
+            renderWorld(fraction: 1)
+            if stage.isComplete {
+                stopInput()
+                resetClock()
+                publishSnapshot()
+            }
+            return
+        }
         guard latest.phase == .playing else {
             if showsVictoryWreck { advanceVictoryWreck(to: currentTime) } else { resetClock() }
             return
@@ -454,8 +470,13 @@ final class BattleScene: SKScene {
         defer { frameTime = currentTime }
         guard let frameTime else { return }
 
+        liveEnemies.recordFrame(at: currentTime)
+
         // Bound catch-up after a stall. Foregrounding always starts with a fresh clock.
-        remainder += min(max(currentTime - frameTime, 0), 5 * Self.tick)
+        let activeThrust = latest.isDashing && latest.dashLaunchPoint != nil
+            && latest.overdriveTransitionElapsed == nil && latest.chassisAssembly == nil && !latest.bossSalvagePending
+        let playbackRate = activeThrust && !prefersReducedMotion ? PhaseBlinkSplit.dashPlaybackRate : 1
+        remainder += min(max(currentTime - frameTime, 0), 5 * Self.tick) * playbackRate
         var advanced = false
         let wasMorphing = latest.overdriveTransitionElapsed != nil
         let previousAssembly = latest.chassisAssembly?.id
@@ -473,7 +494,6 @@ final class BattleScene: SKScene {
             advanceSkitterGaits()
             let visualStep = latest.visualTime - previous.visualTime
             advancePhaseCamera(seconds: visualStep)
-            advanceAssemblyCamera(seconds: visualStep)
             if previous.chassisAssembly == nil, latest.chassisAssembly != nil { stopInput() }
             if !previous.bossSalvagePending, latest.bossSalvagePending { stopInput() }
             let distance = hypot(latest.playerPosition.x - previous.playerPosition.x,
@@ -530,13 +550,13 @@ final class BattleScene: SKScene {
     }
 
     func requestDash() {
-        guard !suspended, latest.phase == .playing, latest.overdriveTransitionElapsed == nil,
+        guard !suspended, weaponFitting == nil, latest.phase == .playing, latest.overdriveTransitionElapsed == nil,
               latest.chassisAssembly == nil, !latest.bossSalvagePending else { return }
         dashQueued = true
     }
 
     func requestOverdrive() {
-        guard !suspended, latest.phase == .playing, latest.overdriveTransitionElapsed == nil,
+        guard !suspended, weaponFitting == nil, latest.phase == .playing, latest.overdriveTransitionElapsed == nil,
               latest.chassisAssembly == nil, !latest.bossSalvagePending else { return }
         overdriveQueued = true
     }
@@ -544,8 +564,7 @@ final class BattleScene: SKScene {
     func setSuspended(_ suspended: Bool) {
         guard self.suspended != suspended else { return }
         if suspended, latest.phase == .playing,
-           latest.phaseBlinkSplit != nil || phaseCameraOffset != .zero || latest.chassisAssembly != nil
-            || assemblyCameraZoom != 1 || assemblyCameraLift != 0 {
+           latest.phaseBlinkSplit != nil || phaseCameraOffset != .zero || latest.chassisAssembly != nil {
             suspendedCinematicSubframe = remainder
         }
         self.suspended = suspended
@@ -585,8 +604,13 @@ final class BattleScene: SKScene {
     private func refreshMotionPreference() {
         let reducedMotion = prefersReducedMotion
         battle.setChassisAssemblyReducedMotion(reducedMotion)
-        let redraw = latest.phaseBlinkSplit != nil || latest.chassisAssembly != nil || latest.bossSalvagePending
-            || assemblyCameraZoom != 1 || assemblyCameraLift != 0
+        let endFitting = reducedMotion && weaponFitting?.quiet == false
+        if endFitting {
+            weaponFitting = nil
+            resetClock()
+            publishSnapshot()
+        }
+        let redraw = endFitting || latest.phaseBlinkSplit != nil || latest.chassisAssembly != nil || latest.bossSalvagePending
         if redraw {
             let subframe = suspendedCinematicSubframe ?? (!suspended && latest.phase == .playing ? remainder : nil)
             renderWorld(fraction: subframe.map { CGFloat($0 / Self.tick) } ?? 1, subframe: subframe ?? 0)
@@ -599,15 +623,15 @@ final class BattleScene: SKScene {
     }
 
     func chooseUpgrade(_ upgrade: Upgrade) {
-        guard latest.phase == .choosingUpgrade else { return }
+        guard latest.phase == .choosingUpgrade, weaponFitting == nil else { return }
         battle.choose(upgrade)
         finishCommand()
     }
 
     func chooseArmory(_ choice: ArmoryChoice) {
-        guard latest.phase == .choosingUpgrade else { return }
+        guard latest.phase == .choosingUpgrade, weaponFitting == nil else { return }
         battle.choose(choice)
-        finishCommand()
+        finishCommand(revealing: choice.weapon)
     }
 
     func cancelChassisBranch() {
@@ -690,12 +714,12 @@ final class BattleScene: SKScene {
     }
 
     func rerollArmory() {
-        guard latest.phase == .choosingUpgrade, battle.rerollArmoryChoices() else { return }
+        guard latest.phase == .choosingUpgrade, weaponFitting == nil, battle.rerollArmoryChoices() else { return }
         finishCommand()
     }
 
     func banishArmory(_ choice: ArmoryChoice) {
-        guard latest.phase == .choosingUpgrade, battle.banish(choice) else { return }
+        guard latest.phase == .choosingUpgrade, weaponFitting == nil, battle.banish(choice) else { return }
         finishCommand()
     }
 
@@ -705,8 +729,23 @@ final class BattleScene: SKScene {
         finishCommand()
     }
 
-    private func finishCommand() {
+    private func finishCommand(revealing weapon: WeaponID? = nil) {
+        let prior = latest.loadout
         latest = battle.snapshot
+        // The player can alter a mount or redeem a reserve from the pause
+        // screen. Never resume the close-up with a stale set of sockets.
+        if let stage = weaponFitting, latest.loadout != stage.after || latest.result != nil ||
+            latest.chassisAssembly != nil || latest.bossSalvagePending {
+            weaponFitting = nil
+        }
+        if let weapon, let prior, let next = latest.loadout, let chassis = latest.chassis,
+           latest.result == nil, !latest.bossSalvagePending, latest.chassisAssembly == nil,
+           let stage = WeaponFitting(before: prior, after: next, weapon: weapon, quiet: prefersReducedMotion) {
+            weaponFitting = stage
+            if let fit = LiveMixedHeroFit.match(robot: robotID, chassis: chassis, loadout: next, isolating: stage.mount.slot) {
+                LiveHeroMeshPresentation.prepareMixedHero(fit)
+            }
+        }
         previous = latest
         stopInput()
         resetClock()
@@ -804,6 +843,16 @@ final class BattleScene: SKScene {
         assemblyArt.speedLines.zPosition = 90
         battleCamera.addChild(assemblyArt.speedLines)
 
+        for pool in [heroGroundLight, fittingLight] {
+            pool.texture = assemblyExposure.texture
+            pool.color = UIColor.iskra(0x46E3FF)
+            pool.colorBlendFactor = 1
+            pool.blendMode = .add
+            pool.isHidden = true
+            actors.addChild(pool)
+        }
+        heroGroundLight.zPosition = 0.16
+        liveMixedHero.enableCombatRim()
         heroShadow.fillColor = UIColor.black.withAlphaComponent(0.52)
         heroShadow.lineWidth = 0
         heroShadow.zPosition = 0.2
@@ -907,34 +956,22 @@ final class BattleScene: SKScene {
         if hypot(phaseCameraOffset.x, phaseCameraOffset.y) < 0.125 { phaseCameraOffset = .zero }
     }
 
-    private func advanceAssemblyCamera(seconds: Double) {
-        let state = latest.chassisAssembly
-        guard state != nil || assemblyCameraZoom != 1 || assemblyCameraLift != 0 else { return }
-        let quiet = prefersReducedMotion
-        let frame = AssemblyArt.framing(state, reduceMotion: quiet)
-        let lift = assemblyFocus(state, elapsed: state?.elapsed, frame: frame, reduceMotion: quiet)
-        assemblyCameraZoom = Self.cameraApproach(assemblyCameraZoom, target: frame.zoom, seconds: seconds, rate: 10)
-        assemblyCameraLift = Self.cameraApproach(assemblyCameraLift, target: lift, seconds: seconds, rate: 8)
-        if state == nil {
-            if abs(assemblyCameraZoom - 1) < 0.0001 { assemblyCameraZoom = 1 }
-            if abs(assemblyCameraLift) < 0.01 { assemblyCameraLift = 0 }
-        }
-    }
-
-    private static func cameraApproach(_ value: CGFloat, target: CGFloat, seconds: Double, rate: Double) -> CGFloat {
-        target + (value - target) * CGFloat(exp(-seconds * rate))
+    private func assemblyZoom(_ state: ChassisAssembly?, frame: AssemblyArt.Frame) -> CGFloat {
+        guard let state else { return 1 }
+        let base = max(0.79, 400 / max(1, size.width))
+        let usableHeight = max(size.height * 0.54, size.height - combatHeaderInset - combatDockInset)
+        let zoom = state.closeUpZoom(robot: robotID, viewportWidth: Double(size.width * base),
+                                     viewportHeight: Double(usableHeight * base))
+        return 1 + CGFloat(zoom - 1) * frame.focus
     }
 
     private func assemblyFocus(_ state: ChassisAssembly?, elapsed: Double?, frame: AssemblyArt.Frame,
                                reduceMotion: Bool) -> CGFloat {
-        guard let state, let elapsed, !reduceMotion else { return 0 }
-        let arrival = min(1, elapsed / (state.compact ? 0.12 : 0.26))
-        let departure = min(1, max(0, (state.duration - elapsed) / (state.compact ? 0.18 : 0.35)))
-        let focus = frame.montageFocus ?? CGFloat(arrival * departure * departure * (3 - 2 * departure))
-        let installed = min(1, max(0, (elapsed - state.commitTime) / 0.20))
+        guard let state, let elapsed else { return 0 }
+        let installed = reduceMotion ? 1 : min(1, max(0, (elapsed - state.commitTime) / 0.20))
         let formScale = state.beforeForm.scale + (state.afterForm.scale - state.beforeForm.scale) * installed
-        let bodyCenter = 28 * robotID.prototype.buildScale * formScale
-        return (CGFloat(bodyCenter) + frame.subjectLift) * focus
+        let bodyCenter = 29 * robotID.prototype.buildScale * formScale
+        return (CGFloat(bodyCenter) + frame.subjectLift) * frame.focus
     }
 
     private func assemblyImpact(subframe: Double, scale: CGFloat, reduceMotion: Bool)
@@ -977,21 +1014,48 @@ final class BattleScene: SKScene {
         let elapsed = renderTime(fraction: fraction)
         assemblyArt.renderSpeedLines(speed: framing.speed, time: elapsed, size: size)
         let battleTime = gameplayTime(fraction: fraction)
-        let spiderLeap = assembly == nil ? heroSpiderLeap(at: battleTime) : nil
+        let spiderLeap = assembly == nil && weaponFitting == nil ? heroSpiderLeap(at: battleTime) : nil
         let blink = latest.phaseBlinkSplit
-        let isMorphing = latest.overdriveTransitionElapsed != nil || assembly != nil
+        let isMorphing = latest.overdriveTransitionElapsed != nil || assembly != nil || weaponFitting != nil
         let splitElapsed = (blink?.elapsed ?? 0) + (isMorphing ? 0 : subframe)
         let activeSplit = splitElapsed < PhaseBlinkSplit.duration ? blink : nil
-        let phasePose = phaseBlinkArt.render(split: reducedMotion || isMorphing ? nil : activeSplit, elapsed: splitElapsed,
-                                             heroAt: position, robot: robotID, formScale: latest.chassis?.form.scale ?? 1)
+        // The live rig and its ribbons sample one trajectory. Only true
+        // teleports get a camera jump, twin endpoint bursts and six ghosts.
+        let thrust: PhaseBlinkSplit?
+        if !isMorphing, !reducedMotion, blink == nil, spiderLeap == nil, latest.isDashPoseActive,
+           let origin = latest.dashLaunchPoint {
+            let from = previous.isDashPoseActive && previous.dashProgress <= latest.dashProgress
+                ? previous.dashProgress : 0
+            let progress = from + (latest.dashProgress - from) * Double(fraction)
+            let current = Vector2(x: Double(position.x), y: Double(position.y / Self.groundScale))
+            thrust = PhaseBlinkSplit.thrust(origin: origin, current: current, progress: progress)
+        } else {
+            thrust = nil
+        }
+        let heroSplit: PhaseBlinkSplit? = reducedMotion || isMorphing ? nil : (activeSplit ?? thrust).flatMap {
+            $0.origin == $0.destination ? nil : $0
+        }
+        let heroSplitElapsed = thrust?.elapsed ?? splitElapsed
         let cameraTarget = blink == nil ? position : latestPosition
         let retention = CGFloat(exp(-subframe * Self.phaseCameraFollowRate))
         let assemblyLiftTarget = assemblyFocus(assembly, elapsed: assemblyTime, frame: framing,
                                                reduceMotion: reducedMotion)
-        let cinematicLift = reducedMotion ? 0 : Self.cameraApproach(assemblyCameraLift, target: assemblyLiftTarget,
-                                                                    seconds: subframe, rate: 8)
-        let cinematicZoom = reducedMotion ? 1 : Self.cameraApproach(assemblyCameraZoom, target: framing.zoom,
-                                                                    seconds: subframe, rate: 10)
+        // The eased framing curve is sampled at render time. A second camera
+        // filter would leave the player zoomed in after the next reward opens.
+        let cinematicLift: CGFloat
+        let cinematicZoom: CGFloat
+        if let stage = weaponFitting {
+            let frameScale = latest.chassis?.form.scale ?? 1
+            let modelScale = ChassisGait.modelScale(robot: robotID, formScale: frameScale)
+            let base = max(0.79, 400 / max(1, size.width))
+            let height = max(size.height * 0.54, size.height - combatHeaderInset - combatDockInset)
+            cinematicLift = CGFloat(30 * robotID.prototype.buildScale * frameScale * stage.focus)
+            cinematicZoom = CGFloat(stage.zoom(modelScale: modelScale, width: Double(size.width * base),
+                                                height: Double(height * base)))
+        } else {
+            cinematicLift = assemblyLiftTarget
+            cinematicZoom = assemblyZoom(assembly, frame: framing)
+        }
         let cameraOffset: CGPoint = reducedMotion ? .zero : phaseCameraOffset
         let groundCamera = CGPoint(x: cameraTarget.x + cameraOffset.x * retention,
                                    y: cameraTarget.y + cameraOffset.y * retention)
@@ -1015,9 +1079,10 @@ final class BattleScene: SKScene {
         grid.place(around: battleCamera.position)
         let viewport = groundedView.offsetBy(dx: jolt.x, dy: jolt.y)
         wreckViewport = viewport
-        assemblyDim.isHidden = framing.dim <= 0
+        let dim = weaponFitting.map { CGFloat($0.focus * 0.68) } ?? framing.dim
+        assemblyDim.isHidden = dim <= 0
         if !assemblyDim.isHidden {
-            assemblyDim.alpha = framing.dim
+            assemblyDim.alpha = dim
             if assemblyDim.size != size { assemblyDim.size = size }
         }
         if !reducedMotion, latest.chassis?.hasBranch(.legs, .b, minimumRank: 5) == true {
@@ -1036,8 +1101,10 @@ final class BattleScene: SKScene {
             halfExtent: Vector2(x: Double(size.width * lensScale / 2),
                                 y: Double(size.height * lensScale / (2 * Self.groundScale)))
         )
-        encounterViewport = battleViewport
-        battle.setPrototypeOverdriveViewport(battleViewport)
+        if weaponFitting == nil {
+            encounterViewport = battleViewport
+            battle.setPrototypeOverdriveViewport(battleViewport)
+        }
         groundWarnings.removeAll()
         worldPresentation.render(latest, operation: latest.operation, viewport: viewport, warnings: &groundWarnings,
                                  reduceMotion: reducedMotion, cameraScale: scale,
@@ -1047,12 +1114,15 @@ final class BattleScene: SKScene {
         let heading = latest.playerOrientation
         let fitting = assemblyArt.motion(assembly, elapsed: assemblyTime, torso: heading.torsoHeading,
                                          legs: heading.legsHeading, reduceMotion: reducedMotion)
-        let showsAssembly = fitting != nil
+        let showsAssembly = fitting != nil || weaponFitting != nil
         heroSockets = renderHero(at: position, time: elapsed, fraction: fraction, lift: lift, spiderLeap: spiderLeap,
-                                 split: phasePose == nil ? nil : activeSplit, splitElapsed: splitElapsed,
+                                 split: heroSplit, splitElapsed: heroSplitElapsed,
                                  assembly: assembly, fitting: fitting, reduceMotion: reducedMotion)
-        assemblyArt.render(assembly, elapsed: assemblyTime, heroAt: position, motion: fitting,
-                           sockets: heroSockets, viewport: viewport)
+        let phasePose = phaseBlinkArt.render(split: heroSplit, elapsed: heroSplitElapsed,
+                                             heroAt: position, robot: robotID, formScale: latest.chassis?.form.scale ?? 1,
+                                             sockets: heroSockets)
+        assemblyArt.render(assembly, elapsed: assemblyTime, heroAt: position, motion: reducedMotion ? nil : fitting,
+                           sockets: heroSockets)
         assemblyExposure.isHidden = impact.exposure == 0
         if !assemblyExposure.isHidden {
             let anchor = assemblyArt.installationAnchor ?? centeredCamera
@@ -1068,7 +1138,7 @@ final class BattleScene: SKScene {
                            showsHero: !showsAssembly && phasePose == nil, reducedMotion: reducedMotion, zoom: scale)
         renderSpiderSalvage(at: position, lift: lift, visualTime: elapsed, battleTime: battleTime,
                             showsHero: !showsAssembly && phasePose == nil, reducedMotion: reducedMotion, zoom: scale)
-        heroShadow.alpha = phasePose == nil && assembly == nil ? 1 : 0.26
+        heroShadow.alpha = heroSplit == nil && assembly == nil ? 1 : 0.26
         let showsBlinkAfterimages = renderDashAfterimages(at: elapsed, viewport: viewport, reduceMotion: reducedMotion)
         renderCoreShieldLinks(from: interpolation.enemies, fraction: fraction, viewport: viewport, reduceMotion: reducedMotion)
         captureBossWrecks(reduceMotion: reducedMotion)
@@ -1087,7 +1157,8 @@ final class BattleScene: SKScene {
         let orbitals = renderShots(from: interpolation.projectiles, heroAt: position, fraction: fraction,
                                     viewport: viewport, reduceMotion: reducedMotion)
         renderWebGlobs(from: interpolation.webs, fraction: fraction, viewport: viewport)
-        renderRewards(from: interpolation.pickups, fraction: fraction, viewport: viewport)
+        renderRewards(from: interpolation.pickups, fraction: fraction, viewport: viewport,
+                      time: elapsed, reduceMotion: reducedMotion)
         renderTelegraphs(at: elapsed, in: viewport, reduceMotion: reducedMotion)
         renderDockkeeperShutters(at: elapsed, in: viewport)
         renderReaperGhosts(in: viewport, fraction: fraction)
@@ -1096,6 +1167,9 @@ final class BattleScene: SKScene {
             guard $0.mechanic == .phaseBlink else { return true }
             return !(($0.kind == .beam && suppressPhaseBeam) || ($0.kind == .blast && showsPhaseBursts))
         }
+        armoryPresentation.renderNanites(showsAssembly || phasePose != nil ? nil : latest.naniteSwarm,
+                                          at: position, lift: lift, depth: depth(at: position), time: battleTime,
+                                          reduceMotion: reducedMotion, warnings: groundWarnings)
         armoryPresentation.renderEffects(latest.weaponEffects, chassis: chassisEffects,
                                          editions: latest.editionEvents, prototype: latest.prototypeOverdriveEffects, time: elapsed,
                                          reducedMotion: reducedMotion, zoom: scale,
@@ -1351,7 +1425,7 @@ final class BattleScene: SKScene {
                             spiderLeap: SpiderLeapPose?, split: PhaseBlinkSplit?, splitElapsed: Double,
                             assembly: ChassisAssembly?, fitting: AssemblyArt.Motion?, reduceMotion: Bool) -> [String: CGPoint] {
         let build = fitting?.build ?? assembly?.displayChassis ?? latest.chassis ?? standardChassis
-        let loadout = latest.loadout ?? RobotLoadout()
+        let loadout = weaponFitting?.loadout ?? latest.loadout ?? RobotLoadout()
         // A rank installs before its separate form reveal. Keep trim and scale
         // on the staged form until its own strike, including on a resumed run.
         let displayForm = assembly?.displayForm ?? build.form
@@ -1362,15 +1436,23 @@ final class BattleScene: SKScene {
                 LiveHeroMeshPresentation.prepareMixedHero(next)
             }
         }
-        if mixedHeroSelection?.chassis != build || mixedHeroSelection?.form != displayForm || mixedHeroSelection?.loadout != loadout {
-            let fit = LiveMixedHeroFit.match(robot: robotID, chassis: build, loadout: loadout, displayForm: displayForm)
-            mixedHeroSelection = (build, displayForm, loadout, fit, BattleArmoryPresentation.requiredLiveSockets(for: loadout))
+        let wrist = weaponFitting?.mount.slot
+        if mixedHeroSelection?.chassis != build || mixedHeroSelection?.form != displayForm ||
+            mixedHeroSelection?.loadout != loadout || mixedHeroSelection?.wrist != wrist {
+            let fit = LiveMixedHeroFit.match(robot: robotID, chassis: build, loadout: loadout,
+                                             displayForm: displayForm, isolating: wrist)
+            mixedHeroSelection = (build, displayForm, loadout, wrist, fit, BattleArmoryPresentation.requiredLiveSockets(for: loadout))
             mixedHeroRackLaunches.removeAll(keepingCapacity: true)
         }
 
         heroShadow.position = position
+        heroGroundLight.isHidden = split != nil
+        heroGroundLight.position = position
+        let footprint = CGFloat(displayForm.scale)
+        heroGroundLight.size = CGSize(width: 118 * footprint, height: 80 * footprint)
+        heroGroundLight.alpha = latest.isOverdriven ? 0.26 : 0.17
         heroRing.position = position
-        heroRing.isHidden = !latest.isOverdriven || assembly != nil
+        heroRing.isHidden = !latest.isOverdriven || assembly != nil || weaponFitting != nil
         heroRing.setScale(CGFloat(latest.playerRadius / 14))
         muzzleSpark.isHidden = true
         guard let selection = mixedHeroSelection, let fit = selection.fit else { return [:] }
@@ -1381,7 +1463,8 @@ final class BattleScene: SKScene {
         let formScale = displayForm.scale
         let displayScale = formScale / build.form.scale
         let transitioning = latest.overdriveTransitionElapsed != nil
-        let dashing = assembly == nil && split == nil && !transitioning && (spiderLeap != nil || usesHeroDashPose)
+        let dashing = assembly == nil && weaponFitting == nil && (split == nil || split?.isThrust == true)
+            && !transitioning && (spiderLeap != nil || usesHeroDashPose)
         let shot = latest.loadout == nil ? playerShot(at: time) : nil
         let shotAge = shot.map { time - $0.time } ?? .infinity
         let aim = latest.loadout == nil
@@ -1392,9 +1475,15 @@ final class BattleScene: SKScene {
         var legs = fitting?.legs ?? walkingLegs
         var head = reduceMotion || assembly != nil || latest.loadout == nil
             ? torso : Self.interpolatedHeading(before.headHeading, current.headHeading, fraction: fraction)
+        if let stage = weaponFitting {
+            torso = stage.heading(from: torso)
+            legs = stage.heading(from: legs)
+            head = stage.heading(from: head)
+        }
         var lean = 0.0
         if dashing, spiderLeap == nil, !reduceMotion {
-            let prior = previous.isDashPoseActive ? previous.dashProgress : 0
+            let prior = previous.isDashPoseActive && previous.dashProgress <= latest.dashProgress
+                ? previous.dashProgress : 0
             let progress = prior + (latest.dashProgress - prior) * blend
             lean = sin(.pi * max(0, min(1, progress)))
             // Turn into the thrust and release the aim back to the live tracker
@@ -1406,19 +1495,20 @@ final class BattleScene: SKScene {
             head = torso + headTurn * (1 - Double(turn))
         }
         let stride = chassisGait.walkMotion(from: previousChassisGait, fraction: blend)
-        let walking = !reduceMotion && assembly == nil && !transitioning && split == nil && !dashing
+        let walking = !reduceMotion && assembly == nil && weaponFitting == nil && !transitioning && split == nil && !dashing
         let spider = walking && build.hasBranch(.legs, .c) && !build.hovers ? spiderMotion(fraction: fraction) : nil
         let weight = walking ? (spider?.weight ?? stride.weight) : 0
         let recoil = reduceMotion ? 0 : max(0, 1 - shotAge / Self.recoilDuration)
         var pose = LiveHeroMeshPresentation.Pose(torsoHeading: torso, legsHeading: legs, headHeading: head,
                                                  stridePhase: weight > 0 ? (spider?.phase ?? stride.phase) : 0,
                                                  strideWeight: weight, recoil: recoil)
+        pose.isFitting = assembly != nil || weaponFitting != nil
         pose.dashLean = lean
         pose.spiderFold = reduceMotion ? 0 : (spiderLeap?.fold ?? 0)
         if !reduceMotion, build.hasBranch(.legs, .a) {
             pose.mixedTreadPhase = chassisGait.treadMotion(from: previousChassisGait, fraction: blend)
         }
-        if !reduceMotion, fitting == nil, build.hasBranch(.legs, .g) {
+        if !reduceMotion, fitting == nil, weaponFitting == nil, build.hasBranch(.legs, .g) {
             let earlier = previousSerpentineMotion.joints(heading: before.legsHeading, scale: modelScale)
             let later = serpentineMotion.joints(heading: current.legsHeading, scale: modelScale)
             pose.mixedTailJoints = zip(earlier, later).map { old, new in
@@ -1430,7 +1520,11 @@ final class BattleScene: SKScene {
             let turn = atan2(sin(head - torso), cos(head - torso))
             pose.mixedHeadLift = 0.65 * min(2 * abs(turn), 1)
         }
-        applyMountMotion(to: &pose, loadout: loadout, time: time, reduceMotion: reduceMotion)
+        // Preview the complete installation even if a saw, triangle or
+        // rocket happened to be in flight when the choice opened.
+        if weaponFitting == nil {
+            applyMountMotion(to: &pose, loadout: loadout, time: time, reduceMotion: reduceMotion)
+        }
         let overdrive = overdriveMotion(at: time, fraction: fraction, reduceMotion: reduceMotion)
         pose.driveBoost = overdrive.boost
         var offsets = fitting?.offsets ?? HeroAttachmentMotion.spread(overdrive.spread, torso: torso, legs: legs, scale: modelScale)
@@ -1440,7 +1534,12 @@ final class BattleScene: SKScene {
             for group in PhaseBlinkGroup.allCases where group != .legs { offsets[group, default: .zero] += drop }
         }
         pose.attachmentOffsets = HeroAttachmentMotion.attachments(offsets)
-        if let fitting {
+        if let stage = weaponFitting {
+            pose.attachmentOffsets = [
+                stage.attachmentKey: HeroAttachmentMotion.project(stage.offset, heading: torso, scale: modelScale)
+            ]
+            pose.attachmentMargin = ceil(12 * modelScale)
+        } else if let fitting {
             pose.attachmentRotations = HeroAttachmentMotion.attachments(fitting.rotations)
             pose.attachmentMargin = ceil(26 * modelScale)
         } else if overdrive.boost > 0 || transitioning {
@@ -1457,9 +1556,9 @@ final class BattleScene: SKScene {
             origin = applyPhaseSplit(split, elapsed: splitElapsed, ground: position,
                                      origin: origin, modelScale: modelScale, pose: &pose)
         }
-        // The assembly overlay sits above the dimmer. Its callouts and orbits
+        // The assembly overlay sits above the dimmer. Its socket marks and orbits
         // bracket the same live mesh that was at normal battle depth last frame.
-        let z = fitting == nil ? depth(at: position) : assemblyArt.zPosition - actors.zPosition
+        let z = fitting == nil && weaponFitting == nil ? depth(at: position) : assemblyArt.zPosition - actors.zPosition
         #if canImport(os)
         let interval = BattleRenderTiming.signposter.beginInterval("Submit mixed hero")
         defer { BattleRenderTiming.signposter.endInterval("Submit mixed hero", interval) }
@@ -1472,7 +1571,18 @@ final class BattleScene: SKScene {
         let sockets = liveMixedHero.sockets()
         armoryPresentation.useLiveSockets(sockets, loadout: loadout, modelScale: CGFloat(modelScale * displayScale))
         // Visual disassembly must never push a returning triangle's simulation target across the arena.
-        if split == nil, fitting == nil { updateTriangleDock(relativeTo: position) }
+        if split == nil, fitting == nil, weaponFitting == nil { updateTriangleDock(relativeTo: position) }
+        fittingLight.isHidden = true
+        if let stage = weaponFitting, stage.light > 0 {
+            let port = stage.mount.slot.rawValue
+            if let pivot = sockets["socket_" + port] ?? sockets[port] {
+                fittingLight.position = pivot
+                fittingLight.alpha = CGFloat(stage.light)
+                fittingLight.size = CGSize(width: 32, height: 32)
+                fittingLight.zPosition = z + 0.02
+                fittingLight.isHidden = false
+            }
+        }
         if assembly == nil, latest.loadout == nil,
            let muzzle = sockets["armR"] ?? sockets["socket_armR"] ?? sockets["chestSeat"] {
             if let latestShot = latest.playerShot { observeEmittedShot(latestShot, emitter: muzzle, ground: position) }
@@ -1534,7 +1644,10 @@ final class BattleScene: SKScene {
         let length = hypot(split.destination.x - split.origin.x, split.destination.y - split.origin.y)
         // The maximum delay is 10% of travel and cubic easing peaks at 3x.
         // Leave room for the lateral bend and for each casting's rotating envelope.
-        pose.attachmentMargin = ceil(32 + 0.15 * length + 16 * modelScale)
+        // A dash against a wall shortens every frame. Keep the texture
+        // dimensions stable even while the effective distance is changing.
+        pose.attachmentMargin = split.isThrust ? ceil(30 + 13 * modelScale)
+            : ceil(32 + 0.15 * length + 16 * modelScale)
         // Walking can continue during the teleport. Close any distance to the
         // moving pilot in the final settle so the next ordinary frame joins cleanly.
         let destination = Self.project(split.destination)
@@ -2405,25 +2518,35 @@ final class BattleScene: SKScene {
                 } else {
                     frame = reduceMotion || enemy.chargerPose != nil ? 0 : animatedEnemyFrame(kind, id: enemy.id)
                 }
-                let source = heading == 3 ? baseName : "\(baseName)-heading-\(heading)"
-                let raidPose = enemy.airRaidPose.flatMap { pose in
-                    kind.isAirborne ? texture(named: "\(baseName)-\(pose.rawValue)-\(heading)") : nil
-                }
-                let visual = raidPose ?? texture(named: "\(source)-walk-\(frame)") ?? texture(named: "\(baseName)-walk-\(frame)")
-                    ?? texture(named: baseName)
-                if let visual, node.texture !== visual { node.texture = visual }
-                let shownRaidPose = raidPose == nil ? nil : enemy.airRaidPose
-                let bodyHeight = visual == nil ? 0.5 : Self.skyguardBodyHeight(for: kind, raidPose: shownRaidPose)
-                if kind == .wingdrone || kind == .drone {
-                    // Expand the hull around its authored flight height, keeping the shadow on the floor.
-                    let scale: CGFloat = 1.20
-                    node.xScale *= scale
-                    node.yScale = scale
-                    node.position.y -= node.size.height * (bodyHeight - node.anchorPoint.y) * (scale - 1)
-                }
-                if let model = liveModels[enemy.id] {
+                // Resolve live ground hulls before looking up the matching sprite.
+                // Airborne models still need the authored sprite's elevation.
+                let airborne = kind.isAirborne
+                if !airborne, let model = liveModels[enemy.id] {
                     node.isHidden = renderLiveEnemy(enemy, kind: kind, from: earlier, model: model, matching: node,
                                                     fraction: fraction, time: battleTime, reduceMotion: reduceMotion)
+                }
+                var bodyHeight: CGFloat = 0.5
+                if !node.isHidden {
+                    let source = heading == 3 ? baseName : "\(baseName)-heading-\(heading)"
+                    let raidPose = enemy.airRaidPose.flatMap { pose in
+                        kind.isAirborne ? texture(named: "\(baseName)-\(pose.rawValue)-\(heading)") : nil
+                    }
+                    let visual = raidPose ?? texture(named: "\(source)-walk-\(frame)") ?? texture(named: "\(baseName)-walk-\(frame)")
+                        ?? texture(named: baseName)
+                    if let visual, node.texture !== visual { node.texture = visual }
+                    let shownRaidPose = raidPose == nil ? nil : enemy.airRaidPose
+                    bodyHeight = visual == nil ? 0.5 : Self.skyguardBodyHeight(for: kind, raidPose: shownRaidPose)
+                    if kind == .wingdrone || kind == .drone {
+                        // Expand the hull around its authored flight height, keeping the shadow on the floor.
+                        let scale: CGFloat = 1.20
+                        node.xScale *= scale
+                        node.yScale = scale
+                        node.position.y -= node.size.height * (bodyHeight - node.anchorPoint.y) * (scale - 1)
+                    }
+                    if airborne, let model = liveModels[enemy.id] {
+                        node.isHidden = renderLiveEnemy(enemy, kind: kind, from: earlier, model: model, matching: node,
+                                                        fraction: fraction, time: battleTime, reduceMotion: reduceMotion)
+                    }
                 }
                 let showsWake = kind == .saucer && enemy.airRaidPose == .strike && !reduceMotion && !enemy.isPhased
                     && latest.hud.fieldFreezeRemaining <= 0 && !enemy.activeStatuses.contains(.frozen)
@@ -3427,18 +3550,18 @@ final class BattleScene: SKScene {
         var visible = Set<Int>()
         for cache in latest.fieldCaches {
             let position = Self.project(cache.position)
-            guard Self.isVisible(position, in: viewport, margin: 56) else { continue }
+            guard Self.isVisible(position, in: viewport, margin: 20) else { continue }
             visible.insert(cache.id)
             let node = fieldCaches[cache.id] ?? SKSpriteNode(texture: texture(named: "field-cache"))
             if fieldCaches[cache.id] == nil {
-                node.anchorPoint = CGPoint(x: 0.5, y: 0.27)
-                node.size = CGSize(width: 52, height: 52)
+                // Floor hatch centered on its 13 pt hit radius. Stay under feet and pickups.
+                node.size = CGSize(width: 40, height: 40)
+                node.zPosition = 0.05
                 node.color = .iskraGold
                 fieldCaches[cache.id] = node
                 actors.addChild(node)
             }
             node.position = position
-            node.zPosition = depth(at: position)
             node.colorBlendFactor = 0.30 * CGFloat(1 - cache.health / max(1, cache.maxHealth))
         }
         removeHidden(&fieldCaches, visible: visible)
@@ -3748,39 +3871,41 @@ final class BattleScene: SKScene {
         removeHidden(&webGlobs, visible: visible)
     }
 
-    private func renderRewards(from prior: [Int: Vector2], fraction: CGFloat, viewport: CGRect) {
+    private func renderRewards(from prior: [Int: Vector2], fraction: CGFloat, viewport: CGRect,
+                               time: Double, reduceMotion: Bool) {
+        guard !latest.pickups.isEmpty || !rewards.isEmpty else { return }
         var visible = Set<Int>()
+        visible.reserveCapacity(rewards.count)
         for pickup in latest.pickups {
             let position = Self.interpolate(prior[pickup.id] ?? pickup.position, pickup.position, fraction: fraction)
-            // The authored resource textures have transparent padding around their visible silhouettes.
-            let size: CGSize = switch pickup.kind {
-            case .trophy: pickup.isLargeTrophy ? CGSize(width: 35, height: 35) : CGSize(width: 28, height: 28)
-            case .supply: CGSize(width: 23, height: 23)
-            case .experience: CGSize(width: 20, height: 17)
-            case .scrap: CGSize(width: 20, height: 20)
-            case .repair: CGSize(width: 18, height: 18)
-            case .attractor, .emp, .freeze: CGSize(width: 20, height: 20)
-            }
-            guard Self.isVisible(position, in: viewport, margin: max(15, max(size.width, size.height) / 2)) else { continue }
+            guard Self.isVisible(position, in: viewport, margin: 22) else { continue }
             visible.insert(pickup.id)
             let node: SKSpriteNode
             if let existing = rewards[pickup.id] {
                 node = existing
             } else {
-                let name = "pickup-\(pickup.kind.rawValue)"
-                let artwork = texture(named: name)
-                let source = artwork ?? cached("fallback-\(name)") { Self.makePickup(pickup.kind) }
-                let displaySize: CGSize = switch (artwork, pickup.kind) {
-                case (nil, .experience): CGSize(width: 11, height: 11)
-                case (nil, .repair), (nil, .scrap): CGSize(width: 15, height: 15)
-                default: size
+                // Both the light falloff and the facets are baked into the same cached sprite.
+                // Keep XP at one draw layer, with special rewards visible on top of piles.
+                let side: CGFloat = switch pickup.kind {
+                case .experience, .repair: 24
+                case .scrap: 22
+                case .attractor, .emp, .freeze: 28
+                case .supply: 30
+                case .trophy: pickup.isLargeTrophy ? 40 : 34
                 }
-                node = SKSpriteNode(texture: source, color: .white, size: displaySize)
-                node.zPosition = 1
+                let name = "pickup-\(pickup.kind.rawValue)"
+                node = SKSpriteNode(texture: texture(named: name), color: .white, size: CGSize(width: side, height: side))
+                node.zPosition = pickup.kind == .experience ? 1 : 1.1 + side * 0.001
                 rewards[pickup.id] = node
                 actors.addChild(node)
             }
-            node.position = position
+            switch pickup.kind {
+            case .experience, .repair, .scrap:
+                node.position = position
+            case .attractor, .emp, .freeze, .supply, .trophy:
+                let lift = reduceMotion ? 0 : CGFloat(sin(time * 3 + Double(pickup.id))) * 1.25
+                node.position = CGPoint(x: position.x, y: position.y + lift)
+            }
         }
         removeHidden(&rewards, visible: visible)
     }
@@ -4049,7 +4174,7 @@ final class BattleScene: SKScene {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard !suspended, latest.phase == .playing, latest.chassisAssembly == nil, !latest.bossSalvagePending, joystickTouch == nil,
+        guard !suspended, weaponFitting == nil, latest.phase == .playing, latest.chassisAssembly == nil, !latest.bossSalvagePending, joystickTouch == nil,
               let view, let touch = touches.first(where: { $0.location(in: view).x <= view.bounds.width * 0.66 }) else { return }
         joystickTouch = touch
         let local = cameraOverlay(locationOf: touch, in: view)
@@ -6828,55 +6953,6 @@ private extension BattleScene {
         }
     }
 
-    static func makePickup(_ kind: PickupKind) -> SKTexture {
-        paintTexture(32) { ctx in
-            switch kind {
-            case .experience:
-                paint(ctx, points: [CGPoint(x: 16, y: 2), CGPoint(x: 28, y: 12), CGPoint(x: 16, y: 29), CGPoint(x: 5, y: 12)], fill: .iskra(0x166C94), stroke: .iskra(0x90ECFF), thickness: 2)
-                paint(ctx, points: [CGPoint(x: 16, y: 7), CGPoint(x: 19, y: 15), CGPoint(x: 16, y: 22), CGPoint(x: 12, y: 15)], fill: .iskra(0xD5FBFF))
-            case .scrap:
-                paint(ctx, points: [CGPoint(x: 6, y: 16), CGPoint(x: 16, y: 5), CGPoint(x: 25, y: 6), CGPoint(x: 27, y: 18), CGPoint(x: 18, y: 26), CGPoint(x: 7, y: 24)], fill: .iskra(0x473323), stroke: .iskraGold, thickness: 2.4)
-                paint(ctx, points: [CGPoint(x: 9, y: 16), CGPoint(x: 21, y: 8), CGPoint(x: 19, y: 15), CGPoint(x: 12, y: 22)], fill: .iskraGold)
-            case .repair:
-                paint(ctx, points: [CGPoint(x: 5, y: 6), CGPoint(x: 26, y: 6), CGPoint(x: 28, y: 25), CGPoint(x: 4, y: 26)], fill: .iskra(0x0E423A), stroke: .iskra(0x86F8BA), thickness: 2.4)
-                ctx.setFillColor(UIColor.iskra(0xA1FFCD).cgColor)
-                ctx.fill(CGRect(x: 14, y: 10, width: 4, height: 12))
-                ctx.fill(CGRect(x: 10, y: 14, width: 12, height: 4))
-            case .supply:
-                paint(ctx, points: [CGPoint(x: 3, y: 13), CGPoint(x: 8, y: 6), CGPoint(x: 24, y: 6), CGPoint(x: 29, y: 13), CGPoint(x: 28, y: 25), CGPoint(x: 4, y: 25)], fill: .iskra(0x132F67), stroke: .iskra(0x75C9FF), thickness: 2.4)
-                paint(ctx, points: [CGPoint(x: 3, y: 13), CGPoint(x: 29, y: 13), CGPoint(x: 26, y: 18), CGPoint(x: 6, y: 18)], fill: .iskra(0x326BB8))
-                paint(ctx, points: [CGPoint(x: 12, y: 10), CGPoint(x: 20, y: 10), CGPoint(x: 20, y: 19), CGPoint(x: 12, y: 19)], fill: .iskra(0xBCEBFF))
-                ctx.setFillColor(UIColor.iskra(0x75C9FF).cgColor)
-                ctx.fill(CGRect(x: 7, y: 21, width: 2, height: 3))
-                ctx.fill(CGRect(x: 23, y: 21, width: 2, height: 3))
-            case .trophy:
-                paint(ctx, points: [CGPoint(x: 3, y: 12), CGPoint(x: 8, y: 6), CGPoint(x: 24, y: 6), CGPoint(x: 29, y: 12), CGPoint(x: 26, y: 25), CGPoint(x: 6, y: 25)], fill: .iskra(0x604522), stroke: .iskraGold, thickness: 2.4)
-                paint(ctx, points: [CGPoint(x: 16, y: 8), CGPoint(x: 21, y: 15), CGPoint(x: 16, y: 22), CGPoint(x: 11, y: 15)], fill: .iskra(0xFFF0AE), stroke: .iskraGold)
-            case .attractor, .emp, .freeze:
-                let accent: UIColor = kind == .attractor ? .iskra(0xB7A7FF) : kind == .emp ? .iskra(0xFFDD83) : .iskra(0x9FEFFF)
-                paint(ctx, points: [CGPoint(x: 9, y: 3), CGPoint(x: 23, y: 3), CGPoint(x: 29, y: 11),
-                                    CGPoint(x: 29, y: 21), CGPoint(x: 23, y: 29), CGPoint(x: 9, y: 29),
-                                    CGPoint(x: 3, y: 21), CGPoint(x: 3, y: 11)], fill: .iskra(0x191D35), stroke: accent, thickness: 2.4)
-                let symbols: [[CGPoint]]
-                if kind == .attractor {
-                    symbols = [[CGPoint(x: 9, y: 10), CGPoint(x: 9, y: 17), CGPoint(x: 13, y: 21), CGPoint(x: 19, y: 21), CGPoint(x: 23, y: 17), CGPoint(x: 23, y: 10)]]
-                } else if kind == .emp {
-                    symbols = [[CGPoint(x: 19, y: 7), CGPoint(x: 10, y: 17), CGPoint(x: 20, y: 17), CGPoint(x: 13, y: 25)]]
-                } else {
-                    symbols = [[CGPoint(x: 16, y: 7), CGPoint(x: 16, y: 25)],
-                               [CGPoint(x: 8, y: 11), CGPoint(x: 24, y: 21)], [CGPoint(x: 24, y: 11), CGPoint(x: 8, y: 21)]]
-                }
-                ctx.setStrokeColor(accent.cgColor)
-                ctx.setLineWidth(2.2)
-                for points in symbols {
-                    ctx.beginPath()
-                    ctx.addLines(between: points)
-                    ctx.strokePath()
-                }
-            }
-        }
-    }
-
     static func makeEnemyFallback(kind: EnemyKind?, boss: BossID?, accent: UIColor) -> SKTexture {
         paintTexture(80) { ctx in
             let hull: [CGPoint]
@@ -6961,7 +7037,7 @@ final class HammerDriveArt: SKNode {
                 let next = (i + 1) % edges
                 facets.append(.init(vertices: [from[i], from[next], to[next], to[i]], color: colors[i]))
             }
-            facets.append(.init(vertices: to, color: steel ? 0x8C9CA7 : 0xFFC789, lit: !steel))
+            facets.append(.init(vertices: to, color: steel ? 0x8C9CA7 : 0xFFC789, lit: !steel && top == 10))
         }
         addPrism(radius: 5.8, bottom: -6, top: -2, steel: true)
         addPrism(radius: 4.6, bottom: -2, top: 6, steel: false)
@@ -6970,48 +7046,85 @@ final class HammerDriveArt: SKNode {
         return facets
     }()
 
-    private lazy var layers: [SKShapeNode] = {
-        Self.facets.map { facet in
-            let node = SKShapeNode()
-            node.fillColor = UIColor.iskra(facet.color)
-            node.strokeColor = Self.outline.withAlphaComponent(0.66)
-            node.lineWidth = 0.7
-            node.lineJoin = .round
-            addChild(node)
-            return node
-        }
+    // The four prisms are rigid and already snapped to five-degree steps.
+    // Share each exact projected pose across the dropped and mounted drive.
+    // Only the exposed top cap pulses independently during installation.
+    private struct Projection {
+        let surface: SKTexture
+        let lights: CGPath
+    }
+    private static var poses: [Int: Projection] = [:]
+    private static let size = CGSize(width: 14, height: 24)
+    private lazy var surface: SKSpriteNode = {
+        let node = SKSpriteNode(texture: nil, color: .clear, size: Self.size)
+        addChild(node)
+        return node
     }()
-    private var angle = -Double.infinity
+    private lazy var lights: SKShapeNode = {
+        let node = SKShapeNode()
+        node.lineWidth = 0.7
+        node.lineJoin = .round
+        node.strokeColor = Self.outline
+        node.zPosition = 0.00003
+        addChild(node)
+        return node
+    }()
+    private var poseID = -1
+
+    private static func project(_ id: Int) -> Projection {
+        if let pose = poses[id] { return pose }
+        let rotation = CGFloat(id) * .pi / 36
+        let sine = sin(rotation), cosine = cos(rotation)
+        let lights = CGMutablePath()
+        var faces: [(path: CGPath, depth: CGFloat, tint: UIColor)] = []
+        for facet in facets {
+            var depth: CGFloat = 0
+            let points = facet.vertices.map { vertex -> CGPoint in
+                let x = vertex.x * cosine - vertex.y * sine
+                let y = vertex.x * sine + vertex.y * cosine
+                depth += -y + vertex.z * 0.6
+                return CGPoint(x: x, y: y * BattleScene.groundScale + vertex.z * 0.91)
+            }
+            let path = CGMutablePath()
+            path.addLines(between: points)
+            path.closeSubpath()
+            if facet.lit { lights.addPath(path) }
+            faces.append((path, depth / CGFloat(points.count), UIColor.iskra(facet.color)))
+        }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 5
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { renderer in
+            let ctx = renderer.cgContext
+            ctx.translateBy(x: size.width / 2, y: size.height / 2)
+            ctx.scaleBy(x: 1, y: -1)
+            ctx.setLineJoin(.round)
+            ctx.setLineWidth(0.7)
+            ctx.setStrokeColor(outline.withAlphaComponent(0.66).cgColor)
+            for face in faces.sorted(by: { $0.depth < $1.depth }) {
+                ctx.setFillColor(face.tint.cgColor)
+                ctx.addPath(face.path)
+                ctx.drawPath(using: .fillStroke)
+            }
+        }
+        let pose = Projection(surface: SKTexture(image: image), lights: lights)
+        poses[id] = pose
+        return pose
+    }
 
     func render(heading: Double, scale: CGFloat, glow: CGFloat = 0) {
+        guard heading.isFinite else { return }
         if xScale != scale { setScale(scale) }
-        let snapped = (heading * 36 / .pi).rounded() * .pi / 36
-        if snapped != angle {
-            angle = snapped
-            let rotation = CGFloat(angle)
-            let sine = sin(rotation), cosine = cos(rotation)
-            var depth: [(index: Int, value: CGFloat)] = []
-            for (index, facet) in Self.facets.enumerated() {
-                let projected = facet.vertices.map { point -> (CGPoint, CGFloat) in
-                    let x = point.x * cosine - point.y * sine
-                    let y = point.x * sine + point.y * cosine
-                    return (CGPoint(x: x, y: y * BattleScene.groundScale + point.z * 0.91), -y + point.z * 0.6)
-                }
-                let path = CGMutablePath()
-                path.addLines(between: projected.map { $0.0 })
-                path.closeSubpath()
-                layers[index].path = path
-                let sum = projected.reduce(CGFloat.zero) { $0 + $1.1 }
-                depth.append((index, sum / CGFloat(projected.count)))
-            }
-            for (index, face) in depth.sorted(by: { $0.value < $1.value }).enumerated() {
-                layers[face.index].zPosition = CGFloat(index) * 0.000001
-            }
+        let step = Int((heading.truncatingRemainder(dividingBy: 2 * .pi) * 36 / .pi).rounded())
+        let id = (step + 72) % 72
+        if id != poseID {
+            let frame = Self.project(id)
+            surface.texture = frame.surface
+            lights.path = frame.lights
+            poseID = id
         }
-        let color = Self.outline.withAlphaComponent(0.66 + 0.32 * min(1, max(0, glow)))
-        for (index, facet) in Self.facets.enumerated() where facet.lit {
-            layers[index].strokeColor = color
-        }
+        let intensity = min(1, max(0, glow))
+        if lights.isHidden != (intensity == 0) { lights.isHidden = intensity == 0 }
+        if intensity > 0 { lights.alpha = intensity * 0.94 }
     }
 }
 

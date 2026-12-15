@@ -402,17 +402,6 @@ function rosterExporter() {
     }
   }
 
-  function renderFieldCache() {
-    const size = 192, combatPivot = 0.73;
-    const palette = enemyPal(campaignSector('rust').pal, ENEMIES.prop.acc, false);
-    const radius = ENEMIES.prop.r;
-    const model = eModelMesh('prop', radius, Math.PI / 4, { ph: 0, mv: 0, t: 0, pal: palette, pose: 'walk' }, 0);
-    const canvas = makeCanvas(size, size), images = {};
-    draw(canvas, model, palette, size / (radius * 4), size / 2, size * combatPivot);
-    save(images, 'field-cache', canvas);
-    return images;
-  }
-
   function renderSharedWeapons() {
     const output = box();
     const robot = ROBOTS.find(candidate => candidate.id === 'iskra');
@@ -502,7 +491,7 @@ function rosterExporter() {
     return { images: output.images, frames: output.RosterFrames, sockets: output.RosterSockets };
   }
 
-  return { renderRobot, renderFieldCache, renderSharedWeapons, renderStockComponents, renderStockLegGaits, renderArmRecoil,
+  return { renderRobot, renderSharedWeapons, renderStockComponents, renderStockLegGaits, renderArmRecoil,
     renderPortraits };
 }
 
@@ -554,7 +543,7 @@ async function run() {
       return;
     }
     if (!motionOnly && !partsOnly && !legGaitsOnly) {
-      await writeImages(await tab.evaluate(() => window.nativeRoster.renderFieldCache()));
+      await require('./export-field-loot.cjs').exportFieldLoot(assets);
       for (const id of roster) {
         const { images, ...notes } = await tab.evaluate(robot => window.nativeRoster.renderRobot(robot), id);
         await writeImages(images);

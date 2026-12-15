@@ -461,6 +461,11 @@ final class BattleArmoryPresentation: SKNode {
     private var phaseBlinkApplied = false
     private var effectNodes: [Int: EffectNodes] = [:]
     private var fieldInstances: [Int: HeroFieldArt] = [:]
+    private let swarmLayer = SKNode()
+    private var swarmParticles: [SKSpriteNode] = []
+    private var swarmEvolution: EvolutionID?
+    private var swarmTexture: SKTexture?
+    private var swarmCount = 0
     private var flameInstances: [Int: FlameInstance] = [:]
     private lazy var flameAtmosphere: FlameAtmosphereArt = {
         let art = FlameAtmosphereArt()
@@ -1019,6 +1024,77 @@ final class BattleArmoryPresentation: SKNode {
         guard let a = pivots[rest + "#" + slot.rawValue], a.count == 2,
               let b = pivots[pose + "#" + slot.rawValue], b.count == 2 else { return .zero }
         return CGPoint(x: CGFloat(b[0] - a[0]), y: CGFloat(b[1] - a[1]))
+    }
+
+    // A single, bounded sprite pool follows the interpolated robot. Moving
+    // the whole layer avoids a second independent camera or chase integrator.
+    func renderNanites(_ swarm: NaniteSwarm?, at ground: CGPoint, lift: CGFloat, depth: CGFloat,
+                       time: Double, reduceMotion: Bool, warnings: GroundWarningCoverage) {
+        guard let swarm else {
+            if swarmLayer.parent != nil { swarmLayer.isHidden = true }
+            return
+        }
+        if swarmLayer.parent == nil { addChild(swarmLayer) }
+        swarmLayer.isHidden = false
+        swarmLayer.position = CGPoint(x: ground.x, y: ground.y + lift)
+        swarmLayer.zPosition = depth - zPosition
+        swarmLayer.alpha = warnings.opacity(at: ground, radius: CGFloat(swarm.radius))
+        let count = swarm.count(reduceMotion: reduceMotion)
+        if swarmTexture == nil || swarmEvolution != swarm.evolution {
+            swarmEvolution = swarm.evolution
+            let hex = swarm.evolution?.definition.colorHex ?? WeaponID.nanites.definition.colorHex
+            swarmTexture = Self.naniteTexture(tint: .iskraHex(hex) ?? .iskraCyan)
+            for sprite in swarmParticles { sprite.texture = swarmTexture }
+        }
+        while swarmParticles.count < count {
+            let sprite = SKSpriteNode(texture: swarmTexture)
+            sprite.name = "mounted-nanite"
+            // Crossing the depth plane changes occlusion, never brightness.
+            sprite.alpha = 0.9
+            swarmLayer.addChild(sprite)
+            swarmParticles.append(sprite)
+        }
+        let configure = swarmCount != count
+        if configure {
+            for sprite in swarmParticles.dropFirst(count) { sprite.isHidden = true }
+            swarmCount = count
+        }
+        for index in 0..<count {
+            let particle = swarm.particle(index, at: time, groundScale: Double(groundScale), reduceMotion: reduceMotion)
+            let sprite = swarmParticles[index]
+            if configure {
+                sprite.isHidden = false
+                let diameter = CGFloat(particle.size) * 3.6
+                sprite.size = CGSize(width: diameter, height: diameter)
+            }
+            sprite.position = CGPoint(x: particle.offset.x, y: particle.offset.y)
+            sprite.zRotation = CGFloat(particle.spin)
+            sprite.zPosition = particle.front ? 0.02 : -0.02
+        }
+    }
+
+    private static func naniteTexture(tint: UIColor) -> SKTexture {
+        let options = UIGraphicsImageRendererFormat()
+        options.scale = 1
+        options.opaque = false
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 36, height: 36), format: options).image { context in
+            let c = context.cgContext
+            c.setLineJoin(.round)
+            c.setLineWidth(3.6)
+            c.setStrokeColor(tint.cgColor)
+            c.setFillColor(tint.withAlphaComponent(0.40).cgColor)
+            c.move(to: CGPoint(x: 33, y: 18))
+            c.addLine(to: CGPoint(x: 10, y: 9))
+            c.addLine(to: CGPoint(x: 10, y: 27))
+            c.closePath()
+            c.drawPath(using: .fillStroke)
+            c.setStrokeColor(UIColor.white.withAlphaComponent(0.85).cgColor)
+            c.setLineWidth(2)
+            c.move(to: CGPoint(x: 11, y: 9))
+            c.addLine(to: CGPoint(x: 32, y: 18))
+            c.strokePath()
+        }
+        return SKTexture(image: image)
     }
 
     /// Keep target coordinates and impact radii tied to simulation. Project only the working emitter.
@@ -2273,18 +2349,18 @@ final class HeroFieldArt: SKNode {
         case grenadeLob, grenadeTarget, grenadeBurst
         case lanceTarget
         case gravity(anchored: Bool, moving: Bool), gravitySeed(anchored: Bool)
-        case nanites(EvolutionID?), magnetField(steady: Bool), magnetPull
+        case naniteCloud, magnetField(steady: Bool), magnetPull
 
         static func style(for weapon: WeaponID, evolution: EvolutionID?, kind: WeaponEffectKind, link: WeaponLink?) -> Self? {
             if link == .meteor { return kind == .zone ? .fire : kind == .blast ? .burst : nil }
-            if link == .rustsaw && kind == .zone { return .nanites(.goo) }
+            if link == .rustsaw && kind == .zone { return .naniteCloud }
             switch (weapon, kind) {
             case (.mines, .zone): return .mine(trail: evolution == .trailmine)
             case (.mines, .warning): return .bomblet
             case (.gravity, .zone): return .gravity(anchored: evolution == .anchorwell, moving: evolution == .horizon)
             case (.gravity, .shot): return .gravitySeed(anchored: evolution == .anchorwell)
             case (.gravity, .blast): return .gravityCollapse
-            case (.nanites, .zone): return .nanites(evolution)
+            case (.nanites, .zone): return .naniteCloud
             case (.magnet, .zone): return .magnetField(steady: evolution == .magstorm)
             case (.magnet, .blast): return .magnetField(steady: false)
             case (.magnet, .arc): return .magnetPull
@@ -2408,9 +2484,9 @@ final class HeroFieldArt: SKNode {
         case .gravityCollapse:
             drawBurst(at: origin, radius: range, floor: groundScale, pixel: pixel, tint: tint, life: progress,
                       seed: CGFloat(id % 19), animated: !reduceMotion, collapse: true)
-        case .nanites(let evolution):
-            drawNanites(at: origin, radius: range, floor: groundScale, pixel: pixel, tint: tint,
-                        evolution: evolution, clock: clock, animated: !reduceMotion)
+        case .naniteCloud:
+            drawNaniteCloud(at: origin, radius: range, floor: groundScale, pixel: pixel, tint: tint,
+                            clock: clock, animated: !reduceMotion)
         case .magnetField(let steady):
             drawMagnetField(at: origin, radius: range, floor: groundScale, pixel: pixel, heading: CGFloat(heading),
                             clock: clock, life: progress, steady: steady, animated: !reduceMotion)
@@ -2641,9 +2717,11 @@ final class HeroFieldArt: SKNode {
         paint(face, facet, fill: .iskra(0x322449), stroke: tint.withAlphaComponent(0.45), width: 0.75)
     }
 
-    private func drawNanites(at center: CGPoint, radius: CGFloat, floor: CGFloat, pixel: CGFloat, tint: UIColor,
-                             evolution: EvolutionID?, clock: CGFloat, animated: Bool) {
-        let count = animated ? (evolution == .goo ? 38 : evolution == .repairSwarm ? 18 : 30) : 12
+    private func drawNaniteCloud(at center: CGPoint, radius: CGFloat, floor: CGFloat, pixel: CGFloat, tint: UIColor,
+                                 clock: CGFloat, animated: Bool) {
+        // Only secondary death clouds and rust-saw impacts stay on the
+        // ground. Each web cloud carries nine motes, not a second full swarm.
+        let count = animated ? 9 : 6
         let distant = CGMutablePath(), close = CGMutablePath()
         for index in 0..<count {
             let orbit = CGFloat(index % 3)

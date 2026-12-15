@@ -14,7 +14,7 @@ final class ChassisAssemblyTests: XCTestCase {
             (Set<String>(), true, [32, 67], 89),
             (seen, false, [29, 70], 94)
         ] {
-            let battle = makeBattle(chassis, discovered: discovered)
+            let battle = makeBattle(chassis, discovered: discovered, legacy: true)
             battle.setChassisAssemblyReducedMotion(reduce)
             let first = try chooseFirstModule(in: battle)
             let clock = battle.snapshot.hud.elapsed
@@ -53,6 +53,65 @@ final class ChassisAssemblyTests: XCTestCase {
             XCTAssertEqual(resumedAt, resumed)
             XCTAssertTrue(battle.snapshot.discoveredChassisAssemblies.contains(first.discoveryKey))
             XCTAssertTrue(battle.snapshot.discoveredChassisAssemblies.contains("form/iskra/-/A/1"))
+        }
+    }
+
+    func testFirstAndRepeatModuleHoldTheNewPartInCloseUpAndResume() throws {
+        let seen = Set(ChassisPart.allCases.map { "part/\($0.rawValue)/-/1" })
+        for discovered in [Set<String>(), seen] {
+            let battle = makeBattle(ChassisBuild(), discovered: discovered)
+            let stage = try chooseFirstModule(in: battle)
+            XCTAssertEqual(stage.compact, !discovered.isEmpty)
+            let zoom = stage.closeUpZoom(robot: .iskra, viewportWidth: 400, viewportHeight: 470)
+            XCTAssertGreaterThan(zoom, 3)
+            XCTAssertLessThan(stage.closeUpZoom(robot: .goliath, viewportWidth: 600, viewportHeight: 210), 1.5)
+            XCTAssertEqual(stage.closeUpFocus(at: 0, reducesMotion: false), 0)
+            XCTAssertEqual(stage.closeUpFocus(at: stage.duration, reducesMotion: false), 0)
+            let clock = battle.snapshot.hud.elapsed
+            var framed = 0, seated = 0, duration = 0
+            while let current = battle.snapshot.chassisAssembly, duration < 180 {
+                let focus = current.closeUpFocus(at: current.elapsed, reducesMotion: false)
+                if focus > 0.95 {
+                    framed += 1
+                    if current.hasCommitted { seated += 1 }
+                }
+                XCTAssertEqual(current.closeUpFocus(at: current.elapsed, reducesMotion: true), 1)
+                XCTAssertEqual(battle.snapshot.hud.elapsed, clock)
+                battle.step(seconds: tick, movement: .zero)
+                duration += 1
+            }
+            XCTAssertGreaterThanOrEqual(framed, 60)
+            XCTAssertGreaterThanOrEqual(seated, 12)
+            XCTAssertGreaterThanOrEqual(duration, 100)
+            XCTAssertLessThan(duration, 140)
+            XCTAssertNil(battle.snapshot.chassisAssembly)
+            battle.step(seconds: tick, movement: .zero)
+            XCTAssertGreaterThan(battle.snapshot.hud.elapsed, clock)
+        }
+    }
+
+    func testFormZoomJoinsModuleWithoutAPullbackAndReducedMotionHasNoSwoop() throws {
+        let chassis = try nearFirstForm()
+        let seen = Set(ChassisPart.allCases.map { part in
+            "part/\(part.rawValue)/-/\(chassis[part].rank + 1)"
+        } + ["form/iskra/-/A/1"])
+        for reduced in [false, true] {
+            let battle = makeBattle(chassis, discovered: seen)
+            battle.setChassisAssemblyReducedMotion(reduced)
+            let stage = try chooseFirstModule(in: battle)
+            XCTAssertEqual(stage.closeUpFocus(at: stage.duration, reducesMotion: reduced), 1)
+            var commits = Set<Int>(), duration = 0
+            while let current = battle.snapshot.chassisAssembly, duration < 300 {
+                if current.kind == .form {
+                    XCTAssertEqual(current.closeUpFocus(at: 0, reducesMotion: reduced), 1)
+                }
+                if let commit = battle.snapshot.chassisAssemblyCommit { commits.insert(commit.id) }
+                battle.step(seconds: tick, movement: .zero)
+                duration += 1
+            }
+            XCTAssertEqual(commits.count, 2)
+            XCTAssertNil(battle.snapshot.chassisAssembly)
+            XCTAssertTrue(reduced ? (80...90).contains(duration) : (202...214).contains(duration))
         }
     }
 
@@ -121,9 +180,11 @@ final class ChassisAssemblyTests: XCTestCase {
         return try XCTUnwrap(ChassisBuild(modules: modules))
     }
 
-    private func makeBattle(_ chassis: ChassisBuild, discovered: Set<String> = []) -> Battle {
-        Battle(seed: 72, configuration: BattleConfiguration(bossTimeScale: 1000, waveIntervalScale: 1000),
-               armoryEnabled: true, startingChassis: chassis, discoveredChassisAssemblies: discovered)
+    private func makeBattle(_ chassis: ChassisBuild, discovered: Set<String> = [], legacy: Bool = false) -> Battle {
+        var config = BattleConfiguration(bossTimeScale: 1000, waveIntervalScale: 1000)
+        if legacy { config.uses074Rules = nil }
+        return Battle(seed: 72, configuration: config, armoryEnabled: true,
+                      startingChassis: chassis, discoveredChassisAssemblies: discovered)
     }
 
     private func chooseFirstModule(in battle: Battle) throws -> ChassisAssembly {

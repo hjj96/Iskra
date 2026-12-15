@@ -733,6 +733,7 @@ public struct BattleSnapshot: Equatable, Sendable {
     public let canRerollArmoryChoices: Bool
     public let banishableArmoryChoices: [ArmoryChoice]
     public let weaponEffects: [WeaponEffectState]
+    public let naniteSwarm: NaniteSwarm?
     public let siegeAim: SiegeAimCue?
     public let rocketAudioPulses: [RocketAudioPulse]
     public let skyguardTargetLock: SkyguardTargetLock?
@@ -752,6 +753,7 @@ public struct BattleSnapshot: Equatable, Sendable {
     public let spiderLeap: SpiderLeapPose?
     public let phaseBlinkSplit: PhaseBlinkSplit?
     public let dashAfterimages: [PlayerDashAfterimage]
+    public let dashLaunchPoint: Vector2?
     public let editionEvents: [CampaignEditionEvent]
     public let editionFinds: [CampaignEditionFind]
     public let editionReserve: CampaignEditionReserve?
@@ -813,6 +815,9 @@ public struct BattleConfiguration: Codable, Sendable {
     let hybridTechniques: Bool?
     // Absent in older checkpoint rules and fixed-seed friend challenges.
     let earnedFirstUpgrade: Bool?
+    // Checkpoints replay player inputs. An absent key must keep the original
+    // movement and reward rules for the entire resumed run, including re-saves.
+    public var uses074Rules: Bool?
     // Absent in checkpoints written before the spider reward was introduced.
     private let spiderSalvageEnabled: Bool?
     var offersSpiderSalvage: Bool { spiderSalvageEnabled == true }
@@ -821,6 +826,7 @@ public struct BattleConfiguration: Codable, Sendable {
     public static var friendChallenge: Self {
         var rules = Self()
         rules.friendChallengeRules = WorkshopFriendChallenge.rulesVersion
+        rules.uses074Rules = nil
         return rules
     }
 
@@ -838,6 +844,7 @@ public struct BattleConfiguration: Codable, Sendable {
         self.offersSnakeSalvage = offersSnakeSalvage
         self.hybridTechniques = hybridTechniques
         self.earnedFirstUpgrade = earnedFirstUpgrade ? true : nil
+        self.uses074Rules = true
         self.spiderSalvageEnabled = offersSpiderSalvage ? true : nil
     }
 
@@ -1365,6 +1372,7 @@ public final class Battle {
     let map: MapID
     let robot: RobotID
     private let tuning: BattleConfiguration
+    var uses074Rules: Bool { tuning.uses074Rules == true }
     var enablesHybridTechniques: Bool { tuning.hybridTechniques == true && tuning.friendChallengeRules == nil }
     let isQuickSortie: Bool
     let permanentUpgrades: PermanentBonuses
@@ -1419,8 +1427,10 @@ public final class Battle {
     private var nextVisualEventID = 0
     private var visualEvents = [BattleVisualEvent]()
     private var dashAfterimageTrail = PlayerDashAfterimageTrail()
+    private var dashLaunchPoint: Vector2?
     private var campaignEditions = CampaignEditionBattle()
     private var campaignRoute: CampaignRoute?
+    private let routeBeacon: BattlePoint?
     private var editionEvents = [CampaignEditionEvent]()
     private var fieldRewards = CampaignFieldRewards()
     private var eliteBursts = [CampaignFieldBurst]()
@@ -1536,7 +1546,13 @@ public final class Battle {
             ? permanentUpgrades : PermanentBonuses()
         let selectedMap = arena != nil || expedition != nil ? MapID.rust : operation?.map ?? abilityTrial?.map ?? practice?.map ?? campaignMap
         self.map = selectedMap
-        self.campaignRoute = isCampaign ? CampaignRoute(sector: selectedMap) : nil
+        let route = isCampaign ? CampaignRoute(sector: selectedMap) : nil
+        self.campaignRoute = route
+        if let supplemental = arena ?? expedition {
+            routeBeacon = supplemental.definition.route.beacon.point
+        } else {
+            routeBeacon = operationID == .beacon ? OperationDirector.beacon : route?.beacon.point
+        }
         self.campaignEncounters = CampaignEncounterDirector(map: selectedMap, operation: operationID,
                                                             supplementalExpedition: expedition != nil)
         self.robot = trialBuild?.robot ?? modulePractice?.robot ?? (operation == nil && robot.data.isImplemented ? robot : .iskra)
@@ -1720,7 +1736,8 @@ public final class Battle {
                               choosingChassisPart: chassisBranchOffer?.part,
                               goldTrophies: goldTrophies, rerollsRemaining: rerollsRemaining, banishesRemaining: banishesRemaining,
                               canRerollArmoryChoices: nextArmoryReroll != nil, banishableArmoryChoices: banishableArmoryChoices,
-                              weaponEffects: weaponEffectsForPresentation, siegeAim: siegeAimCue,
+                              weaponEffects: weaponEffectsForPresentation, naniteSwarm: mountedNaniteSwarm,
+                              siegeAim: siegeAimCue,
                               rocketAudioPulses: armory.rocketAudioPulses(at: visualTime),
                               skyguardTargetLock: skyguardTargetLock,
                               weaponMountSignals: weaponMountSignals,
@@ -1737,7 +1754,7 @@ public final class Battle {
                               },
                               spiderLeap: dashRemaining > 0 ? chassisCombat.spiderLeap?.sample(at: time) : nil,
                               phaseBlinkSplit: phaseBlinkSplit,
-                              dashAfterimages: dashAfterimageTrail.samples,
+                              dashAfterimages: dashAfterimageTrail.samples, dashLaunchPoint: dashLaunchPoint,
                               editionEvents: editionEvents, editionFinds: campaignEditions.finds,
                               editionReserve: campaignEditions.reserve, editionComparison: editionComparison,
                               editionSettlement: campaignEditions.settlement,
@@ -2074,6 +2091,9 @@ public final class Battle {
                     phaseBlinkSplit = nil
                     if chassisCombat.spiderLeap != nil { dashAfterimageTrail.beginSpiderLeap() }
                 }
+                // Visual origin only. Replaying a checkpoint halfway through
+                // the dash restores the same trail without storing any frames.
+                dashLaunchPoint = blink || chassisCombat.spiderLeap != nil ? nil : takeoff.vector
                 dashRemaining = blink ? 0 : dashDuration
                 dashPoseRemaining = blink ? 0 : dashDuration + Self.dashSettleDuration
                 if dashCharges == dashCapacity { dashRecovery = dashCooldown }
@@ -2296,7 +2316,7 @@ public final class Battle {
                                                       afterForm: changesForm ? change.after.form : change.before.form,
                                                       compact: compact,
                                                       montageIndex: index, montageCount: count, startedAt: visualTime,
-                                                      discoveryKey: key))
+                                                      discoveryKey: key, extendedRepeat: uses074Rules))
         }
         for change in changes {
             queue(.module(change.part), change: change, key: ChassisAssembly.moduleKey(change.after[change.part]))
@@ -2873,6 +2893,7 @@ public final class Battle {
         }
         dashRemaining = max(0, dashRemaining - dt)
         dashPoseRemaining = max(0, dashPoseRemaining - dt)
+        if dashPoseRemaining <= 0 { dashLaunchPoint = nil }
         if movement.length > 0.12 { facing = movement.normalized() }
         let displacement = position - previousPosition
         let playerVelocity = displacement * (1 / dt)
@@ -3410,7 +3431,7 @@ extension Battle {
     private func applySupplementalHazard(_ frame: SupplementalArenaHazardFrame) {
         let player = frame.resolvePlayer(at: position.vector, radius: Self.playerRadius)
         if player.position != position.vector {
-            position = resolveWorldPosition(player.position.point, radius: Self.playerRadius * 0.7, arenaRadius: Self.playerRadius)
+            position = resolvePlayerGround(player.position.point)
         }
         if player.damage > 0 { _ = hurt(player.damage) }
         guard phase == .playing, frame.startsImpact else { return }
@@ -4846,10 +4867,43 @@ extension Battle {
         return worldObstacles.reduce(clamped) { $1.pushOut($0, radius: radius) }
     }
 
-    private func resolvePlayerPosition(_ next: BattlePoint) -> BattlePoint {
-        guard workshopTrial != nil else {
-            return resolveWorldPosition(next, radius: Self.playerRadius * 0.7, arenaRadius: Self.playerRadius)
+    // Route and relay masts occupy part of their interaction rings. Treat a
+    // pull, push, dash or blink like a walk for the solid base, and only then
+    // apply the usual walls and arena bounds to the tangential displacement.
+    func resolvePlayerGround(_ next: BattlePoint) -> BattlePoint {
+        var target = next
+        if uses074Rules {
+            if let beacon = routeBeacon {
+                target = slideAroundMast(to: target, center: beacon, interaction: CampaignRouteSnapshot.beaconRadius)
+            }
+            if let station = campaignRelay.station {
+                target = slideAroundMast(to: target, center: station.position, interaction: CampaignRelay.radius)
+            }
         }
+        return resolveWorldPosition(target, radius: Self.playerRadius * 0.7, arenaRadius: Self.playerRadius)
+    }
+
+    private func slideAroundMast(to target: BattlePoint, center: BattlePoint, interaction: Double) -> BattlePoint {
+        let start = position - center
+        let travel = target - position
+        // Skip distant masts before asking for the chassis footprint.
+        guard abs(start.x) <= abs(travel.x) + interaction, abs(start.y) <= abs(travel.y) + interaction else {
+            return target
+        }
+        // Keep contact inside the activation ring, even on the widest tracks.
+        let reach = min(interaction - 1, 17 + Self.playerRadius + chassisPadding)
+        guard let hit = impactFraction(from: position, to: target, target: center, radius: reach) else {
+            return target
+        }
+        let contact = start + travel * hit
+        let normal = contact.normalized(or: BattlePoint(x: 0, y: -1))
+        let remaining = travel * (1 - hit)
+        let slide = remaining - normal * min(0, remaining.dot(normal))
+        return center + normal * reach + slide
+    }
+
+    private func resolvePlayerPosition(_ next: BattlePoint) -> BattlePoint {
+        guard workshopTrial != nil else { return resolvePlayerGround(next) }
         return BattlePoint(x: min(WorkshopPracticeScenario.halfWidth, max(-WorkshopPracticeScenario.halfWidth, next.x)),
                            y: min(WorkshopPracticeScenario.halfHeight, max(-WorkshopPracticeScenario.halfHeight, next.y)))
     }
@@ -5469,8 +5523,7 @@ private extension Battle {
         let distance = gap.length
         if distance < hazard.radius, dashRemaining <= 0 {
             let force = (25 + 150 * (1 - distance / hazard.radius)) * aperture * dt
-            position = resolveWorldPosition(position + gap.normalized() * min(distance, force),
-                                            radius: Self.playerRadius * 0.7, arenaRadius: Self.playerRadius)
+            position = resolvePlayerGround(position + gap.normalized() * min(distance, force))
         }
         if distance < opening { _ = hurt(12 + time / 60 * 0.7) }
     }
@@ -6569,8 +6622,7 @@ private extension Battle {
             }
             let amount = min(allowed, attack.pullRemaining, (42 + Double(attack.phase) * 10) * dt / 0.22)
             let previous = position
-            position = resolveWorldPosition(position + inward.normalized() * amount,
-                                            radius: Self.playerRadius * 0.7, arenaRadius: Self.playerRadius)
+            position = resolvePlayerGround(position + inward.normalized() * amount)
             attack.pullRemaining = (position - previous).length + 0.01 < amount ? 0 : attack.pullRemaining - amount
         case .shutters:
             if let mark = signature.beats[signature.beat].first {
@@ -6683,7 +6735,7 @@ private extension Battle {
         let cleared = gate.pushOut(offset, radius: Self.playerRadius * 0.7)
         guard cleared != offset else { return }
         if damage > 0 { _ = hurt(damage) }
-        position = resolveWorldPosition(center + cleared, radius: Self.playerRadius * 0.7, arenaRadius: Self.playerRadius)
+        position = resolvePlayerGround(center + cleared)
     }
 
     private func emitDockkeeperShutterEvent(_ event: BattleVisualEventKind, in signature: BossSignature) {
@@ -6724,8 +6776,7 @@ private extension Battle {
             } else {
                 let pull = min(max(0, gap.length - tether.slackRadius), HiveCombat.spiderTetherPullSpeed * dt)
                 if pull > 0 {
-                    position = resolveWorldPosition(position + gap.normalized() * pull,
-                                                    radius: Self.playerRadius * 0.7, arenaRadius: Self.playerRadius)
+                    position = resolvePlayerGround(position + gap.normalized() * pull)
                 }
             }
         }
@@ -6905,8 +6956,7 @@ private extension Battle {
                 let panel = BattleObstacleShape.rectangle(halfWidth: edge.length * 0.5, halfDepth: width * 0.5)
                 let safe = panel.pushOut(relative, radius: Self.playerRadius * 0.7)
                 if safe != relative {
-                    position = resolveWorldPosition(center + axis * safe.x + axis.perpendicular * safe.y,
-                                                    radius: Self.playerRadius * 0.7, arenaRadius: Self.playerRadius)
+                    position = resolvePlayerGround(center + axis * safe.x + axis.perpendicular * safe.y)
                 }
                 continue
             }
@@ -6919,8 +6969,7 @@ private extension Battle {
                 if seams[index].pull > 0, case .circle(let center, _) = seams[index].warning.shape {
                     let gap = center - position
                     let step = min(gap.length, seams[index].pull * dt)
-                    position = resolveWorldPosition(position + gap.normalized() * step,
-                                                    radius: Self.playerRadius * 0.7, arenaRadius: Self.playerRadius)
+                    position = resolvePlayerGround(position + gap.normalized() * step)
                 }
             }
             if seams[index].damage > 0 && seams[index].nextHit <= 0 {

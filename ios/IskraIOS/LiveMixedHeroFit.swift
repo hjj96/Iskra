@@ -12,7 +12,7 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
             + [("bastion-snake", WorkshopReadyBuild.bastionSnake.blueprint)]
 
     static func match(robot: RobotID, chassis: ChassisBuild?, loadout: RobotLoadout?,
-                      displayForm: ChassisForm? = nil) -> Self? {
+                      displayForm: ChassisForm? = nil, isolating wrist: MountSlot? = nil) -> Self? {
         let chassis = chassis ?? ChassisBuild(robot: robot)
         let loadout = loadout ?? RobotLoadout()
         // The size transition is animated by the scene. The new armour stays
@@ -61,7 +61,8 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
             for slot in MountSlot.allCases {
                 let fitted = loadout[slot]
                 let standard = blueprint.loadout[slot]
-                if sameMesh(fitted, standard) && (slot != .back || leftBoom == originalLeftBoom) { continue }
+                let separateTool = slot == wrist && fitted != nil && (slot == .armR || slot == .armL)
+                if !separateTool && sameMesh(fitted, standard) && (slot != .back || leftBoom == originalLeftBoom) { continue }
                 let key = "slot_" + slot.rawValue
                 // Empty receivers carry real geometry too. Never discard an
                 // entire arm or the rear boom just to remove its payload.
@@ -80,7 +81,7 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
                     if fitted == nil {
                         let bare = templates.first(where: { $0.id == owner })?.blueprint.loadout[slot] == nil
                         replacements[key] = bare ? owner : "\(owner)-\(slot.rawValue)-empty"
-                    } else if let donor = templates.first(where: { sameMesh(fitted, $0.blueprint.loadout[slot]) }) {
+                    } else if !separateTool, let donor = templates.first(where: { sameMesh(fitted, $0.blueprint.loadout[slot]) }) {
                         replacements[key] = donor.blueprint.chassis[.arms] == chassis[.arms] ? donor.id
                             : "arms-\(donor.id)-\(owner)-\(slot.rawValue)"
                     } else {

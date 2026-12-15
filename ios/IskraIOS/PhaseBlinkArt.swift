@@ -112,18 +112,22 @@ final class PhaseBlinkArt: SKNode {
     }
 
     private let groundScale: CGFloat
+    private let halo = SKShapeNode()
     private let sheath = SKShapeNode()
     private let keyline = SKShapeNode()
 
     init(groundScale: CGFloat) {
         self.groundScale = groundScale
         super.init()
+        halo.strokeColor = UIColor.iskra(0x46E3FF).withAlphaComponent(0.11)
+        halo.lineWidth = 5.6
+        halo.zPosition = -0.001
         sheath.strokeColor = UIColor.iskra(0x46E3FF).withAlphaComponent(0.28)
         sheath.lineWidth = 2.4
         keyline.strokeColor = UIColor.iskra(0xEAF6FF).withAlphaComponent(0.55)
         keyline.lineWidth = 0.8
         keyline.zPosition = 0.001
-        for node in [sheath, keyline] {
+        for node in [halo, sheath, keyline] {
             node.lineCap = .round
             node.lineJoin = .round
             node.blendMode = .add
@@ -135,7 +139,7 @@ final class PhaseBlinkArt: SKNode {
     required init?(coder: NSCoder) { nil }
 
     func render(split: PhaseBlinkSplit?, elapsed: Double, heroAt: CGPoint, robot: RobotID,
-                formScale: Double) -> Pose? {
+                formScale: Double, sockets: [String: CGPoint]) -> Pose? {
         guard let split, split.origin != split.destination else {
             isHidden = true
             return nil
@@ -147,22 +151,43 @@ final class PhaseBlinkArt: SKNode {
         for group in PhaseBlinkGroup.allCases {
             let sample = split.pose(for: group, elapsed: elapsed)
             let center = project(sample.position)
-            transforms[group] = GroupTransform(sample: sample,
-                                                groundShift: CGPoint(x: center.x - heroAt.x, y: center.y - heroAt.y),
-                                                artScale: artScale)
+            if !split.isThrust {
+                transforms[group] = GroupTransform(sample: sample,
+                                                   groundShift: CGPoint(x: center.x - heroAt.x, y: center.y - heroAt.y),
+                                                   artScale: artScale)
+            }
             if sample.progress > 0.02, sample.progress < 0.99 {
                 hasTrails = true
-                path.move(to: center)
+                // Keep the ribbon on its physical module even when a queued
+                // live paint is still presenting the previous frame.
+                let anchor = split.isThrust ? (socket(for: group, in: sockets) ?? center) : center
+                path.move(to: anchor)
                 for step in 1...8 {
                     let progress = max(0, sample.progress - Double(step) * 0.04)
-                    path.addLine(to: project(split.position(for: group, progress: progress)))
+                    let point = project(split.position(for: group, progress: progress))
+                    path.addLine(to: CGPoint(x: point.x + anchor.x - center.x, y: point.y + anchor.y - center.y))
                 }
             }
         }
+        halo.isHidden = !split.isThrust
+        if split.isThrust { halo.path = path }
         sheath.path = path
         keyline.path = path
         isHidden = !hasTrails
-        return Pose(transforms: transforms)
+        // The ordinary dash keeps physical drive mounts and the nanite
+        // swarm on their sockets. A phase blink hides them until arrival.
+        return split.isThrust ? nil : Pose(transforms: transforms)
+    }
+
+    private func socket(for group: PhaseBlinkGroup, in sockets: [String: CGPoint]) -> CGPoint? {
+        switch group {
+        case .legs: sockets["part_legs"]
+        case .back: sockets["part_back"]
+        case .core: sockets["part_core"]
+        case .leftArm: sockets["socket_armL"] ?? sockets["jL"]
+        case .rightArm: sockets["socket_armR"] ?? sockets["jR"]
+        case .head: sockets["part_head"]
+        }
     }
 
     private func project(_ position: Vector2) -> CGPoint {

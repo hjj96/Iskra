@@ -98,7 +98,7 @@ struct CampaignRoute {
     private let safeLabelPosition: Vector2
     private let shortcutLabelPosition: Vector2
     private let hazard: Vector2
-    private let beacon: Vector2
+    let beacon: Vector2
     private let beaconName: String
     private let cache: Vector2
     private let entry: Vector2

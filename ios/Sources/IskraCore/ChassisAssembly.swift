@@ -37,6 +37,8 @@ public struct ChassisAssembly: Identifiable, Equatable, Sendable {
     public internal(set) var startedAt: Double
     public internal(set) var elapsed: Double = 0
     let discoveryKey: String
+    // Prior journals encode input ticks against the shorter repeat clock.
+    let extendedRepeat: Bool
 
     public var duration: Double {
         switch kind {
@@ -58,7 +60,39 @@ public struct ChassisAssembly: Identifiable, Equatable, Sendable {
 
     public func playbackRate(reducesMotion: Bool) -> Double {
         let montageRate = montageCount > 1 && duration > 1 ? 1.18 : 1
-        return reducesMotion ? max(montageRate, duration / 0.72) : montageRate
+        if reducesMotion { return max(montageRate, duration / 0.72) }
+        // Keep authored timing, seating and impact in phase. Multi-item trophies
+        // share a single camera move so they retain their original pacing.
+        if compact && extendedRepeat && montageCount == 1 {
+            return kind == .form ? 0.48 : 0.40
+        }
+        return montageRate
+    }
+
+    /// Keep a single continuous close-up across a rank and its form change.
+    /// The new module stays in view after the impact before the camera releases.
+    public func closeUpFocus(at elapsed: Double, reducesMotion: Bool) -> Double {
+        if reducesMotion { return 1 }
+        let progress = max(0, min(1, elapsed / duration))
+        let continued = montageIndex > 1 || kind == .form
+        let follows = montageIndex < montageCount || (kind != .form && before.form != after.form)
+        func smooth(_ value: Double) -> Double {
+            let t = max(0, min(1, value))
+            return t * t * (3 - 2 * t)
+        }
+        let enter = continued ? 1 : smooth(progress / 0.20)
+        let leave = follows ? 1 : smooth((1 - progress) / 0.16)
+        return enter * leave
+    }
+
+    /// Dimensions in unzoomed world points after reserving the HUD. A larger
+    /// form, a split pose and an extended arm need room inside the same shot.
+    public func closeUpZoom(robot: RobotID, viewportWidth: Double, viewportHeight: Double) -> Double {
+        let scale = ChassisGait.modelScale(robot: robot, formScale: max(before.form.scale, after.form.scale))
+        let wide = kind == .module(.arms) || kind == .form || montageCount > 1 || before.form != after.form
+        let horizontalFit = viewportWidth / ((wide ? 94 : 84) * scale)
+        let verticalFit = viewportHeight / (105 * scale)
+        return max(1, min(3.25, horizontalFit, verticalFit))
     }
 
     static func moduleKey(_ module: ChassisModule) -> String {

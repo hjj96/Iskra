@@ -497,8 +497,7 @@ extension Battle {
             case .hit(let scale, let push):
                 let previousHealth = health
                 if hurt(actor.damage * scale), push != .zero, health > 0, health < previousHealth {
-                    position = resolveWorldPosition(position + push * chassisCurrentScale,
-                                                    radius: Self.playerRadius * 0.7, arenaRadius: Self.playerRadius)
+                    position = resolvePlayerGround(position + push * chassisCurrentScale)
                 }
             case .residue(let residue):
                 addResidue(residue, actor.damage * residue.damageScale)

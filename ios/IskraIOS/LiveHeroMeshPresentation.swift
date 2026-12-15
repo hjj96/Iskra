@@ -141,6 +141,7 @@ final class LiveHeroMeshPresentation: SKNode {
         let strideWeight: Double
         let recoil: Double
         var repeatsCycle = true
+        var isFitting = false
         var pieceAnimation: PieceAnimation? = nil
         var secondaryPhase: Double? = nil
         var reactorOpacity: Double? = nil
@@ -201,6 +202,44 @@ final class LiveHeroMeshPresentation: SKNode {
     }
 
     private let sprite = SKSpriteNode()
+    private var rim: SKSpriteNode?
+    private var rimStep: SKUniform?
+
+    /// One local, additive pass over the already occluded combat texture. A
+    /// separate sprite keeps the sharp mesh independent of the light pass.
+    /// No world render target, per-frame image copies or per-face shadows.
+    func enableCombatRim() {
+        guard family == .mixedHero, rim == nil else { return }
+        let light = SKSpriteNode()
+        let step = SKUniform(name: "u_rimStep", vectorFloat2: SIMD2<Float>(repeating: 0.01))
+        light.shader = SKShader(source: """
+            void main() {
+                vec2 uv = v_tex_coord;
+                vec2 dx = vec2(u_rimStep.x, 0.0);
+                vec2 dy = vec2(0.0, u_rimStep.y);
+                vec3 a = texture2D(u_texture, uv + dx).rgb;
+                vec3 b = texture2D(u_texture, uv - dx).rgb;
+                vec3 c = texture2D(u_texture, uv + dy).rgb;
+                vec3 d = texture2D(u_texture, uv - dy).rgb;
+                vec2 u = 1.65 * (dx + dy);
+                vec2 v = 1.65 * (dx - dy);
+                vec3 farLight = texture2D(u_texture, uv + u).rgb + texture2D(u_texture, uv - u).rgb
+                              + texture2D(u_texture, uv + v).rgb + texture2D(u_texture, uv - v).rgb;
+                vec3 glow = (a*a + b*b + c*c + d*d) * 0.105 + farLight * farLight * 0.019;
+                glow *= vec3(0.58, 0.88, 1.0) * v_color_mix.a;
+                gl_FragColor = vec4(glow, max(glow.b, max(glow.r, glow.g)));
+            }
+            """, uniforms: [step])
+        light.blendMode = .add
+        light.zPosition = 0.001
+        light.texture = sprite.texture
+        light.size = sprite.size
+        light.anchorPoint = sprite.anchorPoint
+        light.isHidden = sprite.texture == nil
+        addChild(light)
+        rim = light
+        rimStep = step
+    }
     private let family: AssetFamily
     private var mesh: Mesh?
     private var surface: Surface?
@@ -418,12 +457,14 @@ final class LiveHeroMeshPresentation: SKNode {
             hide()
             return false
         }
-        let margin = CGFloat(min(256, max(0, pose.attachmentMargin)))
+        // Keep one surface while a dash or an attachment changes its extent.
+        let margin = CGFloat(min(256, max(0, ceil(pose.attachmentMargin / 4) * 4)))
         let bounds = mesh.canvas(for: pose.pieceAnimation).insetBy(dx: -margin, dy: -margin)
-        if surface?.bounds != bounds {
+        let closeUp = preview || pose.isFitting
+        if surface?.bounds != bounds || surface?.detailedHero != closeUp {
             surface = Surface(bounds: bounds, family: family, animation: pose.pieceAnimation?.kind,
                               isSerpentHead: family == .serpent && key.hasSuffix("-head"),
-                              detailedHero: preview || margin > 0)
+                              detailedHero: closeUp, movingParts: margin > 0)
             currentPose = nil
         }
         guard let surface else { return false }
@@ -480,6 +521,10 @@ final class LiveHeroMeshPresentation: SKNode {
         displayedSurface = surface
         immediateFrame = nil
         sprite.texture = surface?.texture
+        if surface == nil {
+            rim?.isHidden = true
+            rim?.texture = nil
+        }
         if let surface {
             fitSprite(to: surface.bounds)
         }
@@ -488,6 +533,13 @@ final class LiveHeroMeshPresentation: SKNode {
     private func fitSprite(to bounds: CGRect) {
         sprite.size = bounds.size
         sprite.anchorPoint = CGPoint(x: -bounds.minX / bounds.width, y: -bounds.minY / bounds.height)
+        if let rim {
+            rim.texture = sprite.texture
+            rim.size = bounds.size
+            rim.anchorPoint = sprite.anchorPoint
+            rimStep?.vectorFloat2Value = SIMD2<Float>(1.25 / Float(bounds.width), 1.25 / Float(bounds.height))
+            rim.isHidden = false
+        }
     }
 
     private var paintedFrame: PaintedFrame? { immediateFrame ?? displayedSurface?.paintedFrame }
@@ -1206,6 +1258,11 @@ private extension LiveHeroMeshPresentation {
             for (key, part) in geometry.components ?? [:] {
                 let name = key.hasPrefix("tool_") ? "slot_" + String(key.dropFirst(5)) : key == "part_trim" ? "part_core" : key
                 guard let vertices = part.vertices, vertices.allSatisfy(vertexIndex) else { continue }
+                // Keep an independent handle for the payload as well as
+                // the complete arm used by the chassis/split animations.
+                if key.hasPrefix("tool_") {
+                    movable[key] = Attachment(vertices: vertices, sockets: part.sockets)
+                }
                 movable[name, default: Attachment()].vertices += vertices
                 movable[name, default: Attachment()].sockets += part.sockets
             }
@@ -1687,7 +1744,7 @@ private extension LiveHeroMeshPresentation {
                 let area = magnitude * 0.5 * facing * scale * scale
                 let sortDepth = depth / Double(face.indices.count) + (face.beltCover ? beltDepth : 0)
                 return ProjectedFrame.Face(normal: normal, visible: visibleFace, depth: sortDepth,
-                                           shade: shade, edgeAlpha: softensEdges ? 0.39 + 0.61 * max(0, min(1, area / 19)) : 1,
+                                           shade: shade, edgeAlpha: softensEdges ? 0.57 + 0.43 * max(0, min(1, area / 15)) : 1,
                                            opacity: opacity)
             }
             visible.sort {
@@ -2185,7 +2242,7 @@ private extension LiveHeroMeshPresentation {
             let blueprint = depths != nil
             let weight = CGFloat(face.edgeAlpha * face.opacity)
             context.setAlpha(weight)
-            context.setLineWidth(blueprint ? mesh.lineWidth * (0.89 + 0.32 * weight) : mesh.lineWidth)
+            context.setLineWidth(blueprint ? mesh.lineWidth * (1.01 + 0.34 * weight) : mesh.lineWidth)
             context.setStrokeColor(signal ?? part.contour)
             if part.edges.isEmpty {
                 path(part.indices, closed: true, in: context)
@@ -2201,8 +2258,8 @@ private extension LiveHeroMeshPresentation {
                 // Heavy outer stroke, finer folds. Suppress the individual
                 // sides of round joints and tiny bevels at battle scale.
                 if blueprint {
-                    context.setLineWidth(mesh.lineWidth * 0.83)
-                    context.setAlpha(weight * 0.60)
+                    context.setLineWidth(mesh.lineWidth * 0.86)
+                    context.setAlpha(weight * 0.68)
                 }
                 context.setStrokeColor(signal ?? (blueprint ? part.contour : part.crease))
                 context.beginPath()
@@ -2325,6 +2382,7 @@ private extension LiveHeroMeshPresentation {
 
     @MainActor final class Surface {
         let bounds: CGRect
+        let detailedHero: Bool
         let texture: SKMutableTexture
         private let width: Int
         private let height: Int
@@ -2333,11 +2391,16 @@ private extension LiveHeroMeshPresentation {
         var hasPaintedFrame: Bool { paintedFrame != nil }
 
         init(bounds: CGRect, family: AssetFamily, animation: LiveMeshPieceAnimation.Kind?,
-             isSerpentHead: Bool, detailedHero: Bool = false) {
+             isSerpentHead: Bool, detailedHero: Bool = false, movingParts: Bool = false) {
+            self.detailedHero = detailedHero
             self.bounds = bounds
             let longestSide = max(bounds.width, bounds.height)
             let texels: CGFloat = switch family {
-            case .hero, .mixedHero: detailedHero ? min(5, 640 / longestSide) : min(3, 384 / longestSide)
+            case .hero, .mixedHero:
+                // Preserve fine shoulder edges on Retina. Bound the total
+                // upload even for the wider split and serpentine poses.
+                detailedHero ? min(6, 768 / longestSide)
+                    : movingParts ? min(5, 640 / longestSide) : min(3.5, 448 / longestSide)
             case .enemy: min(2, 128 / longestSide)
             case .hammer: min(2.5, (animation == .arrival ? 672 : 448) / longestSide)
             case .serpent: Self.serpentDensity(longestSide: longestSide, head: isSerpentHead, animation: animation)

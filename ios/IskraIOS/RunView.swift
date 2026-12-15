@@ -493,7 +493,21 @@ struct RunView: View {
                 .allowsHitTesting(false)
             }
 
-            if let assembly = presentation.chassisAssembly, assembly.showsRunNotice {
+            if let mount = presentation.fittingMount {
+                HStack(spacing: 8) {
+                    Image(systemName: "wrench.and.screwdriver")
+                    Text(mount.displayName.gameLocalized)
+                    Text("Уровень \(mount.level)").monospacedDigit()
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(IskraStyle.cyan)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(IskraStyle.background.opacity(0.94), in: Capsule())
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("weaponFittingNotice")
+                .allowsHitTesting(false)
+            } else if let assembly = presentation.chassisAssembly {
                 assemblyNotice(assembly)
             } else if let mount = presentation.recentHammerDrive, !hud.prioritizesBossHUD {
                 Label("Привод Молота · \(mount.title.gameLocalized)", systemImage: "wrench.and.screwdriver")
@@ -506,7 +520,7 @@ struct RunView: View {
                     .allowsHitTesting(false)
             }
 
-            if !hud.prioritizesBossHUD {
+            if !hud.prioritizesBossHUD, presentation.fittingMount == nil, presentation.chassisAssembly == nil {
                 if hud.fieldFreezeRemaining > 0 || presentation.relaySurgeSeconds > 0 {
                     let effectsLayout = dynamicTypeSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
@@ -2280,6 +2294,7 @@ private final class RunPresentation: ObservableObject {
     @Published private(set) var moduleActivationObserved = false
     @Published private var overdriveTransition: Double?
     @Published private(set) var chassisAssembly: ChassisAssembly?
+    @Published private(set) var fittingMount: EquippedWeapon?
     @Published private(set) var hammerSalvagePending = false
     @Published private(set) var hammerSalvageReady = false
     @Published private(set) var snakeSalvagePending = false
@@ -2410,12 +2425,12 @@ private final class RunPresentation: ObservableObject {
     var hasChoices: Bool { !armoryChoices.isEmpty || !upgrades.isEmpty }
 
     var dashState: CombatAction.State {
-        if chassisAssembly != nil || overdriveTransition != nil || pendingCommands.contains(.dash) { return .locked }
+        if fittingMount != nil || chassisAssembly != nil || overdriveTransition != nil || pendingCommands.contains(.dash) { return .locked }
         return hud.dashProgress >= 1 ? .ready : .charging(hud.dashProgress)
     }
 
     var overdriveState: CombatAction.State {
-        if chassisAssembly != nil { return .locked }
+        if fittingMount != nil || chassisAssembly != nil { return .locked }
         if let overdriveTransition { return .transforming(overdriveTransition) }
         if hud.overdriveRemaining > 0 { return .active(hud.overdriveProgress) }
         if pendingCommands.contains(.overdrive) { return .locked }
@@ -2458,7 +2473,7 @@ private final class RunPresentation: ObservableObject {
         guard gamepadEnabled, result == nil else { return .zero }
         let snapshot = scene.currentSnapshot
         let isFighting = snapshot.phase == .playing && !hasChoices && !snapshot.bossSalvagePending
-        let controlsRobot = isFighting && !isPaused && snapshot.chassisAssembly == nil
+        let controlsRobot = isFighting && !isPaused && snapshot.chassisAssembly == nil && fittingMount == nil
         let frame = gamepadInput.poll(movementAllowed: controlsRobot)
         if isPaused {
             if !frame.pressed.isDisjoint(with: [.b, .menu]) { resume() }
@@ -2626,8 +2641,12 @@ private final class RunPresentation: ObservableObject {
                 && abs(pulse.origin.y - viewport.center.y) <= viewport.halfExtent.y + pulse.radius
         }
         if recentStatusReaction != reaction { recentStatusReaction = reaction }
-        if upgrades != snapshot.upgradeChoices { upgrades = snapshot.upgradeChoices }
-        if armoryChoices != snapshot.armoryChoices { armoryChoices = snapshot.armoryChoices }
+        let installing = scene.fittingMount
+        if fittingMount != installing { fittingMount = installing }
+        let visibleUpgrades = installing == nil ? snapshot.upgradeChoices : []
+        let visibleChoices = installing == nil ? snapshot.armoryChoices : []
+        if upgrades != visibleUpgrades { upgrades = visibleUpgrades }
+        if armoryChoices != visibleChoices { armoryChoices = visibleChoices }
         if rerollsRemaining != snapshot.rerollsRemaining { rerollsRemaining = snapshot.rerollsRemaining }
         if banishesRemaining != snapshot.banishesRemaining { banishesRemaining = snapshot.banishesRemaining }
         if canRerollArmoryChoices != snapshot.canRerollArmoryChoices { canRerollArmoryChoices = snapshot.canRerollArmoryChoices }
@@ -2714,7 +2733,7 @@ private final class RunPresentation: ObservableObject {
         }
 
         // Hold the timers while the boss or assembly occupies the notice area.
-        let canShow = !snapshot.hud.prioritizesBossHUD && snapshot.chassisAssembly?.showsRunNotice != true
+        let canShow = !snapshot.hud.prioritizesBossHUD && snapshot.chassisAssembly == nil && scene.fittingMount == nil
             && !bossSalvagePending && recentHammerDrive == nil
         let showsTrophy = canShow && (fieldTrophyNotice?.remaining ?? 0) > 0
         if showsTrophy { fieldTrophyNotice?.remaining -= elapsed }
@@ -2733,10 +2752,6 @@ private final class RunPresentation: ObservableObject {
         let achieved = robots.filter { !unlockedRobots.contains($0) }
         if !achieved.isEmpty { unlockedRobots.append(contentsOf: achieved) }
     }
-}
-
-private extension ChassisAssembly {
-    var showsRunNotice: Bool { !compact || montageCount > 1 }
 }
 
 private extension BattleHUD {

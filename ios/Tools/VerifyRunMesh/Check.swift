@@ -12,6 +12,7 @@ struct Sample {
     var robot: RobotID
     var chassis: ChassisBuild
     var loadout: RobotLoadout
+    var isolate: MountSlot? = nil
 
     init(_ robot: RobotID) {
         name = "start-" + robot.rawValue
@@ -48,6 +49,14 @@ func cases() -> [Sample] {
     precondition(wrists.loadout.equip(.cannon, in: .armR, level: 4))
     precondition(wrists.loadout.equip(.beltgun, in: .armL, level: 8))
     samples.append(wrists)
+    for original in samples {
+        for slot in [MountSlot.armL, .armR] where original.loadout[slot] != nil {
+            var fitting = original
+            fitting.isolate = slot
+            fitting.name += "-fitting-" + slot.rawValue
+            samples.append(fitting)
+        }
+    }
     guard !workshopOnly else { return samples }
     samples += RobotID.allCases.map { Sample($0) }
     // Use the same starter and family preview as the hangar, including the
@@ -92,7 +101,8 @@ func require(_ condition: Bool, _ reason: @autoclosure () -> String) throws {
 func run(_ sample: Sample, cache: inout [String: Asset]) throws {
     let snapshot = Battle(robot: sample.robot, seed: 72, startingLoadout: sample.loadout,
                           startingChassis: sample.chassis).snapshot
-    guard let fit = LiveMixedHeroFit.match(robot: sample.robot, chassis: snapshot.chassis, loadout: snapshot.loadout) else {
+    guard let fit = LiveMixedHeroFit.match(robot: sample.robot, chassis: snapshot.chassis, loadout: snapshot.loadout,
+                                           isolating: sample.isolate) else {
         throw Failure("no matching live rig")
     }
     var assets = [String: Asset]()

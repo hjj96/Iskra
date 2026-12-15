@@ -379,6 +379,20 @@ def check_workshop_shells(catalog):
                 f"{key}: invalid core frame")
 
 
+def check_field_loot(catalog):
+    # The sprites include their own bloom. Sizes are 4x authored point bounds.
+    sizes = {"field-cache": 40, "pickup-experience": 24, "pickup-repair": 24, "pickup-scrap": 22,
+             "pickup-emp": 28, "pickup-attractor": 28, "pickup-freeze": 28, "pickup-supply": 30, "pickup-trophy": 34}
+    for key, size in sizes.items():
+        folder = catalog / f"{key}.imageset"
+        artwork = json.loads((folder / "Contents.json").read_text())["images"]
+        require(any(image.get("filename") == f"{key}.png" and image.get("idiom") == "universal" for image in artwork),
+                f"{key}: unregistered pickup art")
+        data = (folder / f"{key}.png").read_bytes()
+        require(data.startswith(b"\x89PNG\r\n\x1a\n") and struct.unpack(">II", data[16:24]) == (size * 4,) * 2
+                and data[25] == 6, f"{key}: expected square RGBA field art at 4x")
+
+
 def check_sources():
     project = (PROJECT / "project.pbxproj").read_text()
     sources_build_phase = project.split("/* Begin PBXSourcesBuildPhase section */", 1)[1]
@@ -414,6 +428,7 @@ def check_sources():
                     for entry in catalog_data.get("strings", {}).values()), f"Missing English strings: {path.name}")
 
     catalog = APP / "Assets.xcassets"
+    check_field_loot(catalog)
     check_workshop_receivers(catalog)
     check_blueprint_modules(catalog)
     check_bastion(catalog)

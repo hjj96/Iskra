@@ -165,6 +165,37 @@ func checkMotion(_ sample: Sample, model: Geometry, mesh: Hero.Mesh, required: S
         }
     }
     pose.hiddenMountParts = []
+    // A wrist fitting moves only the payload, even in a ready-made build
+    // whose normal pose combines the forearm and its tool.
+    for slot in [MountSlot.armL, .armR] {
+        let key = "tool_" + slot.rawValue
+        let payload = model.components?[key]?.vertices ?? []
+        if slot == sample.isolate { try require(!payload.isEmpty, "no detachable tool for " + slot.rawValue) }
+        guard !payload.isEmpty else { continue }
+        guard let item = sample.loadout[slot],
+              var stage = WeaponFitting(before: .init(), after: sample.loadout, weapon: item.weapon, quiet: false) else {
+            throw Failure("unexpected wrist payload")
+        }
+        stage.advance(seconds: stage.duration * 0.42)
+        guard let basis = Geometry.WristFrame(slot: slot.rawValue, sockets: model.idle.sockets) else {
+            throw Failure("missing wrist frame for " + key)
+        }
+        try require(distance(stage.offset / distance(stage.offset) - basis.forward) < 0.002,
+                    "payload must leave along the wrist axis in " + key)
+        let offset = HeroAttachmentMotion.project(stage.offset, heading: pose.torsoHeading, scale: mesh.scale)
+        pose.attachmentOffsets = [stage.attachmentKey: offset]
+        let extended = try project(pose)
+        let moving = Set(payload)
+        for i in gait.vertices.indices {
+            let delta = moving.contains(i) ? offset : .zero
+            try require(abs(extended.vertices[i].x - gait.vertices[i].x - delta.x) < 1e-6 &&
+                        abs(extended.vertices[i].y - gait.vertices[i].y - delta.y) < 1e-6,
+                        "wrist fitting displaced the wrong vertices in " + key)
+        }
+        for marker in ["armSeatL", "armSeatR", "socket_" + slot.rawValue] {
+            try require(extended.sockets[marker] == gait.sockets[marker], "moved arm anchor " + marker)
+        }
+    }
     let spread = HeroAttachmentMotion.spread(0.6, torso: pose.torsoHeading, legs: pose.legsHeading, scale: mesh.scale)
     pose.attachmentOffsets = HeroAttachmentMotion.attachments(spread)
     let split = try project(pose)
