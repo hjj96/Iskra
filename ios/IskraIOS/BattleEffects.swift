@@ -87,6 +87,9 @@ final class BattleEffects: SKNode {
     private let groundScale: CGFloat
     private var active: [Burst] = []
     private var pool: [SKShapeNode] = []
+    private var impacts = ImpactFrame()
+    private var contactSprites = [SKSpriteNode]()
+    private var contactTextures = [ImpactTextureKey: SKTexture]()
     private var lastEvent = -1
     private var lastReactionPulse = -1
     private var shownReactionPools = Set<Int>()
@@ -136,9 +139,18 @@ final class BattleEffects: SKNode {
                 hiveSpiderTetherEnd: CGPoint? = nil,
                 phaseBlink: PhaseBlinkSplit? = nil, assemblyAnchor: CGPoint? = nil, hammerUsesFrost: Bool = false,
                 hammerTelegraphs: [TelegraphState], hammerStrikeOrigin: CGPoint?, visualTime: Double? = nil,
-                bossWreckEventIDs: Set<Int> = []) {
+                bossWreckEventIDs: Set<Int> = [], warnings: GroundWarningCoverage = .init(),
+                contacts: [WeaponEffectState] = [], projections: [Int: ShotCorrection] = [:],
+                heroLift: CGFloat = 0, buildScale: CGFloat = 1) {
         let time = visualTime ?? snapshot.visualTime
         recycleBursts(at: time, removeShards: reduceMotion)
+        let body = CGFloat(snapshot.chassis?.form.scale ?? 1) * buildScale
+        let safe = CGRect(x: heroAt.x - 26 * body, y: heroAt.y + heroLift - 11 * body,
+                          width: 52 * body, height: 74 * body)
+        impacts.sample(events: snapshot.visualEvents, contacts: contacts, time: time, groundScale: groundScale,
+                       viewport: viewport, hero: safe, warnings: warnings, reduceMotion: reduceMotion,
+                       projections: projections)
+        renderContacts()
         renderHammerFissures(hammerTelegraphs, strikeOrigin: hammerStrikeOrigin, at: time, viewport: viewport,
                             reduceMotion: reduceMotion, frost: hammerUsesFrost)
         renderAssemblyCharge(snapshot.chassisAssembly, focus: assemblyAnchor, ground: heroAt,
@@ -262,16 +274,7 @@ final class BattleEffects: SKNode {
                       viewport.insetBy(dx: -reach, dy: -reach).contains(place) else { continue }
                 matriarchImpact(at: place, area: area, time: collision.time, id: collision.id, reduceMotion: reduceMotion)
             case .playerHit:
-                let starRadius = min(7, 2.5 + radius * 0.55)
-                let shardSpread: CGFloat = 26
-                let reach = reduceMotion ? starRadius : max(starRadius, shardReach(spread: shardSpread))
-                guard viewport.insetBy(dx: -reach, dy: -reach).contains(place) else { continue }
-                star(at: place, now: collision.time, radius: starRadius, tint: Self.plasma, duration: 0.09)
-                if !reduceMotion {
-                    let angle = atan2(CGFloat(sin(collision.heading)) * groundScale, CGFloat(cos(collision.heading))) + .pi
-                    addShards(at: place, now: collision.time, tint: Self.cyan, count: 3, spread: shardSpread,
-                              duration: 0.14, salt: collision.id, angle: angle)
-                }
+                break // Already sampled with the mounted weapons above.
             case .hiveCoreNodeBreak:
                 guard time - collision.time < 0.25,
                       viewport.insetBy(dx: -50, dy: -50).contains(place) else { continue }
@@ -290,6 +293,7 @@ final class BattleEffects: SKNode {
                     }
                 }
             case .enemyBreak, .bossBreak:
+                guard collision.bossBreak != nil || collision.kind == .bossBreak else { continue }
                 let major = collision.kind == .bossBreak
                 let showsShards = !reduceMotion && !bossWreckEventIDs.contains(collision.id)
                 let tint = major ? Self.gold : Self.plasma
@@ -313,6 +317,108 @@ final class BattleEffects: SKNode {
         for effect in active {
             animate(effect, progress: CGFloat(min(1, max(0, (time - effect.start) / effect.duration))))
         }
+    }
+
+    private struct ImpactTextureKey: Hashable {
+        let shape: ImpactFrame.Shape
+        let color: String
+    }
+
+    /// Maximum 12 accents and 24 slivers, reusing the same sprites across
+    /// frames. Floor reflections sit below the warning edge at scene depth 5.
+    private func renderContacts() {
+        var index = 0
+        for stamps in [impacts.lights, impacts.fragments] {
+            for stamp in stamps {
+                if index == contactSprites.count {
+                    let node = SKSpriteNode()
+                    node.blendMode = .add
+                    addChild(node)
+                    contactSprites.append(node)
+                }
+                let node = contactSprites[index]
+                index += 1
+                let key = ImpactTextureKey(shape: stamp.shape, color: stamp.color)
+                let texture: SKTexture
+                if let cached = contactTextures[key] {
+                    texture = cached
+                } else {
+                    texture = Self.contactTexture(key)
+                    contactTextures[key] = texture
+                }
+                if node.texture !== texture { node.texture = texture }
+                node.position = stamp.point
+                node.size = stamp.size
+                node.zRotation = stamp.angle
+                node.zPosition = stamp.shape == .breakup ? 0.3 : stamp.shape == .splinter ? 25 : 31
+                node.alpha = stamp.alpha
+                node.isHidden = false
+            }
+        }
+        for node in contactSprites.dropFirst(index) where !node.isHidden { node.isHidden = true }
+    }
+
+    /// One tiny texture per authored weapon/tint. A soft skirt stays attached
+    /// to the solid facets without a blur pass over the scene.
+    private static func contactTexture(_ key: ImpactTextureKey) -> SKTexture {
+        let tint = UIColor.iskraHex(key.color) ?? Self.plasma
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let side: CGFloat = key.shape == .splinter ? 32 : 112
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { renderer in
+            let context = renderer.cgContext
+            context.translateBy(x: side * 0.5, y: side * 0.5)
+            context.scaleBy(x: side / 100, y: -side / 100)
+            func facet(_ vertices: [(CGFloat, CGFloat)], _ ink: UIColor) {
+                context.setFillColor(ink.cgColor)
+                context.addLines(between: vertices.map { CGPoint(x: $0.0, y: $0.1) })
+                context.closePath()
+                context.fillPath()
+            }
+            if key.shape == .splinter {
+                facet([(-48, -9), (22, -44), (47, 0), (12, 42)], tint)
+                facet([(-25, 0), (16, 29), (44, 0)], .white)
+                return
+            }
+            let colors = [tint.withAlphaComponent(0.86).cgColor, tint.withAlphaComponent(0.32).cgColor,
+                          tint.withAlphaComponent(0).cgColor] as CFArray
+            if let light = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors,
+                                      locations: [0, 0.32, 1]) {
+                context.drawRadialGradient(light, startCenter: .zero, startRadius: 0,
+                                           endCenter: .zero, endRadius: 50, options: [])
+            }
+            switch key.shape {
+            case .bolt:
+                facet([(-39, 0), (-6, 6), (0, 30), (6, 6), (31, 0), (6, -6), (0, -30), (-6, -6)], tint)
+            case .shell:
+                facet([(-46, 0), (-8, 8), (0, 32), (7, 7), (25, 0), (7, -7), (0, -32), (-8, -8)], tint)
+                facet([(-34, 0), (1, 4), (13, 0), (1, -4)], .white)
+            case .tracer:
+                facet([(-46, 0), (1, 13), (26, 0), (1, -13)], tint)
+            case .rocket:
+                for _ in 0..<3 {
+                    facet([(-39, 0), (0, 6), (39, 0), (0, -6)], tint)
+                    context.rotate(by: .pi / 3)
+                }
+            case .saw:
+                facet([(-22, -9), (-11, -16), (39, 23), (23, 19)], tint)
+                facet([(-22, 9), (-11, 16), (39, -23), (23, -19)], tint)
+            case .drone, .breakup:
+                let points = (0..<6).map { index -> CGPoint in
+                    let angle = CGFloat(index) * .pi / 3
+                    return CGPoint(x: cos(angle) * 24, y: sin(angle) * 24)
+                }
+                context.addLines(between: points)
+                context.closePath()
+                context.setLineWidth(key.shape == .drone ? 5 : 3)
+                context.setStrokeColor(tint.cgColor)
+                context.strokePath()
+            case .splinter: return
+            }
+            facet([(-16, 0), (0, 8), (15, 0), (0, -8)], .white)
+        }
+        return SKTexture(image: image)
     }
 
     private func renderWebLandings(_ snapshot: BattleSnapshot, viewport: CGRect, reduceMotion: Bool) {

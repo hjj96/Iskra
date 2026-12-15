@@ -165,6 +165,8 @@ public struct WeaponEffectState: Identifiable, Equatable, Sendable {
     public var isThermalVent = false
     public var armingDuration: Double? = nil
     public internal(set) var focusRadius: Double? = nil
+    public internal(set) var impactProjectileID: Int? = nil
+    public internal(set) var impactAge: Double = 0
 }
 
 public struct RocketAudioPulse: Identifiable, Equatable, Sendable {
@@ -415,7 +417,8 @@ extension Battle {
                     mountedOrigin: Bool = false, mountPort: WeaponMountPort? = nil, link: WeaponLink? = nil,
                     altitude: Double = 0, targetAltitude: Double = 0, visualDelay: Double = 0,
                     flameEmission: WeaponFlameEmission? = nil, isThermalVent: Bool = false,
-                    armingDuration: Double? = nil, focusRadius: Double = 0) {
+                    armingDuration: Double? = nil, focusRadius: Double = 0,
+                    impactProjectileID: Int? = nil, impactAge: Double = 0) {
         if armory.effects.count >= 128 {
             if let slot = armory.effects.firstIndex(where: { visualTime - $0.time >= $0.duration })
                 ?? armory.effects.firstIndex(where: { !$0.kind.ownsTacticalCue }) {
@@ -435,7 +438,8 @@ extension Battle {
                                                 mountPort: mountPort, link: link, altitude: altitude,
                                                 targetAltitude: targetAltitude, flameEmission: flameEmission,
                                                 isThermalVent: isThermalVent, armingDuration: armingDuration,
-                                                focusRadius: focusRadius > 0 ? min(radius, focusRadius) : nil))
+                                                focusRadius: focusRadius > 0 ? min(radius, focusRadius) : nil,
+                                                impactProjectileID: impactProjectileID, impactAge: impactAge))
     }
 
     func runArmory(_ dt: Double, walked: Double, walkingDirection: BattlePoint) {
@@ -1498,7 +1502,8 @@ extension Battle {
         let marker = aerialIntercept ? units[index].position : point
         let markerAltitude = aerialIntercept ? units[index].radius * 0.5 * WeaponProjectileStyle.rocketHeightProjection : 0
         emitWeapon(.impact, mount, from: marker, to: marker + shot.velocity.normalized() * 12,
-                   radius: shot.radius, duration: 0.16, link: flight.link, altitude: markerAltitude)
+                   radius: shot.radius, duration: 0.16, link: flight.link, altitude: markerAltitude,
+                   impactProjectileID: aerialIntercept ? nil : shot.id, impactAge: shot.age)
         if flight.splash > 0 && flight.style != .thrown {
             explodeWeaponFlight(flight, at: point, focus: focus, excluding: Set(shot.struck),
                                 targetIsAirborne: targetIsAirborne)

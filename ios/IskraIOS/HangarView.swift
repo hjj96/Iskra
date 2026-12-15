@@ -634,7 +634,7 @@ struct HangarView: View {
     private var controlHelp: some View {
         VStack(alignment: .leading, spacing: 16) {
             helpLine("Движение", "Проведите пальцем в левой части поля. Орудие само наводится и стреляет.", "hand.draw")
-            helpLine("Рывок", "Нажмите кнопку рывка, чтобы уйти из зоны атаки.", "hare.fill")
+            helpLine("Рывок", "Нажмите кнопку рывка, чтобы уйти из зоны атаки.", "chevron.forward.2")
             helpLine("Овердрайв", "Когда заряд заполнится, активируйте усиление робота.", "bolt.fill")
             helpLine("Бонусы", "Подбирайте опыт, лом и ремонт. При повышении уровня выберите улучшение.", "diamond.fill")
         }

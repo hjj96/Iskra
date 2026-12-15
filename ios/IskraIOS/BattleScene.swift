@@ -53,7 +53,7 @@ final class BattleScene: SKScene {
     private let robotID: RobotID
     private let bossAssetSector: String
     private let enemyAssetSector: String
-    private let gridColors: GridPalette
+    private let gridColors: SectorLighting
     private let floorTextureName: String
     private let showsPracticePerimeter: Bool
     private let feedback = BattleFeedback()
@@ -62,7 +62,10 @@ final class BattleScene: SKScene {
     private let battleCamera = SKCameraNode()
     private let floorTiles = BattleGroundTiles(side: BattleScene.floorTileSize, groundScale: BattleScene.groundScale)
     private let grid = BattleGroundTiles(side: BattleScene.gridTileSize, groundScale: BattleScene.groundScale)
-    private let farFloorHaze = SKSpriteNode()
+    private let floorLight = SKSpriteNode()
+    private var bounce = ProjectileReflections()
+    private var reflectedShots = [SKSpriteNode]()
+    private var reflectedColors = [UInt32]()
     private let worldPresentation = BattleWorldPresentation(groundScale: BattleScene.groundScale)
     private var groundWarnings = GroundWarningCoverage(groundScale: BattleScene.groundScale)
     private let threats = SKNode()
@@ -290,12 +293,6 @@ final class BattleScene: SKScene {
         }
     }
 
-    private struct ShotCorrection {
-        let originDelta: CGPoint
-        let projectileOrigin: Vector2
-        let duration: Double
-        let holdsElevation: Bool
-    }
     private var lastPlayerShotID = 0
 
     var onSnapshot: ((BattleSnapshot) -> Void)?
@@ -342,7 +339,7 @@ final class BattleScene: SKScene {
         bossAssetSector = startingSupplementalExpedition?.rawValue ?? selectedMap.rawValue
         enemyAssetSector = supplementalSector?.rawValue ?? selectedMap.rawValue
         let usesOperationFloor = supplementalSector == nil && (startingOperation == .beacon || startingOperation == .intercept)
-        gridColors = Self.gridPalette(for: selectedMap, arena: supplementalSector?.definition.palette, operation: usesOperationFloor)
+        gridColors = SectorLighting.forArena(selectedMap, supplemental: supplementalSector, operation: usesOperationFloor)
         let floorSuffix = usesOperationFloor ? "-operation" : ""
         floorTextureName = "arena-floor-\(supplementalSector?.rawValue ?? selectedMap.rawValue)\(floorSuffix)"
         showsPracticePerimeter = supplementalSector == nil && startingOperation == nil
@@ -821,10 +818,10 @@ final class BattleScene: SKScene {
         addChild(actors)
         addChild(battleCamera)
         camera = battleCamera
-        farFloorHaze.texture = Self.makeFarFloorTexture(ground: gridColors.ground)
-        farFloorHaze.anchorPoint = CGPoint(x: 0.5, y: 1)
-        farFloorHaze.zPosition = 0.15
-        addChild(farFloorHaze)
+        floorLight.texture = battleTexture(gridColors.lightMap(), width: SectorLighting.width, height: SectorLighting.height)
+        floorLight.isHidden = floorLight.texture == nil
+        floorLight.zPosition = 0.15
+        addChild(floorLight)
         battleCamera.addChild(uiOverlay)
         battleCamera.addChild(phaseBlinkEffects.speedLines)
         uiOverlay.zPosition = 100
@@ -849,9 +846,10 @@ final class BattleScene: SKScene {
             pool.colorBlendFactor = 1
             pool.blendMode = .add
             pool.isHidden = true
-            actors.addChild(pool)
         }
-        heroGroundLight.zPosition = 0.16
+        addChild(heroGroundLight)
+        actors.addChild(fittingLight)
+        heroGroundLight.zPosition = 0.30
         liveMixedHero.enableCombatRim()
         heroShadow.fillColor = UIColor.black.withAlphaComponent(0.52)
         heroShadow.lineWidth = 0
@@ -930,7 +928,7 @@ final class BattleScene: SKScene {
         // Allocate for the widest view so cinematic zoom only moves the camera.
         let neutralScale = max(0.79, 400 / size.width)
         let visibleSize = CGSize(width: size.width * neutralScale, height: size.height * neutralScale)
-        floorTiles.cover(visibleSize, texture: floorTexture)
+        floorTiles.cover(visibleSize, texture: floorTexture, lighting: gridColors)
         grid.cover(visibleSize, texture: gridTexture)
         floorTiles.place(around: battleCamera.position)
         grid.place(around: battleCamera.position)
@@ -1091,9 +1089,8 @@ final class BattleScene: SKScene {
         let showsPhaseBursts = phaseBlinkEffects.render(split: blink, time: elapsed, viewport: viewport, size: size,
                                                         motion: activeSplit != nil && !isMorphing,
                                                         reduceMotion: reducedMotion, cameraScale: scale)
-        farFloorHaze.position = CGPoint(x: viewport.midX, y: viewport.maxY)
-        let hazeSize = CGSize(width: viewport.width, height: viewport.height * 0.6)
-        if farFloorHaze.size != hazeSize { farFloorHaze.size = hazeSize }
+        floorLight.position = battleCamera.position
+        if floorLight.size != viewport.size { floorLight.size = viewport.size }
         let interpolation = interpolationFrame ?? InterpolationFrame(previous)
         interpolationFrame = interpolation
         let battleViewport = PrototypeOverdriveViewport(
@@ -1162,6 +1159,8 @@ final class BattleScene: SKScene {
         renderTelegraphs(at: elapsed, in: viewport, reduceMotion: reducedMotion)
         renderDockkeeperShutters(at: elapsed, in: viewport)
         renderReaperGhosts(in: viewport, fraction: fraction)
+        // The coverage includes this frame's hazards, boss attacks and shelters.
+        renderReflections()
         let suppressPhaseBeam = blink != nil || showsBlinkAfterimages
         let chassisEffects = latest.chassisEffects.filter {
             guard $0.mechanic == .phaseBlink else { return true }
@@ -1193,7 +1192,9 @@ final class BattleScene: SKScene {
                              assemblyAnchor: assemblyArt.installationAnchor, hammerUsesFrost: mapID == .cryo,
                              hammerTelegraphs: (elapsed < latest.visualTime ? previous : latest).telegraphs,
                              hammerStrikeOrigin: liveHammer.socket(named: "hammerStrike"),
-                             visualTime: elapsed, bossWreckEventIDs: bossWrecks.activeEventIDs)
+                             visualTime: elapsed, bossWreckEventIDs: bossWrecks.activeEventIDs,
+                             warnings: groundWarnings, contacts: armoryPresentation.contactEvents,
+                             projections: shotCorrections, heroLift: lift, buildScale: CGFloat(robotID.prototype.buildScale))
         layoutJoystick()
     }
 
@@ -1449,8 +1450,7 @@ final class BattleScene: SKScene {
         heroGroundLight.isHidden = split != nil
         heroGroundLight.position = position
         let footprint = CGFloat(displayForm.scale)
-        heroGroundLight.size = CGSize(width: 118 * footprint, height: 80 * footprint)
-        heroGroundLight.alpha = latest.isOverdriven ? 0.26 : 0.17
+        heroGroundLight.size = CGSize(width: 148 * footprint, height: 96 * footprint)
         heroRing.position = position
         heroRing.isHidden = !latest.isOverdriven || assembly != nil || weaponFitting != nil
         heroRing.setScale(CGFloat(latest.playerRadius / 14))
@@ -3602,6 +3602,7 @@ final class BattleScene: SKScene {
         var correctionIDs = Set<Int>()
         var triangleIDs = Set<Int>()
         var rocketIDs = Set<Int>()
+        bounce.begin(reduceMotion: reduceMotion || latest.chassisAssembly != nil || weaponFitting != nil)
         var heroProjectileIDs = Set<Int>()
         var orbitals: [BattleEffects.OrbitalPose] = []
         for (projectile, docking) in trianglePresentations(at: visualTime) {
@@ -3667,10 +3668,9 @@ final class BattleScene: SKScene {
             var position = ground
             if let correction, correction.holdsElevation || age < correction.duration {
                 correctionIDs.insert(projectile.id)
-                let remaining = max(0, 1 - CGFloat(age / correction.duration))
-                position.x += correction.originDelta.x * remaining
-                // Flat rounds leave the displayed barrel without dropping to the simulation plane.
-                position.y += correction.originDelta.y * (correction.holdsElevation ? 1 : remaining)
+                let shift = correction.offset(at: age)
+                position.x += shift.x
+                position.y += shift.y
             }
             if projectile.isOrbital {
                 let hover = reduceMotion ? 0 : CGFloat(sin(elapsed * 6 + Double(projectile.id) * 0.7))
@@ -3733,10 +3733,19 @@ final class BattleScene: SKScene {
                     heroProjectiles[projectile.id] = node
                     actors.addChild(node)
                 }
+                if art != .saw {
+                    // Follow the painted horizontal position, but keep the
+                    // reflection on the ground even while a grenade is aloft.
+                    bounce.offer(at: CGPoint(x: position.x, y: ground.y), color: node.emission,
+                                 radius: fit, age: age, altitude: projectile.altitude)
+                }
                 node.render(center: position, worldHeading: CGFloat(heading), projectedHeading: projectedHeading,
                             age: age, time: elapsed, altitude: CGFloat(projectile.altitude), cameraScale: cameraScale, saw: sawPose,
                             reduceMotion: reduceMotion)
                 continue
+            }
+            if rocketBody != nil {
+                bounce.offer(at: CGPoint(x: position.x, y: ground.y), color: 0xFFA356, radius: fit, age: age, altitude: projectile.altitude)
             }
             visible.insert(projectile.id)
             let node: SKSpriteNode
@@ -3801,8 +3810,46 @@ final class BattleScene: SKScene {
         removeHidden(&heroProjectiles, visible: heroProjectileIDs)
         trigonPresentation.keep(visible: triangleIDs)
         rocketPresentation.keep(live: rocketIDs)
+        // A swept impact can outlive the projectile that generated it.
+        // Retain its exact mounting correction until the last visible sample.
+        if !shotCorrections.isEmpty {
+            for event in latest.weaponEffects where event.kind == .impact && visualTime < event.time + event.duration {
+                if let source = event.impactProjectileID { correctionIDs.insert(source) }
+            }
+        }
         for id in shotCorrections.keys where !correctionIDs.contains(id) { shotCorrections.removeValue(forKey: id) }
         return orbitals
+    }
+
+    private func renderReflections() {
+        let footprint = groundWarnings.opacity(at: heroGroundLight.position, radius: 34)
+        heroGroundLight.alpha = footprint * (latest.isOverdriven ? 0.24 : 0.16)
+        // All sprites share one small radial texture. Only their transforms
+        // change in flight. They never enter the actors or warning layers.
+        for (index, light) in bounce.lights.enumerated() {
+            if index == reflectedShots.count {
+                let pool = SKSpriteNode(texture: assemblyExposure.texture, color: .white, size: .zero)
+                pool.blendMode = .add
+                pool.colorBlendFactor = 1
+                pool.zPosition = 0.24
+                addChild(pool)
+                reflectedShots.append(pool)
+                reflectedColors.append(0xFFFFFFFF)
+            }
+            let pool = reflectedShots[index]
+            if light.tint != reflectedColors[index] {
+                pool.color = UIColor.iskra(light.tint)
+                reflectedColors[index] = light.tint
+            }
+            pool.isHidden = false
+            pool.position = light.center
+            pool.alpha = bounce.opacity(light, warnings: groundWarnings)
+            let diameter = light.radius * 2
+            if pool.size.width != diameter {
+                pool.size = CGSize(width: diameter, height: diameter * Self.groundScale)
+            }
+        }
+        for unused in reflectedShots.dropFirst(bounce.lights.count) where !unused.isHidden { unused.isHidden = true }
     }
 
     private func renderReaperFlights(from prior: [Int: ProjectileState], fraction: CGFloat, showsLatest: Bool,
@@ -4326,6 +4373,22 @@ struct HeroProjectileAtlas {
     }
 }
 
+/// Core generates device-independent RGBA once. Never read a framebuffer
+/// or blur the whole scene for bloom.
+@MainActor
+private func battleTexture(_ bytes: [UInt8], width: Int, height: Int) -> SKTexture? {
+    guard bytes.count == width * height * 4,
+          let data = CGDataProvider(data: Data(bytes) as CFData),
+          let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                              bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                              bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                              provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    else { return nil }
+    let texture = SKTexture(cgImage: image)
+    texture.filteringMode = .linear
+    return texture
+}
+
 @MainActor
 private final class BattlePlayerProjectileNode: SKNode {
     struct SawPose {
@@ -4367,9 +4430,10 @@ private final class BattlePlayerProjectileNode: SKNode {
         }
     }
 
-    private static var boltTextures = [UInt64: SKTexture]()
+    private static var flightTextures = [UInt64: SKTexture]()
 
     private let style: Style
+    let emission: UInt32
     private let radius: CGFloat
     private let tint: UIColor
     private let heat: UIColor
@@ -4386,6 +4450,7 @@ private final class BattlePlayerProjectileNode: SKNode {
     private var mesh: SKSpriteNode?
     private var outlineScale: CGFloat?
     private var beltReach: CGFloat?
+    private var shellTrail: CGFloat?
 
     init(style: Style, projectile: ProjectileState, color: String?, mount: EquippedWeapon?) {
         self.style = style
@@ -4404,6 +4469,7 @@ private final class BattlePlayerProjectileNode: SKNode {
         } else {
             hex = color.flatMap { UInt32($0.drop(while: { $0 == "#" }), radix: 16) } ?? style.fallbackColor
         }
+        emission = hex
         tint = .iskra(hex)
         heat = Self.shellHeat(hex, mix: secondary ? 0.64 : 0.44)
         switch style {
@@ -4412,9 +4478,9 @@ private final class BattlePlayerProjectileNode: SKNode {
         default: atlas = nil
         }
         let layerCount: Int = switch style {
-        case .bolt, .shard: 0
+        case .bolt, .shard, .belt: 0
         case .pulse: 2
-        case .belt, .orb: 3
+        case .orb: 3
         case .shell: 5
         case .charge: 6
         case .saw: 8
@@ -4435,15 +4501,28 @@ private final class BattlePlayerProjectileNode: SKNode {
             let onTrail = style == .orb || style == .saw || (hasTail && index == 0)
             (onTrail ? trail : model).addChild(layer)
         }
-        if style == .bolt {
-            let head = 0.6 + radius * 0.5
-            let tail = (10 + radius * 3.4).rounded()
-            let sprite = SKSpriteNode(texture: Self.bolt(hex, headRatio: head / (tail + head)), color: .white,
-                                      size: CGSize(width: tail + head, height: 2 * head))
-            sprite.anchorPoint = CGPoint(x: tail / (tail + head), y: 0.5)
+        if style == .orb {
+            for (index, offset) in [-0.55, 0, 0.55].enumerated() {
+                let y = CGFloat(offset) * radius
+                let near: CGFloat = index == 1 ? 1 : 1.2
+                let far: CGFloat = index == 1 ? 4.4 : 3.2
+                stroke(index, line([(-near * radius, y), (-far * radius, y)]), tint.withAlphaComponent(0.45),
+                       width: 1.2, additive: true)
+            }
+        }
+        if style == .bolt || style == .belt {
+            let tracer = style == .belt
+            let head = tracer ? min(1.9, radius * 0.65) : 0.6 + radius * 0.5
+            let tail = tracer ? max(8, radius * 3.1) : (10 + radius * 3.4).rounded()
+            let recipe = ProjectileLight(tracer ? .tracer : .bolt, tint: hex, headFraction: Double(head / (tail + head)))
+            let texture = Self.texture(recipe)
+            let size = ProjectileLight.paddedSize(length: tail + head, diameter: tracer ? 2.45 : 2 * head)
+            let sprite = SKSpriteNode(texture: texture, color: tint, size: size)
+            sprite.anchorPoint = CGPoint(x: CGFloat(recipe.anchor), y: 0.5)
             sprite.blendMode = .add
+            mesh = sprite
             model.addChild(sprite)
-            yScale = BattleScene.groundScale
+            if !tracer { yScale = BattleScene.groundScale }
         } else if style == .pulse {
             fill(0, polygon([(-4.5, 1.7), (2.2, 1.7), (4.5, 0.85), (4.5, -0.85), (2.2, -1.7), (-4.5, -1.7)]),
                  tint.withAlphaComponent(0.93))
@@ -4478,9 +4557,7 @@ private final class BattlePlayerProjectileNode: SKNode {
             beltReach = reach
             outlineScale = px
             let nose = min(1.9 * px, radius * 0.65)
-            bar(0, from: -reach - 0.5 * px, to: nose + 0.5 * px, halfWidth: 1.5 * px, color: .iskra(0x21170E))
-            bar(1, from: -reach, to: nose, halfWidth: 0.68 * px, color: tint)
-            bar(2, from: -2.5 * px, to: nose, halfWidth: 0.85 * px, color: .iskra(0xFFF0C0))
+            mesh?.size = ProjectileLight.paddedSize(length: reach + nose, diameter: 2.45 * px)
         case .shell:
             model.zRotation = projectedHeading
             trail.zRotation = projectedHeading
@@ -4497,13 +4574,6 @@ private final class BattlePlayerProjectileNode: SKNode {
             renderCharge(altitude: altitude, px: px, quiet: reduceMotion)
         case .orb:
             trail.zRotation = projectedHeading
-            for (index, offset) in [-0.55, 0, 0.55].enumerated() {
-                let y = CGFloat(offset) * radius
-                let near: CGFloat = index == 1 ? 1 : 1.2
-                let far: CGFloat = index == 1 ? 4.4 : 3.2
-                stroke(index, line([(-near * radius, y), (-far * radius, y)]), tint.withAlphaComponent(0.45),
-                       width: 1.2, additive: true)
-            }
             let frame = reduceMotion ? 0 : Int(floor(time * 14 + Double(center.x) * 0.1))
             renderMesh(frame: frame, scale: radius / 5 * 1.25)
         case .saw:
@@ -4538,8 +4608,11 @@ private final class BattlePlayerProjectileNode: SKNode {
     private func renderShell(age: Double, px: CGFloat, quiet: Bool) {
         let burn = CGFloat(min(1, age / 0.055))
         let tail = radius * (secondary ? 1.8 : 2.55) * burn * (quiet ? 0.62 : 1)
-        fill(0, polygon([(-radius * 0.72 - tail, 0), (-radius * 0.72, 0.32 * radius),
-                         (-radius * 0.72, -0.32 * radius)]), heat.withAlphaComponent(quiet ? 0.47 : 0.65))
+        if shellTrail != tail {
+            shellTrail = tail
+            fill(0, polygon([(-radius * 0.72 - tail, 0), (-radius * 0.72, 0.32 * radius),
+                             (-radius * 0.72, -0.32 * radius)]), heat.withAlphaComponent(quiet ? 0.47 : 0.65))
+        }
         guard outlineScale != px else { return }
         outlineScale = px
         let hull = polygon([(-0.94, 0.29), (-0.55, 0.66), (0.26, 0.67), (0.96, 0),
@@ -4612,58 +4685,18 @@ private final class BattlePlayerProjectileNode: SKNode {
         stroke(2, path, edge, width: edgeWidth)
     }
 
-    private static func bolt(_ hex: UInt32, headRatio: CGFloat) -> SKTexture {
-        let key = UInt64(hex) << 16 | UInt64((headRatio * 1024).rounded())
-        if let texture = boltTextures[key] { return texture }
-        let width: CGFloat = 192, height: CGFloat = 32
-        let headWidth = width * headRatio
-        let pivot = width - headWidth, center = height / 2
-        let color = sheath(hex)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { renderer in
-            let context = renderer.cgContext
-            // Linear gradient sampled at texture resolution. The head remains round and the tail narrows to a point.
-            for column in 0..<Int(width) {
-                let x = CGFloat(column) + 0.5
-                let offset = (width - x) / width
-                let alpha = offset < 0.3 ? 0.95 - 0.15 * offset / 0.3 : 0.8 * (1 - offset) / 0.7
-                let head = x <= pivot ? x / pivot : sqrt(max(0, 1 - pow((x - pivot) / headWidth, 2)))
-                let half = center * head
-                context.setFillColor(color.withAlphaComponent(alpha).cgColor)
-                context.fill(CGRect(x: CGFloat(column), y: center - half, width: 1, height: 2 * half))
-            }
-            let core = 0.45 * center
-            context.setFillColor(UIColor.white.withAlphaComponent(0.95).cgColor)
-            let edge = (0...12).map { index in
-                let angle = -CGFloat.pi / 2 + CGFloat(index) * .pi / 12
-                return CGPoint(x: pivot + 0.45 * headWidth * cos(angle), y: center + core * sin(angle))
-            }
-            context.addLines(between: edge + [CGPoint(x: pivot * 0.45, y: center)])
-            context.closePath()
-            context.fillPath()
-        }
-        let texture = SKTexture(image: image)
-        texture.filteringMode = .linear
-        boltTextures[key] = texture
+    private static func texture(_ recipe: ProjectileLight) -> SKTexture? {
+        let key = recipe.cacheKey
+        if let texture = flightTextures[key] { return texture }
+        guard let texture = battleTexture(recipe.pixels(), width: ProjectileLight.width, height: ProjectileLight.height)
+        else { return nil }
+        if flightTextures.count >= 48 { flightTextures.removeAll(keepingCapacity: true) }
+        flightTextures[key] = texture
         return texture
     }
 
     private static func channels(_ hex: UInt32) -> [CGFloat] {
         [16, 8, 0].map { CGFloat((hex >> $0) & 255) / 255 }
-    }
-
-    private static func sheath(_ hex: UInt32) -> UIColor {
-        let rgb = channels(hex)
-        let low = min(rgb[0], min(rgb[1], rgb[2])), high = max(rgb[0], max(rgb[1], rgb[2]))
-        let range = high - low
-        guard range >= 40.0 / 255 else { return .iskra(hex) }
-        let lightness = (high + low) / 2
-        let saturation = range / (1 - abs(2 * lightness - 1))
-        let shaded = min(lightness, 0.56)
-        let chroma = min(1, saturation * 1.15 + 0.1) * (1 - abs(2 * shaded - 1))
-        let adjusted = rgb.map { shaded + ($0 - lightness) * chroma / range }
-        return UIColor(red: adjusted[0], green: adjusted[1], blue: adjusted[2], alpha: 1)
     }
 
     private static func shellHeat(_ tint: UInt32, mix: CGFloat) -> UIColor {
@@ -6725,7 +6758,7 @@ private final class BattleGroundTiles: SKNode {
 
     required init?(coder: NSCoder) { nil }
 
-    func cover(_ visible: CGSize, texture: SKTexture) {
+    func cover(_ visible: CGSize, texture: SKTexture, lighting: SectorLighting? = nil) {
         let columns = Int(ceil(visible.width / tileSize.width)) + 2
         let rows = Int(ceil(visible.height / tileSize.height)) + 2
         guard columns != self.columns || rows != self.rows else { return }
@@ -6736,6 +6769,10 @@ private final class BattleGroundTiles: SKNode {
         while tiles.count > count { tiles.removeLast().removeFromParent() }
         while tiles.count < count {
             let tile = SKSpriteNode(texture: texture, color: .white, size: tileSize)
+            if let lighting {
+                tile.color = .iskra(lighting.ground)
+                tile.colorBlendFactor = CGFloat(lighting.mix)
+            }
             tile.anchorPoint = .zero
             tiles.append(tile)
             addChild(tile)
@@ -6760,31 +6797,7 @@ private final class BattleGroundTiles: SKNode {
 
 @MainActor
 private extension BattleScene {
-    typealias GridPalette = (ground: UInt32, minor: UInt32, major: UInt32, cross: UInt32)
-
-    static func gridPalette(for map: MapID, arena: SupplementalSectorPalette?, operation: Bool) -> GridPalette {
-        if let arena,
-           let ground = UInt32(arena.groundHex.dropFirst(), radix: 16),
-           let minor = UInt32(arena.gridHex.dropFirst(), radix: 16),
-           let major = UInt32(arena.gridMajorHex.dropFirst(), radix: 16),
-           let cross = UInt32(arena.crossHex.dropFirst(), radix: 16) {
-            return (ground, minor, major, cross)
-        }
-        if operation {
-            if map == .rust { return (0x060C18, 0x0D203B, 0x173A63, 0x2F6AA8) }
-            if map == .orbit { return (0x05060C, 0x161A2C, 0x262E4C, 0x8A96FF) }
-        }
-        switch map {
-        case .rust: return (0x23170F, 0x3A291D, 0x65442A, 0xA66B3C)
-        case .cryo: return (0x0B2630, 0x20414A, 0x35616B, 0x64A6B0)
-        case .neon: return (0x1B102D, 0x342248, 0x5C3871, 0x9E63B8)
-        case .orbit: return (0x111929, 0x293249, 0x414F69, 0x7D8FBA)
-        case .hive: return (0x290D14, 0x4B2330, 0x733241, 0xAC5761)
-        case .spillway: return (0x071317, 0x112C31, 0x1E444A, 0x5BABB1)
-        }
-    }
-
-    static func makeGridTexture(palette: GridPalette) -> SKTexture {
+    static func makeGridTexture(palette: SectorLighting) -> SKTexture {
         let dimension = gridTileSize
         let options = UIGraphicsImageRendererFormat()
         options.scale = 2
@@ -6803,12 +6816,26 @@ private extension BattleScene {
                 }
                 ctx.strokePath()
             }
-            lattice(spacing: 32, tint: palette.minor, width: 1)
-            lattice(spacing: 160, tint: palette.major, width: 1.3)
-            ctx.setStrokeColor(UIColor.iskra(palette.cross).cgColor)
-            ctx.setLineWidth(1.4)
+            // The broad level stays legible when moving. Smaller squares
+            // remain orientation cues instead of competing with the hull.
+            ctx.setAlpha(0.55)
+            lattice(spacing: 32, tint: palette.minor, width: 0.85)
+            ctx.setAlpha(0.75)
+            lattice(spacing: 160, tint: palette.major, width: 1.2)
+            ctx.setAlpha(0.83)
+            let mark = UIColor.iskra(palette.cross)
+            ctx.setStrokeColor(mark.cgColor)
+            ctx.setLineWidth(1.15)
+            let halo = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                  colors: [mark.withAlphaComponent(0.29).cgColor,
+                                           mark.withAlphaComponent(0).cgColor] as CFArray, locations: [0, 1])
             for y in [CGFloat.zero, 160, dimension] {
                 for x in [CGFloat.zero, 160, dimension] {
+                    if let halo {
+                        let p = CGPoint(x: x, y: y)
+                        ctx.drawRadialGradient(halo, startCenter: p, startRadius: 0,
+                                               endCenter: p, endRadius: 10, options: [])
+                    }
                     ctx.move(to: CGPoint(x: x - 5, y: y))
                     ctx.addLine(to: CGPoint(x: x + 5, y: y))
                     ctx.move(to: CGPoint(x: x, y: y - 5))
@@ -6816,23 +6843,6 @@ private extension BattleScene {
                 }
             }
             ctx.strokePath()
-        }
-        return SKTexture(image: image)
-    }
-
-    static func makeFarFloorTexture(ground: UInt32) -> SKTexture {
-        let steps = 128
-        let options = UIGraphicsImageRendererFormat()
-        options.scale = 1
-        options.opaque = false
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 2, height: steps), format: options).image { renderer in
-            let ctx = renderer.cgContext
-            let color = UIColor.iskra(ground)
-            for row in 0..<steps {
-                let alpha = 0.62 * (1 - CGFloat(row) / CGFloat(steps - 1))
-                ctx.setFillColor(color.withAlphaComponent(alpha).cgColor)
-                ctx.fill(CGRect(x: 0, y: row, width: 2, height: 1))
-            }
         }
         return SKTexture(image: image)
     }

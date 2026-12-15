@@ -460,6 +460,9 @@ final class BattleArmoryPresentation: SKNode {
     private var sawCradleTextures = [String: SKTexture]()
     private var phaseBlinkApplied = false
     private var effectNodes: [Int: EffectNodes] = [:]
+    // BattleEffects composites impacts with the corresponding enemy breaks.
+    // Forward only the events that passed the ordinary visual budget.
+    private(set) var contactEvents: [WeaponEffectState] = []
     private var fieldInstances: [Int: HeroFieldArt] = [:]
     private let swarmLayer = SKNode()
     private var swarmParticles: [SKSpriteNode] = []
@@ -1114,7 +1117,12 @@ final class BattleArmoryPresentation: SKNode {
         for effect in visibleShots.reversed() where effect.weapon == .cryo && effect.kind == .beam {
             if cryoTicks[effect.slot] == nil { cryoTicks[effect.slot] = effect.time }
         }
+        contactEvents.removeAll(keepingCapacity: true)
         let weaponPoses = visibleShots.compactMap { effect -> EffectPose? in
+            if ImpactFrame.Shape(contact: effect) != nil {
+                contactEvents.append(effect)
+                return nil
+            }
             if effect.evolution == .siegeSlug && effect.kind == .warning { return nil }
             let age = time - effect.time
             if effect.evolution == .forgejet && effect.kind == .beam && !effect.isThermalVent
@@ -1296,7 +1304,7 @@ final class BattleArmoryPresentation: SKNode {
             default:
                 break
             }
-            if renderGunAccent(effect, in: nodes, reduceMotion: reducedMotion) { continue }
+            if renderMuzzle(effect, in: nodes, reduceMotion: reducedMotion) { continue }
             switch effect.kind {
             case .shot:
                 path = muzzleStar(at: start, heading: effect.heading, reach: reducedMotion ? 6 : 11)
@@ -2144,19 +2152,17 @@ final class BattleArmoryPresentation: SKNode {
         nodes.core.zPosition = 37.01
     }
 
-    private func renderGunAccent(_ effect: EffectPose, in nodes: EffectNodes, reduceMotion: Bool) -> Bool {
-        guard let weapon = effect.weapon, effect.kind == .shot || effect.kind == .impact else { return false }
-        let muzzle = effect.kind == .shot
-        let seconds = effect.age * (muzzle ? 0.13 : 0.16)
+    private func renderMuzzle(_ effect: EffectPose, in nodes: EffectNodes, reduceMotion: Bool) -> Bool {
+        guard let weapon = effect.weapon, effect.kind == .shot else { return false }
+        let seconds = effect.age * 0.13
         let tint = effect.tint
-        let origin = muzzle ? effect.emitter ?? effect.location : effect.location
+        let origin = effect.emitter ?? effect.location
         let heading = atan2(sin(effect.heading) * groundScale, cos(effect.heading))
         let axis = BeamAxis(origin, CGPoint(x: origin.x + cos(heading) * 2, y: origin.y + sin(heading) * 2))
         let outer = CGMutablePath()
         let center = CGMutablePath()
         let sparks = CGMutablePath()
         var opacity: CGFloat = 1
-        var sparkColor = tint
         func particles(_ count: Int, speed: CGFloat, lifetime: CGFloat, spread: CGFloat, direction: CGFloat) {
             guard !reduceMotion, seconds < lifetime else { return }
             let travel = seconds * speed
@@ -2179,8 +2185,8 @@ final class BattleArmoryPresentation: SKNode {
             path.addLines(between: corners.map { axis.point($0.0 * scale, $0.1 * scale) })
             path.closeSubpath()
         }
-        switch (weapon, muzzle) {
-        case (.blaster, true), (.cannon, true):
+        switch weapon {
+        case .blaster, .cannon:
             let size: CGFloat = weapon == .cannon ? 5.7 : effect.evolution == .needleline ? 3.3 : 4.2
             if effect.evolution != .annihilator, weapon != .cannon || !reduceMotion {
                 let span = flashSize(size, lifetime: 0.09)
@@ -2191,78 +2197,24 @@ final class BattleArmoryPresentation: SKNode {
                 }
                 if weapon == .cannon { particles(2, speed: 112, lifetime: 0.08, spread: 0.27, direction: 0) }
             }
-        case (.beltgun, true):
+        case .beltgun:
             particles(1, speed: 95, lifetime: 0.056, spread: 0.18, direction: 0)
-        case (.beltgun, false):
-            particles(2, speed: 95, lifetime: 0.09, spread: .pi, direction: CGFloat(effect.id % 9))
-        case (.missiles, false):
-            // This contact is projected at the target's height for an aerial interception.
-            // The separate blast event owns the footprint at ground level.
-            let size = min(5.5, max(3.2, CGFloat(effect.radius)))
-            if reduceMotion {
-                outer.addPath(weaponPolygon(at: origin, radius: size, sides: 6))
-                opacity = 1 - effect.age
-            } else {
-                let reach = flashSize(size, lifetime: 0.10)
-                if reach > 0 {
-                    appendSparkRays(to: outer, at: origin, angle: heading, reach: reach * 2.4, waist: reach * 0.52)
-                    appendSparkRays(to: center, at: origin, angle: heading, reach: reach * 1.65, waist: reach * 0.22)
-                    particles(4, speed: 155, lifetime: 0.10, spread: .pi, direction: 0)
-                }
-            }
-        case (.cannon, false):
-            let size: CGFloat = effect.evolution == .siegeSlug ? 5.4 : 4.2
-            if reduceMotion {
-                facet(outer, [(1.2, 0), (0, 0.7), (-1.2, 0), (0, -0.7)], scale: size)
-                opacity = 1 - effect.age
-            } else {
-                let span = flashSize(size, lifetime: 0.096)
-                if span > 0 {
-                    // Stretch the star back along the shell's approach.
-                    facet(outer, [(1.9, 0), (0.45, 0.38), (0, 1.8), (-0.47, 0.38),
-                                  (-3.6, 0), (-0.47, -0.38), (0, -1.8), (0.45, -0.38)], scale: span)
-                    appendSparkRays(to: outer, at: origin, angle: heading + .pi / 4, reach: span * 1.42, waist: span * 0.33)
-                    facet(center, [(1.2, 0), (0, 0.34), (-2.4, 0), (0, -0.34)], scale: span)
-                }
-                particles(3, speed: 145, lifetime: 0.10, spread: 0.80, direction: .pi)
-            }
-        case (.blaster, false):
-            if effect.evolution != .annihilator {
-                let radius = flashSize(2.5 + CGFloat(effect.radius) * 0.55, lifetime: 0.09)
-                let angle = reduceMotion ? 0 : CGFloat(effect.id % 17 - 8) * 0.0375
-                if radius > 0 {
-                    appendSparkRays(to: outer, at: origin, angle: angle, reach: radius * 2.2, waist: radius * 0.32)
-                    appendSparkRays(to: outer, at: origin, angle: angle + .pi / 4, reach: radius * 1.1, waist: radius * 0.26)
-                    appendSparkRays(to: center, at: origin, angle: angle, reach: radius * 1.2, waist: radius * 0.16)
-                }
-                sparkColor = .iskra(0xDBF7FF)
-                particles(3, speed: 240, lifetime: 0.14, spread: 0.9, direction: .pi)
-            }
-        case (.saw, false):
-            sparkColor = .iskra(0xFFD9A0)
-            particles(5, speed: 240, lifetime: 0.16, spread: 0.9, direction: 0)
-        case (.drones, false):
-            let reach = 2 + 6 * effect.age
-            outer.addPath(weaponPolygon(at: origin, radius: reach, sides: 6))
-            sparkColor = .white
-            particles(3, speed: 150, lifetime: 0.16, spread: 0.8, direction: 0)
-            opacity = 1 - effect.age
         default:
             return false
         }
-        let label = "hero-\(weapon.rawValue)-\(muzzle ? "muzzle" : "impact")"
+        let label = "hero-\(weapon.rawValue)-muzzle"
         nodes.outer.name = label
         nodes.outer.path = outer
-        nodes.outer.fillColor = weapon == .drones ? .clear : tint.withAlphaComponent(0.9)
+        nodes.outer.fillColor = tint.withAlphaComponent(0.9)
         nodes.outer.strokeColor = tint
-        nodes.outer.lineWidth = weapon == .drones ? 1.1 : 0
+        nodes.outer.lineWidth = 0
         nodes.outer.alpha = opacity
         nodes.outer.zPosition = 37
         nodes.core.name = label + "-core"
         center.addPath(sparks)
         nodes.core.path = center
         nodes.core.fillColor = .white
-        nodes.core.strokeColor = sparkColor.withAlphaComponent(max(0, 0.86 * (1 - effect.age)))
+        nodes.core.strokeColor = tint.withAlphaComponent(max(0, 0.86 * (1 - effect.age)))
         nodes.core.lineWidth = sparks.isEmpty ? 0 : 1
         nodes.core.zPosition = 37.01
         return true

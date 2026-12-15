@@ -389,12 +389,42 @@ struct RunView: View {
         if origin != .pause { resumeRun() }
     }
 
+    private static let integrityTint = Color(hex: "#73E4B3")
+
+    private func combatMeters(_ hud: BattleHUD) -> some View {
+        let integrity = hud.health / max(1, hud.maxHealth)
+        let critical = integrity <= 0.25
+        let meters = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+        return meters {
+            VStack(alignment: .leading, spacing: 4) {
+                Label("\(Int(hud.health.rounded(.up))) / \(Int(hud.maxHealth))",
+                      systemImage: critical ? "exclamationmark.shield.fill" : "shield.fill")
+                    .foregroundStyle(critical ? IskraStyle.danger : IskraStyle.ink)
+                InterfaceMeter(progress: integrity, color: critical ? IskraStyle.danger : Self.integrityTint, thickness: 4)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Прочность")
+            .accessibilityValue("\(Int(hud.health.rounded(.up))) из \(Int(hud.maxHealth))")
+            VStack(alignment: .leading, spacing: 4) {
+                Label("Уровень \(hud.level)", systemImage: "diamond.fill")
+                InterfaceMeter(progress: hud.experienceProgress, color: IskraStyle.cyan, thickness: 4)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Уровень \(hud.level)")
+            .accessibilityValue("\(Int(hud.experienceProgress * 100)) процентов опыта")
+        }
+        .font(.caption2.monospacedDigit().weight(.semibold))
+        .foregroundStyle(IskraStyle.secondary)
+    }
+
     private var battleHUD: some View {
         let hud = presentation.hud
         let expedition = presentation.scene.currentSnapshot.supplementalExpedition
         return VStack(spacing: 7) {
             HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 7) {
+                VStack(alignment: .leading, spacing: 5) {
                     runCounters(hud)
                     if request.isQuickSortie {
                         let remaining = max(0, BattleConfiguration.quickSortieDuration - hud.elapsed)
@@ -403,27 +433,7 @@ struct RunView: View {
                             .foregroundStyle(remaining < 60 ? IskraStyle.gold : IskraStyle.secondary)
                             .accessibilityIdentifier("quickSortieTimer")
                     }
-                    let meters = dynamicTypeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                        : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
-                    meters {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Label("\(Int(hud.health.rounded(.up))) / \(Int(hud.maxHealth))", systemImage: "heart.fill")
-                            InterfaceMeter(progress: hud.health / max(1, hud.maxHealth), color: IskraStyle.danger)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Прочность")
-                        .accessibilityValue("\(Int(hud.health.rounded(.up))) из \(Int(hud.maxHealth))")
-                        VStack(alignment: .leading, spacing: 4) {
-                            Label("Уровень \(hud.level)", systemImage: "diamond.fill")
-                            InterfaceMeter(progress: hud.experienceProgress, color: IskraStyle.cyan)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Уровень \(hud.level)")
-                        .accessibilityValue("\(Int(hud.experienceProgress * 100)) процентов опыта")
-                    }
-                    .font(.caption2.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(IskraStyle.secondary)
+                    combatMeters(hud)
                     if hud.playerChilled {
                         Label("Ход замедлен", systemImage: "snowflake")
                             .font(.caption2.weight(.semibold))
@@ -432,15 +442,21 @@ struct RunView: View {
                     }
                 }
                 .padding(.horizontal, 9)
-                .padding(.vertical, 7)
-                .background(IskraStyle.background.opacity(0.94), in: RoundedRectangle(cornerRadius: 10))
+                .padding(.vertical, 6)
+                .background { CombatPlate() }
                 .allowsHitTesting(false)
 
-                Button { presentation.pause() } label: { Image(systemName: "pause.fill") }
-                    .buttonStyle(IconAction())
-                    .accessibilityLabel("Пауза")
-                    .accessibilityIdentifier("pauseRun")
-                    .accessibilityFocused($focus, equals: .pauseButton)
+                Button { presentation.pause() } label: {
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 44, height: 44)
+                        .background { CombatPlate() }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Пауза")
+                .accessibilityIdentifier("pauseRun")
+                .accessibilityFocused($focus, equals: .pauseButton)
             }
 
             if let boss = hud.boss {
@@ -675,8 +691,10 @@ struct RunView: View {
             : AnyLayout(HStackLayout(spacing: 8))
         return counterLayout {
             Text(time)
-                .font(.subheadline.monospacedDigit().weight(.bold))
-                .layoutPriority(request.startingModulePractice == nil ? 0 : 1)
+                .font(.title3.monospacedDigit().weight(.bold))
+                .foregroundStyle(IskraStyle.ink)
+                .lineLimit(1)
+                .layoutPriority(1)
                 .accessibilityLabel((scenario == nil && request.startingOperation == nil ? "Время" : "Осталось времени").gameLocalized)
                 .accessibilityValue(time)
             if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
@@ -827,7 +845,7 @@ struct RunView: View {
             CombatAction(
                 name: presentation.dashCapacity > 1 ? String(localized: "Рывок \(presentation.dashCharges)/\(presentation.dashCapacity)") : "Рывок",
                 isCompact: shortLabels,
-                icon: "hare.fill", color: IskraStyle.cyan,
+                icon: "chevron.forward.2", color: IskraStyle.cyan,
                 state: presentation.dashState, accessibilityID: "dashRun",
                 action: presentation.requestDash
             )
@@ -2773,6 +2791,19 @@ private struct CombatControlInsetsKey: PreferenceKey {
     }
 }
 
+/// A thin, continuous edge stays legible on both cold and warm sector floors.
+private struct CombatPlate: View {
+    var radius: CGFloat = 9
+
+    var body: some View {
+        let plate = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        plate.fill(IskraStyle.background.opacity(0.90))
+            .overlay { plate.strokeBorder(IskraStyle.line, lineWidth: 0.75) }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct CombatAction: View {
     let name: String
     var compactName: String? = nil
@@ -2812,22 +2843,34 @@ private struct CombatAction: View {
         }
     }
 
+    // A solid centre marks a running ability; a complete rim marks one
+    // available to tap. Cooldown stays readable without animating or flashing.
+    private var dial: some View {
+        let running = if case .active = state { true } else { false }
+        let tone = state.emphasized ? color : IskraStyle.secondary
+        return ZStack {
+            Circle().fill(IskraStyle.background.opacity(0.92))
+            Circle().strokeBorder(IskraStyle.line, lineWidth: 1.5)
+            Circle()
+                .trim(from: 0, to: CGFloat(state.progress))
+                .stroke(color, style: StrokeStyle(lineWidth: state.emphasized ? 2.5 : 2, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .padding(1.25)
+            Circle()
+                .fill(color.opacity(running ? 1 : (state.emphasized ? 0.12 : 0)))
+                .padding(5)
+            Image(systemName: icon)
+                .font(.system(size: 21, weight: .bold))
+                .foregroundStyle(running ? IskraStyle.background : tone)
+        }
+        .frame(width: 53, height: 53)
+        .accessibilityHidden(true)
+    }
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: 3) {
-                ZStack {
-                    Circle().fill(IskraStyle.background.opacity(0.94))
-                    Circle().strokeBorder(IskraStyle.line, lineWidth: 2)
-                    Circle()
-                        .trim(from: 0, to: CGFloat(state.progress))
-                        .stroke(color, style: StrokeStyle(lineWidth: state.emphasized ? 4 : 3, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .padding(2)
-                    Image(systemName: icon)
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(state.emphasized ? color : IskraStyle.secondary)
-                }
-                .frame(width: 53, height: 53)
+                dial
                 Text((isCompact ? compactName ?? name : name).gameLocalized)
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(IskraStyle.ink)
@@ -2837,7 +2880,7 @@ private struct CombatAction: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, isCompact ? 3 : 5)
                     .padding(.vertical, 2)
-                    .background(IskraStyle.background.opacity(0.90), in: Capsule())
+                    .background { CombatPlate(radius: 5) }
             }
             .frame(minWidth: 59, minHeight: 65)
             .frame(width: isCompact ? 61 : nil)
