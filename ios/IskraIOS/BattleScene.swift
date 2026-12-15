@@ -150,7 +150,7 @@ final class BattleScene: SKScene {
     private var heroProjectiles = [Int: BattlePlayerProjectileNode]()
     private var shotCorrections = [Int: ShotCorrection]()
     private var webGlobs = [Int: BattleWebGlobNode]()
-    private var rewards = [Int: SKSpriteNode]()
+    private var rewards = [Int: FieldLootArt]()
     private var warningRings = [Int: BattleWarningNode]()
     private var dockkeeperGates = [DockkeeperShutterSide: BattleDockkeeperGateNode]()
     private var reaperGhosts = [Int: BattleReaperGhostNode]()
@@ -178,11 +178,18 @@ final class BattleScene: SKScene {
     private lazy var hiveCoreBladeRoutineFrames = Self.textureData(named: "HiveCoreBladeRoutineFrames")
     private lazy var orbitWardenRoutineFrames = Self.textureData(named: "OrbitWardenRoutineFrames")
 
+    private var previousSpread = [Int: CGPoint]()
+    private var currentSpread = [Int: CGPoint]()
     private var previous: BattleSnapshot {
-        didSet { interpolationFrame = nil }
+        didSet {
+            interpolationFrame = nil
+            previousSpread = currentSpread
+        }
     }
     private var interpolationFrame: InterpolationFrame?
-    private var latest: BattleSnapshot
+    private var latest: BattleSnapshot {
+        didSet { currentSpread = FieldLootSpread.offsets(for: latest.pickups, player: latest.playerPosition) }
+    }
     private var phaseCameraOffset = CGPoint.zero
     private var suspendedCinematicSubframe: Double?
     private var frameTime: TimeInterval?
@@ -350,6 +357,9 @@ final class BattleScene: SKScene {
         let initial = battle.snapshot
         latest = initial
         previous = initial
+        let initialSpread = FieldLootSpread.offsets(for: initial.pickups, player: initial.playerPosition)
+        currentSpread = initialSpread
+        previousSpread = initialSpread
         super.init(size: CGSize(width: 390, height: 844))
         scaleMode = .resizeFill
         backgroundColor = .iskra(gridColors.ground)
@@ -368,6 +378,7 @@ final class BattleScene: SKScene {
         lastCheckpointTime = initial.visualTime
         battle.setChassisAssemblyReducedMotion(prefersReducedMotion)
         configureLayers()
+        FieldLootArt.prepare()
         sizeCameraAndGrid()
         let initialBuild = initial.chassisAssembly?.displayChassis ?? initial.chassis
         if let mixed = LiveMixedHeroFit.match(robot: robot, chassis: initialBuild, loadout: initial.loadout,
@@ -1154,10 +1165,10 @@ final class BattleScene: SKScene {
         let orbitals = renderShots(from: interpolation.projectiles, heroAt: position, fraction: fraction,
                                     viewport: viewport, reduceMotion: reducedMotion)
         renderWebGlobs(from: interpolation.webs, fraction: fraction, viewport: viewport)
-        renderRewards(from: interpolation.pickups, fraction: fraction, viewport: viewport,
-                      time: elapsed, reduceMotion: reducedMotion)
         renderTelegraphs(at: elapsed, in: viewport, reduceMotion: reducedMotion)
         renderDockkeeperShutters(at: elapsed, in: viewport)
+        renderRewards(from: interpolation.pickups, fraction: fraction, viewport: viewport,
+                      time: battleTime, reduceMotion: reducedMotion)
         renderReaperGhosts(in: viewport, fraction: fraction)
         // The coverage includes this frame's hazards, boss attacks and shelters.
         renderReflections()
@@ -3552,10 +3563,11 @@ final class BattleScene: SKScene {
             let position = Self.project(cache.position)
             guard Self.isVisible(position, in: viewport, margin: 20) else { continue }
             visible.insert(cache.id)
-            let node = fieldCaches[cache.id] ?? SKSpriteNode(texture: texture(named: "field-cache"))
+            let node = fieldCaches[cache.id] ?? SKSpriteNode(texture: FieldLootArt.texture(.cache, frame: 0))
             if fieldCaches[cache.id] == nil {
                 // Floor hatch centered on its 13 pt hit radius. Stay under feet and pickups.
-                node.size = CGSize(width: 40, height: 40)
+                let side = CGFloat(FieldLootFigure.cache.side)
+                node.size = CGSize(width: side, height: side)
                 node.zPosition = 0.05
                 node.color = .iskraGold
                 fieldCaches[cache.id] = node
@@ -3924,35 +3936,25 @@ final class BattleScene: SKScene {
         var visible = Set<Int>()
         visible.reserveCapacity(rewards.count)
         for pickup in latest.pickups {
-            let position = Self.interpolate(prior[pickup.id] ?? pickup.position, pickup.position, fraction: fraction)
-            guard Self.isVisible(position, in: viewport, margin: 22) else { continue }
+            let start = prior[pickup.id]
+            let point = Self.interpolate(start ?? pickup.position, pickup.position, fraction: fraction)
+            guard Self.isVisible(point, in: viewport, margin: 40) else { continue }
             visible.insert(pickup.id)
-            let node: SKSpriteNode
+            let node: FieldLootArt
             if let existing = rewards[pickup.id] {
                 node = existing
             } else {
-                // Both the light falloff and the facets are baked into the same cached sprite.
-                // Keep XP at one draw layer, with special rewards visible on top of piles.
-                let side: CGFloat = switch pickup.kind {
-                case .experience, .repair: 24
-                case .scrap: 22
-                case .attractor, .emp, .freeze: 28
-                case .supply: 30
-                case .trophy: pickup.isLargeTrophy ? 40 : 34
-                }
-                let name = "pickup-\(pickup.kind.rawValue)"
-                node = SKSpriteNode(texture: texture(named: name), color: .white, size: CGSize(width: side, height: side))
-                node.zPosition = pickup.kind == .experience ? 1 : 1.1 + side * 0.001
+                node = FieldLootArt(figure: FieldLootFigure(pickup), shadow: assemblyExposure.texture)
                 rewards[pickup.id] = node
                 actors.addChild(node)
             }
-            switch pickup.kind {
-            case .experience, .repair, .scrap:
-                node.position = position
-            case .attractor, .emp, .freeze, .supply, .trophy:
-                let lift = reduceMotion ? 0 : CGFloat(sin(time * 3 + Double(pickup.id))) * 1.25
-                node.position = CGPoint(x: position.x, y: position.y + lift)
-            }
+            let offset = currentSpread[pickup.id] ?? .zero
+            let from = start == nil ? offset : (previousSpread[pickup.id] ?? .zero)
+            let anchor = CGPoint(x: point.x + from.x + (offset.x - from.x) * fraction,
+                                 y: point.y + from.y + (offset.y - from.y) * fraction)
+            node.position = anchor
+            let coverage = groundWarnings.opacity(at: anchor, radius: 12)
+            node.render(id: pickup.id, time: time, reduceMotion: reduceMotion, coverage: coverage)
         }
         removeHidden(&rewards, visible: visible)
     }
@@ -4377,16 +4379,79 @@ struct HeroProjectileAtlas {
 /// or blur the whole scene for bloom.
 @MainActor
 private func battleTexture(_ bytes: [UInt8], width: Int, height: Int) -> SKTexture? {
-    guard bytes.count == width * height * 4,
-          let data = CGDataProvider(data: Data(bytes) as CFData),
-          let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
-                              bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
-                              bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                              provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-    else { return nil }
+    guard let image = CGImage.iskraRGBA(bytes, width: width, height: height) else { return nil }
     let texture = SKTexture(cgImage: image)
     texture.filteringMode = .linear
     return texture
+}
+
+/// One orthographic page per kind, independent of the number of items on the field.
+/// The contact shadow stays on the floor while the solid turns and rises above it.
+@MainActor
+private final class FieldLootArt: SKNode {
+    private static var pages = [FieldLootFigure: [SKTexture]]()
+    private static var preparing = false
+
+    static func prepare() {
+        guard !preparing else { return }
+        preparing = true
+        // Build sequentially off the scene thread. Only SpriteKit objects are made on main.
+        Task { @MainActor in
+            for kind in FieldLootFigure.allCases where kind.poseCount > 1 {
+                let renderer = FieldLootRenderer(kind)
+                let bytes = await Task.detached(priority: .utility) { renderer.strip() }.value
+                guard let sheet = battleTexture(bytes, width: renderer.size * kind.poseCount,
+                                                height: renderer.size) else { continue }
+                let width = 1 / CGFloat(kind.poseCount)
+                pages[kind] = (0..<kind.poseCount).map { frame in
+                    let rect = CGRect(x: CGFloat(frame) * width, y: 0, width: width, height: 1)
+                    let sample = SKTexture(rect: rect, in: sheet)
+                    sample.filteringMode = .linear
+                    return sample
+                }
+            }
+        }
+    }
+
+    static func texture(_ kind: FieldLootFigure, frame: Int) -> SKTexture? {
+        if let page = pages[kind] { return page.count == 1 ? page.first : page[frame] }
+        // A restored battle can be visible before the page arrives. Draw the same
+        // mesh at its three-quarter resting angle once. The cache always stays still.
+        let renderer = FieldLootRenderer(kind)
+        guard let sample = battleTexture(renderer.pixels(frame: kind.restingPose),
+                                         width: renderer.size, height: renderer.size) else { return nil }
+        pages[kind] = [sample]
+        return sample
+    }
+
+    private let figure: FieldLootFigure
+    private let solid: SKSpriteNode
+    private let contact: SKSpriteNode
+
+    init(figure: FieldLootFigure, shadow: SKTexture?) {
+        self.figure = figure
+        let side = CGFloat(figure.side)
+        solid = SKSpriteNode(texture: nil, color: .white, size: CGSize(width: side, height: side))
+        contact = SKSpriteNode(texture: shadow, color: .black, size: CGSize(width: side * 0.78, height: side * 0.32))
+        super.init()
+        contact.colorBlendFactor = 1
+        contact.zPosition = 0.06
+        addChild(contact)
+        solid.zPosition = figure == .experience ? 1 : 1.1 + side * 0.001
+        addChild(solid)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    func render(id: Int, time: Double, reduceMotion: Bool, coverage: CGFloat) {
+        let pose = figure.pose(id: id, time: time, reduceMotion: reduceMotion)
+        let sample = Self.texture(figure, frame: pose.frame)
+        if solid.texture !== sample { solid.texture = sample }
+        solid.position.y = CGFloat(pose.lift)
+        // Give projected hazard edges priority over reflections and pickup glows.
+        solid.alpha = 0.3 + 0.7 * coverage
+        contact.alpha = 0.55 * coverage
+    }
 }
 
 @MainActor

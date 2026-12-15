@@ -1,4 +1,6 @@
+import CoreGraphics
 import Foundation
+import IskraCore
 import SwiftUI
 
 // Use the app's selected language for authored game data stored as plain strings.
@@ -149,5 +151,54 @@ struct TemporaryProgressNotice: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("temporaryProgressNotice")
+    }
+}
+
+extension CGImage {
+    static func iskraRGBA(_ bytes: [UInt8], width: Int, height: Int) -> CGImage? {
+        guard bytes.count == width * height * 4,
+              let data = CGDataProvider(data: Data(bytes) as CFData),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                                  bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                                  provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { return nil }
+        return image
+    }
+}
+
+/// HUD, shop and tutorial use the resting projection of the actual field model.
+/// Reserve the size of the solid only, so its light can fall outside the label.
+@MainActor
+struct FieldLootIcon: View {
+    private static var images = [FieldLootFigure: CGImage]()
+    @ScaledMetric(relativeTo: .caption) private var labelSide: CGFloat = 14
+    private let figure: FieldLootFigure
+    private let fixedSide: CGFloat?
+
+    init(_ figure: FieldLootFigure, side: CGFloat? = nil) {
+        self.figure = figure
+        self.fixedSide = side
+    }
+
+    private var image: CGImage? {
+        if let image = Self.images[figure] { return image }
+        let renderer = FieldLootRenderer(figure)
+        let pixels = renderer.pixels(frame: figure.restingPose)
+        let image = CGImage.iskraRGBA(pixels, width: renderer.size, height: renderer.size)
+        Self.images[figure] = image
+        return image
+    }
+
+    var body: some View {
+        let side = fixedSide ?? labelSide
+        let outer = side * (figure == .experience ? 1.94 : 1.68)
+        if let image {
+            Image(decorative: image, scale: CGFloat(FieldLootRenderer.scale), orientation: .up)
+                .resizable()
+                .frame(width: outer, height: outer)
+                .frame(width: side, height: side)
+                .accessibilityHidden(true)
+        }
     }
 }

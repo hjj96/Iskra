@@ -174,7 +174,7 @@ struct RunBlueprintView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
             : AnyLayout(HStackLayout(spacing: 12))
         meters {
-            Label("Уровень \(hud.level)", systemImage: "diamond.fill")
+            Label { Text("Уровень \(hud.level)") } icon: { FieldLootIcon(.experience) }
             Label("\(Int(hud.health.rounded(.up))) / \(Int(hud.maxHealth))", systemImage: "heart.fill")
                 .foregroundStyle(IskraStyle.danger)
                 .accessibilityLabel("Прочность")

@@ -543,7 +543,6 @@ async function run() {
       return;
     }
     if (!motionOnly && !partsOnly && !legGaitsOnly) {
-      await require('./export-field-loot.cjs').exportFieldLoot(assets);
       for (const id of roster) {
         const { images, ...notes } = await tab.evaluate(robot => window.nativeRoster.renderRobot(robot), id);
         await writeImages(images);

@@ -46,7 +46,7 @@ struct PermanentUpgradesView: View {
                     .font(.title2.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("permanentUpgradePicker")
-                Label("Лом \(profile.progress.scrap.formatted())", systemImage: "hexagon.fill")
+                Label { Text("Лом \(profile.progress.scrap.formatted())") } icon: { FieldLootIcon(.scrap) }
                     .font(.subheadline.monospacedDigit().weight(.semibold))
                     .foregroundStyle(IskraStyle.gold)
                     .accessibilityIdentifier("shopScrapBalance")
@@ -127,7 +127,7 @@ struct PermanentUpgradesView: View {
         } label: {
             VStack(spacing: 2) {
                 Text("Купить").font(.caption2.weight(.semibold))
-                Label(cost.formatted(), systemImage: "hexagon.fill")
+                Label { Text(cost.formatted()) } icon: { FieldLootIcon(.scrap) }
                     .font(.subheadline.monospacedDigit().weight(.semibold))
             }
             .foregroundStyle(canBuy ? IskraStyle.gold : IskraStyle.secondary)

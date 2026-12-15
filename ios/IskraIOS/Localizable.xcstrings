@@ -1,6 +1,116 @@
 {
   "sourceLanguage": "ru",
   "strings": {
+    "Опыт приближает следующий уровень.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "XP brings you closer to the next level."
+          }
+        }
+      }
+    },
+    "Лом можно потратить на улучшения в ангаре.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spend scrap on upgrades in the hangar."
+          }
+        }
+      }
+    },
+    "Ремонт восстанавливает прочность робота.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repair restores your robot’s integrity."
+          }
+        }
+      }
+    },
+    "Магнит притягивает весь опыт на поле.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The magnet draws in all XP on the field."
+          }
+        }
+      }
+    },
+    "Заморозка ненадолго останавливает врагов.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze briefly stops enemies."
+          }
+        }
+      }
+    },
+    "ЭМИ наносит урон врагам поблизости.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The EMP damages nearby enemies."
+          }
+        }
+      }
+    },
+    "В контейнере лежит случайный бонус.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A supply case holds a random bonus."
+          }
+        }
+      }
+    },
+    "Разбейте тайник, чтобы забрать бонус.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break the cache to release a pickup."
+          }
+        }
+      }
+    },
+    "Трофей даёт награду за сильного врага.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A trophy rewards you for defeating a powerful enemy."
+          }
+        }
+      }
+    },
+    "За босса экспедиции выпадает большой трофей.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expedition bosses drop a large trophy."
+          }
+        }
+      }
+    },
     "%@ · %@ · Ур. %lld": {
       "extractionState": "manual",
       "localizations": {

@@ -12,6 +12,23 @@ final class IskraIOSUITests: XCTestCase {
         return app
     }
 
+    func testFieldLootGuideExplainsTheMagnetInBothLanguages() {
+        for (language, hint) in [("ru", "Магнит притягивает весь опыт на поле."),
+                                 ("en", "The magnet draws in all XP on the field.")] {
+            let app = isolatedApp(language: language)
+            app.launch()
+            let help = app.buttons["controlHelp"]
+            XCTAssertTrue(help.waitForExistence(timeout: 10))
+            help.tap()
+            let guide = app.descendants(matching: .any).matching(identifier: "fieldLootGuide").firstMatch
+            XCTAssertTrue(guide.waitForExistence(timeout: 5))
+            for _ in 0..<2 where !guide.isHittable { app.swipeUp() }
+            guide.tap()
+            XCTAssertTrue(app.staticTexts[hint].waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
     func testEnglishSettingsAndQuickSortie() {
         let app = isolatedApp(language: "en")
         app.launch()

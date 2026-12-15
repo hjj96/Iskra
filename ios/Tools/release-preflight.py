@@ -380,17 +380,18 @@ def check_workshop_shells(catalog):
 
 
 def check_field_loot(catalog):
-    # The sprites include their own bloom. Sizes are 4x authored point bounds.
-    sizes = {"field-cache": 40, "pickup-experience": 24, "pickup-repair": 24, "pickup-scrap": 22,
-             "pickup-emp": 28, "pickup-attractor": 28, "pickup-freeze": 28, "pickup-supply": 30, "pickup-trophy": 34}
-    for key, size in sizes.items():
-        folder = catalog / f"{key}.imageset"
-        artwork = json.loads((folder / "Contents.json").read_text())["images"]
-        require(any(image.get("filename") == f"{key}.png" and image.get("idiom") == "universal" for image in artwork),
-                f"{key}: unregistered pickup art")
-        data = (folder / f"{key}.png").read_bytes()
-        require(data.startswith(b"\x89PNG\r\n\x1a\n") and struct.unpack(">II", data[16:24]) == (size * 4,) * 2
-                and data[25] == 6, f"{key}: expected square RGBA field art at 4x")
+    # Field drops and cache use the runtime mesh path. The retired PNGs would
+    # mask an accidental return to the flat renderer on a developer's machine.
+    require(not (catalog / "field-cache.imageset").exists() and not any(catalog.glob("pickup-*.imageset")),
+            "Legacy field loot sprites found in the asset catalog")
+    scene = (APP / "BattleScene.swift").read_text()
+    require('"field-cache"' not in scene and '"pickup-' not in scene,
+            "BattleScene still references a legacy field loot sprite")
+    core = "\n".join(path.read_text() for path in (IOS / "Sources" / "IskraCore").glob("*.swift"))
+    for name in ("FieldLootFigure", "FieldLootRenderer"):
+        require(re.search(rf"\b(?:enum|struct|class)\s+{name}\b", core), f"Missing {name} in IskraCore")
+    require("FieldLootFigure" in scene and "FieldLootArt" in scene,
+            "BattleScene is missing its field loot mesh presentation")
 
 
 def check_sources():

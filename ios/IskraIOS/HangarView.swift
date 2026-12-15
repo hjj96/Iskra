@@ -206,7 +206,7 @@ struct HangarView: View {
             Button {
                 showPicker(.upgrades)
             } label: {
-                Label(profile.progress.scrap.formatted(), systemImage: "hexagon.fill")
+                Label { Text(profile.progress.scrap.formatted()) } icon: { FieldLootIcon(.scrap) }
                     .font(.subheadline.monospacedDigit().weight(.semibold))
                     .foregroundStyle(IskraStyle.gold)
                     .padding(.horizontal, 10)
@@ -636,9 +636,41 @@ struct HangarView: View {
             helpLine("Движение", "Проведите пальцем в левой части поля. Орудие само наводится и стреляет.", "hand.draw")
             helpLine("Рывок", "Нажмите кнопку рывка, чтобы уйти из зоны атаки.", "chevron.forward.2")
             helpLine("Овердрайв", "Когда заряд заполнится, активируйте усиление робота.", "bolt.fill")
-            helpLine("Бонусы", "Подбирайте опыт, лом и ремонт. При повышении уровня выберите улучшение.", "diamond.fill")
+            DisclosureGroup {
+                VStack(alignment: .leading, spacing: 10) {
+                    lootHint(.experience, "Опыт приближает следующий уровень.")
+                    lootHint(.scrap, "Лом можно потратить на улучшения в ангаре.")
+                    lootHint(.repair, "Ремонт восстанавливает прочность робота.")
+                    lootHint(.attractor, "Магнит притягивает весь опыт на поле.")
+                    lootHint(.freeze, "Заморозка ненадолго останавливает врагов.")
+                    lootHint(.emp, "ЭМИ наносит урон врагам поблизости.")
+                    lootHint(.supply, "В контейнере лежит случайный бонус.")
+                    lootHint(.cache, "Разбейте тайник, чтобы забрать бонус.")
+                    lootHint(.trophy, "Трофей даёт награду за сильного врага.")
+                    lootHint(.largeTrophy, "За босса экспедиции выпадает большой трофей.")
+                }
+                .padding(.top, 10)
+            } label: {
+                HStack(alignment: .top, spacing: 12) {
+                    FieldLootIcon(.experience, side: 20).frame(width: 32, height: 29)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Бонусы").font(.headline)
+                        Text("Подбирайте опыт, лом и ремонт. При повышении уровня выберите улучшение.")
+                            .foregroundStyle(IskraStyle.secondary)
+                    }
+                }
+            }
+            .tint(IskraStyle.cyan)
+            .accessibilityIdentifier("fieldLootGuide")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func lootHint(_ figure: FieldLootFigure, _ text: LocalizedStringKey) -> some View {
+        HStack(spacing: 12) {
+            FieldLootIcon(figure, side: 21).frame(width: 29, height: 29)
+            Text(text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func helpLine(_ name: String, _ detail: String, _ symbol: String) -> some View {

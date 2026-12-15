@@ -408,7 +408,7 @@ struct RunView: View {
             .accessibilityLabel("Прочность")
             .accessibilityValue("\(Int(hud.health.rounded(.up))) из \(Int(hud.maxHealth))")
             VStack(alignment: .leading, spacing: 4) {
-                Label("Уровень \(hud.level)", systemImage: "diamond.fill")
+                Label { Text("Уровень \(hud.level)") } icon: { FieldLootIcon(.experience) }
                 InterfaceMeter(progress: hud.experienceProgress, color: IskraStyle.cyan, thickness: 4)
             }
             .accessibilityElement(children: .ignore)
@@ -726,7 +726,7 @@ struct RunView: View {
                 Label("\(hud.bossesDefeated)/\(bossCount)", systemImage: "target")
                     .accessibilityLabel("Боссы")
                     .accessibilityValue("\(hud.bossesDefeated) из \(bossCount)")
-                Label(hud.scrap.formatted(), systemImage: "hexagon.fill")
+                Label { Text(hud.scrap.formatted()) } icon: { FieldLootIcon(.scrap) }
                     .foregroundStyle(IskraStyle.gold)
                     .accessibilityLabel("Лом")
                     .accessibilityValue(hud.scrap.formatted())
@@ -823,7 +823,9 @@ struct RunView: View {
     private func fieldTrophyNotice(_ receipt: BattleTrophyReceipt, title: String, accessibilityID: String) -> some View {
         let names = receipt.reward.items.map { $0.readout.title.gameLocalized }.joined(separator: " · ")
         return VStack(alignment: .leading, spacing: 3) {
-            Label("\(title.gameLocalized) · +\(receipt.reward.scrap) лома", systemImage: "trophy.fill")
+            Label {
+                Text("\(title.gameLocalized) · +\(receipt.reward.scrap) лома")
+            } icon: { FieldLootIcon(.trophy, side: 17) }
                 .font(.caption.weight(.bold)).foregroundStyle(IskraStyle.gold)
             if !names.isEmpty {
                 Text(names).font(.caption2.weight(.semibold)).foregroundStyle(IskraStyle.ink)
@@ -1465,7 +1467,7 @@ struct RunView: View {
                 } label: {
                     upgradeRow {
                         upgradePortrait(tint: IskraStyle.cyan) {
-                            Image(systemName: upgrade.iconName).font(.system(size: 25, weight: .semibold))
+                            upgradeIcon(.upgrade(upgrade))
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             Text(upgrade.name.gameLocalized).font(.headline.weight(.semibold))
@@ -1504,7 +1506,7 @@ struct RunView: View {
                 } else if let module = offer.module, let art = ChassisArt.partImage(robot: request.robot, module: module) {
                     Image(uiImage: art).resizable().scaledToFit().frame(width: 56, height: 50)
                 } else {
-                    Image(systemName: upgradeSymbol(choice)).font(.system(size: 25, weight: .semibold))
+                    upgradeIcon(choice.kind, part: choice.chassisPart)
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -1585,18 +1587,25 @@ struct RunView: View {
         .foregroundStyle(tint)
     }
 
-    private func upgradeSymbol(_ choice: ArmoryChoice) -> String {
-        switch choice.kind {
-        case .upgrade(let upgrade): upgrade.iconName
-        case .expeditionFiller(let filler): switch filler {
-            case .repair: "cross.case"
-            case .scrap: "hexagon"
-            case .damage: "scope"
-            case .recharge: "bolt.badge.clock"
-            case .health: "shield.lefthalf.filled"
-            case .area: "circle.dashed"
-        }
-        default: choice.chassisPart.map(chassisIcon) ?? "scope"
+    @ViewBuilder
+    private func upgradeIcon(_ kind: ArmoryChoice.Kind, part: ChassisPart? = nil) -> some View {
+        switch kind {
+        case .upgrade(.repair), .expeditionFiller(.repair):
+            FieldLootIcon(.repair, side: 30)
+        case .upgrade(.magnet):
+            FieldLootIcon(.attractor, side: 30)
+        case .expeditionFiller(.scrap):
+            FieldLootIcon(.scrap, side: 30)
+        default:
+            let symbol: String = switch kind {
+            case .upgrade(.arsenal), .expeditionFiller(.damage): "scope"
+            case .upgrade(.capacitor), .expeditionFiller(.recharge): "bolt.badge.clock"
+            case .upgrade(.armor), .expeditionFiller(.health): "shield.lefthalf.filled"
+            case .upgrade(.servos): "gearshape"
+            case .expeditionFiller(.area): "circle.dashed"
+            default: part.map(chassisIcon) ?? "scope"
+            }
+            Image(systemName: symbol).font(.system(size: 25, weight: .semibold))
         }
     }
 
@@ -2017,7 +2026,7 @@ private struct FinalTrophyCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 7) {
-                Image(systemName: "trophy.fill")
+                FieldLootIcon(.largeTrophy, side: 22)
                     .scaleEffect(revealed || motion.reducesMotion(system: systemReducesMotion) ? 1 : 0.65)
                     .accessibilityHidden(true)
                 Text("Трофей последнего босса")
@@ -2025,7 +2034,7 @@ private struct FinalTrophyCard: View {
                     .accessibilityAddTraits(.isHeader)
             }
             .foregroundStyle(IskraStyle.gold)
-            Label("+\(trophy.scrap.formatted()) лома", systemImage: "hexagon.fill")
+            Label { Text("+\(trophy.scrap.formatted()) лома") } icon: { FieldLootIcon(.scrap) }
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(IskraStyle.gold)
             if let winningBuild, let rewardedBuild, winningBuild != rewardedBuild {
@@ -2891,18 +2900,5 @@ private struct CombatAction: View {
         .accessibilityLabel(name.gameLocalized)
         .accessibilityValue(state.status.gameLocalized)
         .accessibilityIdentifier(accessibilityID)
-    }
-}
-
-private extension Upgrade {
-    var iconName: String {
-        switch self {
-        case .arsenal: "scope"
-        case .capacitor: "bolt.badge.clock"
-        case .armor: "shield.lefthalf.filled"
-        case .servos: "gearshape"
-        case .magnet: "dot.radiowaves.left.and.right"
-        case .repair: "cross.case"
-        }
     }
 }

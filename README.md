@@ -1,12 +1,14 @@
 # Протокол «Искра»
 
-Версия для проверки 0.75.0 · сборка 106
+Версия для проверки 0.76.0 · сборка 107
 
-[Скачать весь проект одним ZIP](https://github.com/hjj96/Iskra/archive/refs/heads/feature/iskra-075.zip)
+[Скачать весь проект одним ZIP](https://github.com/hjj96/Iskra/archive/refs/heads/feature/iskra-076.zip)
 
-[Что проверить на iPhone](ios/README.md) · [Освещение арен](ios/Docs/Iskra-light.png) · [Эффекты попадания](ios/Docs/Iskra-contacts.png)
+[Находки в движении](ios/Docs/Iskra-loot.mp4) · [Сравнение с 0.75](ios/Docs/Iskra-loot.png) · [Что проверить на iPhone](ios/README.md)
 
-[Монтаж оружия](ios/Docs/Iskra-weapons.mp4) · [Трансформация шасси](ios/Docs/Iskra-transformation.mp4) · [Находки на поле](ios/Docs/Iskra-field-loot.png)
+[Освещение арен](ios/Docs/Iskra-light.png) · [Эффекты попадания](ios/Docs/Iskra-contacts.png)
+
+[Монтаж оружия](ios/Docs/Iskra-weapons.mp4) · [Трансформация шасси](ios/Docs/Iskra-transformation.mp4)
 
 В ангаре откройте **Цель и протокол → Цель сборки → Весь робот**. Выберите один из пяти обликов и посмотрите, какие ветки нужны для сборки.
 

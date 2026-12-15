@@ -425,7 +425,6 @@ async function exportAssets() {
     writeJSON(path.join(dataset, 'Contents.json'), { data: [{ filename, idiom: 'universal' }], info });
     writeJSON(path.join(dataset, filename), data);
   }
-  await require('./export-field-loot.cjs').exportFieldLoot(assets);
   console.log(`Exported ${Object.keys(renderedAssets.images).length} native image assets`);
 }
 

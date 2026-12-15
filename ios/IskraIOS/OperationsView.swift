@@ -91,8 +91,13 @@ struct OperationsView: View {
             if record.attempts > 0 {
                 OperationPersonalRecord(id: id, record: record)
             }
-            Label(record.clears > 0 ? "Награда получена" : "\(OperationID.firstClearReward) лома за первое выполнение",
-                  systemImage: "hexagon.fill")
+            Label {
+                if record.clears > 0 {
+                    Text("Награда получена")
+                } else {
+                    Text("\(OperationID.firstClearReward) лома за первое выполнение")
+                }
+            } icon: { FieldLootIcon(.scrap) }
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(IskraStyle.gold)
 
