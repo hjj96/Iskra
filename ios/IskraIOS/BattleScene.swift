@@ -4416,7 +4416,7 @@ private final class FieldLootArt: SKNode {
     static func texture(_ kind: FieldLootFigure, frame: Int) -> SKTexture? {
         if let page = pages[kind] { return page.count == 1 ? page.first : page[frame] }
         // A restored battle can be visible before the page arrives. Draw the same
-        // mesh at its three-quarter resting angle once. The cache always stays still.
+        // mesh at rest once. The crate and hatch only ever need this fixed view.
         let renderer = FieldLootRenderer(kind)
         guard let sample = battleTexture(renderer.pixels(frame: kind.restingPose),
                                          width: renderer.size, height: renderer.size) else { return nil }

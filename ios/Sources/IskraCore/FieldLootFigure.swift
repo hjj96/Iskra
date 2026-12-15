@@ -30,8 +30,13 @@ public enum FieldLootFigure: String, CaseIterable, Sendable {
         }
     }
 
-    public var poseCount: Int { self == .cache ? 1 : 25 }
-    public var restingPose: Int { self == .cache ? 0 : 19 }
+    // The crate and floor hatch follow the arena axes, including in the HUD.
+    private var grounded: Bool { self == .cache || self == .supply }
+    public var poseCount: Int { grounded ? 1 : 25 }
+    public var restingPose: Int { grounded ? 0 : 19 }
+
+    static let cameraPitch = 0.42
+    static let supplyBase = -5.6
 
     public struct Pose: Equatable, Sendable {
         public let frame: Int
@@ -40,7 +45,12 @@ public enum FieldLootFigure: String, CaseIterable, Sendable {
     }
 
     public func pose(id: Int, time: Double, reduceMotion: Bool) -> Pose {
-        if self == .cache { return Pose(frame: 0, lift: 0) }
+        if grounded {
+            // The crate's mesh stays centred for the inventory. In the arena
+            // put the centre of its bottom face exactly on the contact shadow.
+            let lift = self == .supply ? -Self.supplyBase * cos(Self.cameraPitch) : 0
+            return Pose(frame: 0, lift: lift)
+        }
         let small = self == .experience || self == .scrap
         // Keep a narrow gap above the contact shadow even at the bottom of the bob.
         let lift = Double(side) * 0.33
@@ -77,8 +87,8 @@ public enum FieldLootFigure: String, CaseIterable, Sendable {
         switch self {
         case .experience: return Double(frame) * .pi / (2 * Double(poseCount))
         case .scrap: return t * 0.92
-        case .supply, .trophy, .largeTrophy: return 0.51 + t * 0.35
-        case .cache: return 0.24
+        case .trophy, .largeTrophy: return 0.51 + t * 0.35
+        case .supply, .cache: return 0
         case .emp, .attractor, .repair, .freeze: return t * 0.60
         }
     }
@@ -230,7 +240,7 @@ struct FieldLootMesh {
             }
         case .supply:
             let box = Self.plate(6.92, 5.3, chamfer: 1.55)
-            belt(box, bottom: -5.6, top: 2.1, wall: graphite, cap: steel, rim: ice)
+            belt(box, bottom: FieldLootFigure.supplyBase, top: 2.1, wall: graphite, cap: steel, rim: ice)
             belt(box, bottom: 2.1, top: 5.28, upper: 0.94, wall: 0x257CAD, cap: 0x499AC3, rim: cyan)
             let lock = Self.plate(2.42, 2.74, chamfer: 0.48).map { Section($0.x, $0.y + 0.55) }
             plaque(lock, depth: 0.9, y: -5.66, face: cyan, wall: 0x266691, rim: 0xD3FBFF)

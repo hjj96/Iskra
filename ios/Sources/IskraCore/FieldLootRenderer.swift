@@ -35,7 +35,7 @@ public struct FieldLootRenderer: Sendable {
     func render(_ mesh: FieldLootMesh, frame: Int, scale: Int) -> [UInt8] {
         let heading = figure.heading(frame: frame)
         let cs = cos(heading), sn = sin(heading)
-        let pitch = 0.42
+        let pitch = FieldLootFigure.cameraPitch
         let up = cos(pitch), forward = sin(pitch)
         let side = figure.side * scale
         let center = Double(side - 1) * 0.5

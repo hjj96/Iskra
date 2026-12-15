@@ -1,10 +1,10 @@
 # Протокол «Искра»
 
-Версия для проверки 0.76.0 · сборка 107
+Версия для проверки 0.76.1 · сборка 108
 
 [Скачать весь проект одним ZIP](https://github.com/hjj96/Iskra/archive/refs/heads/feature/iskra-076.zip)
 
-[Находки в движении](ios/Docs/Iskra-loot.mp4) · [Сравнение с 0.75](ios/Docs/Iskra-loot.png) · [Что проверить на iPhone](ios/README.md)
+[Припасы и тайник до и после](ios/Docs/Iskra-containers.png) · [Находки в движении](ios/Docs/Iskra-loot.mp4) · [Сравнение с 0.75](ios/Docs/Iskra-loot.png) · [Что проверить на iPhone](ios/README.md)
 
 [Освещение арен](ios/Docs/Iskra-light.png) · [Эффекты попадания](ios/Docs/Iskra-contacts.png)
 

@@ -64,7 +64,7 @@ final class FieldLootRendererTests: XCTestCase {
                 }
                 let context = "\(kind) frame \(frame)"
                 XCTAssertGreaterThan(min(minX, minY, n-1-maxX, n-1-maxY), 3, context)
-                if kind != .cache {
+                if kind.poseCount > 1 {
                     let shadow = kind.pose(id: 1, time: 0, reduceMotion: true).lift
                     let bottom = Double(maxY + 1 - n / 2) / Double(FieldLootRenderer.scale)
                     XCTAssertGreaterThanOrEqual(shadow, bottom, context)
@@ -75,6 +75,30 @@ final class FieldLootRendererTests: XCTestCase {
             }
         }
         XCTAssertLessThan(totalBytes, 8 * 1024 * 1024)
+    }
+
+    func testCrateAndHatchFaceStraightAlongTheGridAtAllTimes() throws {
+        for kind in [FieldLootFigure.supply, .cache] {
+            let rest = kind.pose(id: 1, time: 0, reduceMotion: true)
+            XCTAssertEqual(kind.poseCount, 1)
+            XCTAssertEqual(kind.restingPose, 0)
+            XCTAssertEqual(kind.heading(frame: rest.frame), 0)
+            for i in 0...120 {
+                XCTAssertEqual(kind.pose(id: i, time: Double(i) / 7, reduceMotion: false), rest)
+            }
+            // With straight sides the projected silhouette mirrors around x = 0.
+            // Compare coverage only. Facets on the lit side remain brighter.
+            let renderer = FieldLootRenderer(kind)
+            let n = renderer.size, pixels = renderer.pixels(frame: rest.frame)
+            for y in 0..<n {
+                let left = (0..<n).first { pixels[4 * (y * n + $0) + 3] == 255 }
+                let right = (0..<n).last { pixels[4 * (y * n + $0) + 3] == 255 }
+                if let left, let right { XCTAssertEqual(left + right, n - 1, "\(kind) row \(y)") }
+            }
+        }
+        let base = try XCTUnwrap(FieldLootMesh(.supply).faces.flatMap(\.vertices).map(\.z).min())
+        let pose = FieldLootFigure.supply.pose(id: 3, time: 20, reduceMotion: false)
+        XCTAssertEqual(pose.lift + base * cos(FieldLootFigure.cameraPitch), 0, accuracy: 1e-8)
     }
 
     func testOcclusionDoesNotDependOnFaceSubmissionOrder() {
