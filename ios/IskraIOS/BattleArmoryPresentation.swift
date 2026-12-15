@@ -48,6 +48,113 @@ final class FlameStreamArt: SKNode {
     private var birthOrigins: [Int: CGPoint] = [:]
     private var previousEmission: (seed: Int, age: Double, rate: Double, muzzle: CGPoint)?
 
+    /// Three unchanging outlines, with a projected spine and a rolling ridge.
+    /// No new textures, shape tessellation or per-particle actions while it moves.
+    @MainActor private final class StreamPetal: SKNode {
+        private let shell = SKShapeNode()
+        private let face = SKShapeNode()
+        private let heart = SKShapeNode()
+
+        private static let silhouette: CGPath = {
+            let path = CGMutablePath()
+            path.move(to: .zero)
+            path.addCurve(to: CGPoint(x: 32, y: 0), control1: CGPoint(x: 3, y: -11),
+                          control2: CGPoint(x: 13, y: -20))
+            path.addCurve(to: .zero, control1: CGPoint(x: 19, y: 1), control2: CGPoint(x: 9, y: 24))
+            path.closeSubpath()
+            return path
+        }()
+        private static let litFold: CGPath = {
+            let path = CGMutablePath()
+            path.move(to: .zero)
+            path.addCurve(to: CGPoint(x: 32, y: 0), control1: CGPoint(x: 11, y: -8),
+                          control2: CGPoint(x: 15, y: -3))
+            path.addCurve(to: .zero, control1: CGPoint(x: 19, y: 1), control2: CGPoint(x: 9, y: 24))
+            path.closeSubpath()
+            return path
+        }()
+        private static let filament: CGPath = {
+            let path = CGMutablePath()
+            path.move(to: CGPoint(x: 1, y: 0))
+            path.addCurve(to: CGPoint(x: 29, y: 0), control1: CGPoint(x: 8, y: -5),
+                          control2: CGPoint(x: 14, y: 0))
+            path.addCurve(to: CGPoint(x: 1, y: 0), control1: CGPoint(x: 13, y: 1), control2: CGPoint(x: 7, y: 11))
+            path.closeSubpath()
+            return path
+        }()
+
+        override init() {
+            super.init()
+            name = "iskra-player-fire-petal"
+            func install(_ layer: SKShapeNode, _ path: CGPath, _ color: UInt32, _ z: CGFloat) {
+                layer.path = path
+                layer.fillColor = UIColor.iskra(color)
+                layer.lineWidth = 0
+                layer.zPosition = z
+                addChild(layer)
+            }
+            install(shell, Self.silhouette, 0xF55321, 0)
+            install(face, Self.litFold, 0xFFB038, 0.00001)
+            install(heart, Self.filament, 0xFFFADE, 0.00002)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        private static func smooth(_ value: CGFloat) -> CGFloat {
+            let t = min(1, max(0, value))
+            return t * t * (3 - 2 * t)
+        }
+
+        func pose(center: CGPoint, travel: CGFloat, vx: CGFloat, vy: CGFloat,
+                  size: CGFloat, groundScale: CGFloat, age: CGFloat, phase: CGFloat,
+                  reduceMotion: Bool, protectedArea: CGRect?, warnings: GroundWarningCoverage) {
+            let groundLength = max(0.01, hypot(vx, vy / groundScale))
+            let ax = vx / groundLength, ay = vy / groundLength
+            let bx = -ay / groundScale, by = ax * groundScale
+            let up = sqrt(max(0, 1 - groundScale * groundScale))
+            let opening = Self.smooth(age / 0.105)
+            let roll: CGFloat = reduceMotion ? 0 : sin(phase + age * 3.70)
+            let curl = size * (0.08 + 0.30 * roll) * opening
+            let loft = size * (0.12 + 0.45 * age) * up
+            let rear = min(travel * groundLength, size * 1.52)
+            let front = size * (0.78 + 0.50 * opening)
+            position = CGPoint(x: center.x - ax * rear, y: center.y - ay * rear)
+            // Project (forward, across, height) before rotating the three curves.
+            let tx = ax * (front + rear) + bx * curl
+            let ty = ay * (front + rear) + by * curl + loft
+            let length = max(0.01, hypot(tx, ty))
+            let side = (-ty * bx + tx * by) / length
+            let crest = tx * up / length
+            let thickness = max(0.36, hypot(side, 0.80 * crest))
+            zRotation = atan2(ty, tx)
+            xScale = length / 32
+            yScale = size * thickness * (1.14 + 0.12 * roll) / 22
+            face.yScale = 0.84 + 0.12 * crest + 0.04 * roll
+            heart.xScale = 1.02 - 0.34 * age
+            heart.yScale = 1.02 - 0.34 * age
+            let middle = CGPoint(x: position.x + tx * 0.51, y: position.y + ty * 0.51)
+            let mask = max(FlameStreamArt.protectedCoverage(at: center, in: protectedArea),
+                           FlameStreamArt.protectedCoverage(at: middle, in: protectedArea))
+            let room = min(warnings.opacity(at: center, radius: size * 1.05),
+                           warnings.opacity(at: middle, radius: size * 1.24))
+            let fade = Self.smooth(age / 0.058) * (1 - Self.smooth((age - 0.52) / 0.48))
+            alpha = fade * (1 - 0.82 * mask) * (0.18 + 0.82 * room)
+            shell.alpha = reduceMotion ? 0.63 : 0.78
+            face.alpha = 0.91 * (1 - Self.smooth((age - 0.39) / 0.56))
+            heart.alpha = (reduceMotion ? 0.46 : 0.93) * (1 - Self.smooth((age - 0.25) / 0.56))
+        }
+    }
+
+    private var streamPetals: [StreamPetal] = []
+    private func streamPetal(at index: Int) -> StreamPetal {
+        if index < streamPetals.count { return streamPetals[index] }
+        let petal = StreamPetal()
+        petal.zPosition = CGFloat(index) * 0.0001
+        streamPetals.append(petal)
+        addChild(petal)
+        return petal
+    }
+
     func render(from start: CGPoint, to end: CGPoint, radius: Double, age: Double, emissionDuration: Double,
                 sizeScale: CGFloat = 1, seed: Int, reduceMotion: Bool, rate: Double = 38, cone: Double? = nil,
                 lifetime: Double = 0.42, groundScale: CGFloat = 1, heading: Double? = nil,
@@ -78,6 +185,14 @@ final class FlameStreamArt: SKNode {
                        Int(floor((age - emissionDelay) * rate)))
         guard first <= last else { hideDroplets(after: 0); return }
 
+        // Player emissions author an explicit cone. The workshop twin uses a width-based
+        // silhouette; its existing attack visibility and named sprite layers stay untouched.
+        let playerStream = cone != nil
+        if playerStream {
+            for droplet in droplets { droplet.isHidden = true }
+        } else {
+            for petal in streamPetals { petal.isHidden = true }
+        }
         var index = 0
         for ordinal in first...last {
             let emittedAt = emissionDelay + Double(ordinal) / rate
@@ -110,6 +225,17 @@ final class FlameStreamArt: SKNode {
                 onSmoke(center, smokeVelocity, lifetime - particleAge, smokeRadius)
             }
             let size = CGFloat((6 + 28 * particleAge) * 1.2) * sizeScale
+            if playerStream {
+                let petal = streamPetal(at: index)
+                petal.isHidden = false
+                let center = CGPoint(x: origin.x + vx * reach, y: origin.y + vy * reach)
+                petal.pose(center: center, travel: reach, vx: vx, vy: vy,
+                           size: size, groundScale: verticalScale, age: CGFloat(1 - remaining),
+                           phase: Self.random(seed, ordinal, salt: 719) * 2 * .pi,
+                           reduceMotion: reduceMotion, protectedArea: protectedArea, warnings: warnings)
+                index += 1
+                continue
+            }
             let opacity = CGFloat(min(1, remaining * 2))
             let textures = remaining > 0.72 ? Self.hot : remaining > 0.42 ? Self.warm : Self.fading
             let droplet = self.droplet(at: index)
@@ -145,19 +271,45 @@ final class FlameStreamArt: SKNode {
         hideDroplets(after: 0)
         let layers = preparedJetLayers()
         let across = CGPoint(x: -sin(heading), y: cos(heading) * groundScale)
-        func point(_ travel: CGFloat, _ side: CGFloat) -> CGPoint {
-            CGPoint(x: start.x + (end.x - start.x) * travel + across.x * side,
-                    y: start.y + (end.y - start.y) * travel + across.y * side)
+        let up = sqrt(max(0, 1 - groundScale * groundScale))
+        // Use the scene clock. The active visual packet is replaced repeatedly during one stroke.
+        let sway: CGFloat = reduceMotion ? 0 : CGFloat(sin(time * 6.1))
+        let crest: CGFloat = reduceMotion ? 0 : CGFloat(sin(time * 8.3 + 0.80))
+        func point(_ travel: CGFloat, _ side: CGFloat, _ high: CGFloat) -> CGPoint {
+            let lateral = radius * side
+            return CGPoint(x: start.x + (end.x - start.x) * travel + across.x * lateral,
+                           y: start.y + (end.y - start.y) * travel + across.y * lateral + radius * high * up)
         }
-        let swell: CGFloat = reduceMotion ? 1 : CGFloat(0.93 + 0.07 * sin(time * 17))
-        layers[0].path = Self.polygon([point(0, -2.7), point(0.74, -radius), end, point(0.74, radius), point(0, 2.7)])
-        layers[0].fillColor = UIColor.iskra(0xD26435).withAlphaComponent(0.28)
-        layers[1].path = Self.polygon([point(0, -1.65), point(0.49, -radius * 0.49 * swell), point(0.94, 0),
-                                      point(0.49, radius * 0.49 * swell), point(0, 1.65)])
-        layers[1].fillColor = UIColor.iskra(0xFFAC62).withAlphaComponent(0.8)
-        layers[2].path = Self.polygon([point(0, -1.35), point(0.32, -radius * 0.21), point(0.65, 0),
-                                      point(0.32, radius * 0.21), point(0, 1.35)])
-        layers[2].fillColor = UIColor.iskra(0xFFF2CA).withAlphaComponent(0.8)
+        let shell = CGMutablePath()
+        shell.move(to: point(0, -0.15, 0))
+        shell.addCurve(to: point(0.84 + 0.04 * sway, -0.85, 0.08),
+                       control1: point(0.29, -0.18, 0), control2: point(0.53, -1.17, 0.12))
+        shell.addQuadCurve(to: point(0.68, -0.36, 0.06), control: point(0.74, -0.69, 0.08))
+        shell.addQuadCurve(to: end, control: point(0.84, -0.32 + 0.06 * crest, 0.05))
+        shell.addQuadCurve(to: point(0.63, 0.26, 0.18), control: point(0.78, 0.48 + 0.06 * sway, 0.20))
+        shell.addQuadCurve(to: point(0.77 - 0.045 * crest, 0.83, 0.19), control: point(0.68, 0.50, 0.23))
+        shell.addCurve(to: point(0, 0.15, 0), control1: point(0.42, 0.97, 0.25), control2: point(0.27, 0.18, 0.02))
+        shell.closeSubpath()
+        layers[0].path = shell
+        layers[0].fillColor = UIColor.iskra(0xE75425).withAlphaComponent(0.54)
+        let fold = CGMutablePath()
+        fold.move(to: point(0, -0.12, 0))
+        fold.addCurve(to: point(0.96, 0, 0.03), control1: point(0.21, -0.21, 0.08),
+                      control2: point(0.48, -0.49 + 0.06 * sway, 0.11))
+        fold.addCurve(to: point(0, 0.12, 0), control1: point(0.49, 0.31 + 0.07 * crest, 0.32),
+                      control2: point(0.24, 0.31, 0.24))
+        fold.closeSubpath()
+        layers[1].path = fold
+        layers[1].fillColor = UIColor.iskra(0xFFA238).withAlphaComponent(0.88)
+        let hot = CGMutablePath()
+        hot.move(to: point(0, -0.09, 0))
+        hot.addCurve(to: point(0.68 + 0.055 * crest, 0.015, 0.12),
+                     control1: point(0.13, -0.18, 0.11), control2: point(0.30, -0.21, 0.16))
+        hot.addCurve(to: point(0, 0.09, 0), control1: point(0.31, 0.15 + 0.07 * sway, 0.23),
+                     control2: point(0.15, 0.17, 0.14))
+        hot.closeSubpath()
+        layers[2].path = hot
+        layers[2].fillColor = UIColor.iskra(0xFFF3BD).withAlphaComponent(0.95)
     }
 
     func renderThermalVent(at start: CGPoint, radius: CGFloat, heading: Double, halfAngle: Double = 0.50, age: CGFloat, groundScale: CGFloat,
@@ -197,6 +349,7 @@ final class FlameStreamArt: SKNode {
 
     private func hideDroplets(after count: Int) {
         for droplet in droplets.dropFirst(count) { droplet.isHidden = true }
+        for petal in streamPetals.dropFirst(count) { petal.isHidden = true }
     }
 
     private func preparedJetLayers() -> [SKShapeNode] {
@@ -326,8 +479,12 @@ private final class FlameAtmosphereArt: SKNode {
             node.position = light.center
             node.size = CGSize(width: 140, height: 140 * groundScale)
             let overlap = FlameStreamArt.protectedCoverage(at: node.position, in: protectedArea)
+            // Reduce Motion leases one light at the start of every flame
+            // packet. Ease its brightness in instead of flashing the floor.
+            let lightRise = min(1, CGFloat(age / 0.05))
+            let onset = reduceMotion ? lightRise * lightRise * (3 - 2 * lightRise) : 1
             node.alpha = CGFloat(1 - age / 0.3) * (reduceMotion ? 0.15 : 0.25) * (1 - overlap * 0.65)
-                * warnings.opacity(at: node.position, radius: node.size.width / 2)
+                * warnings.opacity(at: node.position, radius: node.size.width / 2) * onset
             lightCount += 1
         }
         for node in lightNodes.dropFirst(lightCount) { node.isHidden = true }
@@ -429,7 +586,7 @@ final class BattleArmoryPresentation: SKNode {
         let age: CGFloat
         let visor: Bool
         var overdrive: PrototypeOverdriveVisualKind? = nil
-        var triangleTips: [CGPoint] = []
+        var clawTracks: [[CGPoint]] = []
         var groundCue: GroundCue? = nil
         var cryoBeam = false
         var flame: FlameSample? = nil
@@ -437,6 +594,7 @@ final class BattleArmoryPresentation: SKNode {
         var evolution: EvolutionID? = nil
         var fieldArt: HeroFieldArt.Cue? = nil
         var auxiliaryBeam = false
+        var haloGroundTarget: CGPoint? = nil
 
         var floorMark: Bool {
             // The robot occludes traces from the far pad as it turns or dashes.
@@ -478,6 +636,7 @@ final class BattleArmoryPresentation: SKNode {
     private var emitters: [MountSlot: CGPoint] = [:]
     private var mechanismEmitters: [MountSlot: MechanismEmitter] = [:]
     private var liveSockets: LiveSockets?
+    private var clawStage = 1
     private lazy var pivots = Self.loadMetrics("ArmoryPivots")
     private lazy var muzzles = Self.loadMetrics("ArmoryMuzzles")
     private lazy var chassisSockets = Self.loadMetrics("ChassisSockets")
@@ -522,6 +681,7 @@ final class BattleArmoryPresentation: SKNode {
 
     func useLiveEmitter(_ point: CGPoint, at slot: MountSlot) {
         liveSockets = nil
+        clawStage = 1
         emitters.removeAll(keepingCapacity: true)
         mechanismEmitters.removeAll(keepingCapacity: true)
         emitters[slot] = point
@@ -568,17 +728,38 @@ final class BattleArmoryPresentation: SKNode {
             return false
         }
         // The entire painted frame wins or falls back together. No layered muzzle is mixed into it.
+        clawStage = loadout[WeaponID.trigon]?.stage ?? 1
         liveSockets = LiveSockets(points: points, sawSlot: loadout[.saw]?.slot, modelScale: modelScale)
         return true
     }
 
-    func sawDock(at slot: MountSlot) -> (center: CGPoint, scale: CGFloat)? {
+    struct SawDock {
+        let center: CGPoint
+        let scale: CGFloat
+        let heading: CGFloat
+        let aspect: CGFloat
+    }
+
+    func sawDock(at slot: MountSlot) -> SawDock? {
         if let liveSockets {
-            guard liveSockets.sawSlot == slot, let center = liveSockets.points[slot.rawValue] else { return nil }
-            return (center, liveSockets.modelScale)
+            let name = slot.rawValue
+            guard liveSockets.sawSlot == slot,
+                  let center = liveSockets.points[name + "SawPivot"] ?? liveSockets.points[name] else { return nil }
+            let scale = liveSockets.modelScale
+            if let axis = liveSockets.points[name + "SawAxis"] {
+                // Both points were painted by the same upper-body transform.
+                // For an orthographically projected unit normal, its missing
+                // depth is the disc's aspect. Give the edge finite thickness
+                // with a smooth floor, so it never blinks out at a front view.
+                let dx = (axis.x - center.x) / scale, dy = (axis.y - center.y) / scale
+                let depthSquared = max(0, 1 - dx * dx - dy * dy)
+                let aspect = sqrt(0.026 + 0.974 * depthSquared)
+                return SawDock(center: center, scale: scale, heading: atan2(dx, -dy), aspect: aspect)
+            }
+            return SawDock(center: center, scale: scale, heading: .pi / 2, aspect: 0.18)
         }
         guard let scale = fittings[slot]?.sawScale, let center = emitters[slot] else { return nil }
-        return (center, scale)
+        return SawDock(center: center, scale: scale, heading: .pi / 2, aspect: 0.18)
     }
 
     func triangleDock(at slot: MountSlot, port: Int) -> (center: CGPoint, tips: [CGPoint])? {
@@ -617,6 +798,7 @@ final class BattleArmoryPresentation: SKNode {
                        sawCradlesAway: Set<MountSlot> = [],
                        texture: (String) -> SKTexture?) {
         liveSockets = nil
+        clawStage = loadout?[WeaponID.trigon]?.stage ?? 1
         emitters.removeAll(keepingCapacity: true)
         mechanismEmitters.removeAll(keepingCapacity: true)
         if phaseBlinkApplied {
@@ -1047,7 +1229,7 @@ final class BattleArmoryPresentation: SKNode {
             if cryoBeam && cryoTicks[effect.slot] != effect.time { return nil }
             let tint: UIColor
             var source = effect.usesMountedOrigin && age < 0.20 ? emitter(at: effect.slot, port: effect.mountPort) : nil
-            var tips = [CGPoint]()
+            var tracks = [[CGPoint]]()
             if effect.kind == .guidance {
                 tint = .iskra(0x8CEBD9)
             } else if effect.weapon == .trigon, case .triangle(let port) = effect.mountPort {
@@ -1059,7 +1241,8 @@ final class BattleArmoryPresentation: SKNode {
                 if effect.kind == .triangleLaunch || effect.kind == .triangleLatch,
                    let dock = triangleDock(at: effect.slot, port: port) {
                     if effect.kind == .triangleLaunch { source = dock.center }
-                    else { tips = dock.tips }
+                    tracks = BattleTrigonPresentation.socketTracks(tips: dock.tips, evolution: effect.evolution,
+                                                                   stage: clawStage, port: port)
                 }
             } else {
                 let color = effect.link?.colorHex ?? effect.evolution?.definition.colorHex ?? effect.weapon.definition.colorHex
@@ -1067,12 +1250,13 @@ final class BattleArmoryPresentation: SKNode {
             }
             var location = project(effect.position)
             location.y += CGFloat(effect.altitude)
-            var target = project(effect.target)
+            let groundTarget = project(effect.target)
+            var target = groundTarget
             target.y += CGFloat(effect.targetAltitude)
             var pose = EffectPose(id: effect.id, kind: effect.kind, location: location,
                                   target: target, emitter: source, tint: tint, radius: effect.radius,
                                   heading: effect.heading, age: CGFloat(age / effect.duration),
-                                  visor: false, triangleTips: tips, cryoBeam: cryoBeam)
+                                  visor: false, clawTracks: tracks, cryoBeam: cryoBeam)
             if effect.weapon == .flamer && effect.kind == .beam {
                 pose.flame = FlameSample(age: age, emission: effect.flameEmission,
                                          thermalVentHalfAngle: effect.isThermalVent ? 0.50 : nil,
@@ -1080,6 +1264,9 @@ final class BattleArmoryPresentation: SKNode {
             }
             pose.weapon = effect.weapon
             pose.evolution = effect.evolution
+            if effect.weapon == .drones, effect.evolution == .halo, effect.kind == .beam {
+                pose.haloGroundTarget = groundTarget
+            }
             if let style = HeroFieldArt.Style.style(for: effect.weapon, evolution: effect.evolution,
                                                     kind: effect.kind, link: effect.link) {
                 pose.fieldArt = HeroFieldArt.Cue(style: style, age: age, duration: effect.duration,
@@ -1142,11 +1329,13 @@ final class BattleArmoryPresentation: SKNode {
                               overdrive: effect.kind)
         }
         var alive = Set<Int>()
-        for effect in weaponPoses + chassisPoses + editionPoses + prototypePoses {
+        // Traverse the four batches in paint order without building concatenated arrays.
+        let batches: [[EffectPose]] = [weaponPoses, chassisPoses, editionPoses, prototypePoses]
+        for effect in batches.joined() {
             alive.insert(effect.id)
             // Only query the geometry for a layer that actually paints a footprint.
             func fieldOpacity() -> CGFloat {
-                if effect.cryoBeam || (effect.weapon == .shock && effect.kind != .zone) {
+                if effect.cryoBeam || effect.weapon == .rail || (effect.weapon == .shock && effect.kind != .zone) {
                     return warnings.opacity(from: effect.location, to: effect.target, radius: effect.radius)
                 }
                 switch effect.fieldArt?.style {
@@ -1199,10 +1388,33 @@ final class BattleArmoryPresentation: SKNode {
             var field = false
             switch (effect.weapon, effect.kind) {
             case (.rail, .warning) where place != end, (.rail, .beam), (.rail, .impact):
-                renderRail(effect, in: nodes, zoom: zoom, time: time, reduceMotion: reducedMotion)
+                renderRail(effect, in: nodes, zoom: zoom, time: time, reduceMotion: reducedMotion,
+                           footprintOpacity: fieldOpacity())
+                continue
+            case (.saw, .impact):
+                renderSawContact(effect, in: nodes, zoom: zoom, reduceMotion: reducedMotion)
+                continue
+            case (.blaster, .shot), (.blaster, .impact):
+                // The Annihilator's orb owns its effect; avoid adding a second silhouette over it.
+                if effect.evolution != .annihilator {
+                    renderBlasterPulse(effect, in: nodes, zoom: zoom, reduceMotion: reducedMotion)
+                }
+                continue
+            case (.missiles, .impact):
+                renderMissileContact(effect, in: nodes, zoom: zoom, reduceMotion: reducedMotion)
                 continue
             case (.arc, .arc):
-                renderArcShot(effect, in: nodes, zoom: zoom, reduceMotion: reducedMotion)
+                renderArcShot(effect, in: nodes, zoom: zoom, reduceMotion: reducedMotion,
+                              clearance: warnings.opacity(from: start, to: end, radius: effect.radius))
+                continue
+            case (nil, .arc) where effect.overdrive == .lightning:
+                renderArcShot(effect, in: nodes, zoom: zoom, reduceMotion: reducedMotion,
+                              clearance: warnings.opacity(from: start, to: end, radius: effect.radius))
+                continue
+            case (.drones, .beam) where effect.evolution == .halo:
+                // Keep warning coverage on the real floor line, not the raised light.
+                renderHaloLight(effect, in: nodes, zoom: zoom, reduceMotion: reducedMotion,
+                                clearance: warnings.opacity(from: start, to: effect.haloGroundTarget ?? end, radius: effect.radius))
                 continue
             case (.nanites, .beam), (.nanites, .impact):
                 guard effect.evolution == .repairSwarm else { break }
@@ -1220,7 +1432,7 @@ final class BattleArmoryPresentation: SKNode {
             default:
                 break
             }
-            if renderGunAccent(effect, in: nodes, reduceMotion: reducedMotion) { continue }
+            if renderGunAccent(effect, in: nodes, zoom: zoom, reduceMotion: reducedMotion) { continue }
             switch effect.kind {
             case .shot:
                 path = muzzleStar(at: start, heading: effect.heading, reach: reducedMotion ? 6 : 11)
@@ -1290,7 +1502,9 @@ final class BattleArmoryPresentation: SKNode {
             }
         }
         for id in fieldInstances.keys where !alive.contains(id) {
-            fieldInstances.removeValue(forKey: id)?.removeFromParent()
+            if let art = fieldInstances.removeValue(forKey: id) {
+                art.removeVisuals()
+            }
         }
         for id in flameInstances.keys where !alive.contains(id) {
             flameInstances.removeValue(forKey: id)?.art.removeFromParent()
@@ -1336,6 +1550,7 @@ final class BattleArmoryPresentation: SKNode {
         art.render(cue, id: effect.id, from: effect.emitter ?? effect.location, to: effect.target,
                    radius: CGFloat(effect.radius), heading: effect.heading, tint: effect.tint, time: time,
                    groundScale: groundScale, cameraScale: zoom, reduceMotion: reduceMotion, opacity: opacity)
+        art.attachRaisedFlame(to: self)
     }
 
     private func renderFlame(_ flame: FlameSample, effect: EffectPose, time: Double, reduceMotion: Bool,
@@ -1447,29 +1662,33 @@ final class BattleArmoryPresentation: SKNode {
     }
 
     private func renderRail(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat, time: Double,
-                            reduceMotion: Bool) {
+                            reduceMotion: Bool, footprintOpacity: CGFloat) {
         let muzzle = effect.emitter ?? effect.location
         let axis = BeamAxis(effect.kind == .warning ? effect.location : muzzle, effect.target)
         guard axis.length > 1 || effect.kind == .impact else { return }
         let pixel = max(0.5, zoom)
+        let stamp = min(1.45, pixel)
         let q = 1 - effect.age
         let color = effect.evolution == .longrail ? effect.tint : UIColor.iskra(0x9FD8FF)
         let width = CGFloat(effect.radius) * 2
         if effect.kind == .warning {
             let charge = 1 - pow(q, 3)
-            let offset = width * 1.4 * (1 - charge) + pixel
+            let spread = reduceMotion ? 0.50 : 1 - charge
+            let offset = width * 1.4 * spread + pixel
             let lines = CGMutablePath()
-            let cadence = reduceMotion ? 0 : CGFloat(time * 300).truncatingRemainder(dividingBy: 18 * pixel)
+            // Keep the familiar moving edge dashes, bounded in very long charge lanes.
+            let stride = max(18 * pixel, axis.length / 42)
+            let cadence = reduceMotion ? 0 : CGFloat(time * 300).truncatingRemainder(dividingBy: stride)
             for sign: CGFloat in [-1, 1] {
                 var cursor = -cadence
                 while cursor < axis.length {
-                    let end = min(axis.length, cursor + 10 * pixel)
+                    let end = min(axis.length, cursor + stride * (10.0 / 18.0))
                     if end > 0 { appendLine(lines, axis.point(max(0, cursor), sign * offset), axis.point(end, sign * offset)) }
-                    cursor += 18 * pixel
+                    cursor += stride
                 }
             }
             let capacitors = CGMutablePath()
-            let radius = (10 - 6 * charge) * pixel
+            let radius = (reduceMotion ? 6.4 : 10 - 6 * charge) * stamp
             let rotation = reduceMotion ? 0 : CGFloat(time * 14)
             for index in 0..<3 {
                 let start = rotation + CGFloat(index) * 2 * .pi / 3
@@ -1477,16 +1696,16 @@ final class BattleArmoryPresentation: SKNode {
                 capacitors.addRelativeArc(center: muzzle, radius: radius, startAngle: start, delta: 1.3, transform: .identity)
             }
             stroke(nodes.outer, path: lines, name: "hero-rail-charge", color: color, width: pixel,
-                   alpha: 0.25 + 0.50 * charge, z: 0)
+                   alpha: (0.25 + 0.50 * charge) * footprintOpacity, z: 0)
             stroke(nodes.core, path: capacitors, name: "hero-rail-capacitors", color: .white, width: 1.2 * pixel,
-                   alpha: 0.55 + 0.45 * charge, z: 37.01)
+                   alpha: 0.55 + 0.38 * charge, z: 37.01)
             return
         }
 
         if effect.kind == .impact {
             let size = CGFloat(effect.radius)
             let center = effect.location
-            let ring = weaponPolygon(at: center, radius: size * (0.32 + 0.68 * effect.age), sides: 6)
+            let ring = weaponPolygon(at: center, radius: min(8.5 * stamp, size * (reduceMotion ? 0.60 : 0.32 + 0.68 * effect.age)), sides: 6)
             let contact = muzzleStar(at: center, heading: effect.heading, reach: min(8 * pixel, size * 0.9))
             stroke(nodes.outer, path: ring, name: "hero-rail-contact", color: color, width: 1.15 * pixel,
                    alpha: q * 0.74, z: 37)
@@ -1496,60 +1715,85 @@ final class BattleArmoryPresentation: SKNode {
         }
 
         let channel = line(from: axis.start, to: axis.end)
-        stroke(nodes.outer, path: channel, name: "hero-rail-halo", color: color,
-               width: width * 1.5, alpha: q * 0.12, z: 37)
+        // A blueprint trace: two thin inlaid lips, not a luminous panel between them.
+        // Leave the socket and contact line ends open, even when the beam is only a few points long.
+        let edges = CGMutablePath()
+        let lip = min(width * 0.30, 4.2 * stamp)
+        let thickness = min(lip * 0.44, 1.05 * stamp)
+        for side: CGFloat in [-1, 1] {
+            edges.addLines(between: [axis.point(axis.length * 0.045, side * lip * 0.42),
+                                     axis.point(axis.length * 0.21, side * lip),
+                                     axis.point(axis.length * 0.80, side * lip * 0.74),
+                                     axis.point(axis.length * 0.955, side * lip * 0.38),
+                                     axis.point(axis.length * 0.80, side * (lip * 0.74 - thickness * 0.58)),
+                                     axis.point(axis.length * 0.21, side * (lip - thickness))])
+            edges.closeSubpath()
+        }
+        nodes.outer.name = "hero-rail-blueprint-lips"
+        nodes.outer.path = edges
+        nodes.outer.fillColor = color.withAlphaComponent(q * 0.46 * footprintOpacity)
+        nodes.outer.strokeColor = .clear
+        nodes.outer.lineWidth = 0
+        nodes.outer.alpha = 1
+        nodes.outer.zPosition = 37
         stroke(nodes.core, path: channel, name: "hero-rail-sheath", color: color,
-               width: width * (0.28 + q * 0.3), alpha: q * 0.70, z: 37.01)
+               width: min(3.8 * pixel, width * (0.28 + q * 0.3)), alpha: q * 0.70, z: 37.01)
+        nodes.core.lineCap = .butt
         stroke(nodes.bevel, path: channel, name: "hero-rail-core", color: .white,
-               width: max(0.75 * pixel, width * 0.16 * (0.4 + q * 0.6)), alpha: q, z: 0.02)
+               width: min(1.75 * stamp, max(0.75 * stamp, width * 0.16 * (0.4 + q * 0.6))), alpha: q, z: 0.02)
+        nodes.bevel?.lineCap = .butt
 
         let ornaments = CGMutablePath()
         if !reduceMotion {
-            let steps = min(140, Int(ceil(axis.length / 6)))
-            let phase = CGFloat(effect.id % 17) + effect.age * 9
-            let amplitude = width * (0.4 + effect.age * 0.35)
+            let steps = max(2, min(48, Int(ceil(axis.length / 9))))
+            let phase = CGFloat(effect.id % 17) + effect.age * 8
+            let amplitude = min(lip * 0.80, width * (0.12 + effect.age * 0.12))
             for offset in [CGFloat.zero, .pi] {
                 for step in 0...steps {
                     let distance = axis.length * CGFloat(step) / CGFloat(steps)
-                    let point = axis.point(distance, sin(distance * 0.09 + phase + offset) * amplitude)
+                    let edge = min(1, CGFloat(min(step, steps - step)) * 6 / CGFloat(steps))
+                    let point = axis.point(distance, sin(distance * 0.095 + phase + offset) * amplitude * edge)
                     if step == 0 { ornaments.move(to: point) } else { ornaments.addLine(to: point) }
                 }
-            }
-            let radius = width * (0.8 + effect.age * 1.6)
-            for index in 1...3 {
-                let center = axis.length * CGFloat(index) / 7
-                for step in 0...16 {
-                    let rotation = CGFloat(step) * 2 * .pi / 16
-                    let point = axis.point(center + cos(rotation) * radius * 0.4, sin(rotation) * radius * 0.85)
-                    if step == 0 { ornaments.move(to: point) } else { ornaments.addLine(to: point) }
-                }
-                ornaments.closeSubpath()
             }
         }
         stroke(nodes.detail, path: reduceMotion ? nil : ornaments, name: "hero-rail-helix", color: .iskra(0xD5EDFF),
-               width: 1.2 * pixel, alpha: q * 0.61, z: 0.01)
+               width: 1.2 * pixel, alpha: q * q * 0.49 * footprintOpacity, z: 0.01)
     }
 
-    private func renderArcShot(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat, reduceMotion: Bool) {
+    private func renderArcShot(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat,
+                               reduceMotion: Bool, clearance: CGFloat) {
         let axis = BeamAxis(effect.emitter ?? effect.location, effect.target)
-        guard axis.length > 1 else { return }
         let breaker = effect.evolution == .circuitbreaker
-        let sky = effect.evolution == .stormdome && axis.start.y - axis.end.y > 44
-        let pixel = max(0.5, zoom)
-        let count = max(4, min(18, Int(ceil(axis.length / 20))))
-        let jitter: CGFloat = sky ? 22 : 8
+        let sky = effect.evolution == .stormdome && effect.location.y - effect.target.y > 44
+        let pixel = min(1.45, max(0.65, zoom))
+        let age = min(1, max(0, effect.age))
+        let fade = Self.sparkRamp((1 - age) / 0.62)
+        let pulse: CGFloat = reduceMotion ? 0 : Self.sparkRamp(age / 0.18) * Self.sparkRamp((0.79 - age) / 0.61)
+        // The socket follows the moving arm. Pick topology from the original
+        // endpoints so a moving emitter cannot reshuffle every bend at once.
+        let referenceLength = hypot(effect.location.x - effect.target.x, effect.location.y - effect.target.y)
+        let count = max(4, min(18, Int(ceil(referenceLength / 20))))
+        let amplitude = min(sky ? 22 : 8, axis.length * 0.115)
+        let phase = CGFloat(effect.id % 251) * 1.783
+        let drift: CGFloat = reduceMotion ? 0 : age * 10
         func tracePoint(_ step: Int) -> CGPoint {
-            let progress = CGFloat(step) / CGFloat(count)
-            let grain = sin(CGFloat(effect.id % 251 + step * 31) * 1.783)
-            let shift = step == 0 || step == count ? 0 : grain * jitter
-            return axis.point(axis.length * progress, shift)
+            if step == 0 { return axis.start }
+            if step == count { return axis.end }
+            let u = CGFloat(step) / CGFloat(count)
+            let taper = 4 * u * (1 - u)
+            let seed = phase + CGFloat(step) * 55.273
+            let bend = 0.77 * sin(seed) + 0.23 * sin(seed * 0.73 + drift)
+            return axis.point(axis.length * u, amplitude * taper * bend)
         }
 
+        // Match the existing 22 ms chain cadence; there is never a delay
+        // to the contact indicator itself, even at a very low display rate.
+        let grow: CGFloat = reduceMotion ? 1 : 0.16 + 0.84 * Self.sparkRamp(age / 0.105)
         let main = CGMutablePath()
         main.move(to: axis.start)
-        let grow = reduceMotion ? 1 : min(1, effect.age * 8 + 0.16)
         let last = grow * CGFloat(count)
-        let complete = Int(last)
+        let complete = min(count, Int(last))
         if complete > 0 {
             for step in 1...complete { main.addLine(to: tracePoint(step)) }
         }
@@ -1559,54 +1803,79 @@ final class BattleArmoryPresentation: SKNode {
             let remainder = last - CGFloat(complete)
             main.addLine(to: CGPoint(x: a.x + (b.x - a.x) * remainder, y: a.y + (b.y - a.y) * remainder))
         }
-        let alpha = min(1, (1 - effect.age) * 2)
         let width: CGFloat = breaker ? 2.1 : sky ? 1.7 : 1.3
-        stroke(nodes.outer, path: main, name: "hero-arc-channel", color: effect.tint, width: width * 1.6 * pixel,
-               alpha: alpha, z: 37)
-        stroke(nodes.core, path: main, name: "hero-arc-core", color: .white, width: width * 0.60 * pixel,
-               alpha: alpha, z: 37.01)
+        let cold: UIColor = breaker ? .iskra(0xD779FF) : sky ? .iskra(0xB28BFF) : .iskra(0x9E69FF)
+        let sheath = effect.overdrive == .lightning ? effect.tint : cold
+        let coverage = 0.70 + 0.30 * clearance
+        let reach: CGFloat = (reduceMotion ? 3 : 2 + 6.4 * Self.sparkRamp(age / 0.89)) * pixel
+        // Overdrive owns two paths, not four. Reuse its channel for the
+        // endpoint rather than leasing accent nodes for every jump.
+        if nodes.detail == nil { main.addPath(weaponPolygon(at: axis.end, radius: reach, sides: 6)) }
+        stroke(nodes.outer, path: main, name: "hero-arc-channel", color: sheath,
+               width: width * (1.72 + 0.24 * pulse) * pixel, alpha: fade * coverage, z: 37)
+        stroke(nodes.core, path: main, name: "hero-arc-core", color: .iskra(0xF7F1FF),
+               width: width * (0.63 + 0.11 * pulse) * pixel, alpha: fade * coverage, z: 37.01)
 
-        let branches = CGMutablePath()
-        if !reduceMotion && grow == 1 {
-            let forkCount = sky ? 2 : 1
-            for index in 0..<forkCount {
-                let step = max(1, count * (index + 2) / 5)
-                let joint = tracePoint(step)
-                let reach = CGFloat(19 + index * 6) * pixel
-                let side: CGFloat = (effect.id + index).isMultiple(of: 2) ? 1 : -1
-                let fork = BeamAxis(joint, axis.point(axis.length * CGFloat(step) / CGFloat(count) + reach, side * reach))
-                branches.move(to: joint)
-                branches.addLine(to: fork.point(fork.length * 0.37, side * 4 * pixel))
-                branches.addLine(to: fork.point(fork.length * 0.68, -side * 2 * pixel))
-                branches.addLine(to: fork.end)
+        if let bevel = nodes.bevel {
+            let room = Self.sparkRamp((axis.length - 36) / 38)
+            let branches = CGMutablePath()
+            if !reduceMotion && room > 0 {
+                for index in 0..<(sky ? 2 : 1) {
+                    let step = max(1, count * (index + 2) / 5)
+                    let joint = tracePoint(step)
+                    let delay = 0.08 + CGFloat(index) * 0.085
+                    let open = Self.sparkRamp((age - delay) / 0.24)
+                    let recoil = Self.sparkRamp((age - 0.38) / 0.58)
+                    let reach = min(CGFloat(19 + index * 6) * pixel, 0.18 * axis.length)
+                    let span = reach * room * open * (1 - 0.72 * recoil)
+                    guard span > 0 else { continue }
+                    let side: CGFloat = effect.id.isMultiple(of: 2) == (index == 0) ? 1 : -1
+                    // Use the joint as the root, including its lateral bend:
+                    // a just-born branch must not span back to the centerline.
+                    let tip = CGPoint(x: joint.x + (axis.x - axis.y * side) * span,
+                                      y: joint.y + (axis.y + axis.x * side) * span)
+                    let limb = BeamAxis(joint, tip)
+                    branches.move(to: joint)
+                    branches.addLine(to: limb.point(limb.length * 0.37, side * span * 0.20))
+                    branches.addLine(to: limb.point(limb.length * 0.68, -side * span * 0.10))
+                    branches.addLine(to: tip)
+                }
             }
+            let bloom = Self.sparkRamp((age - 0.08) / 0.22) * Self.sparkRamp((0.89 - age) / 0.43)
+            stroke(bevel, path: branches.isEmpty ? nil : branches, name: "hero-arc-branch", color: effect.tint,
+                   width: width * 0.75 * pixel, alpha: 0.86 * bloom * room * clearance, z: 0.01)
         }
-        stroke(nodes.bevel, path: branches, name: "hero-arc-branch", color: effect.tint, width: width * 0.75 * pixel,
-               alpha: alpha * 0.85, z: 0.01)
 
-        let contact = CGMutablePath()
-        if grow == 1 {
-            let reach = (2 + 7 * effect.age) * pixel
+        if let detail = nodes.detail {
+            let contact = CGMutablePath()
             contact.addPath(weaponPolygon(at: axis.end, radius: reach, sides: 6))
-            if !reduceMotion {
+            let fly = Self.sparkRamp((age - 0.075) / 0.23) * Self.sparkRamp((0.78 - age) / 0.41)
+            if !reduceMotion && fly > 0 {
                 for index in 0..<3 {
                     let angle = CGFloat(effect.id % 16) * 0.37 + CGFloat(index) * 2.4
                     let dx = cos(angle), dy = sin(angle)
+                    let tip = reach + 4.2 * pixel * fly
                     appendLine(contact, CGPoint(x: axis.end.x + dx * reach, y: axis.end.y + dy * reach),
-                               CGPoint(x: axis.end.x + dx * (reach + 4 * pixel), y: axis.end.y + dy * (reach + 4 * pixel)))
+                               CGPoint(x: axis.end.x + dx * tip, y: axis.end.y + dy * tip))
                 }
             }
+            stroke(detail, path: contact, name: "hero-arc-contact", color: .iskra(0xE6F3FF),
+                   width: (1.0 + 0.18 * pulse) * pixel, alpha: fade * 0.90 * coverage, z: 0.02)
         }
-        stroke(nodes.detail, path: contact, name: "hero-arc-contact", color: .iskra(0xE6F3FF),
-               width: 1.1 * pixel, alpha: alpha * 0.87, z: 0.02)
+    }
+
+    private static func sparkRamp(_ value: CGFloat) -> CGFloat {
+        let t = min(1, max(0, value))
+        return t * t * (3 - 2 * t)
     }
 
     private func renderThunderclap(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat,
                                     reduceMotion: Bool, opacity: CGFloat) {
-        let pixel = max(0.5, zoom)
-        let fade = 1 - effect.age
+        let pixel = min(1.45, max(0.65, zoom))
+        let age = min(1, max(0, effect.age))
+        let fade = 1 - age
         let center = effect.location
-        let radius = CGFloat(effect.radius) * (1 - 0.96 * pow(fade, 3))
+        let radius = CGFloat(effect.radius) * (reduceMotion ? 1 : 1 - 0.96 * pow(fade, 3))
         let floor = CGMutablePath()
         for reach in [radius, radius * 0.66] {
             let height = reach * groundScale
@@ -1623,26 +1892,70 @@ final class BattleArmoryPresentation: SKNode {
         let steps = 18
         main.move(to: top)
         for index in 1..<steps {
-            let distance = axis.length * CGFloat(index) / CGFloat(steps)
-            let shift = sin(CGFloat(effect.id % 67 + index * 13) * 1.559) * (reduceMotion ? 14 : 24)
+            let u = CGFloat(index) / CGFloat(steps)
+            let distance = axis.length * u
+            let seed = CGFloat(effect.id % 67 + index * 13) * 1.559
+            let motion: CGFloat = reduceMotion ? 0 : 4 * sin(seed * 0.61 + age * 11)
+            let shift = (sin(seed) * (reduceMotion ? 14 : 20) + motion) * (4 * u * (1 - u))
             let joint = axis.point(distance, shift)
             main.addLine(to: joint)
             if !reduceMotion && (index == 5 || index == 9 || index == 13) {
                 let side: CGFloat = index == 9 ? -1 : 1
+                let lag = CGFloat(index - 5) * 0.018
+                let open = Self.sparkRamp((age - lag) / 0.20)
+                let flex = open * (1 - 0.65 * Self.sparkRamp((age - 0.31 - lag) / 0.49))
+                guard flex > 0 else { continue }
                 forks.move(to: joint)
-                forks.addLine(to: axis.point(distance + 29, side * 22 + shift / 2))
-                forks.addLine(to: axis.point(distance + 61, side * 50 + shift))
-                forks.addLine(to: axis.point(distance + 94, side * 49 + shift))
+                forks.addLine(to: axis.point(distance + 29 * flex, shift + side * 22 * flex))
+                forks.addLine(to: axis.point(distance + 61 * flex, shift + side * 50 * flex))
+                forks.addLine(to: axis.point(distance + 94 * flex, shift + side * 49 * flex))
             }
         }
         main.addLine(to: landing)
-        stroke(nodes.core, path: main, name: "hero-thunderclap-channel", color: .iskra(0xE2D4FF), width: 2.8 * pixel,
-               alpha: min(1, fade * 1.8), z: 37)
+        let heat: CGFloat = reduceMotion ? 0 : Self.sparkRamp(age / 0.12) * Self.sparkRamp((0.68 - age) / 0.56)
+        stroke(nodes.core, path: main, name: "hero-thunderclap-channel", color: .iskra(0xB085FF),
+               width: (2.8 + 0.6 * heat) * pixel, alpha: Self.sparkRamp(fade / 0.72), z: 37)
         stroke(nodes.bevel, path: main, name: "hero-thunderclap-core", color: .white, width: 1.1 * pixel,
                alpha: fade, z: 0.01)
-        forks.addPath(weaponPolygon(at: landing, radius: min(34 * pixel, 4 * pixel + radius * 0.12), sides: 6))
+        let cap = reduceMotion ? 5 * pixel : min(34 * pixel, 4 * pixel + radius * 0.12)
+        forks.addPath(weaponPolygon(at: landing, radius: cap, sides: 6))
         stroke(nodes.detail, path: forks, name: "hero-thunderclap-forks", color: effect.tint, width: 1.2 * pixel,
-               alpha: fade * 0.85, z: 0.02)
+               alpha: fade * 0.85 * opacity, z: 0.02)
+    }
+
+    private func renderHaloLight(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat,
+                                 reduceMotion: Bool, clearance: CGFloat) {
+        // A whole swarm can coincide. A single tapered glass facet and
+        // a white contact cut keep the existing two-node budget per ray.
+        let axis = BeamAxis(effect.location, effect.target)
+        let pixel = min(1.45, max(0.65, zoom))
+        let age = min(1, max(0, effect.age))
+        let tail = Self.sparkRamp(1 - age)
+        let opening: CGFloat = reduceMotion ? 0.64 : tail
+        let half = min(axis.length * 0.11, (0.60 + opening * 0.78) * pixel)
+        let shoulder = min(axis.length * 0.24, 6 * pixel)
+        let glass = CGMutablePath()
+        glass.move(to: axis.start)
+        glass.addLine(to: axis.point(shoulder, half))
+        glass.addLine(to: axis.point(axis.length - shoulder, half * 0.45))
+        glass.addLine(to: axis.end)
+        glass.addLine(to: axis.point(axis.length - shoulder, -half * 0.45))
+        glass.addLine(to: axis.point(shoulder, -half))
+        glass.closeSubpath()
+        nodes.outer.name = "hero-halo-mint-glass"
+        nodes.outer.path = glass
+        nodes.outer.fillColor = .iskra(0x35ECA1)
+        nodes.outer.strokeColor = .clear
+        nodes.outer.lineWidth = 0
+        nodes.outer.alpha = 0.85 * tail * clearance
+        nodes.outer.zPosition = 37
+        let core = CGMutablePath()
+        appendLine(core, axis.start, axis.end)
+        let radius: CGFloat = reduceMotion ? 2.40 : 1.5 + 3.8 * Self.sparkRamp(age / 0.85)
+        core.addPath(weaponPolygon(at: axis.end, radius: radius * pixel, sides: 6))
+        let alpha = (reduceMotion ? 0.72 : 0.90) * tail * (0.72 + 0.28 * clearance)
+        stroke(nodes.core, path: core, name: "hero-halo-contact", color: .iskra(0xECFFF5),
+               width: (0.60 + 0.29 * opening) * pixel, alpha: alpha, z: 37.01)
     }
 
     private static let cryoLightTexture: SKTexture = {
@@ -1682,11 +1995,16 @@ final class BattleArmoryPresentation: SKNode {
         } else {
             ice = effect.auxiliaryBeam ? .iskra(0xA0C8FF) : .iskra(0x8FE8FF)
         }
-        let alpha: CGFloat = reduceMotion ? 0.82 : 1 - max(0, (effect.age - 0.72) / 0.28) * 0.58
+        // A tick is not a new presentation. Hold through its hand-off at
+        // 0.15 / 0.189, then melt away only if no next sample arrives.
+        let melt = 1 - Self.crystalEase((effect.age - 0.80) / 0.20)
+        let alpha: CGFloat = (reduceMotion ? 0.82 : 1) * melt
+        // Reduced animation is not a request for brighter light over a warning.
+        let contrast: CGFloat = 0.55 + 0.45 * footprintOpacity
         stroke(nodes.outer, path: footprint, name: "hero-cryo-footprint", color: ice, width: 0.8 * pixel,
                alpha: (effect.auxiliaryBeam ? 0.29 : 0.22) * alpha * footprintOpacity, z: 0)
         stroke(nodes.core, path: line(from: emitter, to: end), name: "hero-cryo-edge", color: .iskra(0xEFFAFF),
-               width: pixel, alpha: 0.73 * alpha, z: 37.01)
+               width: pixel, alpha: 0.73 * alpha * contrast, z: 37.01)
         if let light = nodes.cryoLight {
             light.name = "hero-cryo-light"
             light.color = ice
@@ -1694,27 +2012,70 @@ final class BattleArmoryPresentation: SKNode {
             light.size = CGSize(width: axis.length, height: max(2 * pixel, radius * 0.50))
             light.position = axis.point(axis.length * 0.5)
             light.zRotation = atan2(axis.y, axis.x)
-            light.alpha = alpha
+            light.alpha = alpha * contrast
             light.zPosition = -0.01
         }
-        let chevrons = CGMutablePath()
-        if !reduceMotion {
-            let count = effect.auxiliaryBeam ? 3 : 5
-            // Use the battle clock so damage ticks cannot restart the traveling ice.
-            let phase = CGFloat(time * 1.8).truncatingRemainder(dividingBy: 1)
-            let span = radius * 0.64
-            let depth = min(3.8 * pixel, span)
-            for index in 0..<count {
-                let step = (phase + CGFloat(index) / CGFloat(count)).truncatingRemainder(dividingBy: 1)
-                let distance = step * axis.length
-                guard distance > depth else { continue }
-                chevrons.move(to: axis.point(distance - depth, span))
-                chevrons.addLine(to: axis.point(distance))
-                chevrons.addLine(to: axis.point(distance - depth, -span))
-            }
+        guard !reduceMotion, footprintOpacity > 0, radius > 0, axis.length > 1,
+              let skirt = nodes.bevel, let glint = nodes.detail else {
+            nodes.bevel?.path = nil
+            nodes.detail?.path = nil
+            return
         }
-        stroke(nodes.detail, path: reduceMotion ? nil : chevrons, name: "hero-cryo-chevron", color: .iskra(0xD8F7FF),
-               width: 0.9 * pixel, alpha: 0.65 * alpha * footprintOpacity, z: 0.02)
+
+        // Two existing shape layers carry every crystal. The near ridge is
+        // projected from a quarter-turned point on the rotating cross section.
+        let shadows = CGMutablePath(), ridges = CGMutablePath()
+        let count = effect.auxiliaryBeam ? 2 : 3
+        let phase = CGFloat(time * 1.10) + (effect.auxiliaryBeam ? 0.17 : 0)
+        let lane = axis.length / CGFloat(count)
+        let reach = min(6.9 * pixel, radius * 1.50, lane * 0.28)
+        let span = min(4.1 * pixel, radius * 0.61, reach * 0.65)
+        for index in 0..<count {
+            let u = (phase + CGFloat(index) / CGFloat(count)).truncatingRemainder(dividingBy: 1)
+            let distance = axis.length * u
+            let clearance = min(distance, axis.length - distance)
+            let edge = Self.crystalEase(min(u * 6.5, (1 - u) * 4.8))
+            let scale = edge * (1 - u * 0.27) * (effect.auxiliaryBeam ? 0.82 : 1)
+            let half = min(reach * scale, clearance * 0.88)
+            let width = span * scale
+            let wave = CGFloat(time * 4.7) + CGFloat(index) * 2.13
+            let drift = 0.21 * width * sin(wave + u * 3.2)
+            let roll = 0.66 * sin(wave)
+            let side = cos(roll) * width
+            let ridge = sin(roll) * width
+            let head = axis.point(distance + half, drift)
+            let tail = axis.point(distance - half, drift)
+            let bright = axis.point(distance - 0.16 * half, drift + side)
+            let dark = axis.point(distance - 0.16 * half, drift - side)
+            let fold = axis.point(distance - 0.16 * half, drift + ridge)
+            shadows.move(to: head)
+            shadows.addLine(to: fold)
+            shadows.addLine(to: tail)
+            shadows.addLine(to: dark)
+            shadows.closeSubpath()
+            ridges.move(to: head)
+            ridges.addLine(to: bright)
+            ridges.addLine(to: tail)
+            ridges.addLine(to: fold)
+            ridges.closeSubpath()
+        }
+        skirt.name = "hero-cryo-flank"
+        skirt.path = shadows
+        skirt.lineWidth = 0
+        skirt.fillColor = effect.auxiliaryBeam ? .iskra(0x648AFF) : .iskra(0x25BBDD)
+        skirt.alpha = 0.93 * alpha * footprintOpacity
+        skirt.zPosition = 0.01
+        glint.name = "hero-cryo-crystal"
+        glint.path = ridges
+        glint.lineWidth = 0
+        glint.fillColor = .iskra(0xE8FBFF)
+        glint.alpha = 0.97 * alpha * footprintOpacity
+        glint.zPosition = 0.02
+    }
+
+    private static func crystalEase(_ input: CGFloat) -> CGFloat {
+        let t = min(1, max(0, input))
+        return t * t * (3 - 2 * t)
     }
 
     private func renderShock(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat,
@@ -1746,27 +2107,44 @@ final class BattleArmoryPresentation: SKNode {
         stroke(nodes.bevel, path: ellipse, name: "hero-shock-spine", color: .iskra(0xFFF4D8),
                width: 0.92 * pixel, alpha: 0.75 * alpha, z: 0.01)
 
-        let seams = CGMutablePath()
-        if reach > 13 * pixel {
-            let count = seismic ? 12 : 8
-            let span = 2 * .pi / CGFloat(count)
-            let inner = reach - min(reach * 0.36, (seismic ? 10 : 6) * pixel)
-            func point(_ angle: CGFloat, _ radius: CGFloat) -> CGPoint {
-                CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius * groundScale)
-            }
-            let rotation = CGFloat(effect.id % 3) * span / 3
-            for index in 0..<count {
-                let angle = rotation + span * (CGFloat(index) + 0.08)
-                seams.move(to: point(angle, reach))
-                for step in 0...5 {
-                    let turn = span * (0.07 + CGFloat(step) / 5 * (seismic ? 0.50 : 0.42))
-                    seams.addLine(to: point(angle + turn, inner))
-                }
-                seams.addLine(to: point(angle + span * (seismic ? 0.64 : 0.56), reach))
-            }
+        // Lift the inside contour toward the camera. The radial inset
+        // pays for the projected rise: no light spills past the ground rim.
+        let rise = Self.crystalEase((reach / pixel - 8) / 22)
+        guard rise > 0, alpha > 0 else {
+            nodes.detail?.path = nil
+            return
         }
-        stroke(nodes.detail, path: seams, name: "hero-shock-seams", color: effect.tint, width: 1.15 * pixel,
-               alpha: 0.47 * alpha, z: 0.02)
+        let count = seismic ? 12 : 8
+        let span = 2 * CGFloat.pi / CGFloat(count)
+        let rotation = CGFloat(effect.id % 3) * span / 3
+        let elevation = min(reach * 0.18, (seismic ? 9.5 : 6.8) * pixel) * (1 - effect.age * 0.75) * rise
+        let inset = elevation / max(groundScale, 0.01) + 1.35 * pixel * rise
+        let inner = max(0, reach - inset)
+        let seams = CGMutablePath()
+        let sweep = span * (seismic ? 0.34 : 0.29)
+        let chord = 2 - cos(sweep)
+        for index in 0..<count {
+            let angle = rotation + span * CGFloat(index)
+            let left = angle - sweep, right = angle + sweep
+            let x0 = cos(left), x1 = cos(right), xm = cos(angle) * chord
+            let y0 = sin(left) * groundScale, y1 = sin(right) * groundScale, ym = sin(angle) * groundScale * chord
+            func floorPoint(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                CGPoint(x: center.x + x * reach, y: center.y + y * reach)
+            }
+            func crestPoint(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                CGPoint(x: center.x + x * inner, y: center.y + y * inner + elevation)
+            }
+            seams.move(to: floorPoint(x0, y0))
+            seams.addLine(to: crestPoint(x0, y0))
+            seams.addQuadCurve(to: crestPoint(x1, y1), control: crestPoint(xm, ym))
+            seams.addLine(to: floorPoint(x1, y1))
+            seams.addQuadCurve(to: floorPoint(x0, y0), control: floorPoint(xm, ym))
+            seams.closeSubpath()
+        }
+        let relief = alpha * rise
+        stroke(nodes.detail, path: seams, name: "hero-shock-seams", color: effect.tint, width: 1.0 * pixel,
+               alpha: 0.55 * relief, z: 0.02)
+        nodes.detail?.fillColor = effect.tint.withAlphaComponent(0.10 * relief)
     }
 
     private func renderShockLane(_ effect: EffectPose, in nodes: EffectNodes, pixel: CGFloat,
@@ -1775,6 +2153,13 @@ final class BattleArmoryPresentation: SKNode {
         guard axis.length > 1 else { return }
         let lane = effect.evolution == .faultline
         let width = CGFloat(effect.radius)
+        let heading = CGFloat(effect.heading)
+        let worldSide = CGPoint(x: -sin(heading), y: cos(heading) * groundScale)
+        func guidePoint(_ distance: CGFloat, _ lateral: CGFloat) -> CGPoint {
+            guard lane else { return axis.point(distance, lateral) }
+            let center = axis.point(distance)
+            return CGPoint(x: center.x + worldSide.x * lateral, y: center.y + worldSide.y * lateral)
+        }
         let remaining = 1 - effect.age
         let sides = CGMutablePath()
         let hot = CGMutablePath()
@@ -1785,7 +2170,7 @@ final class BattleArmoryPresentation: SKNode {
             for side: CGFloat in [-1, 1] {
                 var step: CGFloat = 0
                 while step < axis.length {
-                    appendLine(sides, axis.point(step, side * width), axis.point(min(step + 6 * pixel, axis.length), side * width))
+                    appendLine(sides, guidePoint(step, side * width), guidePoint(min(step + 6 * pixel, axis.length), side * width))
                     step += 11 * pixel
                 }
             }
@@ -1797,13 +2182,18 @@ final class BattleArmoryPresentation: SKNode {
             return
         }
 
+        if lane, !reduceMotion {
+            renderFaultlineRelief(effect, axis: axis, in: nodes, pixel: pixel, opacity: opacity)
+            return
+        }
+
         let profile: [(CGFloat, CGFloat)] = [(0.12, 0.18), (0.18, -0.12), (0.31, 0.06), (0.38, -0.39),
                                             (0.55, 0.28), (0.62, -0.16), (0.73, 0.13), (0.79, -0.35),
                                             (0.91, 0.21), (1, 0)]
         hot.move(to: axis.start)
         for (along, side) in profile { hot.addLine(to: axis.point(along * axis.length, side * width * 0.72)) }
         if lane {
-            for side: CGFloat in [-1, 1] { appendLine(sides, axis.point(0, side * width), axis.point(axis.length, side * width)) }
+            for side: CGFloat in [-1, 1] { appendLine(sides, guidePoint(0, side * width), guidePoint(axis.length, side * width)) }
             stroke(nodes.detail, path: sides, name: "hero-faultline-edges", color: effect.tint, width: 1.2 * pixel,
                    alpha: remaining * 0.47 * opacity, z: 0.02)
         }
@@ -1817,6 +2207,87 @@ final class BattleArmoryPresentation: SKNode {
         } else {
             nodes.bevel?.path = nil
         }
+    }
+
+    // The branch's 0...1 swing age is already the authored travel clock.
+    // Paint the warm crest on it, not at every delayed impact target.
+    private static let faultlineProfile: [(t: CGFloat, side: CGFloat)] = [
+        (0, 0), (0.12, 0.18), (0.18, -0.12), (0.31, 0.06), (0.38, -0.39),
+        (0.55, 0.28), (0.62, -0.16), (0.73, 0.13), (0.79, -0.35), (0.91, 0.21), (1, 0)
+    ]
+
+    private func renderFaultlineRelief(_ effect: EffectPose, axis: BeamAxis, in nodes: EffectNodes,
+                                        pixel: CGFloat, opacity: CGFloat) {
+        let age = min(1, max(0, effect.age))
+        let width = CGFloat(effect.radius)
+        let floor = max(0.01, groundScale)
+        let length = hypot(axis.end.x - axis.start.x, (axis.end.y - axis.start.y) / floor)
+        let heading = CGFloat(effect.heading)
+        let sideAxis = CGPoint(x: -sin(heading), y: cos(heading) * floor)
+        let fade = 1 - age
+        let heat = pow(fade, 0.48)
+        let trough = CGMutablePath(), wall = CGMutablePath(), crown = CGMutablePath(), guides = CGMutablePath()
+        func floorPoint(_ u: CGFloat, _ side: CGFloat) -> CGPoint {
+            CGPoint(x: axis.start.x + (axis.end.x - axis.start.x) * u + sideAxis.x * side,
+                    y: axis.start.y + (axis.end.y - axis.start.y) * u + sideAxis.y * side)
+        }
+        for side: CGFloat in [-1, 1] {
+            // Match the same world-width strip as the projected crest.
+            appendLine(guides, floorPoint(0, side * width), floorPoint(1, side * width))
+        }
+        let half = min(width * 0.43, 9.0 * pixel)
+        // Moving the crest vertically in the projection consumes forward
+        // and lateral room in its world footprint. Stay inside both.
+        func lifted(_ point: CGPoint, u: CGFloat, side: CGFloat) -> CGPoint {
+            let neck = Self.crystalEase(min(u * 15, (1 - u) * 15))
+            let hot = 1 - Self.crystalEase((age - u) / 0.24)
+            let rise = min(12.0 * pixel, width * 0.37) * neck * hot * (0.95 - age * 0.37)
+            let room = min(length * min(u, age - u, 1 - u), max(0, width * 0.87 - abs(side)))
+            return CGPoint(x: point.x, y: point.y + min(rise, room * floor))
+        }
+        func quad(_ path: CGMutablePath, _ a: CGPoint, _ b: CGPoint, _ c: CGPoint, _ d: CGPoint) {
+            path.move(to: a); path.addLine(to: b); path.addLine(to: c); path.addLine(to: d); path.closeSubpath()
+        }
+        func sample(_ a: (t: CGFloat, side: CGFloat), _ b: (t: CGFloat, side: CGFloat), at u: CGFloat)
+            -> (low: CGPoint, high: CGPoint, lip: CGPoint, top: CGPoint) {
+            let t = (u - a.t) / (b.t - a.t)
+            let side = (a.side + (b.side - a.side) * t) * width * 0.72
+            let opening = Self.crystalEase(min(u * 18, (1 - u) * 18))
+            let aperture = half * opening * (0.5 + 0.5 * (1 - Self.crystalEase((age - u) / 0.26)))
+            let lipSide = side + aperture * 0.45
+            let lip = floorPoint(u, lipSide)
+            return (floorPoint(u, side - aperture), floorPoint(u, side + aperture), lip,
+                    lifted(lip, u: u, side: lipSide))
+        }
+        for index in 1..<Self.faultlineProfile.count {
+            let a = Self.faultlineProfile[index - 1], b = Self.faultlineProfile[index]
+            // Split exactly at the extinction edge and tip; no geometry is
+            // allowed to draw beyond the travelled length then jump in.
+            let stop = min(age, b.t)
+            guard stop > a.t else { continue }
+            let start = sample(a, b, at: a.t), end = sample(a, b, at: stop)
+            quad(trough, start.low, end.low, end.high, start.high)
+            let near = max(a.t, age - 0.24)
+            if stop > near {
+                let active = sample(a, b, at: near)
+                quad(wall, active.lip, end.lip, end.top, active.top)
+            }
+            let glow = max(a.t, age - 0.13)
+            if stop > glow {
+                appendLine(crown, sample(a, b, at: glow).top, end.top)
+            }
+        }
+
+        stroke(nodes.outer, path: trough, name: "hero-faultline-rim", color: .iskra(0x643946),
+               width: 0.73 * pixel, alpha: 0.69 * heat * opacity, z: 0)
+        nodes.outer.fillColor = UIColor.iskra(0x120E19).withAlphaComponent(0.80 * fade * opacity)
+        stroke(nodes.core, path: wall, name: "hero-faultline-seam", color: effect.tint, width: 1.18 * pixel,
+               alpha: 0.88 * heat * opacity, z: 0.01)
+        nodes.core.fillColor = effect.tint.withAlphaComponent(0.46 * heat * opacity)
+        stroke(nodes.bevel, path: crown, name: "hero-faultline-core", color: .iskra(0xFFF1CD),
+               width: 1.70 * pixel, alpha: Self.crystalEase(age / 0.13) * heat * opacity, z: 0.02)
+        stroke(nodes.detail, path: guides, name: "hero-faultline-edges", color: effect.tint,
+               width: 1.20 * pixel, alpha: fade * 0.47 * opacity, z: 0.02)
     }
 
     private func renderRepairTransfer(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat) {
@@ -2008,51 +2479,74 @@ final class BattleArmoryPresentation: SKNode {
             CGPoint(x: point.x + vector.x * distance, y: point.y + vector.y * distance)
         }
 
+        let age = min(1, max(0, effect.age))
+        let q = 1 - age
+        let travel = age * (2 - age)
         switch effect.kind {
-        case .triangleLaunch:
-            let origin = effect.emitter ?? effect.location
-            let length = reduceMotion ? 8 : CGFloat(effect.radius)
-            for side: CGFloat in [-1, 1] {
-                let start = offset(origin, by: sideways, distance: 3.7 * side)
-                stroke(main, from: start, to: offset(start, by: forward, distance: length))
-                stroke(detail, from: start, to: offset(start, by: forward, distance: length))
+        case .triangleLaunch, .triangleLatch:
+            let departing = effect.kind == .triangleLaunch
+            if effect.clawTracks.count == 2 {
+                // Both accents are clipped to their own two-segment light guide.
+                // A reversing white hot spot distinguishes capture from release.
+                let head: CGFloat = departing ? 0.16 + 0.84 * travel : 0.84 * q * q
+                let lower: CGFloat = reduceMotion ? 0 : max(0, head - 0.22)
+                let upper: CGFloat = reduceMotion ? 1 : min(1, head + 0.22)
+                for track in effect.clawTracks where track.count == 3 {
+                    main.move(to: track[0])
+                    main.addLine(to: track[1])
+                    main.addLine(to: track[2])
+                    for i in 0..<2 {
+                        let lo = max(0, lower * 2 - CGFloat(i))
+                        let hi = min(1, upper * 2 - CGFloat(i))
+                        guard lo < hi else { continue }
+                        let a = track[i], b = track[i + 1]
+                        let v = CGPoint(x: b.x - a.x, y: b.y - a.y)
+                        stroke(detail, from: offset(a, by: v, distance: lo), to: offset(a, by: v, distance: hi))
+                    }
+                }
+            } else if departing {
+                // Some legacy poses expose only an emitter, not a fully projected seat.
+                let origin = effect.emitter ?? effect.location
+                let length = min(reduceMotion ? 5 : 8, CGFloat(effect.radius))
+                for side: CGFloat in [-1, 1] {
+                    let start = offset(origin, by: sideways, distance: 3.7 * side)
+                    let end = offset(start, by: forward, distance: length)
+                    stroke(main, from: start, to: end)
+                    stroke(detail, from: start, to: end)
+                }
+            } else {
+                // The socket may disappear during reassembly. Never leave a stale flash behind.
+                nodes.outer.path = nil
+                nodes.core.path = nil
+                return
             }
-            width = 1.25
+            width = departing ? 1.15 : 1.28
         case .triangleCut:
-            let center = effect.location
-            let span = reduceMotion ? 6.5 : CGFloat(effect.radius)
-            let left = offset(center, by: sideways, distance: -span)
-            let right = offset(center, by: sideways, distance: span)
-            stroke(main, from: left, to: right)
-            stroke(detail, from: left, to: right)
-            if !reduceMotion {
-                let leading = offset(center, by: forward, distance: span)
-                stroke(detail, from: offset(leading, by: sideways, distance: -span * 0.45),
-                       to: offset(leading, by: sideways, distance: span * 0.45))
+            // Split the impact into two beveled strokes inside the hit's projected disc.
+            let span = reduceMotion ? min(6.5, CGFloat(effect.radius)) : CGFloat(effect.radius)
+            let reach = span * (reduceMotion ? 0.82 : 0.58 + 0.37 * travel)
+            let gap = reduceMotion ? 0 : span * 0.42 * travel
+            let slant = reduceMotion ? 0 : span * 0.21
+            for side: CGFloat in [-1, 1] {
+                let root = offset(effect.location, by: sideways, distance: side * gap)
+                let tip = offset(offset(effect.location, by: sideways, distance: side * reach),
+                                 by: forward, distance: slant)
+                stroke(main, from: root, to: tip)
+                let delta = CGPoint(x: tip.x - root.x, y: tip.y - root.y)
+                stroke(detail, from: root, to: offset(root, by: delta, distance: 0.66))
+            }
+            if !reduceMotion, q > 0 {
+                // The moving bevels can already be apart on the first visible
+                // frame. Leave a short, projected mark at this cut's own anchor.
+                let pin = min(1.10, span * 0.085) * q
+                stroke(detail, from: offset(effect.location, by: sideways, distance: -pin),
+                       to: offset(effect.location, by: sideways, distance: pin))
             }
             width = effect.radius > 13 ? 2.4 : 1.8
-        case .triangleLatch:
-            guard effect.triangleTips.count == 3 else { return }
-            let left = effect.triangleTips[1]
-            let right = effect.triangleTips[2]
-            let leading = CGPoint(x: right.x - left.x, y: right.y - left.y)
-            let fromLeft = offset(left, by: leading, distance: 0.28)
-            let fromRight = offset(right, by: leading, distance: -0.28)
-            stroke(main, from: left, to: fromLeft)
-            stroke(main, from: right, to: fromRight)
-            stroke(detail, from: left, to: fromLeft)
-            stroke(detail, from: right, to: fromRight)
-            if !reduceMotion && effect.age < 0.69 {
-                let center = offset(left, by: leading, distance: 0.5)
-                let spark = muzzleStar(at: center, heading: effect.heading, reach: 4.5)
-                detail.addPath(spark)
-            }
-            width = 1.35
         default:
             return
         }
 
-        let q = 1 - effect.age
         let fit = max(0.75, min(1.45, zoom))
         nodes.outer.path = main
         nodes.outer.strokeColor = effect.tint
@@ -2068,10 +2562,166 @@ final class BattleArmoryPresentation: SKNode {
         nodes.core.zPosition = 37.01
     }
 
-    private func renderGunAccent(_ effect: EffectPose, in nodes: EffectNodes, reduceMotion: Bool) -> Bool {
+    private func renderSawContact(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat, reduceMotion: Bool) {
+        let age = min(1, max(0, effect.age))
+        let pixel = min(1.6, max(0.8, zoom))
+        let radius = min(6.6 * pixel, max(3.2 * pixel, CGFloat(effect.radius) * 0.53))
+        let rise = min(1, age / 0.28)
+        let opening: CGFloat = reduceMotion ? 1 : 0.74 + 0.26 * rise * (2 - rise)
+        let size = radius * opening
+        let heading = atan2(sin(effect.heading) * groundScale, cos(effect.heading))
+        let spin: CGFloat = reduceMotion ? 0 : -0.22 * rise
+        let angle = heading + spin
+        let center = effect.location
+        let contact = BeamAxis(center, CGPoint(x: center.x + cos(angle) * 2, y: center.y + sin(angle) * 2))
+        let shell = CGMutablePath()
+        let lip = CGMutablePath()
+        // Two chamfered teeth cradle one contact. No flash fills the gap.
+        for side: CGFloat in [-1, 1] {
+            let outer: [(CGFloat, CGFloat)] = [(0.92, 0.62), (0.32, 0.93), (-0.58, 0.54), (-1.0, 0.19), (0.12, 0.50)]
+            let hot: [(CGFloat, CGFloat)] = [(0.59, 0.66), (0.30, 0.81), (-0.69, 0.38), (0.14, 0.57)]
+            for (path, outline) in [(shell, outer), (lip, hot)] {
+                path.addLines(between: outline.map { contact.point($0.0 * size, $0.1 * size * side) })
+                path.closeSubpath()
+            }
+        }
+        if !reduceMotion {
+            // Fixed topology and a per-hit seed: three bevel chips at most, with no particles or secondary effects.
+            for index in 0..<3 {
+                let delay = 0.04 + CGFloat(index) * 0.07
+                let t = (age - delay) / 0.62
+                guard t > 0, t < 1 else { continue }
+                let jitter = (CGFloat((effect.id % 19 + 7 * index) % 19) / 18 - 0.5) * 0.20
+                let bearing = heading + CGFloat(index - 1) * 0.68 + jitter
+                let axis = BeamAxis(center, CGPoint(x: center.x + cos(bearing) * 2, y: center.y + sin(bearing) * 2))
+                let distance = radius * (1.0 + (1.5 + 0.28 * CGFloat(index)) * t * (2 - t))
+                let visible = min(1.0, 7 * t) * (1 - t)
+                let halfLength = radius * 0.36 * visible
+                let bevel = radius * 0.18 * visible
+                shell.addLines(between: [axis.point(distance - halfLength, -bevel),
+                                         axis.point(distance + halfLength, -0.45 * bevel),
+                                         axis.point(distance + halfLength * 0.54, bevel),
+                                         axis.point(distance - halfLength * 0.7, bevel * 0.48)])
+                shell.closeSubpath()
+            }
+        }
+
+        let alpha = (1 - age) * (1 - 0.28 * age)
+        nodes.outer.name = "hero-saw-heel-contact"
+        nodes.outer.path = shell
+        nodes.outer.fillColor = .iskra(0xE99442)
+        nodes.outer.lineWidth = 0
+        nodes.outer.alpha = alpha * 0.91
+        nodes.outer.zPosition = 37
+        nodes.core.name = "hero-saw-hot-bevel"
+        nodes.core.path = lip
+        nodes.core.fillColor = .iskra(0xFFF0D1)
+        nodes.core.lineWidth = 0
+        nodes.core.alpha = alpha * (reduceMotion ? 0.82 : max(0, 1 - age * 1.24))
+        nodes.core.zPosition = 37.01
+    }
+
+    private func renderBlasterPulse(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat, reduceMotion: Bool) {
+        let muzzle = effect.kind == .shot
+        let needle = effect.evolution == .needleline
+        let age = min(1, max(0, effect.age))
+        let rise = min(1, age / 0.22)
+        let opening: CGFloat = reduceMotion ? 0.87 : 0.72 + 0.28 * rise * (2 - rise)
+        let length = min(1.6, max(0.8, zoom)) * (needle ? 5.2 : 4.0)
+        let halfWidth: CGFloat = length * (needle ? 0.37 : 0.68) * opening
+        let rear: CGFloat = muzzle ? -0.25 : -0.90
+        let front: CGFloat = (muzzle ? 2.0 : 1.24) * opening
+        let shoulder: CGFloat = muzzle ? 0.12 : -0.31
+        let origin = muzzle ? effect.emitter ?? effect.location : effect.location
+        let heading = atan2(sin(effect.heading) * groundScale, cos(effect.heading))
+        let axis = BeamAxis(origin, CGPoint(x: origin.x + cos(heading) * 2, y: origin.y + sin(heading) * 2))
+
+        let shell = CGMutablePath(), core = CGMutablePath()
+        func plate(_ path: CGMutablePath, _ corners: [(CGFloat, CGFloat)], side: CGFloat = 1) {
+            path.addLines(between: corners.map { axis.point($0.0 * length, $0.1 * halfWidth * side) })
+            path.closeSubpath()
+        }
+        // Keep the outside edges separated: a narrow core and two colored facets instead of a cannon cross.
+        for side: CGFloat in [-1, 1] {
+            plate(shell, [(rear, 0.45), (shoulder, 1.0), (front * 0.76, 0.32),
+                          (front * 0.34, 0.22), (shoulder - 0.04, 0.39)], side: side)
+        }
+        plate(core, [(rear * 0.68, 0), (shoulder, 0.28), (front, 0), (shoulder, -0.28)])
+
+        if !reduceMotion && !muzzle {
+            // At contact a single chip breaks out away from the core, not a radial shower.
+            let depart = (age - 0.09) / 0.58
+            if depart > 0, depart < 1 {
+                let t = depart * (2 - depart)
+                let size = 0.22 * min(1, 7 * depart) * (1 - depart)
+                let center = 0.32 + t * 1.40
+                let lift = 0.88 + 0.76 * t
+                let side: CGFloat = effect.id.isMultiple(of: 2) ? 1 : -1
+                plate(shell, [(center - size, lift), (center, lift + size),
+                              (center + size, lift - size * 0.3), (center, lift - size)], side: side)
+            }
+        }
+
+        let fade = (1 - age) * (1 - age)
+        nodes.outer.name = muzzle ? "hero-blaster-muzzle-facets" : "hero-blaster-contact-facets"
+        nodes.outer.path = shell
+        nodes.outer.fillColor = effect.tint
+        nodes.outer.lineWidth = 0
+        nodes.outer.alpha = fade * 0.85
+        nodes.outer.zPosition = 37
+        nodes.core.name = "hero-blaster-optic-core"
+        nodes.core.path = core
+        nodes.core.fillColor = .iskra(0xE9FCFF)
+        nodes.core.lineWidth = 0
+        nodes.core.alpha = fade * (reduceMotion ? 0.75 : 0.95 * (1 - 0.34 * age))
+        nodes.core.zPosition = 37.01
+    }
+
+    private func renderMissileContact(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat, reduceMotion: Bool) {
+        let age = min(1, max(0, effect.age))
+        let pixel = min(1.45, max(0.75, zoom))
+        let radius = pixel * min(5.2, max(3.2, CGFloat(effect.radius) * 0.62))
+        let settle = min(1, age / 0.36)
+        let opening: CGFloat = reduceMotion ? 0.26 : settle * (2 - settle) * 0.72
+        let lift = radius * opening * 0.22
+        let origin = effect.location  // Includes effect.altitude; only the separate blast paints on the floor.
+        let heading = atan2(sin(effect.heading) * groundScale, cos(effect.heading))
+        let axis = BeamAxis(origin, CGPoint(x: origin.x + cos(heading) * 2, y: origin.y + sin(heading) * 2))
+        let collar = CGMutablePath(), contact = CGMutablePath()
+        for side: CGFloat in [-1, 1] {
+            let facets: [(CGFloat, CGFloat)] = [(-0.88, 0.30), (-0.42, 0.84), (0.50, 0.84),
+                                               (0.88, 0.30), (0.57, 0.33), (0.36, 0.62),
+                                               (-0.32, 0.62), (-0.55, 0.33)]
+            collar.addLines(between: facets.map { axis.point($0.0 * radius, ($0.1 * radius + lift) * side) })
+            collar.closeSubpath()
+        }
+        // A single center mark survives overlapping petals and marks the actual contact.
+        // Its size does not animate, so the center reads before any larger floor plume.
+        let centerFacet: [(CGFloat, CGFloat)] = [(-0.50, 0), (-0.14, 0.22), (0.43, 0.16),
+                                                (0.61, 0), (0.23, -0.21), (-0.21, -0.18)]
+        contact.addLines(between: centerFacet.map { axis.point($0.0 * radius, $0.1 * radius) })
+        contact.closeSubpath()
+
+        let tail = 1 - age
+        nodes.outer.name = "hero-missile-contact-collar"
+        nodes.outer.path = collar
+        nodes.outer.fillColor = effect.tint
+        nodes.outer.lineWidth = 0
+        nodes.outer.alpha = 0.72 * tail * tail * tail
+        nodes.outer.zPosition = 37
+        nodes.core.name = "hero-missile-pinned-contact"
+        nodes.core.path = contact
+        nodes.core.fillColor = .iskra(0xFFEAC3)
+        nodes.core.lineWidth = 0
+        nodes.core.alpha = (reduceMotion ? 0.80 : 0.86) * tail * tail
+        nodes.core.zPosition = 37.01
+    }
+
+    private func renderGunAccent(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat, reduceMotion: Bool) -> Bool {
         guard let weapon = effect.weapon, effect.kind == .shot || effect.kind == .impact else { return false }
         let muzzle = effect.kind == .shot
         let seconds = effect.age * (muzzle ? 0.13 : 0.16)
+        let pixel = min(1.6, max(0.8, zoom))
         let tint = effect.tint
         let origin = muzzle ? effect.emitter ?? effect.location : effect.location
         let heading = atan2(sin(effect.heading) * groundScale, cos(effect.heading))
@@ -2104,67 +2754,103 @@ final class BattleArmoryPresentation: SKNode {
             path.closeSubpath()
         }
         switch (weapon, muzzle) {
-        case (.blaster, true), (.cannon, true):
-            let size: CGFloat = weapon == .cannon ? 5.7 : effect.evolution == .needleline ? 3.3 : 4.2
-            if effect.evolution != .annihilator, weapon != .cannon || !reduceMotion {
-                let span = flashSize(size, lifetime: 0.09)
-                if span > 0 {
-                    facet(outer, [(2.6, 0), (0, 0.4), (-0.55, 0), (0, -0.4)], scale: span)
-                    facet(outer, [(0, 1.05), (0.28, 0), (0, -1.05), (-0.28, 0)], scale: span)
-                    facet(center, [(1.4, 0), (0, 0.18), (-0.30, 0), (0, -0.18)], scale: span)
-                }
-                if weapon == .cannon { particles(2, speed: 112, lifetime: 0.08, spread: 0.27, direction: 0) }
+        case (.cannon, true) where reduceMotion:
+            // Show the source without the artillery flash or spray.
+            facet(outer, [(1.45, 0), (0.26, 0.50), (-0.42, 0), (0.26, -0.50)], scale: 3.6 * pixel)
+            opacity = 0.72 * (1 - effect.age)
+        case (.cannon, true):
+            let span = flashSize(5.7, lifetime: 0.09)
+            if span > 0 {
+                facet(outer, [(2.6, 0), (0, 0.4), (-0.55, 0), (0, -0.4)], scale: span)
+                facet(outer, [(0, 1.05), (0.28, 0), (0, -1.05), (-0.28, 0)], scale: span)
+                facet(center, [(1.4, 0), (0, 0.18), (-0.30, 0), (0, -0.18)], scale: span)
             }
+            particles(2, speed: 112, lifetime: 0.08, spread: 0.27, direction: 0)
         case (.beltgun, true):
+            let span = 2.4 * pixel
+            facet(outer, [(-0.25, -0.29), (0.94, -0.19), (1.27, 0), (0.94, 0.19), (-0.25, 0.29)], scale: span)
+            opacity = 0.76 * (1 - effect.age)
             particles(1, speed: 95, lifetime: 0.056, spread: 0.18, direction: 0)
         case (.beltgun, false):
+            let span = 2.8 * pixel
+            facet(outer, [(0.75, 0), (0, 0.52), (-0.84, 0), (0, -0.52)], scale: span)
+            facet(center, [(0.36, 0), (0, 0.22), (-0.48, 0), (0, -0.22)], scale: span)
+            opacity = 0.84 * (1 - effect.age)
             particles(2, speed: 95, lifetime: 0.09, spread: .pi, direction: CGFloat(effect.id % 9))
-        case (.missiles, false):
-            // This contact is projected at the target's height for an aerial interception.
-            // The separate blast event owns the footprint at ground level.
-            let size = min(5.5, max(3.2, CGFloat(effect.radius)))
-            if reduceMotion {
-                outer.addPath(weaponPolygon(at: origin, radius: size, sides: 6))
-                opacity = 1 - effect.age
-            } else {
-                let reach = flashSize(size, lifetime: 0.10)
-                if reach > 0 {
-                    appendSparkRays(to: outer, at: origin, angle: heading, reach: reach * 2.4, waist: reach * 0.52)
-                    appendSparkRays(to: center, at: origin, angle: heading, reach: reach * 1.65, waist: reach * 0.22)
-                    particles(4, speed: 155, lifetime: 0.10, spread: .pi, direction: 0)
-                }
-            }
         case (.cannon, false):
             let size: CGFloat = effect.evolution == .siegeSlug ? 5.4 : 4.2
             if reduceMotion {
                 facet(outer, [(1.2, 0), (0, 0.7), (-1.2, 0), (0, -0.7)], scale: size)
                 opacity = 1 - effect.age
             } else {
-                let span = flashSize(size, lifetime: 0.096)
-                if span > 0 {
-                    // Stretch the star back along the shell's approach.
-                    facet(outer, [(1.9, 0), (0.45, 0.38), (0, 1.8), (-0.47, 0.38),
-                                  (-3.6, 0), (-0.47, -0.38), (0, -1.8), (0.45, -0.38)], scale: span)
-                    appendSparkRays(to: outer, at: origin, angle: heading + .pi / 4, reach: span * 1.42, waist: span * 0.33)
-                    facet(center, [(1.2, 0), (0, 0.34), (-2.4, 0), (0, -0.34)], scale: span)
+                // A short split crown, not a second floor burst. Leave the playfield visible
+                // between the stepped color facets and the small, pinned ivory center.
+                let phase = min(1, max(0, seconds / 0.096))
+                let rise = min(1, phase / 0.26)
+                let open = rise * (2 - rise)
+                let release = max(0, (phase - 0.26) / 0.74)
+                let fade = 1 - release * release * (3 - 2 * release)
+                if phase < 1 {
+                    let span = size * (0.56 + 0.44 * open)
+                    let gap = size * (0.06 + 0.30 * release)
+                    for index in 0..<2 {
+                        let side: CGFloat = index == 0 ? -1 : 1
+                        func lip(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                            axis.point(x * span, side * (gap + y * span))
+                        }
+                        outer.move(to: lip(1.40, 0.24))
+                        outer.addLine(to: lip(0.31, 1.42))
+                        outer.addLine(to: lip(-0.25, 1.42))
+                        outer.addLine(to: lip(-0.64, 1.09))
+                        outer.addLine(to: lip(-1.72, 1.42))
+                        outer.addLine(to: lip(-0.53, 0.55))
+                        outer.addLine(to: lip(0.03, 0.79))
+                        outer.addLine(to: lip(0.54, 0.41))
+                        outer.closeSubpath()
+                    }
+                    let pin = span * (0.50 + 0.50 * fade)
+                    center.move(to: axis.point(1.68 * pin))
+                    center.addLine(to: axis.point(0.26 * pin, 0.31 * pin))
+                    center.addLine(to: axis.point(-0.39 * pin, 0.31 * pin))
+                    center.addLine(to: axis.point(-1.90 * pin))
+                    center.addLine(to: axis.point(-0.39 * pin, -0.31 * pin))
+                    center.addLine(to: axis.point(0.26 * pin, -0.31 * pin))
+                    center.closeSubpath()
                 }
-                particles(3, speed: 145, lifetime: 0.10, spread: 0.80, direction: .pi)
-            }
-        case (.blaster, false):
-            if effect.evolution != .annihilator {
-                let radius = flashSize(2.5 + CGFloat(effect.radius) * 0.55, lifetime: 0.09)
-                let angle = reduceMotion ? 0 : CGFloat(effect.id % 17 - 8) * 0.0375
-                if radius > 0 {
-                    appendSparkRays(to: outer, at: origin, angle: angle, reach: radius * 2.2, waist: radius * 0.32)
-                    appendSparkRays(to: outer, at: origin, angle: angle + .pi / 4, reach: radius * 1.1, waist: radius * 0.26)
-                    appendSparkRays(to: center, at: origin, angle: angle, reach: radius * 1.2, waist: radius * 0.16)
+                // Three staggered glints share the silhouette path. Random-access age
+                // keeps skipped frames, pauses and recycling independent of history.
+                let after = min(1, max(0, seconds / 0.10))
+                for index in 0..<3 {
+                    let delay = CGFloat(index) * 0.06
+                    let t = (after - delay) / (1 - delay)
+                    guard t > 0, t < 1 else { continue }
+                    let side = CGFloat(index - 1)
+                    let x = -size * (1.94 + (index == 1 ? 1.55 : 1.00) * t)
+                    let y = side * size * (0.76 + 0.80 * t)
+                    let chip = size * 4 * t * (1 - t)
+                    outer.move(to: axis.point(x - 0.47 * chip, y + side * 0.22 * chip))
+                    outer.addLine(to: axis.point(x + 0.31 * chip, y - 0.18 * chip))
+                    outer.addLine(to: axis.point(x + 0.31 * chip, y + 0.18 * chip))
+                    outer.closeSubpath()
                 }
-                sparkColor = .iskra(0xDBF7FF)
-                particles(3, speed: 240, lifetime: 0.14, spread: 0.9, direction: .pi)
+                let tail = max(0, (after - 0.25) / 0.75)
+                let label = "hero-\(weapon.rawValue)-impact"
+                nodes.outer.name = label
+                nodes.outer.path = outer
+                nodes.outer.fillColor = tint.withAlphaComponent(0.9)
+                nodes.outer.strokeColor = tint
+                nodes.outer.lineWidth = 0
+                nodes.outer.alpha = 1 - tail * tail * (3 - 2 * tail)
+                nodes.outer.zPosition = 37
+                nodes.core.name = label + "-core"
+                nodes.core.path = center
+                nodes.core.fillColor = .iskra(0xFFF4D9)
+                nodes.core.strokeColor = .clear
+                nodes.core.lineWidth = 0
+                nodes.core.alpha = fade
+                nodes.core.zPosition = 37.01
+                return true
             }
-        case (.saw, false):
-            sparkColor = .iskra(0xFFD9A0)
-            particles(5, speed: 240, lifetime: 0.16, spread: 0.9, direction: 0)
         case (.drones, false):
             let reach = 2 + 6 * effect.age
             outer.addPath(weaponPolygon(at: origin, radius: reach, sides: 6))
@@ -2187,7 +2873,11 @@ final class BattleArmoryPresentation: SKNode {
         nodes.core.path = center
         nodes.core.fillColor = .white
         nodes.core.strokeColor = sparkColor.withAlphaComponent(max(0, 0.86 * (1 - effect.age)))
-        nodes.core.lineWidth = sparks.isEmpty ? 0 : 1
+        // Sparks end before the pinned belt contact. Keep the diamond's
+        // existing rim through the same fade instead of dropping its width.
+        let keepsBeltContactRim = weapon == .beltgun && !muzzle && !reduceMotion
+        nodes.core.lineWidth = sparks.isEmpty && !keepsBeltContactRim ? 0 : pixel
+        nodes.core.alpha = weapon == .beltgun ? opacity : 1
         nodes.core.zPosition = 37.01
         return true
     }
@@ -2290,7 +2980,7 @@ final class HeroFieldArt: SKNode {
             case (.magnet, .arc): return .magnetPull
             case (.missiles, .zone) where evolution == .carpet: return .fire
             case (.rail, .warning) where evolution == .lance: return .lanceTarget
-            case (.grenadeLauncher, .warning) where evolution == .pinpoint: return .grenadeTarget
+            case (.grenadeLauncher, .warning): return .grenadeTarget
             case (.grenadeLauncher, .blast): return .grenadeBurst
             case (.cannon, .blast): return .cannonBurst
             case (.missiles, .blast): return .missileBurst
@@ -2325,6 +3015,46 @@ final class HeroFieldArt: SKNode {
     private let face = SKShapeNode()
     private let near = SKShapeNode()
     private let hot = SKShapeNode()
+    private var missilePetalLayer: SKNode?
+    private var missilePetalPanels: [SKShapeNode] = []
+    private var missilePetalSeams: [SKShapeNode] = []
+
+    private func installMissilePetalLayers() {
+        guard missilePetalPanels.isEmpty else { return }
+        let plume = SKNode()
+        plume.name = "iskra-rocket-flame-volume"
+        plume.zPosition = 36.7
+        missilePetalLayer = plume
+        // Re-use the regular field body. A missile plume needs this face elevated, not another node.
+        body.removeFromParent()
+        plume.addChild(body)
+        body.name = "iskra-rocket-flame-waist"
+        body.zPosition = 0.023
+        for count in [12, 3] {
+            var layers = [SKShapeNode]()
+            for _ in 0..<count {
+                let layer = SKShapeNode()
+                layer.name = count == 12 ? "iskra-rocket-flame-surface" : "iskra-rocket-flame-seam"
+                layer.lineCap = .round
+                layer.lineJoin = .round
+                plume.addChild(layer)
+                layers.append(layer)
+            }
+            if count == 12 { missilePetalPanels = layers } else { missilePetalSeams = layers }
+        }
+    }
+
+    // Footprint stays behind actors; the raised petals live with the other elevated hit marks.
+    func attachRaisedFlame(to actors: SKNode) {
+        guard let plume = missilePetalLayer, plume.parent == nil else { return }
+        actors.addChild(plume)
+    }
+
+    func removeVisuals() {
+        missilePetalLayer?.removeFromParent()
+        removeFromParent()
+    }
+
     private static let bombletAtlas = HeroProjectileAtlas.named("bomblet")
     private var bombletSprite: SKSpriteNode?
 
@@ -2349,6 +3079,8 @@ final class HeroFieldArt: SKNode {
         let pixel = min(1.45, max(0.75, cameraScale))
         let range = max(0, radius)
         for node in [bed, rim, far, body, face, near, hot] { node.path = nil }
+        for node in missilePetalPanels { node.path = nil }
+        for node in missilePetalSeams { node.path = nil }
         // Keep the casing, flight sprite and hot impact visible. Only the
         // secondary field layers yield to overlapping floor warnings.
         bed.alpha = opacity
@@ -2372,7 +3104,7 @@ final class HeroFieldArt: SKNode {
             drawFocus(at: origin, radius: cue.focusRadius, floor: groundScale, pixel: pixel, tint: tint, opacity: 0.88)
         case .grenadeBurst:
             drawGrenadeBurst(at: origin, radius: range, floor: groundScale, pixel: pixel, tint: tint,
-                             life: progress, animated: !reduceMotion)
+                             life: progress, seed: id, animated: !reduceMotion)
             drawFocus(at: origin, radius: cue.focusRadius, floor: groundScale, pixel: pixel, tint: tint,
                       opacity: max(0, 1 - progress * 2))
         case .lanceTarget:
@@ -2386,8 +3118,9 @@ final class HeroFieldArt: SKNode {
                 paint(rim, boundary, stroke: .iskra(0xFFE2B5).withAlphaComponent(fade), width: 1.55 * pixel)
             }
         case .missileBurst:
+            installMissilePetalLayers()
             drawMissileBurst(at: origin, radius: range, floor: groundScale, pixel: pixel, tint: tint,
-                             life: progress, seed: id, animated: !reduceMotion)
+                             life: progress, seed: id, animated: !reduceMotion, clearance: opacity)
         case .mineBurst:
             drawMineBurst(at: origin, radius: range, floor: groundScale, pixel: pixel, tint: tint,
                           life: progress, animated: !reduceMotion)
@@ -2418,8 +3151,9 @@ final class HeroFieldArt: SKNode {
             drawMagnetPull(from: origin, to: target, radius: range, floor: groundScale, pixel: pixel,
                            clock: clock, life: progress, animated: !reduceMotion)
         case .fire:
-            drawFire(at: origin, radius: range, floor: groundScale, pixel: pixel, tint: tint,
-                     seed: CGFloat(id % 97), clock: clock, life: progress)
+            drawFire(at: origin, radius: range, floor: groundScale, pixel: pixel,
+                     seed: CGFloat(id % 97), clock: clock, age: CGFloat(cue.age),
+                     duration: CGFloat(cue.duration), clearance: opacity, animated: !reduceMotion)
         case .burst:
             drawBurst(at: origin, radius: range, floor: groundScale, pixel: pixel, tint: tint, life: progress,
                       seed: CGFloat(id % 19), animated: !reduceMotion, collapse: false)
@@ -2552,9 +3286,33 @@ final class HeroFieldArt: SKNode {
     }
 
     private func drawGrenadeBurst(at center: CGPoint, radius: CGFloat, floor: CGFloat, pixel: CGFloat, tint: UIColor,
-                                  life: CGFloat, animated: Bool) {
+                                  life: CGFloat, seed: Int, animated: Bool) {
         let fade = max(0, 1 - life * 1.45)
+        // Keep the outer edge on the authored damage radius. Extra energy
+        // and debris animate inward of it, so the warning never lies.
         paint(rim, ellipse(at: center, radius: radius, floor: floor), stroke: tint.withAlphaComponent(0.90 * fade), width: 1.65 * pixel)
+        if animated, radius > 7 * pixel, life < 0.7 {
+            let q = min(1, life / 0.7)
+            let ring = radius * (0.2 + 0.76 * (1 - pow(1 - q, 3)))
+            let pressure = CGMutablePath()
+            let debris = CGMutablePath()
+            let phase = CGFloat(seed % 29) * 0.21
+            for index in 0..<6 {
+                let angle = phase + CGFloat(index) * .pi / 3
+                appendArc(pressure, at: center, radius: ring, floor: floor, angle: angle, span: 0.32)
+                let spread = 0.49 + CGFloat((seed &+ index * 17) & 7) * 0.052
+                let travel = ring * spread
+                let material = min(2.2 * pixel, radius * 0.07) * (1 - 0.65 * q)
+                let lift = sin(q * .pi) * (2 + CGFloat(index % 3)) * pixel
+                appendPolygon(debris, [
+                    polar(center, travel + material, angle, floor, lift: lift),
+                    polar(center, travel, angle + 0.07, floor, lift: lift + material),
+                    polar(center, max(0, travel - material), angle - 0.07, floor, lift: lift)
+                ])
+            }
+            paint(far, pressure, stroke: tint.withAlphaComponent(0.52 * (1 - q)), width: 1.15 * pixel)
+            paint(body, debris, fill: tint.withAlphaComponent(0.76 * (1 - q)))
+        }
         let size = (animated ? 4.6 : 4) * pixel
         let path = CGMutablePath()
         for step in 0..<8 {
@@ -2724,32 +3482,59 @@ final class HeroFieldArt: SKNode {
         paint(hot, highlights, stroke: .iskra(0xEFF3FF).withAlphaComponent(0.90 * fade), width: pixel)
     }
 
-    private func drawFire(at center: CGPoint, radius: CGFloat, floor: CGFloat, pixel: CGFloat, tint: UIColor,
-                          seed: CGFloat, clock: CGFloat, life: CGFloat) {
-        let fade = min(1, (1 - life) * 3)
-        paint(bed, ellipse(at: center, radius: radius, floor: floor), fill: tint.withAlphaComponent(0.09 * fade),
-              stroke: tint.withAlphaComponent(0.44 * fade), width: pixel)
+    private func drawFire(at center: CGPoint, radius: CGFloat, floor: CGFloat, pixel: CGFloat,
+                          seed: CGFloat, clock: CGFloat, age: CGFloat,
+                          duration: CGFloat, clearance: CGFloat, animated: Bool) {
+        guard radius > 0, duration > 0, age < duration else { return }
+        let fade = flameEase((duration - age) / min(0.32, duration * 0.30))
+        let ignition = animated ? flameEase(age / min(0.12, duration * 0.22)) : 1
+        let lift = 0.52 + 0.48 * ignition
+        // The campfire marks the exact existing effect radius. The bright flame
+        // is concentrated in the middle; the ground is not a solid orange disc.
+        let boundary = ellipse(at: center, radius: radius, floor: floor)
+        paint(bed, boundary, fill: .iskra(0xD44819).withAlphaComponent(0.10 * fade),
+              stroke: .iskra(0x4C2218).withAlphaComponent(0.67 * fade), width: 3.0 * pixel)
+        paint(rim, boundary, stroke: .iskra(0xFF853D).withAlphaComponent(0.73 * fade), width: 1.28 * pixel)
+
+        let size = min(radius, 58 * pixel)
+        let foot = ellipse(at: center, radius: size * 0.257, floor: max(0.28, floor))
+        paint(far, foot, fill: .iskra(0xDF5020).withAlphaComponent(0.64 * fade),
+              stroke: .iskra(0xFFB05A).withAlphaComponent(0.55 * fade), width: 0.78 * pixel)
         let shadow = CGMutablePath(), lit = CGMutablePath(), core = CGMutablePath()
-        let count = radius > 40 ? 6 : 4
-        for index in 0..<count {
-            let order = CGFloat(index)
-            let phase = fraction(clock * 1.5 + order / CGFloat(count) + seed * 0.013)
-            let spread = 0.80 + 0.40 * fraction(order * 0.618 + seed * 0.007)
-            let height = radius * spread * (0.22 + 0.70 * sin(phase * .pi)) * 0.87
-            let half = max(min(2.2 * pixel, radius * 0.20), height * 0.34)
-            let x = center.x + cos(order * 2.4 + seed) * radius * 0.52
-            let y = center.y + sin(order * 1.7 + seed) * radius * 0.52 * floor
-            let tip = sin(clock * 7 + order * 1.9) * 0.35 * half
-            func point(_ side: CGFloat, _ up: CGFloat) -> CGPoint {
-                CGPoint(x: x + side * half + tip * up, y: y + height * up)
+        // The three faceted tongues share a glowing base. Their tips breathe
+        // independently, using continuous clocks rather than a repeating reset.
+        for index in 0..<3 {
+            let outer = index != 1
+            let side = CGFloat(index - 1)
+            let phase = clock * (4.1 + CGFloat(index) * 0.38) + seed * 0.19 + CGFloat(index) * 1.91
+            let sway = sin(phase)
+            let height = size * (outer ? 0.57 : 0.93) * (1 + sway * 0.10) * lift
+            let width = size * (outer ? 0.121 : 0.160)
+            let rootX = side * size * 0.094
+            let rootY = outer ? 0.018 * size : -0.035 * size
+            let bend = size * (side * 0.196 + 0.031 * sway)
+            func point(_ across: CGFloat, _ level: CGFloat, _ depth: CGFloat) -> CGPoint {
+                FlameVertex(x: rootX + across * width + bend * level * level,
+                            y: rootY + depth * width, z: level * height)
+                    .projected(at: center, floor: floor)
             }
-            appendPolygon(lit, [point(0, -0.07), point(-0.88, 0), point(-1, 0.26), point(-0.53, 0.60), point(0, 1), point(0, 0.5)])
-            appendPolygon(shadow, [point(0, -0.07), point(0, 0.5), point(0, 1), point(0.47, 0.62), point(0.95, 0.25), point(0.82, 0)])
-            appendPolygon(core, [point(0, -0.04), point(-0.49, 0.09), point(-0.40, 0.31), point(0, 0.54), point(0.4, 0.29), point(0.44, 0.07)])
+            appendPolygon(lit, [point(0, 0, -0.19), point(-0.74, 0.065, -0.29),
+                                point(-0.97, 0.25, -0.13), point(-0.74, 0.48, 0.15),
+                                point(-0.34, 0.70, 0.41), point(0, 1, 0.16),
+                                point(0.08, 0.53, -0.39)])
+            appendPolygon(shadow, [point(0, 0, -0.19), point(0.08, 0.53, -0.39),
+                                   point(0, 1, 0.16), point(0.48, 0.72, 0.37),
+                                   point(0.92, 0.40, 0.44), point(0.71, 0.11, 0.25)])
+            if !outer {
+                appendPolygon(core, [point(-0.14, 0.02, -0.20), point(-0.54, 0.17, -0.26),
+                                     point(-0.36, 0.37, -0.21), point(0.06, 0.64, -0.27),
+                                     point(0.42, 0.31, -0.11), point(0.49, 0.11, -0.16)])
+            }
         }
-        paint(body, shadow, fill: .iskra(0xC84222).withAlphaComponent(0.84 * fade))
-        paint(face, lit, fill: .iskra(0xFFA442).withAlphaComponent(0.90 * fade))
-        paint(hot, core, fill: .iskra(0xFFF1C4).withAlphaComponent(0.87 * fade))
+        let heat = fade * ignition * (0.50 + 0.50 * min(1, max(0, clearance)))
+        paint(body, shadow, fill: .iskra(0xC74326).withAlphaComponent(0.87 * heat))
+        paint(face, lit, fill: .iskra(0xFF9D3D).withAlphaComponent(0.95 * heat))
+        paint(hot, core, fill: .iskra(0xFFF0BC).withAlphaComponent(0.94 * heat))
     }
 
     private func drawMineBurst(at center: CGPoint, radius: CGFloat, floor: CGFloat, pixel: CGFloat, tint: UIColor,
@@ -2776,36 +3561,208 @@ final class HeroFieldArt: SKNode {
         paint(hot, seams, stroke: .iskra(0xFFF9DA).withAlphaComponent(fade * fade), width: 0.9 * pixel)
     }
 
-    private func drawMissileBurst(at center: CGPoint, radius: CGFloat, floor: CGFloat, pixel: CGFloat, tint: UIColor,
-                                  life: CGFloat, seed: Int, animated: Bool) {
-        let fade = 1 - life
-        paint(rim, ellipse(at: center, radius: radius, floor: floor),
-              stroke: tint.withAlphaComponent(0.78 * fade), width: 1.4 * pixel)
+    // Small closed 3D shells; project through the same floor/height basis as the other battle actors.
+    private struct FlameVertex {
+        let x: CGFloat, y: CGFloat, z: CGFloat
 
-        // Three faceted lobes share one path per material. Heat retreats from their top faces first.
-        let shells = CGMutablePath(), faces = CGMutablePath(), cores = CGMutablePath()
-        let rise = animated ? 1 - fade * fade : 0.52
-        let scale = animated ? min(0.45 + life * 4, 1.10 - life * 0.66) : 0.72
-        let highSide: CGFloat = seed.isMultiple(of: 2) ? 1 : -1
-        for side: CGFloat in [-1, 0, 1] {
-            let main = side == 0
-            let lift = main ? 0.12 + rise * 0.32 : 0.04 + rise * 0.17
-            let x = center.x + side * radius * (0.18 + rise * 0.29)
-            let y = center.y + radius * (lift + highSide * side * 0.14 * floor)
-            let size = radius * scale * (main ? 0.30 : side == highSide ? 0.16 : 0.21)
-            let tilt = side * 0.42
-            func point(_ dx: CGFloat, _ dy: CGFloat) -> CGPoint {
-                CGPoint(x: x + (dx + dy * tilt) * size, y: y + (dy - dx * tilt) * size)
-            }
-            let left = point(-1, 0.18), top = point(-0.25, 0.96), right = point(0.75, 0.65)
-            appendPolygon(shells, [left, top, right, point(1, -0.22), point(0.22, -0.91), point(-0.71, -0.62)])
-            appendPolygon(faces, [left, top, right, point(0.40, -0.06), point(-0.38, -0.37)])
-            appendPolygon(cores, [point(-0.75, 0.19), point(-0.22, 0.72), point(0.48, 0.52), point(0.10, 0.12)])
+        func projected(at origin: CGPoint, floor: CGFloat) -> CGPoint {
+            CGPoint(x: origin.x + x, y: origin.y + y * floor + z)
         }
-        paint(body, shells, fill: .iskra(0xC44321).withAlphaComponent(0.92 * fade),
-              stroke: .iskra(0x55201D).withAlphaComponent(0.77 * fade), width: pixel)
-        paint(face, faces, fill: .iskra(0xFFA43F).withAlphaComponent(fade))
-        paint(hot, cores, fill: .iskra(0xFFF1B6).withAlphaComponent(max(0, 1 - life * 1.8)))
+
+        func depth(floor: CGFloat) -> CGFloat { -y + z * floor }
+    }
+
+    private struct FlamePanel {
+        let points: [CGPoint]
+        let depth: CGFloat
+        let light: CGFloat
+        let lobe: Int
+        let side: Int
+    }
+
+    private struct PetalHeat {
+        let rise: CGFloat
+        let travel: CGFloat
+        let cool: CGFloat
+        let flutter: CGFloat
+        let presence: CGFloat
+        let glow: CGFloat
+    }
+
+    private func flameEase(_ value: CGFloat) -> CGFloat {
+        let u = min(1, max(0, value))
+        return u * u * (3 - 2 * u)
+    }
+
+    private func petalHeat(life: CGFloat, seed: Int, lobe: Int, animated: Bool) -> PetalHeat {
+        let delay = CGFloat(lobe) * 0.047
+        let presenceEnd = 0.91 + CGFloat(lobe) * 0.044
+        let cool = flameEase((life - (0.32 + delay * 0.80)) / (presenceEnd - (0.32 + delay * 0.80)))
+        let fade = 1 - flameEase((life - (0.43 + delay * 0.60)) / (presenceEnd - (0.43 + delay * 0.60)))
+        let glowEnd = 0.66 + delay
+        let cooling = 1 - flameEase((life - (0.19 + delay)) / (glowEnd - (0.19 + delay)))
+        guard animated else {
+            return PetalHeat(rise: 1, travel: 0.66, cool: 0.60, flutter: 0,
+                             presence: fade, glow: cooling * 0.82)
+        }
+        let rise = flameEase((life - delay + (lobe == 0 ? 0.02 : 0)) / (0.21 + delay * 0.36))
+        let travel = flameEase((life - delay) / (0.88 - delay * 0.20))
+        let ignition = flameEase((life - delay + (lobe == 0 ? 0.044 : 0.018)) / (0.098 + delay * 0.25))
+        let heat = ignition * cooling
+        let phase = CGFloat(seed % 17) * 0.22 + CGFloat(lobe) * 1.47 + life * (9.1 + CGFloat(lobe) * 1.16)
+        let flutter = sin(phase) * (0.18 + 0.82 * rise) * (1 - cool) * fade
+        return PetalHeat(rise: rise, travel: travel, cool: cool, flutter: flutter, presence: ignition * fade, glow: heat)
+    }
+
+    private func drawMissileBurst(at center: CGPoint, radius: CGFloat, floor: CGFloat, pixel: CGFloat, tint: UIColor,
+                                  life: CGFloat, seed: Int, animated: Bool, clearance: CGFloat) {
+        guard radius > 0 else { return }
+        let tail = 1 - life
+        let room = min(1, max(0, clearance))
+        // A raised flourish must yield to an occupied warning lane.
+        // Clean and lightly crossed views retain the full authored glaze.
+        let plumeVisibility = room < 0.50 ? 0.32 + 0.68 * flameEase(room * 2) : 1
+        let rotation = CGFloat(seed % 19) * 0.13
+        let outline = CGMutablePath()
+        // The entire floor extent is already in effect. The broken rim marks it without a bright filled disc.
+        for index in 0..<4 {
+            appendArc(outline, at: center, radius: radius, floor: floor,
+                      angle: rotation + CGFloat(index) * .pi / 2, span: 0.91)
+        }
+        paint(rim, outline, stroke: tint.withAlphaComponent(0.72 * tail * tail), width: 1.2 * pixel)
+        let meshRadius = min(radius, 64 * pixel)
+        // Lifted amber waist joining the three tongues behind their individual faces.
+        // Fixed XYZ geometry; it cools quickly instead of becoming a persistent circular glow.
+        let waist = 1 - flameEase(life / 0.45)
+        if waist > 0 {
+            let mount: [FlameVertex] = [
+                FlameVertex(x: -0.30, y: 0.07, z: 0.063), FlameVertex(x: -0.18, y: 0.13, z: 0.113),
+                FlameVertex(x: 0.035, y: 0.09, z: 0.147), FlameVertex(x: 0.24, y: 0.027, z: 0.108),
+                FlameVertex(x: 0.30, y: -0.066, z: 0.056), FlameVertex(x: 0.16, y: -0.16, z: 0.040),
+                FlameVertex(x: -0.05, y: -0.18, z: 0.034), FlameVertex(x: -0.24, y: -0.113, z: 0.043)
+            ]
+            let path = CGMutablePath()
+            let corners = mount.map {
+                FlameVertex(x: $0.x * meshRadius, y: $0.y * meshRadius, z: $0.z * meshRadius)
+                    .projected(at: center, floor: floor)
+            }
+            appendPolygon(path, corners)
+            let color = UIColor(red: 1, green: 0.42 + 0.48 * waist, blue: 0.10 + 0.52 * waist, alpha: 1)
+            paint(body, path, fill: color.withAlphaComponent(waist * (0.66 + 0.34 * room) * plumeVisibility),
+                  stroke: .iskra(0xFF972F).withAlphaComponent(waist * waist * 0.71 * plumeVisibility), width: 0.85 * pixel)
+        }
+        var panels = [FlamePanel]()
+        panels.reserveCapacity(12)
+        let timing = (0..<3).map { petalHeat(life: life, seed: seed, lobe: $0, animated: animated) }
+        var litRidges = [[CGPoint]](repeating: [], count: 3)
+        for lobe in 0..<3 {
+            let envelope = timing[lobe]
+            guard envelope.presence > 0 else { continue }
+            let outer = lobe > 0
+            let side: CGFloat = lobe == 1 ? -1 : lobe == 2 ? 1 : 0
+            let turn = rotation + CGFloat(lobe) * 1.61
+            let motion = envelope.travel
+            let lift = envelope.rise
+            let settle = animated ? 1 - envelope.cool * 0.55 : 0.82
+            let height = meshRadius * (outer ? 0.49 + 0.06 * CGFloat(lobe - 1) : 0.76)
+                * (0.46 + 0.54 * lift) * settle * (1 + envelope.flutter * 0.058)
+            let width = meshRadius * (outer ? 0.171 : 0.224) * (0.71 + 0.29 * lift) * settle
+            let shellDepth: CGFloat = width * (outer ? 0.53 : 0.64)
+            let angle = turn + (animated ? motion * (0.86 + side * 0.42) + envelope.flutter * 0.13 : 0.41)
+            let bend = turn * 0.69 + side * 1.37 + (animated ? motion * 0.82 + envelope.flutter * 0.17 : 0.34)
+            let lean = meshRadius * (outer ? 0.20 : 0.15) * (animated ? 0.38 + 0.62 * motion : 0.78)
+            let curlSide: CGFloat = outer ? side : seed.isMultiple(of: 2) ? 1 : -1
+            let curl = curlSide * meshRadius * (outer ? 0.215 : 0.166) * (animated ? 0.55 + 0.45 * motion : 0.81)
+            let baseX = side * meshRadius * (0.08 + 0.09 * lift)
+            let baseY = outer ? meshRadius * cos(turn) * (0.10 + 0.05 * lift) : -meshRadius * 0.049
+            let baseZ = meshRadius * (animated ? motion * (outer ? 0.145 : 0.095) : 0.04)
+
+            func point(level: CGFloat, widthGain: CGFloat, spoke: Int, ridge: Bool = false) -> FlameVertex {
+                let twist = angle + level * (outer ? 0.32 : -0.25)
+                let radial = CGFloat(spoke) * .pi / 2
+                var u = cos(radial) * width * widthGain
+                var v = sin(radial) * shellDepth * widthGain
+                if ridge {
+                    // Intersect a fixed near-camera ray with the rotating diamond section.
+                    // The accent stays on the surface and never jumps between competing faces.
+                    let hotSide = -1.90 - twist
+                    let ru = cos(hotSide), rv = sin(hotSide)
+                    let extent = widthGain / max(0.0001, abs(ru) / width + abs(rv) / shellDepth)
+                    u = ru * extent
+                    v = rv * extent
+                }
+                let divergence = lean * level * level
+                return FlameVertex(x: baseX + cos(bend) * divergence + curl * level * level * level + u * cos(twist) - v * sin(twist),
+                                   y: baseY + sin(bend) * divergence + u * sin(twist) + v * cos(twist),
+                                   z: baseZ + height * level)
+            }
+
+            // Offset triangular volumes, not a row of billboards: each lobe has thickness in world Y as well as X/Z.
+            let feet = (0..<4).map { point(level: 0, widthGain: 0.53, spoke: $0) }
+            let shoulder = (0..<4).map { point(level: 0.27, widthGain: 1, spoke: $0) }
+            let neck = (0..<4).map { point(level: 0.66, widthGain: 0.58, spoke: $0) }
+            let tip = point(level: 1, widthGain: 0, spoke: 0)
+            litRidges[lobe] = [point(level: 0.15, widthGain: 0.53 + 0.47 * (0.15 / 0.27), spoke: 0, ridge: true),
+                               point(level: 0.27, widthGain: 1, spoke: 0, ridge: true),
+                               point(level: 0.66, widthGain: 0.58, spoke: 0, ridge: true),
+                               tip].map { $0.projected(at: center, floor: floor) }
+            for column in 0..<4 {
+                let next = (column + 1) % 4
+                let contour = [feet[column], feet[next], shoulder[next], neck[next], tip, neck[column], shoulder[column]]
+                let projected = contour.map { $0.projected(at: center, floor: floor) }
+                var facing: CGFloat = 0
+                for index in projected.indices {
+                    let a = projected[index], b = projected[(index + 1) % projected.count]
+                    facing += (a.x - center.x) * (b.y - center.y) - (b.x - center.x) * (a.y - center.y)
+                }
+                guard facing > 1e-5 else { continue }
+                let sa = shoulder[column], sb = shoulder[next]
+                let nx = sb.y - sa.y, ny = sa.x - sb.x
+                let norm = max(0.0001, hypot(nx, ny))
+                let light = min(1, max(0, 0.48 - (nx * 0.68 + ny * 0.63) / norm * 0.49))
+                let depth = contour.reduce(CGFloat.zero) { $0 + $1.depth(floor: floor) } / CGFloat(contour.count)
+                panels.append(FlamePanel(points: projected, depth: depth, light: light, lobe: lobe, side: column))
+            }
+        }
+
+        panels.sort {
+            $0.depth == $1.depth ? $0.lobe * 4 + $0.side < $1.lobe * 4 + $1.side : $0.depth < $1.depth
+        }
+        let visible = missilePetalPanels
+        var frontDepth = [CGFloat](repeating: 0, count: 3)
+        for (index, panel) in panels.enumerated() {
+            let node = visible[index]
+            let envelope = timing[panel.lobe]
+            let contour = CGMutablePath()
+            appendPolygon(contour, panel.points)
+            let shade = panel.light * (0.42 + 0.58 * envelope.glow)
+            let color = UIColor(red: 0.41 + 0.51 * shade, green: 0.093 + 0.42 * shade,
+                                blue: 0.065 + 0.13 * shade, alpha: 1)
+            node.zPosition = 0.025 + CGFloat(index) * 0.002
+            frontDepth[panel.lobe] = node.zPosition
+            paint(node, contour, fill: color.withAlphaComponent(envelope.presence * (0.83 + 0.17 * room) * plumeVisibility),
+                  stroke: .iskra(0x612323).withAlphaComponent(envelope.presence * 0.63 * plumeVisibility), width: 0.58 * pixel)
+        }
+        for lobe in 0..<3 {
+            let envelope = timing[lobe]
+            let ridge = litRidges[lobe]
+            guard envelope.glow > 0, frontDepth[lobe] > 0, ridge.count == 4 else { continue }
+            let seam = missilePetalSeams[lobe]
+            seam.zPosition = frontDepth[lobe] + 0.001
+            let path = CGMutablePath()
+            // The hotter mark climbs the curved fold, then retreats smoothly into amber.
+            let fraction = animated ? min(0.68, 0.22 + 0.46 * envelope.rise) : 0.48
+            path.move(to: ridge[0])
+            path.addLine(to: ridge[1])
+            path.addLine(to: ridge[2])
+            path.addLine(to: CGPoint(x: ridge[2].x + (ridge[3].x - ridge[2].x) * fraction,
+                                     y: ridge[2].y + (ridge[3].y - ridge[2].y) * fraction))
+            let warmth = animated ? envelope.glow : 0.78
+            let color = UIColor(red: 1, green: 0.52 + 0.43 * warmth,
+                                blue: 0.19 + 0.56 * warmth, alpha: 1)
+            paint(seam, path, stroke: color.withAlphaComponent(envelope.glow * (0.70 + 0.30 * room) * plumeVisibility),
+                  width: (animated ? 1.05 + 0.47 * envelope.glow : 1.36) * pixel)
+        }
     }
 
     private func drawBurst(at center: CGPoint, radius: CGFloat, floor: CGFloat, pixel: CGFloat, tint: UIColor,

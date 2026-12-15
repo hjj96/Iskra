@@ -435,12 +435,19 @@ struct WorkshopView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(slot.title)
                     .font(.caption.weight(.semibold))
-                Text(weapon?.displayName ?? "Свободно")
+                Text(installedWeaponReadout(weapon))
                     .font(.caption2)
                     .foregroundStyle(IskraStyle.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func installedWeaponReadout(_ weapon: EquippedWeapon?) -> String {
+        guard let weapon else { return "Свободно".gameLocalized }
+        let rank = String(localized: "Ур. \(weapon.level)")
+        return "\(weapon.displayName.gameLocalized) · \(rank)"
     }
 
     private func mountEditor(_ slot: MountSlot) -> some View {
@@ -454,16 +461,17 @@ struct WorkshopView: View {
                 }
                 .buttonStyle(IconAction())
                 .keyboardShortcut(.escape, modifiers: [])
-                .accessibilityLabel("Все крепления")
+                .accessibilityLabel("Назад к креплениям")
                 .accessibilityIdentifier("showMounts")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(slot.title)
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($mountFocus, equals: slot)
-                    Text(draft[slot]?.displayName ?? "Свободно")
+                    Text(installedWeaponReadout(draft[slot]))
                         .font(.subheadline)
                         .foregroundStyle(IskraStyle.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 if draft[slot] != nil {
@@ -529,6 +537,14 @@ struct WorkshopView: View {
         let source = draft[mount.weapon]
         let moving = source.map { $0.slot != mount.slot } ?? false
         let swaps = moving && draft[mount.slot] != nil && fit.displaced == nil
+        let removalNotice = fit.displaced.map { removed in
+            let name = removed.displayName.gameLocalized
+            if moving, let source, !removed.weapon.canMount(in: source.slot) {
+                let socket = source.slot.title.gameLocalized
+                return String(localized: "Орудие «\(name)» будет снято: не подходит к креплению «\(socket)».")
+            }
+            return String(localized: "Будет снято орудие «\(name)».")
+        }
         let title = if fit.displaced != nil { "Заменить орудие" }
             else if swaps { "Поменять местами" }
             else if moving { "Перенести сюда" }
@@ -539,11 +555,14 @@ struct WorkshopView: View {
                     .font(.caption)
                     .foregroundStyle(IskraStyle.secondary)
             }
-            if let displaced = fit.displaced {
-                Text("Будет снято орудие «\(displaced.displayName)».")
+            if let removalNotice {
+                Text(removalNotice)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(IskraStyle.gold)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("workshopDisplacedWeapon")
+                    // The confirmation speaks this once as a value, even with hints disabled.
+                    .accessibilityHidden(true)
             } else if swaps, let source, let other = draft[mount.slot] {
                 Text("\(other.displayName) → \(source.slot.displayName)")
                     .font(.caption)
@@ -553,10 +572,12 @@ struct WorkshopView: View {
                 draft = fit.loadout
                 preview = nil
                 saveMessage = nil
+                // Confirming removes the preview button, but the mount heading remains.
+                if mode == .weapons, selected == mount.slot { mountFocus = mount.slot }
             }
             .buttonStyle(PanelAction())
             .accessibilityIdentifier("installWeapon")
-            .accessibilityHint(fit.displaced.map { "Снимает \($0.displayName)" } ?? "")
+            .accessibilityValue(Text(removalNotice ?? ""))
         }
     }
 
@@ -800,6 +821,8 @@ struct WorkshopReadyBuildGallery: View {
         .confirmationDialog("Заменить текущий черновик?", isPresented: $confirmsReplacement, titleVisibility: .visible) {
             Button("Открыть сборку", role: .destructive) { open(selected) }
             Button("Отмена", role: .cancel) {}
+        } message: {
+            Text(selected.blueprint.name.gameLocalized)
         }
     }
 

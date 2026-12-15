@@ -27,6 +27,7 @@ struct WorkshopLibraryView: View {
     @State private var exchange: BlueprintExchangeSheet.Mode?
     @State private var imported: BlueprintExchangeSheet.Imported?
     @State private var status: String?
+    @AccessibilityFocusState private var saveCurrentFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
@@ -42,6 +43,7 @@ struct WorkshopLibraryView: View {
                 Button("Сохранить текущую") { naming = .new(id: UUID()) }
                     .buttonStyle(PanelAction())
                     .accessibilityIdentifier("createLibraryBuild")
+                    .accessibilityFocused($saveCurrentFocused)
                 Button("Сравнить", action: compare)
                     .buttonStyle(PanelAction())
                     .accessibilityIdentifier("openWorkshopComparison")
@@ -111,8 +113,11 @@ struct WorkshopLibraryView: View {
         }
         .alert("Удалить сборку?", isPresented: isRemoving, presenting: pendingRemoval) { build in
             Button("Удалить", role: .destructive) {
-                status = profile.removeWorkshopBuild(id: build.id) ? "Сборка удалена" : "Сборку не удалось удалить"
+                let removed = profile.removeWorkshopBuild(id: build.id)
+                status = removed ? "Сборка удалена" : "Сборку не удалось удалить"
                 pendingRemoval = nil
+                // The confirmed row no longer exists; use a stable sibling, even for an empty library.
+                if removed { saveCurrentFocused = true }
             }
             Button("Отмена", role: .cancel) { pendingRemoval = nil }
         } message: { build in

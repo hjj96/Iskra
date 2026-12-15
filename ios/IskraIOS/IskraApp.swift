@@ -438,10 +438,16 @@ private struct GameRoot: View {
         activeRun = request
     }
 
+    private var canRestoreCampaignHere: Bool {
+        activeRun == nil && section == .hangar && !showsOperations
+            && !showsReadyBuilds && !showsGallery && pendingReadyBuild == nil
+    }
+
     private func restoreCampaign() {
-        guard activeRun == nil, !recovery.isRestoring, availableSavedRun != nil else { return }
+        guard canRestoreCampaignHere, !recovery.isRestoring, availableSavedRun != nil else { return }
         Task { @MainActor in
-            guard let restored = await recovery.restore(), activeRun == nil,
+            // Recheck after loading so the sortie cannot replace a new root destination.
+            guard canRestoreCampaignHere, let restored = await recovery.restore(), canRestoreCampaignHere,
                   !profile.progress.hasSettledCampaignRun(restored.saved.checkpoint.runID),
                   recovery.acceptRestored(restored.saved) else { return }
             restoredRun = restored

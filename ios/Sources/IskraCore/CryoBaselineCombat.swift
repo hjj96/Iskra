@@ -462,12 +462,15 @@ struct CryoBaselineResidues {
         entries.contains { $0.residue.kind == .web && time >= $0.begins && time < $0.expires && $0.residue.shape.contains(player) }
     }
 
-    func telegraphs(at time: Double) -> [TelegraphState] {
+    func telegraphs(at time: Double, playerRadius: Double = Battle.playerRadius) -> [TelegraphState] {
         entries.compactMap { entry in
             guard time < entry.expires, case .circle(let center, let radius) = entry.residue.shape else { return nil }
             let active = time >= entry.begins
             let progress = entry.progress(at: time)
-            return TelegraphState(id: entry.id, shape: .circle(center: center.vector, radius: radius), progress: progress,
+            // Ordinary Spitter acid is a seam, not an entry here. Tunnel Eater
+            // acid has its own merged renderer that already adds the contact rim.
+            let shownRadius = entry.residue.kind == .acid && entry.damage > 0 ? radius + playerRadius - 4 : radius
+            return TelegraphState(id: entry.id, shape: .circle(center: center.vector, radius: shownRadius), progress: progress,
                                   isActive: active, kind: entry.residue.kind)
         }
     }

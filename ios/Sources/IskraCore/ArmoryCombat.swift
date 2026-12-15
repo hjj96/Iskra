@@ -890,7 +890,10 @@ extension Battle {
         if mount.evolution == .halo && state.cooldown <= 0 {
             for (origin, _) in poses {
                 guard let target = targets(from: origin, within: 140).first else { continue }
-                emitWeapon(.beam, mount, from: origin, to: units[target].position, radius: 1.6, duration: 0.15)
+                let victim = units[target]
+                // Match the projected contact height of the drone's direct hit.
+                emitWeapon(.beam, mount, from: origin, to: victim.position, radius: 1.6, duration: 0.15,
+                           targetAltitude: victim.radius * 0.5 * WeaponProjectileStyle.rocketHeightProjection)
                 applyWeaponDamage(stats.number("laser") * weaponPower, to: target, source: .weapon(mount.weapon))
             }
             state.cooldown = stats.number("lcd")

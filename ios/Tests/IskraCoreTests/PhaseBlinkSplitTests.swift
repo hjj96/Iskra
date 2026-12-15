@@ -49,6 +49,38 @@ final class PhaseBlinkSplitTests: XCTestCase {
         }
     }
 
+    func testOrdinaryDashArcsMeetTheActualWallStopAndExpire() throws {
+        let battle = Battle(seed: 11)
+        let wall = Battle.halfArena - Battle.playerRadius
+        let start = Vector2(x: wall - 62, y: 21)
+        battle.position = BattlePoint(x: start.x, y: start.y)
+        battle.step(seconds: 0.10, movement: Vector2(x: 1), dash: true)
+        let flying = try XCTUnwrap(battle.snapshot.playerDashSplit)
+        XCTAssertNil(battle.snapshot.phaseBlinkSplit)
+        XCTAssertEqual(flying.origin, start)
+        XCTAssertEqual(flying.destination.x, wall, accuracy: tolerance)
+        XCTAssertTrue(battle.snapshot.isDashing)
+        let poses = PhaseBlinkGroup.allCases.map { flying.pose(for: $0, elapsed: flying.elapsed) }
+        XCTAssertEqual(poses.count, 6)
+        XCTAssertTrue(poses.allSatisfy { $0.lift > 0 })
+        XCTAssertTrue(poses.contains { $0.position.y > start.y })
+        XCTAssertTrue(poses.contains { $0.position.y < start.y })
+
+        battle.step(seconds: 0.121, movement: .zero)
+        let stopped = battle.snapshot
+        let seated = try XCTUnwrap(stopped.playerDashSplit)
+        XCTAssertFalse(stopped.isDashing)
+        XCTAssertEqual(seated.destination, stopped.playerPosition)
+        for group in PhaseBlinkGroup.allCases {
+            let pose = seated.pose(for: group, elapsed: seated.elapsed)
+            XCTAssertEqual(pose.position, stopped.playerPosition)
+            XCTAssertEqual(pose.lift, 0)
+            XCTAssertEqual(pose.angle, 0)
+        }
+        battle.step(seconds: 0.05, movement: .zero)
+        XCTAssertNil(battle.snapshot.playerDashSplit)
+    }
+
     func testFirstTickStartsAtTheWallResolvedOriginBeforeAdvancingTheArc() throws {
         let battle = try fixture()
         let wall = Battle.halfArena - Battle.playerRadius

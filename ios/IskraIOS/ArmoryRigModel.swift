@@ -454,6 +454,7 @@ private final class WorkshopAssemblyScene: SKScene {
     private let snakeDriveArt = SnakeDriveArt()
     private let spiderDriveArt = SpiderDriveArt()
     private var effectRenderer: BattleArmoryPresentation?
+    private let trigonPreview = BattleTrigonPresentation()
     private let rocketBody = SKShapeNode()
     private let rocketWake = SKShapeNode()
     private var rendered: Input?
@@ -527,7 +528,10 @@ private final class WorkshopAssemblyScene: SKScene {
             }
             bounds = tailBounds
         } else if let projected = mixedRenderer.previewTurntableBounds(including: { angle, sockets in
-            self.renderDrives(fitting, heading: angle, sockets: sockets)
+            let drives = self.renderDrives(fitting, heading: angle, sockets: sockets)
+            let ports = Self.trigonPreviewPorts(fitting.loadout, sockets: sockets)
+            // Hold a stable preview scale as the castings turn in and out of view.
+            return ports.reduce(drives) { $0.union(Self.trigonPreviewBounds(center: $1.center, tips: $1.tips)) }
         }) {
             bounds = projected
         } else {
@@ -555,6 +559,7 @@ private final class WorkshopAssemblyScene: SKScene {
                 let effects = BattleArmoryPresentation(robot: input.robot, groundScale: 0.52)
                 effectRenderer = effects
                 assembly.addChild(mixedRenderer)
+                assembly.addChild(trigonPreview)
                 assembly.addChild(effects)
                 assembly.addChild(effects.groundCueLayer)
                 effects.groundCueLayer.zPosition = -0.5
@@ -582,6 +587,7 @@ private final class WorkshopAssemblyScene: SKScene {
             return
         }
 
+        trigonPreview.hideMounted()
         guard let fit else { return }
         let pose = previewPose(input, heading: heading)
         let hover = input.locomotion?.hoverHeight.map { height in
@@ -595,9 +601,45 @@ private final class WorkshopAssemblyScene: SKScene {
             case .radar: break
             }
         }
-        guard mixedRenderer.renderPreview(fit: fit, pose: pose, at: CGPoint(x: 0, y: hover), depth: 0,
-                                         requiredSockets: requiredSockets),
-              let bounds = mixedRenderer.previewBounds, !bounds.isEmpty else {
+        let origin = CGPoint(x: 0, y: hover)
+        var moduleBounds = CGRect.null
+        var liveTrigon = false
+        if let mount = input.loadout[WeaponID.trigon] {
+            let count = mount.evolution == .triad ? 2 : 1
+            var candidate = pose
+            var anchors = requiredSockets
+            for port in 0..<count {
+                let key = "trigonSeat\(mount.slot.rawValue)\(port)"
+                anchors.insert(key)
+                for tip in 0..<3 { anchors.insert(key + "Tip\(tip)") }
+                candidate.hiddenMountParts.insert(.triangle(slot: mount.slot.rawValue, port: port))
+            }
+            if mixedRenderer.renderPreview(fit: fit, pose: candidate, at: origin, depth: 0,
+                                           requiredSockets: anchors) {
+                let ports = Self.trigonPreviewPorts(input.loadout, sockets: mixedRenderer.sockets())
+                if ports.count == count {
+                    for port in ports {
+                        let depth: CGFloat = port.center.y > hover + 22 ? -0.035 : 0.035
+                        trigonPreview.renderMounted(mount, port: port.index, tips: port.tips, depth: depth,
+                                                    zoom: 1, reduceMotion: true)
+                    }
+                    // Bound only the active ports; SpriteKit may count a cached hidden second port.
+                    moduleBounds = ports.reduce(CGRect.null) {
+                        $0.union(Self.trigonPreviewBounds(center: $1.center, tips: $1.tips))
+                    }
+                    liveTrigon = true
+                }
+            }
+        }
+        // Never keep only a bare receiver if an older fitting lacks sockets,
+        // or if the edge-on projection cannot describe the complete tool.
+        if !liveTrigon,
+           !mixedRenderer.renderPreview(fit: fit, pose: pose, at: origin, depth: 0,
+                                        requiredSockets: requiredSockets) {
+            artworkBounds = nil
+            return
+        }
+        guard let bounds = mixedRenderer.previewBounds, !bounds.isEmpty else {
             artworkBounds = nil
             return
         }
@@ -605,7 +647,7 @@ private final class WorkshopAssemblyScene: SKScene {
         let sockets = mixedRenderer.sockets()
         let drives = renderDrives(input, heading: heading, sockets: sockets)
         if artworkBounds == nil {
-            let current = bounds.union(drives)
+            let current = bounds.union(drives).union(moduleBounds)
             artworkBounds = turntable?.union(current) ?? current
         }
         weaponPoints = Dictionary(uniqueKeysWithValues: Self.liveMountKeys.compactMap { slot, key in
@@ -621,6 +663,28 @@ private final class WorkshopAssemblyScene: SKScene {
         } else {
             rocketBody.isHidden = true
             rocketWake.isHidden = true
+        }
+    }
+
+    private static func trigonPreviewBounds(center: CGPoint, tips: [CGPoint]) -> CGRect {
+        let radius = tips.map { hypot($0.x - center.x, $0.y - center.y) }.max() ?? 0
+        let extent = max(1, radius * 1.15 + 3)
+        return CGRect(x: center.x - extent, y: center.y - extent, width: extent * 2, height: extent * 2)
+    }
+
+    private static func trigonPreviewPorts(_ loadout: RobotLoadout, sockets: [String: CGPoint])
+        -> [(index: Int, center: CGPoint, tips: [CGPoint])] {
+        guard let mount = loadout[WeaponID.trigon] else { return [] }
+        let count = mount.evolution == .triad ? 2 : 1
+        return (0..<count).compactMap { port in
+            let key = "trigonSeat\(mount.slot.rawValue)\(port)"
+            guard let center = sockets[key], center.x.isFinite, center.y.isFinite else { return nil }
+            let tips = (0..<3).compactMap { tip in sockets[key + "Tip\(tip)"] }
+            guard tips.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
+                  TriangleArtProjection(seatTips: tips.map {
+                      Vector2(x: Double($0.x), y: Double($0.y))
+                  }) != nil else { return nil }
+            return (port, center, tips)
         }
     }
 

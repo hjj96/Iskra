@@ -217,7 +217,9 @@ struct RunView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(item: $buildToShare) { share in
+        .sheet(item: $buildToShare, onDismiss: {
+            if presentation.result != nil { focus = .resultBuildShare }
+        }) { share in
             RunBuildShareOptions(share: share)
         }
         .alert("Не удалось подготовить чертёж", isPresented: $showsShareError) {
@@ -256,7 +258,8 @@ struct RunView: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 .overlay(alignment: .top) {
-                    battleHUD.padding(.horizontal, 12).padding(.top, 4)
+                    battleHUD(compact: viewport.size.width < 375)
+                        .padding(.horizontal, 12).padding(.top, 4)
                         .background {
                             GeometryReader { header in
                                 Color.clear.preference(key: CombatControlInsetsKey.self, value: .init(
@@ -389,34 +392,32 @@ struct RunView: View {
         if origin != .pause { resumeRun() }
     }
 
-    private var battleHUD: some View {
+    private func battleHUD(compact: Bool) -> some View {
         let hud = presentation.hud
+        let shortLabels = compact && !dynamicTypeSize.isAccessibilitySize
+        let hp = hud.health / max(1, hud.maxHealth)
+        let critical = hp <= 0.25
+        let chassisTint = critical ? IskraStyle.danger : hp <= 0.55 ? IskraStyle.gold : Color(hex: "#74E2B2")
         let expedition = presentation.scene.currentSnapshot.supplementalExpedition
         return VStack(spacing: 7) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 7) {
                     runCounters(hud)
-                    if request.isQuickSortie {
-                        let remaining = max(0, BattleConfiguration.quickSortieDuration - hud.elapsed)
-                        Label("До эвакуации \(IskraStyle.elapsed(remaining.rounded(.up)))", systemImage: "timer")
-                            .font(.caption2.monospacedDigit().weight(.semibold))
-                            .foregroundStyle(remaining < 60 ? IskraStyle.gold : IskraStyle.secondary)
-                            .accessibilityIdentifier("quickSortieTimer")
-                    }
                     let meters = dynamicTypeSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                         : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
                     meters {
                         VStack(alignment: .leading, spacing: 4) {
-                            Label("\(Int(hud.health.rounded(.up))) / \(Int(hud.maxHealth))", systemImage: "heart.fill")
-                            InterfaceMeter(progress: hud.health / max(1, hud.maxHealth), color: IskraStyle.danger)
+                            IntegrityDigits(current: Int(hud.health.rounded(.up)), maximum: Int(hud.maxHealth),
+                                            ceiling: Int(hud.maxHealth.rounded(.up)), critical: critical)
+                            InterfaceMeter(progress: hp, color: chassisTint, thickness: shortLabels ? 5 : 6)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Прочность")
                         .accessibilityValue("\(Int(hud.health.rounded(.up))) из \(Int(hud.maxHealth))")
                         VStack(alignment: .leading, spacing: 4) {
-                            Label("Уровень \(hud.level)", systemImage: "diamond.fill")
-                            InterfaceMeter(progress: hud.experienceProgress, color: IskraStyle.cyan)
+                            Label(shortLabels ? "Ур. \(hud.level)" : "Уровень \(hud.level)", systemImage: "diamond.fill")
+                            InterfaceMeter(progress: hud.experienceProgress, color: IskraStyle.cyan, thickness: shortLabels ? 4 : 5)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Уровень \(hud.level)")
@@ -432,8 +433,12 @@ struct RunView: View {
                     }
                 }
                 .padding(.horizontal, 9)
-                .padding(.vertical, 7)
-                .background(IskraStyle.background.opacity(0.94), in: RoundedRectangle(cornerRadius: 10))
+                .padding(.vertical, shortLabels ? 6 : 8)
+                .background(IskraStyle.background.opacity(0.88), in: RoundedRectangle(cornerRadius: 10))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder((critical ? IskraStyle.danger : IskraStyle.line).opacity(critical ? 0.62 : 0.80))
+                }
                 .allowsHitTesting(false)
 
                 Button { presentation.pause() } label: { Image(systemName: "pause.fill") }
@@ -445,20 +450,8 @@ struct RunView: View {
 
             if let boss = hud.boss {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text((expedition?.activeBoss?.name ?? request.map.bossDefinition(boss).name).gameLocalized)
-                            .font(.subheadline.weight(.bold))
-                            .lineLimit(1)
-                        Spacer(minLength: 8)
-                        if hud.bossVulnerable {
-                            Text("Уязвим").font(.caption.weight(.bold)).foregroundStyle(IskraStyle.gold)
-                                .lineLimit(1)
-                        } else if hud.bossPhase > 1 {
-                            Text((hud.bossPhase == 2 ? "Фаза II" : "Фаза III").gameLocalized)
-                                .font(.caption.weight(.semibold)).foregroundStyle(IskraStyle.gold)
-                                .lineLimit(1)
-                        }
-                    }
+                    BossStatusHeading(name: (expedition?.activeBoss?.name ?? request.map.bossDefinition(boss).name).gameLocalized,
+                                      phase: hud.bossPhase, vulnerable: hud.bossVulnerable)
                     InterfaceMeter(progress: hud.bossHealth, color: hud.bossVulnerable ? IskraStyle.gold : IskraStyle.danger, thickness: 4)
                     if let transition = hud.bossTransition {
                         Label((transition.kind == .arrival ? "Высадка" : "Смена фазы").gameLocalized,
@@ -488,7 +481,9 @@ struct RunView: View {
                 .padding(.vertical, 6)
                 .background(IskraStyle.background.opacity(0.94), in: RoundedRectangle(cornerRadius: 10))
                 .accessibilityElement(children: .combine)
-                .accessibilityValue("\(Int(hud.bossHealth * 100)) процентов прочности")
+                .accessibilityValue(hud.bossHealth > 0 && hud.bossHealth < 0.01
+                    ? Text("Менее 1% прочности")
+                    : Text("\(Int(hud.bossHealth * 100)) процентов прочности"))
                 .accessibilityIdentifier("battleBossStatus")
                 .allowsHitTesting(false)
             }
@@ -535,6 +530,16 @@ struct RunView: View {
                     fieldTrophyNotice(trophy, title: "Трофей элиты", accessibilityID: "operationTrophyNotice")
                 } else if let edition = presentation.recentEdition {
                     editionNotice(edition)
+                } else if presentation.recentHammerDrive == nil,
+                          let assembly = presentation.chassisAssembly, !assembly.showsRunNotice {
+                    Label("Монтаж", systemImage: "wrench.and.screwdriver")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(IskraStyle.cyan)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(IskraStyle.background.opacity(0.94), in: Capsule())
+                        .accessibilityIdentifier("compactChassisAssemblyNotice")
+                        .allowsHitTesting(false)
                 } else if presentation.recentHammerDrive == nil, let pulse = presentation.recentStatusReaction {
                     Label(pulse.reaction.displayName.gameLocalized, systemImage: "sparkles")
                         .font(.footnote.weight(.semibold))
@@ -563,6 +568,156 @@ struct RunView: View {
                     supplementalArenaHUD(arena)
                 } else if presentation.beaconIsNewlyLinked || !presentation.campaignRouteObjectives.isEmpty {
                     campaignRouteHUD
+                }
+            }
+        }
+    }
+
+    private struct IntegrityDigits: View {
+        let current: Int
+        let maximum: Int
+        let ceiling: Int
+        let critical: Bool
+
+        var body: some View {
+            // Reserve the widest normal numerator, not a hard-coded digit count.
+            // Never clamp an actual overheal or alter the authored rounding.
+            let amount = ZStack(alignment: .trailing) {
+                Text(max(ceiling, current), format: .number)
+                    .hidden()
+                    .accessibilityHidden(true)
+                Text(current, format: .number)
+            }
+            let denominator = HStack(spacing: 3) {
+                Text(verbatim: "/")
+                Text(maximum, format: .number)
+            }
+            return HStack(spacing: 4) {
+                ZStack {
+                    // Hold the larger symbol footprint across the 25% boundary.
+                    Image(systemName: critical ? "shield.fill" : "exclamationmark.shield.fill")
+                        .hidden()
+                    Image(systemName: critical ? "exclamationmark.shield.fill" : "shield.fill")
+                }
+                .accessibilityHidden(true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 3) { amount; denominator }.fixedSize()
+                    VStack(alignment: .trailing, spacing: 1) {
+                        amount
+                        denominator
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .monospacedDigit()
+            .foregroundStyle(critical ? IskraStyle.danger : IskraStyle.ink)
+        }
+    }
+
+    // No prediction from health: phase changes are committed by the encounter.
+    private struct BossStatusHeading: View {
+        let name: String
+        let phase: Int
+        let vulnerable: Bool
+        @Environment(\.dynamicTypeSize) private var size
+        @ScaledMetric(relativeTo: .caption) private var strokeHeight: CGFloat = 10
+
+        private var phaseName: String? {
+            switch phase {
+            case 2: "Фаза II".gameLocalized
+            case 3: "Фаза III".gameLocalized
+            default: nil
+            }
+        }
+
+        var body: some View {
+            // Fixed ideal sizes make ViewThatFits reject a truncated first row.
+            ViewThatFits(in: .horizontal) {
+                row(.subheadline)
+                if !size.isAccessibilitySize { row(.footnote) }
+                // Keep the status in the same lane when two shorter lines
+                // of the name fit next to it. Never force a smaller AX font.
+                if let splitName {
+                    row(.subheadline, splitTitle: splitName)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(name).font(.subheadline.weight(.bold))
+                    // On the narrowest fallback, status already reserves its
+                    // localized text and hides inactive content from VoiceOver.
+                    // Removing it in phase I moves the meter at every opening.
+                    status
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+
+        private var splitName: String? {
+            // Candidate only; ViewThatFits measures the actual localized text.
+            // Never split graphemes, names without spaces or a nonbreaking pair.
+            let last = name.count - 1
+            var best = Int.max
+            var cut: Int?
+            for (offset, character) in name.enumerated() {
+                if character.isNewline { return nil }
+                guard character == " ", offset > 0, offset < last else { continue }
+                let score = abs(last - 2 * offset)
+                if score < best {
+                    cut = offset
+                    best = score
+                }
+            }
+            guard let cut else { return nil }
+            return String(name.prefix(cut)) + "\n" + String(name.dropFirst(cut + 1))
+        }
+
+        private func row(_ font: Font, splitTitle: String? = nil) -> some View {
+            HStack(spacing: 0) {
+                if let splitTitle {
+                    Text(splitTitle).font(font.weight(.bold)).fixedSize()
+                        .accessibilityLabel(Text(name))
+                } else {
+                    Text(name).font(font.weight(.bold)).fixedSize()
+                }
+                Spacer(minLength: 6)
+                status.fixedSize()
+            }
+        }
+
+        private var status: some View {
+            HStack(spacing: 5) {
+                if let phaseName {
+                    // Show only the current phase, never empty slots for future phases.
+                    HStack(spacing: 2) {
+                        ForEach(0..<phase, id: \.self) { _ in
+                            Capsule()
+                                .fill(IskraStyle.gold)
+                                .frame(width: 2.5, height: strokeHeight)
+                        }
+                    }
+                    .rotationEffect(.degrees(9))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(phaseName)
+                    .accessibilityHidden(!vulnerable)
+                }
+                // Reserve the wider localized state. Opening the weak point must not
+                // shrink the name or move the controls on a single-row heading.
+                ZStack(alignment: .trailing) {
+                    if let phaseName {
+                        Text(phaseName)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(IskraStyle.gold)
+                            .opacity(vulnerable ? 0 : 1)
+                            .accessibilityHidden(vulnerable)
+                    }
+                    Text("Уязвим")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(IskraStyle.buttonText)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(IskraStyle.gold, in: Capsule())
+                        .opacity(vulnerable ? 1 : 0)
+                        .accessibilityHidden(!vulnerable)
                 }
             }
         }
@@ -651,7 +806,94 @@ struct RunView: View {
         .allowsHitTesting(false)
     }
 
+    @ViewBuilder
     private func runCounters(_ hud: BattleHUD) -> some View {
+        if request.isQuickSortie {
+            quickSortieCounters(hud)
+        } else {
+            standardRunCounters(hud)
+        }
+    }
+
+    private func quickSortieCounters(_ hud: BattleHUD) -> some View {
+        // Use the simulation stamp already delivered to the HUD. A paused or
+        // restored sortie must not create an independent wall clock.
+        let remaining = max(0, BattleConfiguration.quickSortieDuration - hud.elapsed)
+        let time = IskraStyle.elapsed(remaining.rounded(.up))
+        let count = BattleConfiguration.quickSortieBosses.count
+        let clock = Label {
+            Text(time)
+                .overlay(alignment: .bottom) {
+                    // One lit tooth for every ten seconds still in progress.
+                    // Paint only below this value, without affecting its size.
+                    if remaining > 0 && remaining < 60 {
+                        HStack(spacing: 1.5) {
+                            ForEach(0..<6, id: \.self) { index in
+                                let live = remaining > Double(index * 10)
+                                Capsule()
+                                    .fill(live ? IskraStyle.gold : IskraStyle.secondary.opacity(0.55))
+                                    .frame(height: live ? 1.5 : 0.5)
+                            }
+                        }
+                        .frame(height: 1.5)
+                        .offset(y: 1.5)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                    }
+                }
+        } icon: {
+            Image(systemName: "timer").accessibilityHidden(true)
+        }
+        .font(.subheadline.monospacedDigit().weight(.bold))
+        .foregroundStyle(remaining < 60 ? IskraStyle.gold : IskraStyle.ink)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel("До эвакуации \(time)")
+        .accessibilityIdentifier("quickSortieTimer")
+        let bosses = Label("\(hud.bossesDefeated)/\(count)", systemImage: "target")
+            .accessibilityLabel("Боссы")
+            .accessibilityValue("\(hud.bossesDefeated) из \(count)")
+        let scrapValue = hud.scrap.formatted()
+        let scrap = ZStack(alignment: .trailing) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                // Reserve the entire group so the hexagon stays with its value.
+                // This is a minimum, never a cap on the localized total.
+                Label { Text(99_999, format: .number) } icon: {
+                    Image(systemName: "hexagon.fill")
+                }
+                .hidden()
+                .accessibilityHidden(true)
+            }
+            Label(scrapValue, systemImage: "hexagon.fill")
+        }
+        .accessibilityElement(children: .ignore)
+        .foregroundStyle(IskraStyle.gold)
+        .accessibilityLabel("Лом")
+        .accessibilityValue(scrapValue)
+
+        return ViewThatFits(in: .horizontal) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                HStack(spacing: 8) {
+                    clock
+                    Spacer(minLength: 0)
+                    bosses.fixedSize()
+                    scrap.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    clock
+                    HStack(spacing: 8) { bosses.fixedSize(); scrap.fixedSize() }
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                clock
+                bosses
+                scrap
+            }
+        }
+        .font(.caption.monospacedDigit().weight(.semibold))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func standardRunCounters(_ hud: BattleHUD) -> some View {
         let scenario = request.startingPracticeScenario
         let seconds = presentation.operation?.remaining ?? scenario.map { max(0, $0.duration - hud.elapsed) } ?? hud.elapsed
         let time = IskraStyle.elapsed(seconds)
@@ -809,18 +1051,20 @@ struct RunView: View {
 
     private func combatActions(compact: Bool) -> some View {
         let shortLabels = compact && !dynamicTypeSize.isAccessibilitySize
-        return HStack(alignment: .bottom, spacing: 13) {
+        // The two dials share a thumb line, even with unequal caption heights.
+        return HStack(alignment: .top, spacing: shortLabels ? 8 : 12) {
             CombatAction(
-                name: presentation.dashCapacity > 1 ? String(localized: "Рывок \(presentation.dashCharges)/\(presentation.dashCapacity)") : "Рывок",
-                isCompact: shortLabels,
+                name: "Рывок", isCompact: shortLabels,
                 icon: "hare.fill", color: IskraStyle.cyan,
-                state: presentation.dashState, accessibilityID: "dashRun",
+                state: presentation.dashState,
+                dashStock: .init(charges: presentation.dashCharges, capacity: presentation.dashCapacity),
+                accessibilityID: "dashRun",
                 action: presentation.requestDash
             )
             CombatAction(
                 name: request.robot.data.overdriveName, compactName: "Овердрайв", isCompact: shortLabels,
                 icon: "bolt.fill", color: IskraStyle.gold,
-                state: presentation.overdriveState, accessibilityID: "overdriveRun",
+                state: presentation.overdriveState, promotesActivityGlyph: true, accessibilityID: "overdriveRun",
                 action: presentation.requestOverdrive
             )
         }
@@ -1119,7 +1363,11 @@ struct RunView: View {
                 .accessibilityIdentifier("pauseBuildGoal")
                 .accessibilityFocused($focus, equals: .buildGoalButton)
             }
-            if request.friendAttempt == nil, let chassis = presentation.chassis, chassis.form.rawValue >= ChassisForm.assault.rawValue {
+            // The early unlock note belongs to a full-length campaign.
+            // Short sorties and preset tests retain their existing menu gate.
+            let showsCampaignFormProgress = request.isCampaign && !request.isQuickSortie
+            if request.friendAttempt == nil, let chassis = presentation.chassis,
+               showsCampaignFormProgress || chassis.form.rawValue >= ChassisForm.assault.rawValue {
                 battleFormPicker(chassis)
             }
             if request.friendAttempt == nil, presentation.scene.chassisWeaponMovesRemaining > 0, let loadout = presentation.loadout {
@@ -1320,7 +1568,30 @@ struct RunView: View {
     private func battleFormPicker(_ chassis: ChassisBuild) -> some View {
         let appearance = chassis.resolvedFormAppearance
         let families = chassis.eligibleFamilies(includeArchived: true)
-        if !families.isEmpty || appearance.family != nil && chassis.form.rawValue >= ChassisForm.colossus.rawValue {
+        // A family recipe can already be satisfied below the form at which
+        // Battle accepts a selection. Mirror the core gate, not the recipe.
+        let canChooseFamily = chassis.form.rawValue >= ChassisForm.assault.rawValue
+        let canChooseProfile = chassis.form.rawValue >= ChassisForm.colossus.rawValue
+        let familyTitle = appearance.family?.displayName.gameLocalized
+        let profileTitle = canChooseProfile
+            ? appearance.family.map { $0.definition.displayName(for: appearance.profile).gameLocalized }
+            : nil
+        if !families.isEmpty && !canChooseFamily {
+            VStack(alignment: .leading, spacing: 4) {
+                Label("Форма шасси", systemImage: "lock.fill")
+                    .font(.subheadline.weight(.semibold))
+                Text("Достигните Формы III")
+                    .font(.footnote)
+                    .foregroundStyle(IskraStyle.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+            .background(IskraStyle.panel.opacity(0.7), in: RoundedRectangle(cornerRadius: 10))
+            .accessibilityElement(children: .combine)
+            .accessibilityValue("Недоступно")
+        } else if canChooseFamily && (!families.isEmpty || profileTitle != nil) {
             Menu {
                 ForEach(families) { family in
                     Button {
@@ -1330,7 +1601,7 @@ struct RunView: View {
                         else { Text(family.displayName.gameLocalized) }
                     }
                 }
-                if let family = appearance.family, chassis.form.rawValue >= ChassisForm.colossus.rawValue {
+                if let family = appearance.family, canChooseProfile {
                     Section("Профиль") {
                         ForEach(ChassisFormPath.allCases, id: \.self) { path in
                             Button {
@@ -1344,18 +1615,29 @@ struct RunView: View {
                     }
                 }
             } label: {
-                HStack {
+                HStack(spacing: 8) {
                     Image(systemName: "square.stack.3d.up")
-                    Text((appearance.family?.displayName ?? "Форма шасси").gameLocalized)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(familyTitle ?? "Форма шасси".gameLocalized)
+                            .font(.subheadline.weight(.semibold))
+                        if let profileTitle {
+                            Text(profileTitle)
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(IskraStyle.secondary)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.caption2.weight(.semibold))
+                        .accessibilityHidden(true)
                 }
             }
             .buttonStyle(PanelAction())
             .accessibilityIdentifier("selectChassisForm")
             .accessibilityLabel("Форма шасси")
-            .accessibilityValue((appearance.family?.displayName ?? "Базовая").gameLocalized)
+            .accessibilityValue([familyTitle ?? "Базовая".gameLocalized, profileTitle].compactMap { $0 }.joined(separator: ", "))
         }
     }
 
@@ -1370,33 +1652,69 @@ struct RunView: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($focus, equals: .upgradeTitle)
                     .onAppear { focus = .upgradeTitle }
+                    .onChange(of: part != nil) { _, _ in focus = .upgradeTitle }
                 Spacer(minLength: 4)
                 robotCardButton("upgradeRobotCard")
             }
-            Text((part != nil ? "Выберите ветку МК-III" : evolution ? "Выберите эволюцию" : isChoosingBanish ? "Что больше не предлагать?" : "Выберите улучшение").gameLocalized)
-                .font(.subheadline)
-                .foregroundStyle(IskraStyle.secondary)
-            if let goal = presentation.buildGoal { BuildGoalProgressLine(progress: goal) }
+            if isChoosingBanish {
+                HStack(alignment: .top, spacing: 9) {
+                    Image(systemName: "minus.circle.fill")
+                        .accessibilityHidden(true)
+                    Text("Что больше не предлагать?")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(IskraStyle.gold)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(IskraStyle.gold.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+                Button("Отменить") { isChoosingBanish = false }
+                    .buttonStyle(PanelAction())
+                    .accessibilityIdentifier("banishArmory")
+            } else {
+                Text((part != nil ? "Выберите ветку МК-III" : evolution ? "Выберите эволюцию" : "Выберите улучшение").gameLocalized)
+                    .font(.subheadline)
+                    .foregroundStyle(IskraStyle.secondary)
+                if let goal = presentation.buildGoal { BuildGoalProgressLine(progress: goal) }
+            }
+            let cancelBranch = Button("К улучшениям") { presentation.cancelChassisBranch() }
+                .buttonStyle(PanelAction())
+                .accessibilityIdentifier("cancelChassisBranch")
+            // Avoid making a player scroll past every lengthy, irreversible
+            // branch choice just to go back at large accessibility sizes.
+            if part != nil && dynamicTypeSize.isAccessibilitySize {
+                cancelBranch
+            }
             ForEach(offers, id: \.choice.id) { offer in
+                let removesOption = isChoosingBanish && presentation.banishableArmoryChoices.contains(offer.choice)
                 Button {
                     if isChoosingBanish { presentation.banish(offer.choice) }
                     else { presentation.choose(offer.choice) }
                 } label: {
-                    armoryChoiceCard(offer)
+                    armoryChoiceCard(offer, removesOption: removesOption)
                 }
                 .buttonStyle(PanelAction())
-                .disabled(isChoosingBanish && !presentation.banishableArmoryChoices.contains(offer.choice))
+                .disabled(isChoosingBanish && !removesOption)
                 .accessibilityElement(children: .combine)
+                .accessibilityValue(removesOption ? Text("Исключить вариант") : Text(verbatim: ""))
                 .accessibilityIdentifier("armory-\(offer.choice.id)")
             }
-            let detailedOffers = offers.filter(\.hasDetails)
-            if !detailedOffers.isEmpty {
+            if part != nil {
+                if !dynamicTypeSize.isAccessibilitySize { cancelBranch }
+            } else if !isChoosingBanish && !evolution && !offers.isEmpty {
+                upgradeUtilityActions
+            }
+            let detailedOffers = offers.compactMap { offer -> ArmoryUpgradeDetail? in
+                guard let detail = upgradeAdditionalDetails(offer) else { return nil }
+                return ArmoryUpgradeDetail(id: offer.choice.id, title: offer.title, text: detail)
+            }
+            if !isChoosingBanish && !detailedOffers.isEmpty {
                 DisclosureGroup("Подробности улучшений") {
                     VStack(alignment: .leading, spacing: 10) {
-                        ForEach(detailedOffers, id: \.choice.id) { offer in
+                        ForEach(detailedOffers) { detail in
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(offer.title.gameLocalized).font(.footnote.weight(.semibold))
-                                Text(offer.summary.gameLocalized).font(.footnote).foregroundStyle(IskraStyle.secondary)
+                                Text(detail.title.gameLocalized).font(.footnote.weight(.semibold))
+                                Text(detail.text).font(.footnote).foregroundStyle(IskraStyle.secondary)
                             }
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityElement(children: .combine)
@@ -1408,24 +1726,6 @@ struct RunView: View {
                 .tint(IskraStyle.cyan)
                 .padding(.horizontal, 4)
                 .frame(minHeight: 44)
-            }
-            if part != nil {
-                Button("К улучшениям") { presentation.cancelChassisBranch() }
-                    .buttonStyle(PanelAction())
-                    .accessibilityIdentifier("cancelChassisBranch")
-            } else if !evolution && !presentation.armoryChoices.isEmpty {
-                if presentation.canRerollArmoryChoices {
-                    Button("Другие варианты ×\(presentation.rerollsRemaining)") { presentation.reroll() }
-                        .buttonStyle(PanelAction())
-                        .accessibilityIdentifier("rerollArmory")
-                }
-                if !presentation.banishableArmoryChoices.isEmpty {
-                    Button(isChoosingBanish ? "Отменить".gameLocalized : String(localized: "Исключить вариант ×\(presentation.banishesRemaining)")) {
-                        isChoosingBanish.toggle()
-                    }
-                    .buttonStyle(PanelAction())
-                    .accessibilityIdentifier("banishArmory")
-                }
             }
             ForEach(presentation.armoryChoices.isEmpty ? presentation.upgrades : []) { upgrade in
                 Button {
@@ -1450,6 +1750,90 @@ struct RunView: View {
         }
     }
 
+    @ViewBuilder
+    private var upgradeUtilityActions: some View {
+        // Secondary actions are full-width text controls, not more equipment cards.
+        let reroll = presentation.canRerollArmoryChoices
+        let banish = !presentation.banishableArmoryChoices.isEmpty
+        if reroll || banish {
+            VStack(alignment: .leading, spacing: 7) {
+                Rectangle().fill(IskraStyle.line).frame(height: 1)
+                    .accessibilityHidden(true)
+                if reroll {
+                    let title = String(localized: "Другие варианты ×\(presentation.rerollsRemaining)")
+                    Button { presentation.reroll() } label: {
+                        upgradeUtilityLabel(title, icon: "arrow.triangle.2.circlepath", opensSelection: false)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(title))
+                    .accessibilityIdentifier("rerollArmory")
+                }
+                if banish {
+                    let title = String(localized: "Исключить вариант ×\(presentation.banishesRemaining)")
+                    Button { isChoosingBanish = true } label: {
+                        upgradeUtilityLabel(title, icon: "minus.circle.fill", opensSelection: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(title))
+                    .accessibilityIdentifier("banishArmory")
+                }
+            }
+        }
+    }
+
+    // Split only a final, space-delimited ×N. Other translations keep
+    // their authored word order. VoiceOver always receives the entire localized action.
+    private func utilityBalance(_ title: String) -> (action: String, balance: String?) {
+        guard let marker = title.lastIndex(of: "×"), marker != title.startIndex else {
+            return (title, nil)
+        }
+        let digits = title[title.index(after: marker)...]
+        let label = title[..<marker]
+        guard (1...4).contains(digits.count), digits.allSatisfy({ $0.isWholeNumber }),
+              label.last?.isWhitespace == true, label.count > 1,
+              label.dropLast().last?.isWhitespace == false else {
+            return (title, nil)
+        }
+        return (String(label.dropLast()), String(title[marker...]))
+    }
+
+    private func upgradeUtilityLabel(_ title: String, icon: String, opensSelection: Bool) -> some View {
+        let parts = utilityBalance(title)
+        let tint = opensSelection ? IskraStyle.gold : IskraStyle.cyan
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        return layout {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Image(systemName: icon)
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
+                Text(parts.action)
+                    .foregroundStyle(IskraStyle.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if opensSelection {
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(tint)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let balance = parts.balance {
+                Text(balance)
+                    .monospacedDigit()
+                    .foregroundStyle(tint)
+                    .fixedSize(horizontal: true, vertical: true)
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .multilineTextAlignment(.leading)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
     private func armoryOffer(_ choice: ArmoryChoice) -> ArmoryUpgradeOffer {
         let current = presentation.loadout?.weapons.first { $0.weapon == choice.weapon }
         let part = choice.chassisPart
@@ -1462,12 +1846,51 @@ struct RunView: View {
                                   previousStage: current?.stage, module: targetModule, previousRank: currentModule?.rank ?? 0)
     }
 
-    private func armoryChoiceCard(_ offer: ArmoryUpgradeOffer) -> some View {
+    private func armoryChoiceCard(_ offer: ArmoryUpgradeOffer, removesOption: Bool) -> some View {
+        let tint = removesOption ? IskraStyle.gold : (offer.tint.map { Color(hex: $0) } ?? IskraStyle.cyan)
+        return VStack(alignment: .leading, spacing: 6) {
+            armoryChoiceHeader(offer, tint: tint, removesOption: removesOption)
+            // A second stat may be the reason to pick this card. Give the
+            // benefit the full width, independently of the portrait column.
+            Text(upgradeBenefit(offer))
+                .font(.subheadline)
+                .foregroundStyle(IskraStyle.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.leading)
+    }
+
+    private func upgradeBenefit(_ offer: ArmoryUpgradeOffer) -> String {
+        switch offer.choice.kind {
+        case .rankUp: return offer.summary
+        // At the irreversible MK-III branch choice the second sentence can
+        // be the distinctive mechanic, not just another stat.
+        case .branch: return offer.summary
+        // An evolution spends a gold trophy immediately. Keep the full tradeoff on the choice.
+        case .evolve: return offer.summary
+        // These ranks spend the choice directly; surface their behavior before selection.
+        case .module where offer.choice.level > ChassisBuild.branchRank: return offer.summary
+        case .module: return offer.summary.components(separatedBy: ". ").first ?? offer.summary
+        default: return offer.lead
+        }
+    }
+
+    private func upgradeAdditionalDetails(_ offer: ArmoryUpgradeOffer) -> String? {
+        let summary = offer.summary
+        let visible = upgradeBenefit(offer)
+        // The card already speaks its lead. Keep only the localized suffix.
+        guard summary != visible, summary.hasPrefix(visible) else { return nil }
+        let tail = String(summary.dropFirst(visible.count).drop(while: { $0 == "." || $0.isWhitespace }))
+        return tail.isEmpty ? nil : tail
+    }
+
+    private func armoryChoiceHeader(_ offer: ArmoryUpgradeOffer, tint: Color, removesOption: Bool) -> some View {
         let choice = offer.choice
-        let tint = offer.tint.map { Color(hex: $0) } ?? IskraStyle.cyan
         return upgradeRow {
             upgradePortrait(tint: tint) {
-                if let weapon = offer.weapon {
+                if removesOption {
+                    Image(systemName: "minus.circle.fill").font(.system(size: 25, weight: .semibold))
+                } else if let weapon = offer.weapon {
                     gunIcon(weapon, size: 54)
                 } else if let module = offer.module, let art = ChassisArt.partImage(robot: request.robot, module: module) {
                     Image(uiImage: art).resizable().scaledToFit().frame(width: 56, height: 50)
@@ -1478,15 +1901,17 @@ struct RunView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(offer.title.gameLocalized).font(.headline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text(offer.lead)
-                    .font(.subheadline)
-                    .foregroundStyle(IskraStyle.secondary)
-                    .lineLimit(offer.hasDetails && !dynamicTypeSize.isAccessibilitySize ? 2 : nil)
-                    .fixedSize(horizontal: false, vertical: true)
                 if let weapon = offer.weapon {
                     let mark = String(localized: "МК-\(stageLabel(weapon.stage))")
                     let stage = offer.previousStage.flatMap { $0 != weapon.stage ? String(localized: "МК-\(stageLabel($0)) → \(mark)") : nil } ?? mark
-                    upgradeStage("\(slotLabel(weapon.slot).gameLocalized) · \(stage)", tint: tint)
+                    let socket = slotLabel(weapon.slot).gameLocalized
+                    if case .evolve(let sourceWeapon, _) = choice.kind {
+                        let family = sourceWeapon.displayName.gameLocalized
+                        upgradeStage("\(family) · \(stage)", tint: tint,
+                                     spokenLabel: "\(family), \(socket), \(stage)")
+                    } else {
+                        upgradeStage("\(socket) · \(stage)", tint: tint)
+                    }
                 } else if let part = choice.chassisPart {
                     let rank = offer.previousRank > 0 ? String(localized: "МК-\(stageLabel(offer.previousRank))") : "База".gameLocalized
                     upgradeStage(String(localized: "\(part.displayName.gameLocalized) · \(rank) → МК-\(stageLabel(choice.level))"), tint: tint)
@@ -1521,21 +1946,55 @@ struct RunView: View {
     }
 
     private func upgradePortrait<Content: View>(tint: Color, @ViewBuilder content: () -> Content) -> some View {
-        content()
+        let sector = request.startingSupplementalExpedition ?? request.startingSupplementalArena
+        let accent = Color(hex: sector?.definition.palette.accentHex ?? request.map.data.accentHex)
+        let bezel = RoundedRectangle(cornerRadius: 7)
+        return content()
             .foregroundStyle(tint)
             .frame(width: 64, height: 58)
-            .background(IskraStyle.background, in: RoundedRectangle(cornerRadius: 7))
+            .background {
+                // A quiet blueprint grid on the glass, never over the artwork.
+                ZStack {
+                    IskraStyle.background
+                    RadialGradient(colors: [tint.opacity(0.18), .clear], center: .center, startRadius: 4, endRadius: 36)
+                    Path { grid in
+                        for offset in [-16, 0, 16] {
+                            let x = 32 + CGFloat(offset)
+                            let y = 29 + CGFloat(offset)
+                            grid.move(to: CGPoint(x: x, y: 0))
+                            grid.addLine(to: CGPoint(x: x, y: 58))
+                            grid.move(to: CGPoint(x: 0, y: y))
+                            grid.addLine(to: CGPoint(x: 64, y: y))
+                        }
+                    }
+                    .stroke(accent.opacity(0.14), lineWidth: 0.5)
+                }
+                .clipShape(bezel)
+                .allowsHitTesting(false)
+            }
             .overlay {
-                RoundedRectangle(cornerRadius: 7).strokeBorder(IskraStyle.line, lineWidth: 1)
+                bezel.strokeBorder(
+                    LinearGradient(colors: [accent.opacity(0.85), IskraStyle.line, tint.opacity(0.50)],
+                                   startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1
+                )
+                .allowsHitTesting(false)
             }
             .accessibilityHidden(true)
     }
 
-    private func upgradeStage(_ mark: String, tint: Color) -> some View {
-        Text(mark)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(tint)
-            .fixedSize(horizontal: false, vertical: true)
+    private func upgradeStage(_ mark: String, tint: Color, spokenLabel: String? = nil) -> some View {
+        // Preserve the localized label for speech. On compact widths keep a
+        // whole MK transition together rather than dangling the separator.
+        ViewThatFits(in: .horizontal) {
+            Text(mark).fixedSize()
+            Text(mark.replacingOccurrences(of: " · ", with: "\n"))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(tint)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenLabel ?? mark)
     }
 
     private func upgradeRarity(_ rarity: WeaponRarity) -> some View {
@@ -1620,6 +2079,7 @@ struct RunView: View {
         let nextMap = continuationMap(for: result)
         let resultChassis = selectedResultBuild?.chassis ?? presentation.chassis
         let returnsToEditor = request.startingModulePractice != nil || request.readyBuild != nil
+        let showsEarlyDefeatReturn = result.phase == .defeated && !returnsToEditor && bossDuel == nil
         let retryTitle = if bossDuel != nil { "Повторить дуэль" }
             else if request.startingOperation != nil { "Повторить операцию" }
             else if request.isPractice { "Повторить испытание" }
@@ -1664,6 +2124,7 @@ struct RunView: View {
                     .accessibilityIdentifier("retryRun")
             }
         } details: {
+            if showsEarlyDefeatReturn { resultReturnAction }
             if let practice = request.startingModulePractice {
                 moduleReadout(practice)
                     .accessibilityIdentifier("resultPracticeModule")
@@ -1768,6 +2229,7 @@ struct RunView: View {
                 }
                 .buttonStyle(PanelAction())
                 .accessibilityIdentifier("resultShareRunBuild")
+                .accessibilityFocused($focus, equals: .resultBuildShare)
                 Button(action: prepareWorkshopSave) {
                     Label("Сохранить сборку", systemImage: "square.and.arrow.down")
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1783,18 +2245,22 @@ struct RunView: View {
                         .buttonStyle(PanelAction())
                         .accessibilityIdentifier("retryRun")
                 }
-                let returnTitle = if request.startingOperation != nil { "К операциям" }
-                    else if request.startingAbilityTrial != nil { "К испытаниям" }
-                    else if request.startingSupplementalArena != nil { "В конструктор" }
-                    else if request.friendAttempt?.target != nil { "К вызову" }
-                    else if request.isPractice { "Вернуться" }
-                    else { "В ангар" }
-                Button(returnTitle.gameLocalized, action: onReturn)
-                    .buttonStyle(PanelAction())
-                    .accessibilityIdentifier("returnHangar")
+                if !showsEarlyDefeatReturn { resultReturnAction }
             }
         }
         .accessibilityAction(.escape) { onReturn() }
+    }
+
+    private var resultReturnAction: some View {
+        let returnTitle = if request.startingOperation != nil { "К операциям" }
+            else if request.startingAbilityTrial != nil { "К испытаниям" }
+            else if request.startingSupplementalArena != nil { "В конструктор" }
+            else if request.friendAttempt?.target != nil { "К вызову" }
+            else if request.isPractice { "Вернуться" }
+            else { "В ангар" }
+        Button(returnTitle.gameLocalized, action: onReturn)
+            .buttonStyle(PanelAction())
+            .accessibilityIdentifier("returnHangar")
     }
 
     private func retryRun() { onRetry(presentation.buildGoal?.goal) }
@@ -1943,6 +2409,12 @@ struct RunView: View {
     }
 }
 
+private struct ArmoryUpgradeDetail: Identifiable {
+    let id: String
+    let title: String
+    let text: String
+}
+
 private struct ArmoryUpgradeOffer {
     let choice: ArmoryChoice
     let weapon: EquippedWeapon?
@@ -1952,14 +2424,16 @@ private struct ArmoryUpgradeOffer {
 
     var title: String {
         if case .module(let part) = choice.kind { return module?.rankDefinition?.name ?? part.displayName }
+        if case .rankUp(let weapon) = choice.kind {
+            let rank = String(localized: "Ур. \(choice.level)")
+            return "\(weapon.displayName.gameLocalized) · \(rank)"
+        }
         return choice.name
     }
 
     var summary: String { (module?.rankDefinition?.summary ?? choice.summary).gameLocalized }
     var rarity: WeaponRarity? { weapon?.variantDefinition?.rarity ?? module?.edition?.rarity }
     var tint: String? { weapon?.colorHex ?? module?.chassisBranch?.colorHex }
-    var hasDetails: Bool { lead != summary || summary.count > 46 }
-
     var lead: String {
         let sentence = summary.components(separatedBy: ". ").first ?? summary
         switch choice.kind {
@@ -2071,7 +2545,7 @@ private extension BattleTrophyItem {
 }
 
 private enum BattleFocus: Hashable {
-    case pauseButton, pauseTitle, upgradeTitle, hammerDriveTitle, snakeDriveTitle, spiderDriveTitle, resultTitle, buildGoalButton, developmentButton, pauseBuildSave, resultBuildSave
+    case pauseButton, pauseTitle, upgradeTitle, hammerDriveTitle, snakeDriveTitle, spiderDriveTitle, resultTitle, buildGoalButton, developmentButton, pauseBuildSave, resultBuildSave, resultBuildShare
 }
 
 private struct CampaignRouteObjective: Identifiable, Equatable {
@@ -2289,6 +2763,7 @@ private final class RunPresentation: ObservableObject {
     var bossSalvagePending: Bool { hammerSalvagePending || snakeSalvagePending || spiderSalvagePending }
     @Published private(set) var recentHammerDrive: BossSalvageMount?
     @Published private var pendingCommands: Set<CombatCommand> = []
+    @Published private var hasCombatOutcome: Bool
 
     private enum CombatCommand: Hashable {
         case dash, overdrive
@@ -2358,6 +2833,7 @@ private final class RunPresentation: ObservableObject {
         self.campaignProtocol = scene.currentSnapshot.campaignProtocol
         self.campaignProtocolRepairUsed = scene.currentSnapshot.campaignProtocolRepairUsed
         self.hud = scene.currentSnapshot.hud
+        self.hasCombatOutcome = scene.currentSnapshot.result != nil
         self.operation = scene.currentSnapshot.operation
         self.buildGoal = scene.currentSnapshot.buildGoal
         self.loadout = scene.currentSnapshot.loadout
@@ -2410,12 +2886,12 @@ private final class RunPresentation: ObservableObject {
     var hasChoices: Bool { !armoryChoices.isEmpty || !upgrades.isEmpty }
 
     var dashState: CombatAction.State {
-        if chassisAssembly != nil || overdriveTransition != nil || pendingCommands.contains(.dash) { return .locked }
+        if hasCombatOutcome || chassisAssembly != nil || overdriveTransition != nil || pendingCommands.contains(.dash) { return .locked }
         return hud.dashProgress >= 1 ? .ready : .charging(hud.dashProgress)
     }
 
     var overdriveState: CombatAction.State {
-        if chassisAssembly != nil { return .locked }
+        if hasCombatOutcome || chassisAssembly != nil { return .locked }
         if let overdriveTransition { return .transforming(overdriveTransition) }
         if hud.overdriveRemaining > 0 { return .active(hud.overdriveProgress) }
         if pendingCommands.contains(.overdrive) { return .locked }
@@ -2569,6 +3045,9 @@ private final class RunPresentation: ObservableObject {
     }
 
     private func receive(_ snapshot: BattleSnapshot) {
+        // Victory can still animate while the simulation has already ended.
+        let hasOutcome = snapshot.result != nil
+        if hasCombatOutcome != hasOutcome { hasCombatOutcome = hasOutcome }
         if snapshot.hammerSalvagePending != hammerSalvagePending {
             hammerSalvagePending = snapshot.hammerSalvagePending
             hammerSalvageRevealedAt = hammerSalvagePending ? snapshot.visualTime : nil
@@ -2765,8 +3244,77 @@ private struct CombatAction: View {
     let icon: String
     let color: Color
     let state: State
+    var dashStock: DashStock? = nil
+    var promotesActivityGlyph = false
     let accessibilityID: String
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    struct DashStock {
+        let charges: Int
+        let capacity: Int
+    }
+
+    private struct DialPress: ButtonStyle {
+        let tint: Color
+        let diameter: CGFloat
+        let ready: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .background(alignment: .top) {
+                    // Draw behind the existing button, not in its layout. The
+                    // outer rim fits within 59 pt and clears the caption below.
+                    if ready && configuration.isPressed {
+                        Circle().strokeBorder(tint, lineWidth: 1.25)
+                            .frame(width: diameter + 5, height: diameter + 5)
+                            .offset(y: -2.5)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+        }
+    }
+
+    private var reserve: DashStock? {
+        guard let dashStock, dashStock.capacity > 1 else { return nil }
+        return dashStock
+    }
+
+    private var activityGlyph: String? {
+        guard promotesActivityGlyph else { return nil }
+        switch state {
+        case .transforming, .active: return state.badge
+        default: return nil
+        }
+    }
+
+    private var activityIsTransforming: Bool {
+        guard promotesActivityGlyph, case .transforming = state else { return false }
+        return true
+    }
+
+    private var activityIsActive: Bool {
+        guard promotesActivityGlyph, case .active = state else { return false }
+        return true
+    }
+
+    private var controlCaption: String {
+        (isCompact ? compactName ?? name : name).gameLocalized
+    }
+
+    private var controlInputLabels: [Text] {
+        let fullName = name.gameLocalized
+        let caption = controlCaption
+        if caption == fullName { return [Text(verbatim: fullName)] }
+        return [Text(verbatim: caption), Text(verbatim: fullName)]
+    }
+
+    private var accessibilityStatus: String {
+        let status = state.status.gameLocalized
+        guard let reserve else { return status }
+        return String(localized: "\(reserve.charges) из \(reserve.capacity) зарядов. \(status)")
+    }
 
     enum State: Equatable {
         case ready, locked, charging(Double), transforming(Double), active(Double)
@@ -2786,6 +3334,16 @@ private struct CombatAction: View {
             }
         }
 
+        var badge: String? {
+            switch self {
+            case .locked: "lock.fill"
+            case .ready: "checkmark"
+            case .transforming: "sparkles"
+            case .active: "flame.fill"
+            case .charging: nil
+            }
+        }
+
         var status: String {
             switch self {
             case .ready: "Готов"
@@ -2802,37 +3360,97 @@ private struct CombatAction: View {
             VStack(spacing: 3) {
                 ZStack {
                     Circle().fill(IskraStyle.background.opacity(0.94))
+                    Circle().fill(color.opacity(state.emphasized ? 0.115 : 0.025)).padding(4)
                     Circle().strokeBorder(IskraStyle.line, lineWidth: 2)
                     Circle()
                         .trim(from: 0, to: CGFloat(state.progress))
-                        .stroke(color, style: StrokeStyle(lineWidth: state.emphasized ? 4 : 3, lineCap: .round))
+                        .stroke(color, style: StrokeStyle(lineWidth: activityIsTransforming ? 3 : (state.emphasized ? 4 : 3),
+                                                         lineCap: activityIsTransforming ? .butt : .round,
+                                                         dash: activityIsTransforming ? [4, 4] : []))
                         .rotationEffect(.degrees(-90))
-                        .padding(2)
-                    Image(systemName: icon)
-                        .font(.system(size: 21, weight: .semibold))
+                        .padding(activityIsActive ? 6 : 2)
+                    Image(systemName: activityGlyph ?? icon)
+                        .font(.system(size: reserve == nil ? 21 : 18, weight: .semibold))
                         .foregroundStyle(state.emphasized ? color : IskraStyle.secondary)
+                        .offset(y: reserve == nil ? 0 : -5)
+                    if let reserve {
+                        dashCells(reserve)
+                            .offset(y: 10.5)
+                            .accessibilityHidden(true)
+                    }
                 }
-                .frame(width: 53, height: 53)
-                Text((isCompact ? compactName ?? name : name).gameLocalized)
-                    .font(.caption2.weight(.semibold))
+                .frame(width: isCompact ? 50 : 53, height: isCompact ? 50 : 53)
+                .overlay(alignment: .topTrailing) {
+                    if let badge = state.badge, reserve == nil || state != .ready, activityGlyph == nil {
+                        Image(systemName: badge)
+                            .font(.system(size: state == .ready ? 9 : 8, weight: .bold))
+                            .foregroundStyle(state == .ready ? IskraStyle.buttonText
+                                : (state.emphasized ? color : IskraStyle.secondary))
+                            .frame(width: 16, height: 16)
+                            .background(state == .ready ? color : IskraStyle.background, in: Circle())
+                            .overlay {
+                                Circle().strokeBorder(state == .ready ? IskraStyle.background : IskraStyle.line,
+                                                      lineWidth: state == .ready ? 1.5 : 1)
+                            }
+                            .accessibilityHidden(true)
+                    }
+                }
+                Text(controlCaption)
+                    .font((dynamicTypeSize.isAccessibilitySize ? Font.caption : .caption2).weight(.semibold))
                     .foregroundStyle(IskraStyle.ink)
-                    .lineLimit(2)
-                    .minimumScaleFactor(isCompact ? 0.84 : 1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .minimumScaleFactor(isCompact ? 0.87 : 1)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, isCompact ? 3 : 5)
                     .padding(.vertical, 2)
                     .background(IskraStyle.background.opacity(0.90), in: Capsule())
+                    .overlay {
+                        // A nearly closed recharge arc is not a ready action.
+                        // This remains visible when reserve cells replace the tick.
+                        if state == .ready {
+                            Capsule().strokeBorder(color.opacity(0.80), lineWidth: 1)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
             }
             .frame(minWidth: 59, minHeight: 65)
-            .frame(width: isCompact ? 61 : nil)
+            .frame(width: isCompact ? 59 : nil)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DialPress(tint: color, diameter: isCompact ? 50 : 53, ready: state == .ready))
         .disabled(state != .ready)
         .accessibilityLabel(name.gameLocalized)
-        .accessibilityValue(state.status.gameLocalized)
+        .accessibilityValue(accessibilityStatus)
+        .accessibilityInputLabels(controlInputLabels)
         .accessibilityIdentifier(accessibilityID)
+    }
+
+    @ViewBuilder
+    private func dashCells(_ stock: DashStock) -> some View {
+        // The arc reports action readiness, not time until a reserve is filled.
+        // Never derive individual recharge from the arc when a dash is ready.
+        if stock.capacity <= 4 {
+            HStack(spacing: 2) {
+                ForEach(0..<stock.capacity, id: \.self) { index in
+                    let cell = RoundedRectangle(cornerRadius: 1.5)
+                    let filled = index < stock.charges
+                    cell
+                        .fill(filled ? (state == .ready ? color : IskraStyle.secondary) : Color.clear)
+                        .overlay { cell.strokeBorder(IskraStyle.secondary, lineWidth: filled ? 0 : 1.25) }
+                        .frame(width: 6, height: 4.5)
+                }
+            }
+        } else {
+            // Future capacity must not let more cells overflow the dial.
+            Text("\(stock.charges)/\(stock.capacity)")
+                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                .foregroundStyle(IskraStyle.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(width: 30)
+        }
     }
 }
 

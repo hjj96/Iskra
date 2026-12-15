@@ -1,6 +1,72 @@
 {
   "sourceLanguage": "ru",
   "strings": {
+    "Исключить вариант": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banish this offer"
+          }
+        }
+      }
+    },
+    "Геймпад" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gamepad"
+          }
+        }
+      }
+    },
+    "Левый стик или крестовина" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left stick or D-pad"
+          }
+        }
+      }
+    },
+    "Правый бампер · RB / R1" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right bumper · RB / R1"
+          }
+        }
+      }
+    },
+    "Правый триггер · RT / R2" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right trigger · RT / R2"
+          }
+        }
+      }
+    },
+    "Кнопка меню. Нажмите снова, чтобы продолжить." : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu button. Press again to resume."
+          }
+        }
+      }
+    },
     "%@ · %@ · Ур. %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -327,6 +393,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "+1 pulse and +1 pierce"
+          }
+        }
+      }
+    },
+    "+20 прочности, +1 броня": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+20 integrity, +1 armor"
+          }
+        }
+      }
+    },
+    "+20 прочности, регенерация +0,5/с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+20 integrity, +0.5 regeneration/s"
           }
         }
       }
@@ -793,6 +881,17 @@
         }
       }
     },
+    "Будет снято орудие «%@».": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” will be removed."
+          }
+        }
+      }
+    },
     "В бой": {
       "extractionState": "manual",
       "localizations": {
@@ -1141,6 +1240,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Time expired"
+          }
+        }
+      }
+    },
+    "Все крепления": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All mounts"
           }
         }
       }
@@ -1933,6 +2043,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Extended Ammo Box"
+          }
+        }
+      }
+    },
+    "Длительность +15%, заряд овердрайва +15%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+15% duration, +15% Overdrive charge rate"
           }
         }
       }
@@ -3785,6 +3906,17 @@
         }
       }
     },
+    "Назад к креплениям": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to mounts"
+          }
+        }
+      }
+    },
     "Назад по дереву": {
       "extractionState": "manual",
       "localizations": {
@@ -4500,6 +4632,17 @@
         }
       }
     },
+    "Орудие «%@» будет снято: не подходит к креплению «%@».": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” will be removed: incompatible with “%2$@”."
+          }
+        }
+      }
+    },
     "Орудие кампании": {
       "extractionState": "manual",
       "localizations": {
@@ -4925,6 +5068,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "−10% reload time and +15% lightning damage. Lightweight plating costs 20 integrity."
+          }
+        }
+      }
+    },
+    "Перезарядка −8%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−8% cooldown time"
           }
         }
       }
@@ -5996,6 +6150,17 @@
         }
       }
     },
+    "Чтобы выбрать направление, потяните палец слева в нужную сторону и, не отпуская, нажмите «Рывок» справа внизу.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To aim your dash, drag in the chosen direction on the left side. Keep holding while you tap Dash at the bottom right."
+          }
+        }
+      }
+    },
     "Проведите пальцем в левой части поля. Орудие само наводится и стреляет.": {
       "extractionState": "manual",
       "localizations": {
@@ -6245,6 +6410,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "+12 pickup radius."
+          }
+        }
+      }
+    },
+    "Радиус сбора +30%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+30% pickup radius"
           }
         }
       }
@@ -6619,6 +6795,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Robots"
+          }
+        }
+      }
+    },
+    "Рой выпущен": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swarm deployed"
           }
         }
       }
@@ -7173,6 +7360,17 @@
         }
       }
     },
+    "Скорость +10%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10% move speed"
+          }
+        }
+      }
+    },
     "Скорость +18%, радиус сбора +30%. Прочность −20.": {
       "extractionState": "manual",
       "localizations": {
@@ -7180,6 +7378,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "+18% speed and +30% pickup radius. −20 integrity."
+          }
+        }
+      }
+    },
+    "Скорость +6%, перезарядка рывка −20%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+6% move speed, −20% dash recharge time"
           }
         }
       }
@@ -8306,6 +8515,17 @@
         }
       }
     },
+    "Урон +10%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10% damage"
+          }
+        }
+      }
+    },
     "Урон +25%% · %lld с": {
       "extractionState": "manual",
       "localizations": {
@@ -8357,6 +8577,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Damage +6"
+          }
+        }
+      }
+    },
+    "Урон +8%, скорость снарядов +15%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+8% damage, +15% projectile speed"
           }
         }
       }
@@ -8929,6 +9160,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move off center into a gap between the rails"
+          }
+        }
+      }
+    },
+    "Шанс крита +5%, опыт +8%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+5 percentage points to crit chance, +8% experience"
           }
         }
       }

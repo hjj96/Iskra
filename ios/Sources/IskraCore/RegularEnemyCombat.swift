@@ -25,7 +25,10 @@ extension Battle {
                                                                            radius: Self.kamikazeBlastRadius),
                                                  progress: 1 - fuse / Self.kamikazeFuse, isActive: false, kind: .detonation))
             }
-            if unit.kind == .gunner, let target = unit.needleTarget {
+            // Rust Hive escorts use the same genuine target lock as gunners.
+            let rustWingNeedle = map == .rust && unit.kind == .wingdrone && unit.boss == nil
+                && unit.fieldElite == nil && unit.variant == nil
+            if unit.kind == .gunner || rustWingNeedle, let target = unit.needleTarget {
                 let muzzle = needleMuzzle(unit)
                 let gap = target - muzzle
                 let length = min(75, gap.length)

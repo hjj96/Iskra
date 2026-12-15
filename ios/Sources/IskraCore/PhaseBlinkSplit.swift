@@ -32,7 +32,9 @@ public struct PhaseBlinkSplit: Equatable, Sendable {
 
     public let startedAt: Double
     public let origin: Vector2
-    public let destination: Vector2
+    public internal(set) var destination: Vector2
+    public let travelTime: Double
+    public var totalTime: Double { travelTime + Self.settleDuration }
     public let heading: Double
     public internal(set) var elapsed = 0.0
 
@@ -44,19 +46,21 @@ public struct PhaseBlinkSplit: Equatable, Sendable {
         let axisZ: Double
     }
 
-    private let normal: Vector2
+    private var normal: Vector2 {
+        let dx = destination.x - origin.x, dy = destination.y - origin.y
+        let distance = hypot(dx, dy)
+        // The authored bends use screen Y down. Mirror the normal for native world Y up.
+        return distance > 0 ? Vector2(x: dy / distance, y: -dx / distance) : .zero
+    }
     private let parts: [PartMotion]
 
-    init(startedAt: Double, origin: Vector2, destination: Vector2, heading: Double) {
+    init(startedAt: Double, origin: Vector2, destination: Vector2, heading: Double,
+         travelTime: Double = PhaseBlinkSplit.travelDuration) {
         self.startedAt = startedAt
         self.origin = origin
         self.destination = destination
         self.heading = heading
-        let dx = destination.x - origin.x
-        let dy = destination.y - origin.y
-        let distance = hypot(dx, dy)
-        // The authored bends use screen Y down. Mirror the normal for native world Y up.
-        normal = distance > 0 ? Vector2(x: dy / distance, y: -dx / distance) : .zero
+        self.travelTime = travelTime
         var visualRandom = BattleRandom(seed: startedAt.bitPattern)
         parts = PhaseBlinkGroup.allCases.map { group in
             let side = group.rawValue.isMultiple(of: 2) ? -1.0 : 1.0
@@ -75,7 +79,7 @@ public struct PhaseBlinkSplit: Equatable, Sendable {
     }
 
     public func pose(for group: PhaseBlinkGroup, elapsed: Double) -> PhaseBlinkGroupPose {
-        let travel = max(0, min(1, elapsed / Self.travelDuration))
+        let travel = max(0, min(1, elapsed / travelTime))
         let t = origin == destination ? 0 : max(0, min(1, (travel - group.delay) / 0.9))
         let reverse = 1 - t
         let progress = t < 0.5 ? 4 * t * t * t : 1 - 4 * reverse * reverse * reverse

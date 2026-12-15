@@ -283,40 +283,113 @@ struct HangarView: View {
                     .accessibilityIdentifier("openSettings")
                     .accessibilityFocused($pickerFocus, equals: .settings)
             }
+            runSetup
+        }
+    }
+
+    private var protocolPickerTitle: String {
+        ["Кампания", "Протокол"].map(\.gameLocalized).joined(separator: " · ")
+    }
+
+    private var runSetup: some View {
+        let goalName = buildGoal?.name.gameLocalized
+        let protocolName = campaignProtocol?.name.gameLocalized
+        let setupStatus = [
+            (showsRunSetup ? "Развёрнуто" : "Свёрнуто").gameLocalized,
+            goalName.map { "\("Цель сборки".gameLocalized): \($0)" },
+            protocolName.map { "\(protocolPickerTitle): \($0)" }
+        ].compactMap { $0 }.joined(separator: ". ")
+        return VStack(spacing: 7) {
             Button {
                 showsRunSetup.toggle()
             } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "slider.horizontal.3")
-                        .foregroundStyle(IskraStyle.cyan)
-                        .frame(width: 19)
-                        .accessibilityHidden(true)
-                    Text("Цель и протокол").font(.subheadline.weight(.semibold))
-                    Spacer(minLength: 4)
-                    Image(systemName: showsRunSetup ? "chevron.up" : "chevron.down")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(IskraStyle.secondary)
-                        .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 8) {
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Image(systemName: "slider.horizontal.3")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 19, height: 16)
+                                .foregroundStyle(IskraStyle.cyan)
+                                .accessibilityHidden(true)
+                        }
+                        Text("Цель и протокол").font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 4)
+                        Image(systemName: showsRunSetup ? "chevron.up" : "chevron.down")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(showsRunSetup ? IskraStyle.cyan : IskraStyle.secondary)
+                            .accessibilityHidden(true)
+                    }
+                    if !showsRunSetup {
+                        if let goalName {
+                            setupLine("\("Цель сборки".gameLocalized): \(goalName)", symbol: "scope")
+                        }
+                        if let protocolName {
+                            setupLine("\("Кампания".gameLocalized): \(protocolName)", symbol: "shield.lefthalf.filled")
+                        }
+                    }
                 }
             }
             .buttonStyle(PanelAction())
             .accessibilityIdentifier("toggleRunSetup")
-            .accessibilityValue((showsRunSetup ? "Развёрнуто" : "Свёрнуто").gameLocalized)
-            if showsRunSetup {
-                let setup = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(spacing: 7))
-                    : AnyLayout(HStackLayout(alignment: .top, spacing: 7))
-                setup {
-                    choice("Цель сборки", value: buildGoal?.name ?? "Без цели", icon: "scope", id: "openBuildGoal", compact: true) {
-                        showPicker(.buildGoal)
-                    }
-                    .accessibilityFocused($pickerFocus, equals: .buildGoal)
-                    choice("Протокол", value: campaignProtocol?.name ?? "Без протокола", icon: "shield.lefthalf.filled",
-                           id: "openCampaignProtocol", compact: true) { showPicker(.campaignProtocol) }
-                    .accessibilityFocused($pickerFocus, equals: .campaignProtocol)
+            .accessibilityLabel("Цель и протокол")
+            .accessibilityValue(setupStatus)
+            if showsRunSetup { runSetupChoices }
+        }
+    }
+
+    @ViewBuilder
+    private var runSetupChoices: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            setupChoiceColumn
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 7) {
+                    setupGoalButton.fixedSize(horizontal: true, vertical: false)
+                    setupProtocolButton.fixedSize(horizontal: true, vertical: false)
                 }
+                setupChoiceColumn
             }
         }
+    }
+
+    private var setupChoiceColumn: some View {
+        VStack(spacing: 7) {
+            setupGoalButton
+            setupProtocolButton
+        }
+    }
+
+    private var setupGoalButton: some View {
+        choice("Цель сборки", value: buildGoal?.name ?? "Без цели", icon: "scope", id: "openBuildGoal", compact: true) {
+            showPicker(.buildGoal)
+        }
+        .accessibilityFocused($pickerFocus, equals: .buildGoal)
+    }
+
+    private var setupProtocolButton: some View {
+        choice(protocolPickerTitle, value: campaignProtocol?.name ?? "Без протокола", icon: "shield.lefthalf.filled",
+               id: "openCampaignProtocol", compact: true) { showPicker(.campaignProtocol) }
+            .accessibilityFocused($pickerFocus, equals: .campaignProtocol)
+    }
+
+    private func setupLine(_ title: String, symbol: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            // Spare the full icon column for copy at accessibility sizes.
+            if !dynamicTypeSize.isAccessibilitySize {
+                Image(systemName: symbol)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 19, height: 13)
+                    .foregroundStyle(IskraStyle.cyan)
+            }
+            Text(title)
+                .foregroundStyle(IskraStyle.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.caption.weight(.medium))
+        .accessibilityHidden(true)
     }
 
     private func showPicker(_ page: PickerPage) {
@@ -366,6 +439,14 @@ struct HangarView: View {
                 Text("Лом и привод Молота · без зачёта кампании")
                     .foregroundStyle(IskraStyle.secondary)
                     .accessibilityIdentifier("quickSortieRewards")
+                // Quick sortie receives the build goal, not the campaign protocol.
+                if let buildGoal {
+                    Label("\("Цель сборки".gameLocalized): \(buildGoal.name.gameLocalized)", systemImage: "scope")
+                        .foregroundStyle(IskraStyle.cyan)
+                        .accessibilityLabel("Цель сборки")
+                        .accessibilityValue(buildGoal.name.gameLocalized)
+                        .accessibilityIdentifier("quickSortieBuildGoal")
+                }
             }
             .font(.caption)
             .multilineTextAlignment(.center)
@@ -547,12 +628,14 @@ struct HangarView: View {
     private func mapRow(_ map: MapDefinition) -> some View {
         let unlocked = profile.progress.isUnlocked(map.id)
         let isSelected = selectedMap.id == map.id
-        let detail = unlocked ? String(localized: "Рекорд \(profile.progress.bestBosses(on: map.id))/\(map.bosses.count)") : map.availabilityNote
         let accent = Color(hex: map.accentHex)
+        let bossRecord = unlocked && !map.bosses.isEmpty
+            ? CampaignBossRecord(best: profile.progress.bestBosses(on: map.id), total: map.bosses.count, accent: accent)
+            : nil
 
         return listing(
-            name: map.name, detail: detail, available: unlocked, selected: isSelected,
-            accessibilityID: "map-\(map.id.rawValue)",
+            name: map.name, detail: map.availabilityNote, available: unlocked, selected: isSelected,
+            accessibilityID: "map-\(map.id.rawValue)", bossRecord: bossRecord,
             icon: {
                 Group {
                     if let image = UIImage(named: map.id.landmarkArtwork) {
@@ -578,33 +661,28 @@ struct HangarView: View {
     }
 
     private func robotRow(_ robot: RobotDefinition) -> some View {
-        let unlocked = profile.progress.isUnlocked(robot.id)
-        return listing(
-            name: robot.name, detail: unlocked ? "\(robot.role) · \(robot.weaponName)" : robot.availabilityNote,
-            available: unlocked, selected: selectedRobot.id == robot.id,
-            accessibilityID: "robot-\(robot.id.rawValue)",
-            icon: {
-                RobotThumbnail(robot: robot.id)
-                    .frame(width: 56, height: 56)
-                    .accessibilityHidden(true)
-            },
-            action: {
-                profile.selectRobot(robot.id)
-                picker = nil
-            }
-        )
+        RobotPickerCard(robot: robot, unlocked: profile.progress.isUnlocked(robot.id),
+                        selected: selectedRobot.id == robot.id) {
+            profile.selectRobot(robot.id)
+            picker = nil
+        }
     }
 
     @ViewBuilder
     private func listing<Icon: View>(
         name: String, detail: String, available: Bool, selected: Bool,
-        accessibilityID: String, @ViewBuilder icon: () -> Icon, action: @escaping () -> Void
+        accessibilityID: String, bossRecord: CampaignBossRecord? = nil,
+        @ViewBuilder icon: () -> Icon, action: @escaping () -> Void
     ) -> some View {
         let content = HStack(alignment: .center, spacing: 11) {
             icon()
             VStack(alignment: .leading, spacing: 3) {
                 Text(name.gameLocalized).font(.headline.weight(.semibold))
-                Text(detail.gameLocalized).font(.subheadline).foregroundStyle(IskraStyle.secondary)
+                if let bossRecord {
+                    bossRecord
+                } else {
+                    Text(detail.gameLocalized).font(.subheadline).foregroundStyle(IskraStyle.secondary)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if selected || !available {
@@ -633,12 +711,92 @@ struct HangarView: View {
 
     private var controlHelp: some View {
         VStack(alignment: .leading, spacing: 16) {
+            gamepadHelp
             helpLine("Движение", "Проведите пальцем в левой части поля. Орудие само наводится и стреляет.", "hand.draw")
-            helpLine("Рывок", "Нажмите кнопку рывка, чтобы уйти из зоны атаки.", "hare.fill")
+            helpLine("Рывок", "Чтобы выбрать направление, потяните палец слева в нужную сторону и, не отпуская, нажмите «Рывок» справа внизу.", "hare.fill")
             helpLine("Овердрайв", "Когда заряд заполнится, активируйте усиление робота.", "bolt.fill")
             helpLine("Бонусы", "Подбирайте опыт, лом и ремонт. При повышении уровня выберите улучшение.", "diamond.fill")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // Describes the extended-controller bindings already used in RunView.
+    // No detection, pairing prompt or input behavior belongs in this sheet.
+    private var gamepadHelp: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 10) {
+                gamepadHelpLine("Движение", "Левый стик или крестовина", "gamecontroller")
+                gamepadHelpLine("Рывок", "Правый бампер · RB / R1", "hare.fill")
+                gamepadHelpLine("Овердрайв", "Правый триггер · RT / R2", "bolt.fill")
+                gamepadHelpLine("Пауза", "Кнопка меню. Нажмите снова, чтобы продолжить.", "pause.fill")
+            }
+            .padding(.bottom, 8)
+        } label: {
+            Label("Геймпад", systemImage: "gamecontroller")
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .padding(.horizontal, 10)
+        .tint(IskraStyle.cyan)
+        .background(IskraStyle.panel, in: RoundedRectangle(cornerRadius: 9))
+        .accessibilityIdentifier("controlGamepad")
+    }
+
+    private func gamepadHelpLine(_ title: String, _ detail: String, _ icon: String) -> some View {
+        let copy = detail.gameLocalized
+        let tint = icon == "bolt.fill" ? IskraStyle.gold : IskraStyle.cyan
+        return HStack(alignment: .top, spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 19, height: 22)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title.gameLocalized)
+                    .font(.subheadline.weight(.semibold))
+                gamepadBinding(copy, tint: tint)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func gamepadBinding(_ copy: String, tint: Color) -> some View {
+        // Only lift the two exact published suffixes. A translation with
+        // different ordering stays whole. Preserve the full spoken detail.
+        let original = Text(copy)
+            .font(.footnote)
+            .foregroundStyle(IskraStyle.secondary)
+        let separator = " · "
+        if let key = ["RB / R1", "RT / R2"].first(where: { copy.hasSuffix(separator + $0) }),
+           copy.dropLast(key.count + separator.count).contains(where: { !$0.isWhitespace }) {
+            let words = Text(String(copy.dropLast(key.count + separator.count)))
+                .font(.footnote)
+                .foregroundStyle(IskraStyle.secondary)
+                .accessibilityLabel(Text(copy))
+            let chord = Text(verbatim: key)
+                .font(.caption.monospaced().weight(.bold))
+                .foregroundStyle(tint)
+                .fixedSize()
+                .accessibilityHidden(true)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    words.fixedSize()
+                    chord
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 2) {
+                    words.fixedSize(horizontal: false, vertical: true)
+                    chord
+                }
+                original.fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            original.fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func helpLine(_ name: String, _ detail: String, _ symbol: String) -> some View {
@@ -653,6 +811,70 @@ struct HangarView: View {
                 Text(detail.gameLocalized).foregroundStyle(IskraStyle.secondary)
             }
         }
+    }
+}
+
+// Each slot is one boss in the personal best, not a difficulty rating.
+private struct CampaignBossRecord: View {
+    let best: Int
+    let total: Int
+    let accent: Color
+    @Environment(\.dynamicTypeSize) private var size
+
+    private var spokenRecord: String {
+        String(localized: "Боссы") + ". " + String(localized: "Рекорд \(best)/\(total)")
+    }
+
+    var body: some View {
+        Group {
+            if size.isAccessibilitySize || total > 6 || total < 1 || best < 0 || best > total {
+                fullRecord
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        bossTally
+                        HStack(spacing: 3) {
+                            ForEach(0..<total, id: \.self) { index in
+                                let slot = RoundedRectangle(cornerRadius: 1.5)
+                                let beaten = index < best
+                                Group {
+                                    if beaten {
+                                        slot.fill(accent)
+                                    } else {
+                                        slot.strokeBorder(IskraStyle.secondary.opacity(0.82), lineWidth: 1)
+                                    }
+                                }
+                                .frame(width: 8, height: 5)
+                            }
+                        }
+                    }
+                    .fixedSize()
+                    // Drop the decorative slots before asking the record to wrap.
+                    bossTally.fixedSize()
+                    fullRecord
+                }
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(IskraStyle.secondary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenRecord)
+    }
+
+    private var bossTally: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "trophy.fill")
+                .font(.caption2.weight(.semibold))
+            Text("Боссы")
+            Text(verbatim: "\(best.formatted())/\(total.formatted())")
+                .font(.subheadline.monospacedDigit().weight(.semibold))
+                .foregroundStyle(IskraStyle.ink)
+        }
+    }
+
+    private var fullRecord: some View {
+        Text(spokenRecord)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -721,6 +943,117 @@ private struct RobotThumbnail: View {
             Image(systemName: "cpu")
                 .font(.title2)
                 .foregroundStyle(IskraStyle.cyan)
+        }
+    }
+}
+
+private struct RobotPickerCard: View {
+    let robot: RobotDefinition
+    let unlocked: Bool
+    let selected: Bool
+    let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var size
+
+    @Environment(\.layoutDirection) private var direction
+    @ScaledMetric(relativeTo: .subheadline) private var markSize: CGFloat = 18
+
+    private var name: String { robot.name.gameLocalized }
+    private var role: String { robot.role.gameLocalized }
+    private var starter: String {
+        if robot.id.prototype.starter == .randomDamaging {
+            return String(localized: "На старте — случайное орудие")
+        }
+        return robot.weaponName.gameLocalized
+    }
+    private var unlockNote: String { robot.availabilityNote.gameLocalized }
+    private var spokenIdentity: String { [name, role, starter].joined(separator: ", ") }
+
+    var body: some View {
+        if unlocked {
+            Button(action: action) { identity }
+                .buttonStyle(PanelAction())
+                .accessibilityLabel(spokenIdentity)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("robot-\(robot.id.rawValue)")
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                identity
+                Divider().overlay(IskraStyle.line)
+                    .accessibilityHidden(true)
+                Label {
+                    Text(unlockNote)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "lock.fill")
+                }
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(IskraStyle.secondary)
+            }
+            .padding(13)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(IskraStyle.panel.opacity(0.70), in: RoundedRectangle(cornerRadius: 10))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel([spokenIdentity, String(localized: "Недоступно"), unlockNote].joined(separator: ". "))
+            .accessibilityIdentifier("robot-\(robot.id.rawValue)")
+        }
+    }
+
+    private var portrait: some View {
+        let mark = min(22, max(18, markSize))
+        return RobotThumbnail(robot: robot.id)
+            .frame(width: 56, height: 56)
+            .overlay {
+                if unlocked && selected {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(colors: [IskraStyle.cyan, IskraStyle.cyan.opacity(0.35), IskraStyle.cyan],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing),
+                            lineWidth: 1.5
+                        )
+                        .padding(-2)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                // A fixed seat on the thumbnail keeps the name column intact.
+                // The mark stays on the outer edge in both layout directions.
+                if unlocked && selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: mark * 0.52, weight: .bold))
+                        .foregroundStyle(IskraStyle.buttonText)
+                        .frame(width: mark, height: mark)
+                        .background(IskraStyle.cyan, in: Circle())
+                        .overlay { Circle().strokeBorder(IskraStyle.background, lineWidth: 1.5) }
+                        .offset(x: direction == .rightToLeft ? 7 : -7, y: -7)
+                        .allowsHitTesting(false)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+
+    private var identity: some View {
+        let layout = size.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 11))
+        return layout {
+            portrait
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.headline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(role)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(IskraStyle.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Label {
+                    Text(starter)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "scope")
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(IskraStyle.ink)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

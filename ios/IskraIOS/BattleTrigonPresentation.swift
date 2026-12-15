@@ -4,12 +4,80 @@ import UIKit
 
 @MainActor
 final class BattleTrigonPresentation: SKNode {
-    private static let layouts: [String: Layout] = {
+    private static let finishes: [String: FinishBook] = {
         guard let data = NSDataAsset(name: "TrigonFlightGeometry")?.data else { return [:] }
-        return (try? JSONDecoder().decode([String: Layout].self, from: data)) ?? [:]
+        return (try? JSONDecoder().decode([String: FinishBook].self, from: data)) ?? [:]
     }()
 
     private var frames: [Int: FrameNode] = [:]
+    private var mounted: [Int: (style: String, frame: FrameNode)] = [:]
+
+    private static let defaultPalette = [
+        "body": "#283F51", "armor": "#719CAA", "edge": "#101F2C", "core": "#E8FFFF",
+        "contact": "#ACF6ED", "color": "#58DAD4", "wake": "#5CCEFF", "trailCore": "#CFF7FF"
+    ]
+
+    private static func shape(evolution: EvolutionID?, stage: Int, port: Int) -> String {
+        evolution == .longcurve ? "longcurve" : port == 1 ? "secondary" : "rank\(stage)"
+    }
+
+    private static func widthFactor(_ evolution: EvolutionID?, _ stage: Int, _ port: Int) -> Double {
+        evolution == .longcurve ? 1.08 : port == 1 ? 0.81 : 0.86 + Double(min(4, max(1, stage))) * 0.035
+    }
+
+    // The two original socket circuits stay in the rear emitters, independent of the third visual tine.
+    static func socketTracks(tips: [CGPoint], evolution: EvolutionID?, stage: Int, port: Int) -> [[CGPoint]] {
+        guard let pose = TriangleArtProjection(seatTips: tips.map(\.vector)) else { return [] }
+        let span = widthFactor(evolution, stage, port)
+        return [-1.0, 1.0].map { side in
+            Layout.lightGuide(span: span, side: side).map { point in
+                let p = pose.project(lateral: point.lateral, forward: point.forward)
+                return CGPoint(x: p.x, y: p.y)
+            }
+        }
+    }
+
+    private static func makeFrame(evolution: EvolutionID?, stage: Int, port: Int, rarity: WeaponRarity?,
+                                  inFlight: Bool) -> FrameNode {
+        let shape = Self.shape(evolution: evolution, stage: stage, port: port)
+        let palette = Self.finishes[shape]?.palettes[rarity?.rawValue ?? "unfitted"] ?? Self.defaultPalette
+        let span = widthFactor(evolution, stage, port)
+        return FrameNode(layout: Layout.openPrism(span: span), shape: shape,
+                         palette: Self.defaultPalette.merging(palette) { _, fitted in fitted },
+                         secondary: port == 1, inFlight: inFlight)
+    }
+
+    // The long contour is intentionally off-centre on its bracket. The projected
+    // art centroid, not the simulation's latch point, sets thickness on both sides.
+    private static func seatRadius(_ pose: TriangleArtProjection) -> Double {
+        pose.tips.map { hypot($0.x - pose.center.x, $0.y - pose.center.y) }.max() ?? 1
+    }
+
+    func hideMounted() {
+        for entry in mounted.values { entry.frame.isHidden = true }
+    }
+
+    func renderMounted(_ mount: EquippedWeapon, port: Int, tips: [CGPoint], depth: CGFloat,
+                       zoom: CGFloat, reduceMotion: Bool) {
+        guard let pose = TriangleArtProjection(seatTips: tips.map(\.vector)) else { return }
+        let rarity = mount.variantDefinition?.rarity
+        let style = Self.shape(evolution: mount.evolution, stage: mount.stage, port: port) + (rarity?.rawValue ?? "")
+        let frame: FrameNode
+        if let current = mounted[port], current.style == style {
+            frame = current.frame
+        } else {
+            mounted[port]?.frame.removeFromParent()
+            frame = Self.makeFrame(evolution: mount.evolution, stage: mount.stage, port: port, rarity: rarity, inFlight: false)
+            frame.name = "hero-trigon-prism-mounted-\(port)"
+            mounted[port] = (style, frame)
+            addChild(frame)
+        }
+        let radius = Self.seatRadius(pose)
+        frame.isHidden = false
+        frame.zPosition = depth
+        frame.render(pose, tilt: CGPoint(x: 0, y: 1), wake: [], radius: radius, separation: 0,
+                     age: 0, phase: .outbound, cameraScale: zoom, reduceMotion: reduceMotion)
+    }
 
     func wakeIntersects(_ viewport: CGRect, flight: TriangleFlightPresentation, center: CGPoint, padding: CGFloat,
                         groundScale: CGFloat, cameraScale: CGFloat, reduceMotion: Bool) -> Bool {
@@ -34,10 +102,9 @@ final class BattleTrigonPresentation: SKNode {
         if let existing = frames[projectile.id] {
             frame = existing
         } else {
-            let shape = projectile.evolution == .longcurve ? "longcurve" : flight.port == 1 ? "secondary" : "rank\(flight.stage)"
-            guard let layout = Self.layouts[shape],
-                  let palette = layout.palettes[flight.editionRarity?.rawValue ?? "unfitted"] else { return }
-            frame = FrameNode(layout: layout, palette: palette, secondary: flight.port == 1)
+            frame = Self.makeFrame(evolution: projectile.evolution, stage: flight.stage, port: flight.port,
+                                   rarity: flight.editionRarity, inFlight: true)
+            frame.name = "hero-trigon-prism-flight"
             frames[projectile.id] = frame
             addChild(frame)
         }
@@ -62,7 +129,7 @@ final class BattleTrigonPresentation: SKNode {
             let gap = Double(hypot(center.x - dock.center.x, center.y - dock.center.y))
             separation = TriangleArtProjection.separationProgress(distance: gap, reach: reach)
             displayed = seated.blended(toward: flying.projection, flightProgress: separation)
-            let seatedRadius = Double(dock.tips.map { hypot($0.x - dock.center.x, $0.y - dock.center.y) }.max() ?? 0)
+            let seatedRadius = Self.seatRadius(seated)
             displayedRadius = seatedRadius + (radius - seatedRadius) * separation
         }
         let wake = separation < 0.27 ? [] : Self.visibleWake(flight, from: center, before: age,
@@ -135,38 +202,93 @@ private struct BladePlane {
     }
 }
 
-private struct Layout: Decodable {
-    let blocks: [Block]
-    let traces: [Trace]
+// Decode only the authored finishes. Old triangular polygons are not part of this silhouette.
+private struct FinishBook: Decodable {
     let palettes: [String: [String: String]]
 }
 
-private struct Block: Decodable {
+private struct Layout {
+    let span: Double
+    let guides: [[Point]]
+
+    static func lightGuide(span: Double, side: Double) -> [Point] {
+        let width = span * side
+        return [Point(lateral: 0.467 * width, forward: -0.361),
+                Point(lateral: 0.384 * width, forward: -0.201),
+                Point(lateral: 0.306 * width, forward: -0.036)]
+    }
+
+    static func openPrism(span: Double) -> Self {
+        Self(span: span, guides: [-1.0, 1.0].map { side in lightGuide(span: span, side: side) })
+    }
+
+    // Tine zero is the forward housing. The two independent rear housings are
+    // still keyed to the existing launch/latch tracks. The center is actual air.
+    func deployed(_ point: Point, piece: Int, opening: Double) -> Point {
+        if piece == 0 {
+            return Point(lateral: point.lateral, forward: point.forward + 0.055 * opening)
+        }
+        let sign = piece == 1 ? -1.0 : 1.0
+        return Point(lateral: point.lateral + 0.050 * span * sign * opening,
+                     forward: point.forward - 0.014 * opening)
+    }
+
+    func relief(shape: String) -> Relief {
+        let apex: Double, shoulder: Double, crown: Double, shaft: Double
+        switch shape {
+        case "secondary": (apex, shoulder, crown, shaft) = (0.724, 0.606, 0.129, 0.164)
+        case "longcurve": (apex, shoulder, crown, shaft) = (0.886, 0.669, 0.109, 0.213)
+        case "rank4":     (apex, shoulder, crown, shaft) = (0.830, 0.722, 0.165, 0.200)
+        case "rank3":     (apex, shoulder, crown, shaft) = (0.808, 0.692, 0.149, 0.190)
+        case "rank2":     (apex, shoulder, crown, shaft) = (0.774, 0.673, 0.133, 0.177)
+        default:          (apex, shoulder, crown, shaft) = (0.749, 0.645, 0.117, 0.170)
+        }
+        func points(_ pairs: [(Double, Double)], side: Double = 1) -> [Point] {
+            pairs.map { Point(lateral: $0.0 * side * span, forward: $0.1) }
+        }
+        let shaftShoulder = 0.464 + (apex - 0.749) * 0.60
+        let nose = points([(-shaft * 0.47, 0.276), (-shaft, 0.374),
+                           (-shaft * 0.86, shaftShoulder), (-0.063, apex - 0.129), (0, apex),
+                           (0.063, apex - 0.129), (shaft * 0.86, shaftShoulder),
+                           (shaft, 0.374), (shaft * 0.47, 0.276)])
+        let lens = points([(-0.034, 0.420), (0, 0.385), (0.034, 0.420), (0, apex - 0.102)])
+        var panels = [Block(points: nose, depth: 0.21)]
+        var facets = [points([(0, 0.297), (shaft * 0.80, 0.384),
+                              (shaft * 0.70, shaftShoulder), (0.050, apex - 0.132), (0, apex - 0.028)])]
+        var rims = [Array(nose[1...7])]
+        var tips: [Point] = []
+        for side in [-1.0, 1.0] {
+            let cheek = points([(0.186, -0.097), (0.242, 0.058), (0.352, crown),
+                                (0.438, 0.018), (0.524, -0.138), (shoulder, -0.341),
+                                (shoulder - 0.093, -0.458), (0.400, -0.464),
+                                (0.301, -0.353), (0.231, -0.229)], side: side)
+            panels.append(Block(points: cheek, depth: 0.17))
+            facets.append(points([(0.339, 0.074), (0.423, 0.003), (0.508, -0.142),
+                                  (shoulder - 0.029, -0.343), (shoulder - 0.114, -0.416),
+                                  (0.459, -0.260)], side: side))
+            rims.append(Array(cheek[2...7]))
+            tips.append(Point(lateral: 0.345 * side * span, forward: 0.060))
+        }
+        return Relief(panels: panels, facets: facets, rims: rims, lens: lens, tips: tips)
+    }
+}
+
+private struct Point {
+    let lateral: Double
+    let forward: Double
+}
+
+private struct Block {
     let points: [Point]
-    let tone: String
     let depth: Double
 }
 
-private struct Trace: Decodable {
-    enum Kind: String, Decodable { case seam, contact, beam, signal }
-    let points: [Point]
-    let kind: Kind
-}
-
-private struct Point: Decodable {
-    let lateral: Double
-    let forward: Double
-
-    init(lateral: Double, forward: Double) {
-        self.lateral = lateral
-        self.forward = forward
-    }
-
-    init(from decoder: Decoder) throws {
-        var pair = try decoder.unkeyedContainer()
-        lateral = try pair.decode(Double.self)
-        forward = try pair.decode(Double.self)
-    }
+private struct Relief {
+    let panels: [Block]
+    let facets: [[Point]]
+    let rims: [[Point]]
+    let lens: [Point]
+    let tips: [Point]
 }
 
 @MainActor
@@ -184,40 +306,45 @@ private final class FrameNode: SKNode {
     }
 
     private let layout: Layout
+    private let relief: Relief
     private let palette: [String: UIColor]
     private let returnTrailCore: UIColor
     private let secondary: Bool
+    private let trailRoots: [Point]
     private var panels: [PanelNodes] = []
     private var traces: [TraceNodes] = []
     private var trails: [(outer: SKShapeNode, core: SKShapeNode)] = []
+    private lazy var facets = layer(2.2, fill: .iskra(0x21556D))
+    private lazy var rims = layer(2.3, stroke: color("color"))
+    private lazy var lens = layer(2.4, fill: color("color"), stroke: .iskra(0x020B1B))
+    private lazy var lensLight = layer(2.5, fill: color("core"))
     private lazy var leadingEdge = layer(4.9)
     private lazy var leadingCore = layer(4.91)
 
-    init(layout: Layout, palette: [String: String], secondary: Bool) {
+    init(layout: Layout, shape: String, palette: [String: String], secondary: Bool, inFlight: Bool) {
         self.layout = layout
+        self.relief = layout.relief(shape: shape)
         self.palette = palette.compactMapValues(UIColor.iskraHex)
         self.returnTrailCore = Self.highlight(palette["wake"])
         self.secondary = secondary
+        self.trailRoots = layout.guides.compactMap { $0.first }
         super.init()
         zPosition = 32
-        for (index, panel) in layout.blocks.enumerated() {
+        if shape == "longcurve" { facets.fillColor = .iskra(0x965129) }
+        else if secondary { facets.fillColor = .iskra(0x503B8B) }
+        for index in relief.panels.indices {
             let order = CGFloat(index) * 0.01
-            panels.append(PanelNodes(bottom: layer(1 + order, fill: .iskra(0x0A1422)),
-                                     walls: layer(1.005 + order, fill: .iskra(0x162437)),
-                                     top: layer(2 + order, fill: color(panel.tone), stroke: color("edge"))))
+            let shell = UIColor.iskra(index == 0 ? 0x122C48 : 0x0A2137)
+            panels.append(PanelNodes(bottom: layer(1 + order, fill: .iskra(0x030916)),
+                                     walls: layer(1.005 + order, fill: .iskra(0x0C2037)),
+                                     top: layer(2 + order, fill: shell, stroke: .iskra(0x03091A))))
         }
-        for (index, trace) in layout.traces.enumerated() {
-            let outerColor: UIColor
-            switch trace.kind {
-            case .seam: outerColor = color("edge")
-            case .contact: outerColor = color("contact")
-            case .beam, .signal: outerColor = color("color")
-            }
-            let order = CGFloat(index) * 0.01
-            traces.append(TraceNodes(outer: layer(3 + order, stroke: outerColor),
-                                     core: layer(4 + order, stroke: color("core")),
-                                     pulse: layer(5 + order, stroke: .iskra(0xF7FFFF))))
+        for _ in layout.guides {
+            traces.append(TraceNodes(outer: layer(3, stroke: color("color")),
+                                     core: layer(4, stroke: color("core")),
+                                     pulse: layer(5, stroke: .iskra(0xF7FFFF))))
         }
+        guard inFlight else { return }
         for _ in 0..<(secondary ? 6 : 10) {
             let outer = layer(0)
             let core = layer(0.1)
@@ -233,84 +360,131 @@ private final class FrameNode: SKNode {
         position = CGPoint(x: pose.center.x, y: pose.center.y)
         let origin = position
         let unit = min(cameraScale, max(0.4 * cameraScale, CGFloat(radius / 17)))
-        func project(_ point: Point) -> CGPoint {
-            let projected = pose.project(lateral: point.lateral, forward: point.forward)
+        // Deployment is continuous at the seat. Reduced Motion uses the fixed
+        // mounted silhouette in flight rather than animating tines opening.
+        let opening = reduceMotion ? 0 : separation * separation * (3 - 2 * separation)
+        func project(_ point: Point, piece: Int) -> CGPoint {
+            let deployed = layout.deployed(point, piece: piece, opening: opening)
+            let projected = pose.project(lateral: deployed.lateral, forward: deployed.forward)
             return CGPoint(x: CGFloat(projected.x) - origin.x, y: CGFloat(projected.y) - origin.y)
         }
 
-        for (block, nodes) in zip(layout.blocks, panels) {
-            let depth = CGFloat(-radius * block.depth)
-            let top = block.points.map(project)
+        // A rolled, narrow projection must not let the near side wall fill the aperture.
+        // Limit just the underside using the lateral component of its projected depth.
+        let cross = pose.forward.x * pose.sideways.y - pose.forward.y * pose.sideways.x
+        let sidewaysShear = pose.forward.x * Double(tilt.y) - pose.forward.y * Double(tilt.x)
+        let forwardShear = Double(tilt.x) * pose.sideways.y - Double(tilt.y) * pose.sideways.x
+        let sideDrift = abs(sidewaysShear) * radius / max(1e-8, abs(cross))
+        let forwardDrift = abs(forwardShear) * radius / max(1e-8, abs(cross))
+        // The front tine can also cast a side wall along the aim axis. Keep
+        // that wall short enough not to cover the aperture head-on.
+        let maxDepth = min(0.076 * layout.span / max(1e-8, sideDrift),
+                           0.116 / max(1e-8, forwardDrift))
+        // Keep a dark channel even at maximum bank or with a very foreshortened second seat.
+        let lateralWidth = abs(cross) / max(1e-8, hypot(pose.forward.x, pose.forward.y))
+        let railUnit = min(unit, CGFloat(0.078 * layout.span * lateralWidth))
+        for (index, nodes) in panels.enumerated() {
+            let block = relief.panels[index]
+            let depth = CGFloat(-radius * min(block.depth, maxDepth))
+            let top = block.points.map { project($0, piece: index) }
             let bottom = top.map { CGPoint(x: $0.x + tilt.x * depth, y: $0.y + tilt.y * depth) }
             nodes.top.path = polygon(top)
-            nodes.top.lineWidth = 0.92 * unit
+            nodes.top.lineWidth = 0.88 * unit
             nodes.bottom.path = polygon(bottom)
             let walls = CGMutablePath()
             for i in top.indices {
                 let next = (i + 1) % top.count
-                walls.addPath(polygon([top[i], top[next], bottom[next], bottom[i]]), transform: .identity)
+                walls.move(to: top[i])
+                walls.addLine(to: top[next])
+                walls.addLine(to: bottom[next])
+                walls.addLine(to: bottom[i])
+                walls.closeSubpath()
             }
             nodes.walls.path = walls
         }
+        let bevel = CGMutablePath()
+        let silhouette = CGMutablePath()
+        for (index, face) in relief.facets.enumerated() {
+            bevel.addLines(between: face.map { project($0, piece: index) })
+            bevel.closeSubpath()
+            let rim = relief.rims[index]
+            silhouette.move(to: project(rim[0], piece: index))
+            for corner in rim.dropFirst() { silhouette.addLine(to: project(corner, piece: index)) }
+        }
+        facets.path = bevel
+        rims.path = silhouette
+        rims.lineWidth = 0.74 * railUnit
+        rims.alpha = 0.82
+        let jewel = relief.lens.map { project($0, piece: 0) }
+        lens.path = polygon(jewel)
+        lens.lineWidth = 0.64 * railUnit
+        lensLight.path = polygon([jewel[0], jewel[2], jewel[3]])
 
         let returning = phase == .returning
         let speed = phase == .turning ? 3.7 : 2.45
         let cycle = (age * speed).truncatingRemainder(dividingBy: 1)
-        let spark = returning && separation < 1 ? 1 - separation : returning ? 1 - cycle : cycle
-        let sparksVisible = !reduceMotion && separation > 0.65
-        for (trace, nodes) in zip(layout.traces, traces) {
-            let points = trace.points.map(project)
+        // The socket takes over near home; never restart the flight pulse at the dock boundary.
+        let spark = returning ? 1 - cycle : cycle
+        let sparkGain = min(1.0, max(0.0, (separation - 0.65) / 0.35))
+        let sparksVisible = !reduceMotion && sparkGain > 0
+        // Extend only the light, not the geometry. Both guides are exactly the socket path at rest.
+        let extensionGain = reduceMotion ? 0.0 : separation
+        let edge: CGMutablePath? = trails.isEmpty ? nil : CGMutablePath()
+        for (i, nodes) in traces.enumerated() {
+            let piece = i + 1
+            let points = layout.guides[i].map { project($0, piece: piece) }
+            let start = points[2]
+            let tip = project(relief.tips[i], piece: piece)
+            let end = CGPoint(x: start.x + (tip.x - start.x) * CGFloat(extensionGain),
+                              y: start.y + (tip.y - start.y) * CGFloat(extensionGain))
             let path = CGMutablePath()
             path.addLines(between: points)
+            if extensionGain > 0 { path.addLine(to: end) }
             nodes.outer.path = path
-            switch trace.kind {
-            case .seam: nodes.outer.lineWidth = 0.86 * unit
-            case .contact: nodes.outer.lineWidth = 1.7 * unit
-            case .beam, .signal:
-                nodes.outer.strokeColor = color(returning && separation > 0.55 ? "wake" : "color")
-                nodes.outer.lineWidth = (trace.kind == .beam ? 1.97 : 1.58) * unit
-                nodes.core.path = path
-                nodes.core.lineWidth = (trace.kind == .beam ? 0.76 : 0.9) * unit
-            }
-            nodes.pulse.path = trace.kind == .beam && sparksVisible ? pulse(on: points, at: spark) : nil
-            nodes.pulse.lineWidth = 1.2 * unit
+            nodes.outer.lineWidth = 2.10 * railUnit
+            nodes.core.path = path
+            nodes.core.lineWidth = 0.81 * railUnit
+            nodes.pulse.path = sparksVisible ? pulse(on: points, at: spark) : nil
+            nodes.pulse.lineWidth = 1.24 * railUnit
+            nodes.pulse.alpha = CGFloat(sparkGain)
+            // A separate move for each wing prevents a line through the central opening.
+            edge?.move(to: returning ? points[0] : points[1])
+            if !returning { edge?.addLine(to: start) }
+            edge?.addLine(to: returning ? points[1] : end)
         }
-        let edge = CGMutablePath()
-        if returning {
-            // Draw light down the rails toward the fork as the hull settles into its slot.
-            let shift = reduceMotion ? 0 : (1 - separation) * 0.26
-            for side in [-1.0, 1.0] {
-                edge.move(to: project(Point(lateral: side * (0.66 - shift), forward: -0.30 + shift)))
-                edge.addLine(to: project(Point(lateral: side * (0.38 - shift), forward: 0.17 + shift)))
-            }
-        } else {
-            edge.addLines(between: [project(Point(lateral: -0.18, forward: 0.64)),
-                                    project(Point(lateral: 0, forward: 0.92)),
-                                    project(Point(lateral: 0.18, forward: 0.64))])
-        }
+        guard !trails.isEmpty else { return }
         leadingEdge.path = edge
         leadingEdge.strokeColor = color(returning ? "wake" : "color")
-        leadingEdge.lineWidth = (returning ? 1.55 : 2.45) * unit
+        let accentWidth: CGFloat = returning ? 2.34 : 2.65
+        leadingEdge.lineWidth = min(accentWidth * railUnit, CGFloat(0.172 * layout.span * lateralWidth))
         leadingEdge.alpha = CGFloat(separation) * 0.76
         leadingCore.path = edge
         leadingCore.strokeColor = returning ? returnTrailCore : color("core")
-        leadingCore.lineWidth = (returning ? 0.63 : 1.02) * unit
+        leadingCore.lineWidth = (returning ? 0.63 : 1.02) * railUnit
         leadingCore.alpha = CGFloat(separation) * 0.90
 
-        drawTrails(from: pose, wake: wake, origin: origin, separation: separation, width: cameraScale,
-                   returning: returning, reduceMotion: reduceMotion)
+        drawTrails(from: pose, wake: wake, origin: origin, separation: separation, opening: opening,
+                   width: cameraScale, returning: returning, reduceMotion: reduceMotion)
     }
 
-    private func drawTrails(from pose: TriangleArtProjection, wake: [TriangleArtProjection], origin: CGPoint, separation: Double,
-                            width: CGFloat, returning: Bool, reduceMotion: Bool) {
+    private func drawTrails(from pose: TriangleArtProjection, wake: [TriangleArtProjection], origin: CGPoint,
+                            separation: Double, opening: Double, width: CGFloat, returning: Bool, reduceMotion: Bool) {
+        guard !wake.isEmpty else {
+            for trail in trails {
+                trail.outer.isHidden = true
+                trail.core.isHidden = true
+            }
+            return
+        }
         let count = wake.count
         let tint = color(returning ? "wake" : "color")
         let coreTint = returning ? returnTrailCore : color("trailCore")
         let footprint = pose.tips.map { CGPoint(x: $0.x - origin.x, y: $0.y - origin.y) }
         let samples = [pose] + wake
-        let rails = [-0.64, 0.64].map { lateral in
+        let rails = trailRoots.enumerated().map { index, root in
             samples.map { sample -> CGPoint in
-                let point = sample.project(lateral: lateral, forward: -0.39)
+                let tine = layout.deployed(root, piece: index + 1, opening: opening)
+                let point = sample.project(lateral: tine.lateral, forward: tine.forward)
                 return CGPoint(x: point.x - origin.x, y: point.y - origin.y)
             }
         }

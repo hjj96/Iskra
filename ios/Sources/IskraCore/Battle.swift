@@ -192,6 +192,8 @@ public struct TelegraphState: Identifiable, Equatable, Sendable {
     public let kind: BattleTelegraphKind
     /// Gameplay seconds remaining for an active field with a visible lifetime.
     public var activeTimeRemaining: Double? = nil
+    /// Presentation hint for a lane whose damage test sweeps a disk along its segment.
+    public var drawsRoundLaneCaps = false
 }
 
 public enum EnemyAirRaidPose: String, Equatable, Sendable {
@@ -231,6 +233,8 @@ public struct EnemyState: Identifiable, Equatable, Sendable {
     public var arachnaGait: ArachnaGaitPose? = nil
     public var chargerPose: EnemyChargerPose? = nil
     public var workshopBoss: WorkshopBossPresentation? = nil
+    /// Existing hard-stun state for pose selection; does not participate in simulation.
+    public var isHardStunnedForPose = false
 }
 
 public enum WorkshopBossRole: String, Equatable, Sendable {
@@ -447,6 +451,8 @@ public struct BattleVisualEvent: Identifiable, Equatable, Sendable {
     /// Vertical offset from the projected ground position in art points.
     public var altitude = 0.0
     public let bossBreak: BossBreakPresentation?
+    /// Resolved ground sites for a Splitter's actual releases; never stored in a checkpoint.
+    public internal(set) var splitterBirthSites: [Vector2]? = nil
 }
 
 public enum BossPoseStage: String, Equatable, Sendable {
@@ -751,6 +757,7 @@ public struct BattleSnapshot: Equatable, Sendable {
     public let spiderGait: SpiderGaitPose?
     public let spiderLeap: SpiderLeapPose?
     public let phaseBlinkSplit: PhaseBlinkSplit?
+    public let playerDashSplit: PhaseBlinkSplit?
     public let dashAfterimages: [PlayerDashAfterimage]
     public let editionEvents: [CampaignEditionEvent]
     public let editionFinds: [CampaignEditionFind]
@@ -1209,7 +1216,9 @@ private struct BossAttack {
             return DockkeeperBodyPose(side: pair.activeSide(at: signature.beat), pressure: pressure, isClosed: closed, exposure: 0)
         }
 
-        let side: DockkeeperShutterSide = signature.beat.isMultiple(of: 2) ? .left : .right
+        // The grapnel uses the center track; lateral hoists announce shutter plates instead.
+        let side: DockkeeperShutterSide? = if signature.rustMove == .hook { nil }
+            else { signature.beat.isMultiple(of: 2) ? .left : .right }
         return DockkeeperBodyPose(side: side, pressure: closed ? 1 : 0.52 * pose.progress, isClosed: closed, exposure: 0)
     }
 
@@ -1490,6 +1499,7 @@ public final class Battle {
     var dashRemaining = 0.0
     private var dashPoseRemaining = 0.0
     private var phaseBlinkSplit: PhaseBlinkSplit?
+    private var playerDashSplit: PhaseBlinkSplit?
     private var chassisAssemblies: [ChassisAssembly] = []
     private var chassisAssemblyCommit: ChassisAssemblyCommit?
     private var discoveredChassisAssemblies: Set<String>
@@ -1659,7 +1669,9 @@ public final class Battle {
                            $0.presentation(at: time, headAssembly: bossAssemblyProgress(actorID: $0.parent))
                        }, variant: enemy.variant?.snapshot(at: time), activeStatuses: enemy.combatStatuses(at: time),
                        arachnaGait: arachnaGait(for: enemy), chargerPose: enemy.charge?.pose(at: time),
-                       workshopBoss: workshopBossPresentation(for: enemy))
+                       workshopBoss: workshopBossPresentation(for: enemy),
+                       isHardStunnedForPose: map == .cryo && enemy.kind == .shielder && enemy.boss == nil
+                           && enemy.fieldElite == nil && enemy.variant == nil && enemy.health > 0 && enemy.stun > 0)
         }
         let skyguardTargetLock = armory.skyguardTargetLock.flatMap { lock in
             lock.expiresAt > time && living.contains { $0.id == lock.targetID && $0.health > 0 } ? lock : nil
@@ -1681,6 +1693,8 @@ public final class Battle {
             PickupState(id: $0.id, kind: $0.kind, position: $0.position.vector, isLargeTrophy: $0.isLargeTrophy)
         }
         let warnings = battleTelegraphs() + campaignEncounterTelegraphs
+        // The final Cryo wreck holds its last frame; Matriarch webs no longer affect movement after victory.
+        let showsMatriarchWebs = phase != .victory || map != .cryo || defeatedBossIDs.last != .arachna
         let dashProgress = 1 - max(0, min(1, (dashPoseRemaining - Self.dashSettleDuration) / dashDuration))
         let poseProgress = overdriveIntro.map { $0 / Self.overdriveIntroDuration } ?? (overdriveRemaining > 0 ? 1 : 0)
         let editionComparison: CampaignEditionComparison?
@@ -1702,8 +1716,10 @@ public final class Battle {
                               playerHeading: facing.direction, playerOrientation: orientationMotion.pose,
                               playerRadius: Self.playerRadius, playerShot: playerShot,
                               enemies: living, fieldCaches: caches,
-                              projectiles: visuals, pickups: found, telegraphs: warnings,
-                              webGlobFlights: bossResidues.webGlobFlights(at: time), coreShieldLinks: shieldLinks,
+                              projectiles: visuals, pickups: found,
+                              telegraphs: showsMatriarchWebs ? warnings : warnings.filter { $0.kind != .web },
+                              webGlobFlights: showsMatriarchWebs ? bossResidues.webGlobFlights(at: time) : [],
+                              coreShieldLinks: shieldLinks,
                               hazards: worldHazards.map { $0.state(at: time) }, obstacles: worldObstacles,
                               campaignRoute: campaignRoute?.snapshot(at: position, firstBossPending: firstCampaignBossPending),
                               upgradeChoices: choices,
@@ -1737,6 +1753,7 @@ public final class Battle {
                               },
                               spiderLeap: dashRemaining > 0 ? chassisCombat.spiderLeap?.sample(at: time) : nil,
                               phaseBlinkSplit: phaseBlinkSplit,
+                              playerDashSplit: playerDashSplit,
                               dashAfterimages: dashAfterimageTrail.samples,
                               editionEvents: editionEvents, editionFinds: campaignEditions.finds,
                               editionReserve: campaignEditions.reserve, editionComparison: editionComparison,
@@ -2050,6 +2067,7 @@ public final class Battle {
             if dash && dashCharges > 0 && dashRemaining <= 0 {
                 dashFacing = input.normalized(or: facing)
                 let takeoff = position
+                playerDashSplit = nil
                 beginChassisDash(direction: dashFacing)
                 let blink = tryChassisPhaseBlink(direction: dashFacing) {
                     resolvePlayerPosition($0)
@@ -2072,7 +2090,23 @@ public final class Battle {
                     beginsPhaseBlink = true
                 } else {
                     phaseBlinkSplit = nil
-                    if chassisCombat.spiderLeap != nil { dashAfterimageTrail.beginSpiderLeap() }
+                    if chassisCombat.spiderLeap != nil {
+                        dashAfterimageTrail.beginSpiderLeap()
+                    } else {
+                        // This forecast only serves the six visible pieces; the real
+                        // position is still set exclusively by the movement tick below.
+                        var seat = takeoff
+                        var travel = dashDuration
+                        let speed = 640 * (chassisBuild?.dashSpeedMultiplier ?? 1)
+                        while travel > 1e-8 {
+                            let dt = min(travel, 1.0 / 60)
+                            seat = resolvePlayerPosition(seat + dashFacing * (speed * dt))
+                            travel -= dt
+                        }
+                        playerDashSplit = PhaseBlinkSplit(startedAt: visualTime, origin: takeoff.vector,
+                                                          destination: seat.vector, heading: dashFacing.direction,
+                                                          travelTime: dashDuration)
+                    }
                 }
                 dashRemaining = blink ? 0 : dashDuration
                 dashPoseRemaining = blink ? 0 : dashDuration + Self.dashSettleDuration
@@ -2872,6 +2906,13 @@ public final class Battle {
                                                 gameplayTime: time, visualTime: visualTime)
         }
         dashRemaining = max(0, dashRemaining - dt)
+        if var split = playerDashSplit {
+            split.elapsed += dt
+            if dashStep > 0, dashRemaining <= 1e-8 {
+                split.destination = position.vector
+            }
+            playerDashSplit = split.elapsed < split.totalTime ? split : nil
+        }
         dashPoseRemaining = max(0, dashPoseRemaining - dt)
         if movement.length > 0.12 { facing = movement.normalized() }
         let displacement = position - previousPosition
@@ -4264,6 +4305,7 @@ extension Battle {
             let bossBreak = enemy.boss.map { BossBreakPresentation(actorID: enemy.id, boss: $0, parentID: nil) }
             emitVisualEvent(enemy.boss == nil ? .enemyBreak : .bossBreak, at: enemy.position,
                             heading: enemy.heading, radius: enemy.radius, bossBreak: bossBreak)
+            let breakEventID = nextVisualEventID
             if workshopTrial != nil || supplementalArenaDirector != nil {
                 if let boss = enemy.boss {
                     if boss == .twins {
@@ -4332,9 +4374,19 @@ extension Battle {
             } else if let kind = enemy.kind {
                 resolveEnemyVariantDeath(enemy)
                 if kind == .splitter {
+                    var birthSites: [Vector2] = []
                     for child in 0..<3 where units.count < 68 {
                         let offset = BattlePoint(angle: Double(child) * 2 * .pi / 3) * 13
+                        let before = units.count
                         deployEnemy(.mini, at: enemy.position + offset)
+                        if units.count == before + 1, let mini = units.last, mini.kind == .mini {
+                            birthSites.append(mini.position.vector)
+                        }
+                    }
+                    if !birthSites.isEmpty, let eventIndex = visualEvents.lastIndex(where: { $0.id == breakEventID }) {
+                        // Attach art facts to the original break, even if a variant
+                        // discharges after it. Don't allocate an event or another ID.
+                        visualEvents[eventIndex].splitterBirthSites = birthSites
                     }
                 }
                 if kind == .nest {
@@ -5284,6 +5336,10 @@ private extension Battle {
         }
         let cryo = attack.cryoBaseline?.presentation
         let active = cryo?.isDamageActive ?? attack.fired
+        // Foundry's whirl ring announces a launch, not a lingering floor hazard.
+        // Keep the distinct Orbit routine as authored; its windup can share the release tick.
+        if active, attack.boss == .reaper, supplementalExpeditionDirector?.id == .foundry,
+           attack.signature?.supplementalMove == .whirl { return marks }
         let showsArachnaLeap = attack.usesArachnaLeapPresentation(on: map)
         if active, let followUp = attack.signature?.campaignFollowUp {
             let ordinaryReaperDash = followUp == .dash && attack.isCampaignReaperRoutine(on: map)
@@ -5310,8 +5366,12 @@ private extension Battle {
                 isActive = attack.time + 1e-8 >= impact
                 progress = min(1, attack.time / impact)
             }
+            // The campaign Hammer's rush uses a swept circle, not a square-ended lane.
+            let roundCaps = map == .rust && supplementalExpeditionDirector == nil && !isSandbox
+                && attack.boss == .hammer && attack.hammer?.move == .charge && attack.reach > 0
             marks.append(TelegraphState(id: warning.id, shape: shape,
-                                        progress: progress, isActive: isActive, kind: warning.kind))
+                                        progress: progress, isActive: isActive, kind: warning.kind,
+                                        drawsRoundLaneCaps: roundCaps))
         }
         return marks
     }
@@ -6493,10 +6553,13 @@ private extension Battle {
             }
         case .coreBrood where firstFrame:
             let ceiling = usesHiveCoreCycle ? CampaignEncounterDirector.campaignCeiling : SupplementalExpeditionDirector.actorCeiling
+            let beforeLaunch = units.count
             for _ in 0..<HiveCoreCombat.broodCount where units.count < ceiling {
                 let direction = BattlePoint(angle: random.between(0, 2 * .pi))
                 deployEnemy(.swarm, at: boss.position + direction * HiveCoreCombat.broodRadius, allowsVariant: false)
             }
+            // Report the release during the existing opening, not on a cast blocked by the cap.
+            if usesHiveCoreCycle, units.count > beforeLaunch { attack.recoveryTitle = "Рой выпущен" }
         case .coreSweep where elapsed + 1e-8 >= attack.activeDuration && signature.rustEmissions == 0:
             signature.rustEmissions = 1
             fireCoreSweepExit(from: boss)

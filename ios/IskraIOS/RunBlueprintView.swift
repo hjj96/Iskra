@@ -352,11 +352,16 @@ struct RunBlueprintView: View {
         let mark = [mk(module.rank), rarity?.displayName.gameLocalized].compactMap { $0 }.joined(separator: " · ")
         return Button { path.append(.module(item.id)) } label: {
             tile(icon: moduleIcon(item.id), fallback: "cpu", caption: item.id.displayName,
-                 title: module.chassisBranch?.name ?? module.rankDefinition?.name ?? "База", mark: module.rank > 0 ? mark : nil,
+                 title: installedModuleTitle(module), mark: module.rank > 0 ? mark : nil,
                  color: rarity.map { Color(hex: $0.colorHex) } ?? IskraStyle.cyan)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("runBlueprintModule-\(item.id.rawValue)")
+    }
+
+    private func installedModuleTitle(_ module: ChassisModule) -> String {
+        // The rank is the installed part; the branch describes its progression path.
+        module.rankDefinition?.name ?? module.chassisBranch?.name ?? "База"
     }
 
     private func tile(icon: String?, fallback: String, caption: String, title: String,
@@ -551,9 +556,12 @@ struct RunBlueprintView: View {
     private func moduleRoute(_ item: RunBlueprint.Module) -> some View {
         let module = item.module
         let blocked = !item.branches.isEmpty && item.branches.allSatisfy { locked($0.status) }
-        subject(icon: moduleIcon(item.id), title: module.chassisBranch?.name ?? module.rankDefinition?.name ?? "База",
-                detail: module.edition?.name, next: item.nextStep, rank: module.rank,
-                limit: ChassisBuild.maxRank, blocked: blocked)
+        let title = installedModuleTitle(module)
+        let branch = module.chassisBranch?.name
+        let detail = module.edition?.name ?? (branch == title ? nil : branch)
+        subject(icon: moduleIcon(item.id), title: title,
+                detail: detail, next: item.nextStep, nextRankSummary: item.nextBaseRankSummary,
+                rank: module.rank, limit: ChassisBuild.maxRank, blocked: blocked)
         section("Ветки", count: mk(ChassisBuild.branchRank))
         VStack(spacing: 0) {
             ForEach(item.branches, id: \.goal) { progress in
@@ -672,8 +680,8 @@ struct RunBlueprintView: View {
 
     // MARK: - Diagram components
 
-    private func subject(icon: String, title: String, detail: String?, next: String, rank: Int,
-                         limit: Int, blocked: Bool) -> some View {
+    private func subject(icon: String, title: String, detail: String?, next: String,
+                         nextRankSummary: String? = nil, rank: Int, limit: Int, blocked: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 artwork(icon, size: 52)
@@ -695,6 +703,12 @@ struct RunBlueprintView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(blocked ? IskraStyle.gold : IskraStyle.ink)
                 .fixedSize(horizontal: false, vertical: true)
+            if let nextRankSummary {
+                Text(nextRankSummary.gameLocalized)
+                    .font(.subheadline)
+                    .foregroundStyle(IskraStyle.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

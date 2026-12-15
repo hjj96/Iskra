@@ -96,11 +96,20 @@ public struct RunBlueprint: Equatable, Sendable {
         public let module: ChassisModule
         public let branches: [BuildGoalProgress]
         public let nextStep: String
+        /// What an ordinary MK-I/II rank grants if obtained, not whether it will be offered.
+        public let nextBaseRankSummary: String?
 
         fileprivate init(module: ChassisModule, branches: [BuildGoalProgress], tracker: DevelopmentProgress) {
             self.module = module
             self.branches = branches
             let status = tracker.status(for: .part(module.part))
+            let next = module.rank + 1
+            if next < ChassisBuild.branchRank, tracker.mode != .practice, status.detail == nil,
+               status.state == .inProgress || status.state == .offered {
+                nextBaseRankSummary = ChassisModule(part: module.part, rank: next)?.rankDefinition?.summary
+            } else {
+                nextBaseRankSummary = nil
+            }
             if let detail = status.detail {
                 nextStep = detail
             } else if status.state == .reached {
