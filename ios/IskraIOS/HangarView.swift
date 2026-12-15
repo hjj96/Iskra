@@ -69,6 +69,8 @@ struct HangarNavigation: View {
 struct HangarView: View {
     @ObservedObject var profile: PilotProfile
     @ObservedObject var settings: GameSettingsStore
+    @Binding var campaignSelected: Bool
+    let coveredByParent: Bool
     let buildGoal: BuildGoal?
     let chassisAchievements: Set<String>
     let selectBuildGoal: (BuildGoal?) -> Bool
@@ -92,11 +94,15 @@ struct HangarView: View {
     @State private var showsDevelopment = false
     @State private var showsCampaignGuide = false
     @State private var showsExpeditions = false
-    @State private var showsRunSetup = false
+    @State private var startingNew = false
     @State private var pendingExpedition: SupplementalSectorID?
     @AccessibilityFocusState private var pickerFocus: PickerPage?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .body) private var minimumStageHeight: CGFloat = 166
+    @ScaledMetric(relativeTo: .body) private var minimumStageHeight: CGFloat = 215
+
+    private var stageCovered: Bool {
+        coveredByParent || picker != nil || showsDevelopment || showsCampaignGuide || showsExpeditions || isRestoringRun
+    }
 
     private var selectedRobot: RobotDefinition { profile.progress.selectedRobot.data }
     private var selectedMap: MapDefinition { profile.progress.selectedMap.data }
@@ -105,7 +111,7 @@ struct HangarView: View {
         GeometryReader { proxy in
             if proxy.size.width >= 720, proxy.size.height >= 485 {
                 HStack(spacing: 30) {
-                    RobotStage(assembly: stageAssembly, isCovered: picker != nil, motion: settings.value.motion)
+                    RobotStage(assembly: stageAssembly, isCovered: stageCovered, motion: settings.value.motion)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     ScrollView {
                         VStack(spacing: 16) {
@@ -126,9 +132,8 @@ struct HangarView: View {
                 ScrollView {
                     VStack(spacing: 11) {
                         header
-                        RobotStage(assembly: stageAssembly, isCovered: picker != nil, motion: settings.value.motion)
-                            .frame(height: min(445, max(minimumStageHeight, proxy.size.height - 288))
-                                   + (stageAssembly.draft == nil ? 0 : 42))
+                        RobotStage(assembly: stageAssembly, isCovered: stageCovered, motion: settings.value.motion)
+                            .frame(height: min(445, max(minimumStageHeight, proxy.size.height - (campaignSelected ? 390 : 367))))
                         choices
                         if !profile.isSavingAvailable { TemporaryProgressNotice() }
                         if !pinLaunchControls { launchControls }
@@ -168,6 +173,8 @@ struct HangarView: View {
                             .presentationDetents([.large])
                             .presentationDragIndicator(.visible)
                     }
+                case .bestiary:
+                    EncounterNotebookView(profile: profile)
                 case .settings:
                     SettingsView(settings: settings)
                 case .buildGoal:
@@ -179,7 +186,7 @@ struct HangarView: View {
                     CampaignProtocolPicker(selected: campaignProtocol, unlocked: profile.progress.unlockedCampaignProtocols,
                                            mastery: profile.progress.campaignProtocolMastery,
                                            select: selectCampaignProtocol)
-                case .maps, .robots, .controls:
+                case .maps, .robots, .controls, .sortie:
                     pickerSheet(page)
                 }
             }
@@ -189,11 +196,12 @@ struct HangarView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 9) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
+            : AnyLayout(HStackLayout(spacing: 9))
+        return layout {
             HStack(spacing: 5) {
-                Image(systemName: "bolt.fill")
-                    .font(.subheadline.weight(.bold))
-                    .accessibilityHidden(true)
+                BlueprintMark().frame(width: 24, height: 24)
                 Text("ИСКРА")
                     .font(.system(.title2, design: .monospaced, weight: .heavy))
                     .tracking(1.7)
@@ -201,122 +209,131 @@ struct HangarView: View {
             .foregroundStyle(IskraStyle.cyan)
             .accessibilityLabel("Протокол Искра")
             .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: 10)
-            Button {
-                showPicker(.upgrades)
-            } label: {
-                Label { Text(profile.progress.scrap.formatted()) } icon: { FieldLootIcon(.scrap) }
-                    .font(.subheadline.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(IskraStyle.gold)
-                    .padding(.horizontal, 10)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .background(IskraStyle.panel, in: RoundedRectangle(cornerRadius: 10))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Улучшения за лом")
-            .accessibilityValue(profile.progress.scrap.formatted())
-            .accessibilityIdentifier("permanentUpgrades")
-            .accessibilityFocused($pickerFocus, equals: .upgrades)
-            Button {
-                showPicker(.controls)
-            } label: {
-                Image(systemName: "questionmark")
-            }
-            .buttonStyle(IconAction())
-            .accessibilityLabel("Управление")
-            .accessibilityIdentifier("controlHelp")
-            .accessibilityFocused($pickerFocus, equals: .controls)
-        }
-        .frame(minHeight: 44)
-    }
-
-    private var choices: some View {
-        VStack(spacing: 7) {
-            let roster = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 7))
-                : AnyLayout(HStackLayout(spacing: 7))
-            roster {
-                choice("Робот", value: selectedRobot.name, icon: "cpu", id: "pickRobot", compact: true) { showPicker(.robots) }
-                    .accessibilityFocused($pickerFocus, equals: .robots)
-                Button(action: openReadyBuilds) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "square.grid.2x2")
-                            .foregroundStyle(IskraStyle.cyan)
-                            .frame(width: 19)
-                            .accessibilityHidden(true)
-                        Text("Готовые сборки")
-                            .font(.subheadline.weight(.semibold))
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
-                    }
-                    .frame(minHeight: 36)
-                }
-                .buttonStyle(PanelAction())
-                .accessibilityHint("Открывает собранных роботов для испытания и примерки")
-                .accessibilityIdentifier("openHangarReadyBuilds")
-            }
-            HStack(spacing: 7) {
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+            .layoutPriority(1)
+            HStack(spacing: 9) {
+                Spacer(minLength: 0)
                 Button {
-                    showPicker(.abilities)
+                    showPicker(.upgrades)
                 } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "book.closed")
-                            .foregroundStyle(IskraStyle.cyan)
-                            .frame(width: 19)
-                            .accessibilityHidden(true)
-                        Text("Все способности").font(.subheadline.weight(.semibold))
-                        Spacer(minLength: 4)
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(IskraStyle.secondary)
-                            .accessibilityHidden(true)
-                    }
+                    Label { Text(profile.progress.scrap.formatted()) } icon: { FieldLootIcon(.scrap) }
+                        .font(.subheadline.monospacedDigit().weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .foregroundStyle(IskraStyle.gold)
+                        .padding(.horizontal, 10)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .background(IskraStyle.panel, in: RoundedRectangle(cornerRadius: 10))
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(PanelAction())
-                .accessibilityIdentifier("openAbilityIndex")
-                .accessibilityFocused($pickerFocus, equals: .abilities)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Улучшения за лом")
+                .accessibilityValue(profile.progress.scrap.formatted())
+                .accessibilityIdentifier("permanentUpgrades")
+                .accessibilityFocused($pickerFocus, equals: .upgrades)
+                Button {
+                    showPicker(.controls)
+                } label: {
+                    Image(systemName: "questionmark")
+                }
+                .buttonStyle(IconAction())
+                .accessibilityLabel("Управление")
+                .accessibilityIdentifier("controlHelp")
+                .accessibilityFocused($pickerFocus, equals: .controls)
                 Button { showPicker(.settings) } label: { Image(systemName: "gearshape") }
                     .buttonStyle(IconAction())
                     .accessibilityLabel("Настройки")
                     .accessibilityIdentifier("openSettings")
                     .accessibilityFocused($pickerFocus, equals: .settings)
             }
-            Button {
-                showsRunSetup.toggle()
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "slider.horizontal.3")
-                        .foregroundStyle(IskraStyle.cyan)
-                        .frame(width: 19)
-                        .accessibilityHidden(true)
-                    Text("Цель и протокол").font(.subheadline.weight(.semibold))
-                    Spacer(minLength: 4)
-                    Image(systemName: showsRunSetup ? "chevron.up" : "chevron.down")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(IskraStyle.secondary)
-                        .accessibilityHidden(true)
+        }
+        .frame(minHeight: 44)
+    }
+
+    private var choices: some View {
+        VStack(spacing: 4) {
+            let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 4),
+                                count: dynamicTypeSize.isAccessibilitySize ? 2 : 4)
+            LazyVGrid(columns: columns, spacing: 6) {
+                shortcut(selectedRobot.name, icon: "cpu", id: "pickRobot") { showPicker(.robots) }
+                    .accessibilityLabel("Робот")
+                    .accessibilityValue(selectedRobot.name.gameLocalized)
+                    .accessibilityFocused($pickerFocus, equals: .robots)
+                shortcut("Сборки", icon: "square.stack.3d.up", id: "openHangarReadyBuilds", action: openReadyBuilds)
+                    .accessibilityLabel("Готовые сборки")
+                    .accessibilityHint("Открывает собранных роботов для испытания и примерки")
+                shortcut("Модули", icon: "square.grid.2x2", id: "openAbilityIndex") { showPicker(.abilities) }
+                    .accessibilityLabel("Модули и способности")
+                    .accessibilityFocused($pickerFocus, equals: .abilities)
+                shortcut("Бестиарий", icon: "book.closed", id: "openHangarBestiary") { showPicker(.bestiary) }
+                    .accessibilityFocused($pickerFocus, equals: .bestiary)
+            }
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 4))
+                : AnyLayout(HStackLayout(spacing: 14))
+            layout {
+                setupLink(buildGoal?.name, fallback: "Цель сборки", icon: "scope", page: .buildGoal)
+                    .accessibilityValue((buildGoal?.name ?? "Без цели").gameLocalized)
+                    .accessibilityIdentifier("openBuildGoal")
+                if campaignSelected {
+                    setupLink(campaignProtocol?.name, fallback: "Протокол", icon: "shield.lefthalf.filled", page: .campaignProtocol)
+                        .accessibilityValue((campaignProtocol?.name ?? "Без протокола").gameLocalized)
+                        .accessibilityIdentifier("openCampaignProtocol")
+                }
+                if let openGallery {
+                    Button(action: openGallery) { Label("Галерея", systemImage: "rectangle.stack.person.crop") }
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Галерея сборок")
+                        .accessibilityIdentifier("openGallery")
                 }
             }
-            .buttonStyle(PanelAction())
-            .accessibilityIdentifier("toggleRunSetup")
-            .accessibilityValue((showsRunSetup ? "Развёрнуто" : "Свёрнуто").gameLocalized)
-            if showsRunSetup {
-                let setup = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(spacing: 7))
-                    : AnyLayout(HStackLayout(alignment: .top, spacing: 7))
-                setup {
-                    choice("Цель сборки", value: buildGoal?.name ?? "Без цели", icon: "scope", id: "openBuildGoal", compact: true) {
-                        showPicker(.buildGoal)
-                    }
-                    .accessibilityFocused($pickerFocus, equals: .buildGoal)
-                    choice("Протокол", value: campaignProtocol?.name ?? "Без протокола", icon: "shield.lefthalf.filled",
-                           id: "openCampaignProtocol", compact: true) { showPicker(.campaignProtocol) }
-                    .accessibilityFocused($pickerFocus, equals: .campaignProtocol)
-                }
+            .font(.subheadline.weight(.semibold))
+            if selectedRobot.id.prototype.starter == .randomDamaging {
+                Text("На старте — случайное орудие").font(.caption).foregroundStyle(IskraStyle.secondary)
             }
         }
+    }
+
+    private func setupLink(_ title: String?, fallback: String, icon: String, page: PickerPage) -> some View {
+        Button { showPicker(page) } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon).accessibilityHidden(true)
+                Text((title ?? fallback).gameLocalized)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.center)
+                Image(systemName: "chevron.down").font(.caption2.weight(.bold)).accessibilityHidden(true)
+            }
+            .foregroundStyle(title == nil ? IskraStyle.secondary : IskraStyle.cyan)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(fallback.gameLocalized)
+        .accessibilityFocused($pickerFocus, equals: page)
+    }
+
+    private func shortcut(_ title: String, icon: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(IskraStyle.cyan)
+                    .frame(height: 22)
+                    .accessibilityHidden(true)
+                Text(title.gameLocalized)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.86)
+            }
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background(IskraStyle.panel.opacity(0.66), in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
     }
 
     private func showPicker(_ page: PickerPage) {
@@ -335,11 +352,19 @@ struct HangarView: View {
         openedPicker = nil
     }
 
+    // Keep a single primary action. Opening mode details never starts or replaces a run.
     private var launchControls: some View {
-        VStack(spacing: 7) {
-            if let savedRun {
+        VStack(spacing: 6) {
+            if let recoveryWarning {
+                Text(recoveryWarning.gameLocalized).font(.footnote).foregroundStyle(IskraStyle.gold)
+            }
+            if let savedRun, !startingNew || isRestoringRun {
                 let map = savedRun.setup.map.data.name
                 let mode = (savedRun.setup.isQuickSortie ? "Быстрая вылазка" : map).gameLocalized
+                Text("\(mode) · \(IskraStyle.elapsed(savedRun.elapsed)) · Ур. \(savedRun.level)")
+                    .font(.subheadline.monospacedDigit().weight(.medium))
+                    .foregroundStyle(IskraStyle.secondary)
+                    .accessibilityIdentifier("savedRunSummary")
                 if isRestoringRun {
                     ProgressView("Восстановление вылазки…")
                         .accessibilityIdentifier("restoringSavedRun")
@@ -348,51 +373,107 @@ struct HangarView: View {
                     Button("Продолжить вылазку", action: continueRun)
                         .buttonStyle(PrimaryAction())
                         .accessibilityIdentifier("resumeSavedRun")
+                    Button("Новая игра") { startingNew = true }
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("chooseNewRun")
                 }
-                Text("\(mode) · \(IskraStyle.elapsed(savedRun.elapsed)) · Ур. \(savedRun.level)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(IskraStyle.secondary)
-                    .accessibilityIdentifier("savedRunSummary")
+            } else {
+                if savedRun != nil {
+                    Button { startingNew = false } label: {
+                        Label("К сохранённой вылазке", systemImage: "chevron.left")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("backToSavedRun")
+                }
+                modePicker
+                if campaignSelected {
+                    campaignDestination
+                } else {
+                    sortieDestination
+                }
+                launchButton
             }
-            if let recoveryWarning {
-                Text(recoveryWarning.gameLocalized).font(.footnote).foregroundStyle(IskraStyle.gold)
-            }
-            VStack(spacing: 3) {
-                let sector = MapID.rust
-                let targets = BattleConfiguration.quickSortieBosses.map { sector.bossDefinition($0).name.gameLocalized }
-                Text(sector.data.name.gameLocalized + " · " + targets.joined(separator: " → "))
-                    .fontWeight(.semibold)
-                    .accessibilityIdentifier("quickSortieTargets")
-                Text("Лом и привод Молота · без зачёта кампании")
-                    .foregroundStyle(IskraStyle.secondary)
-                    .accessibilityIdentifier("quickSortieRewards")
-            }
-            .font(.caption)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            Button("Быстрая вылазка · 5–7 мин", action: launchQuickSortie)
-                .buttonStyle(PrimaryAction())
-                .accessibilityIdentifier("launchQuickSortie")
-                .accessibilityHint("Ржавые пустоши, три босса, \(selectedRobot.name.gameLocalized)")
-                .disabled(isRestoringRun || !profile.progress.isUnlocked(selectedRobot.id))
-            if let best = profile.progress.quickSortieBestTime {
-                Text("Лучшее время · \(IskraStyle.elapsed(best))")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(IskraStyle.secondary)
-            }
+        }
+    }
+
+    private var modePicker: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 2))
+        return layout {
+            modeButton("Быстрая вылазка", campaign: false)
+            modeButton("Кампания", campaign: true)
+        }
+        .padding(3)
+        .background(IskraStyle.panel.opacity(0.64), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func modeButton(_ title: String, campaign: Bool) -> some View {
+        let selected = campaignSelected == campaign
+        return Button {
+            campaignSelected = campaign
+        } label: {
+            Text(title.gameLocalized)
+                .font(.subheadline.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                .foregroundStyle(selected ? IskraStyle.cyan : IskraStyle.secondary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(selected ? IskraStyle.cyan.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 9))
+                .overlay {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 9).strokeBorder(IskraStyle.cyan.opacity(0.54))
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(campaign ? "campaignMode" : "sortieMode")
+    }
+
+    private var sortieDestination: some View {
+        Button { showPicker(.sortie) } label: {
             HStack(spacing: 7) {
-                choice("Кампания", value: selectedMap.name, icon: "map", id: "pickMap", compact: true) { showPicker(.maps) }
-                    .accessibilityFocused($pickerFocus, equals: .maps)
+                Image(systemName: "target").foregroundStyle(IskraStyle.cyan)
+                Text("Победите трёх боссов")
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "info.circle").foregroundStyle(IskraStyle.secondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Победите трёх боссов")
+        .accessibilityHint("Показать маршрут и награды")
+        .accessibilityIdentifier("sortieDetails")
+        .accessibilityFocused($pickerFocus, equals: .sortie)
+    }
+
+    private var campaignDestination: some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 8) {
+                Button { showPicker(.maps) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "map").foregroundStyle(IskraStyle.cyan)
+                        Text(selectedMap.name.gameLocalized).font(.subheadline.weight(.semibold))
+                        Image(systemName: "chevron.down").font(.caption2.weight(.bold))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Карты кампании")
+                .accessibilityValue(selectedMap.name.gameLocalized)
+                .accessibilityIdentifier("pickMap")
+                .accessibilityFocused($pickerFocus, equals: .maps)
                 Button(action: openOperations) { Image(systemName: "flag.checkered") }
                     .buttonStyle(IconAction())
                     .accessibilityLabel("Операции")
                     .accessibilityIdentifier("openOperations")
-                if let openGallery {
-                    Button(action: openGallery) { Image(systemName: "rectangle.stack.person.crop") }
-                        .buttonStyle(IconAction())
-                        .accessibilityLabel("Галерея сборок")
-                        .accessibilityIdentifier("openGallery")
-                }
             }
             if selectedMap.id == .rust, !profile.progress.isUnlocked(RobotID.osa) {
                 Label("Победите Молота в кампании, чтобы открыть ОСУ.", systemImage: "lock.open")
@@ -401,56 +482,53 @@ struct HangarView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("campaignOsaUnlock")
             }
-            if selectedRobot.id.prototype.starter == .randomDamaging {
-                Text("На старте — случайное орудие")
-                    .font(.caption)
-                    .foregroundStyle(IskraStyle.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Button("В бой со стартовой сборкой", action: launch)
-                .buttonStyle(PanelAction())
-                .accessibilityIdentifier("launchRun")
-                .accessibilityHint("\(selectedMap.name.gameLocalized), \(selectedRobot.name.gameLocalized)")
-                .disabled(isRestoringRun || !profile.progress.isUnlocked(selectedMap.id) || !profile.progress.isUnlocked(selectedRobot.id))
         }
     }
 
-    private func choice(_ name: String, value: String, icon: String, id: String, compact: Bool = false,
-                        action: @escaping () -> Void) -> some View {
-        let stacked = compact || dynamicTypeSize.isAccessibilitySize
-        let fields = stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
-            : AnyLayout(HStackLayout(spacing: 8))
-        return Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.subheadline)
-                    .foregroundStyle(IskraStyle.cyan)
-                    .frame(width: 19)
-                    .accessibilityHidden(true)
-                fields {
-                    Text(name.gameLocalized)
-                        .font(.subheadline)
-                        .foregroundStyle(IskraStyle.secondary)
-                    if !stacked { Spacer(minLength: 2) }
-                    Text(value.gameLocalized)
-                        .font(.subheadline.weight(.semibold))
-                        .multilineTextAlignment(stacked ? .leading : .trailing)
-                        .layoutPriority(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !compact {
-                    Image(systemName: "chevron.right")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(IskraStyle.secondary)
-                        .accessibilityHidden(true)
+    private var launchButton: some View {
+        let campaign = campaignSelected
+        return Button(action: campaign ? launch : launchQuickSortie) {
+            HStack(spacing: 9) {
+                Image(systemName: "play.fill").font(.subheadline)
+                Text("В бой!")
+                if !campaign {
+                    Text("5–7 мин").font(.subheadline.monospacedDigit().weight(.semibold))
+                        .opacity(0.76)
                 }
             }
         }
-        .buttonStyle(PanelAction())
-        .accessibilityLabel(name.gameLocalized)
-        .accessibilityValue(value.gameLocalized)
-        .accessibilityIdentifier(id)
+        .buttonStyle(PrimaryAction())
+        .disabled(isRestoringRun || !profile.progress.isUnlocked(selectedRobot.id)
+                  || (campaign && !profile.progress.isUnlocked(selectedMap.id)))
+        .accessibilityIdentifier(campaign ? "launchRun" : "launchQuickSortie")
+        .accessibilityLabel((campaign ? "В бой со стартовой сборкой" : "Быстрая вылазка · 5–7 мин").gameLocalized)
+        .accessibilityHint(Text(campaign ? selectedMap.name.gameLocalized + " · " + selectedRobot.name.gameLocalized
+             : String(localized: "Ржавые пустоши, три босса, \(selectedRobot.name.gameLocalized)")))
+    }
+
+    private var sortieBrief: some View {
+        let sector = MapID.rust
+        let targets = BattleConfiguration.quickSortieBosses.map { sector.bossDefinition($0).name.gameLocalized }
+        return VStack(alignment: .leading, spacing: 12) {
+            Label("Победите трёх боссов за 7 минут", systemImage: "target")
+                .font(.headline.weight(.bold))
+                .foregroundStyle(IskraStyle.cyan)
+            Text(sector.data.name.gameLocalized + " · " + targets.joined(separator: " → "))
+                .font(.subheadline.weight(.medium))
+                .accessibilityIdentifier("quickSortieTargets")
+            Text("Лом и привод Молота · без зачёта кампании")
+                .font(.subheadline)
+                .foregroundStyle(IskraStyle.secondary)
+                .accessibilityIdentifier("quickSortieRewards")
+            if let best = profile.progress.quickSortieBestTime {
+                Text("Лучшее время · \(IskraStyle.elapsed(best))")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(IskraStyle.gold)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .blueprintPanel()
     }
 
     private func pickerSheet(_ page: PickerPage) -> some View {
@@ -493,7 +571,9 @@ struct HangarView: View {
                         ForEach(RobotID.allCases, id: \.self) { robotRow($0.data) }
                     case .controls:
                         controlHelp
-                    case .upgrades, .abilities, .settings, .buildGoal, .campaignProtocol:
+                    case .sortie:
+                        sortieBrief
+                    case .upgrades, .abilities, .settings, .buildGoal, .campaignProtocol, .bestiary:
                         EmptyView()
                     }
                 }
@@ -689,16 +769,18 @@ struct HangarView: View {
 }
 
 private enum PickerPage: String, Identifiable {
-    case maps, robots, controls, upgrades, abilities, settings, buildGoal, campaignProtocol
+    case maps, robots, controls, upgrades, abilities, settings, buildGoal, campaignProtocol, bestiary, sortie
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .sortie: "Быстрая вылазка"
+        case .bestiary: "Бестиарий"
         case .maps: "Карты кампании"
         case .robots: "Роботы"
         case .controls: "Управление"
         case .upgrades: "Улучшения за лом"
-        case .abilities: "Все способности"
+        case .abilities: "Модули и способности"
         case .settings: "Настройки"
         case .buildGoal: "Цель сборки"
         case .campaignProtocol: "Тактический протокол"
@@ -707,6 +789,8 @@ private enum PickerPage: String, Identifiable {
 
     var accessibilityID: String {
         switch self {
+        case .sortie: "sortieBrief"
+        case .bestiary: "encounterNotebook"
         case .maps: "mapPicker"
         case .robots: "robotPicker"
         case .controls: "controlPicker"
@@ -799,131 +883,220 @@ private struct RobotStage: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @GestureState private var isTrackingDrag = false
+    @State private var tour = HangarShowcase()
+    @State private var startedAt: Date?
+    @State private var elapsed = 0.0
     @State private var angle = Self.initialAngle
+    @State private var manualTurn: (start: Double, correction: Double)?
     @State private var dragOrigin: Double?
-    @State private var lastInteraction = Date()
     @State private var showsDraft = false
+    @State private var paused = false
 
-    private static let headingCount = 8
-    private static let tau = 2 * Double.pi
-    private static let headingStep = tau / Double(headingCount)
-    private static let initialAngle = -headingStep
-    private static let turnSpeed = 0.42
+    private static let initialAngle = -Double.pi / 4
 
-    private var turnsAutomatically: Bool {
-        !motion.reducesMotion(system: systemReducesMotion) && !isCovered && scenePhase == .active
-    }
+    private var reduced: Bool { voiceOver || motion.reducesMotion(system: systemReducesMotion) }
 
-    private var fittingTitle: String {
-        showsDraft && assembly.draft != nil ? "Примерка сборки" : "Стартовая сборка"
-    }
-
-    private var assemblyPicker: some View {
-        Picker("Сборка в ангаре", selection: $showsDraft) {
-            Text("Стартовая").tag(false)
-            Text("Примерка сборки").tag(true)
-        }
+    private var playing: Bool {
+        !reduced && !paused && !showsDraft && dragOrigin == nil && !isCovered && scenePhase == .active
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            if assembly.draft != nil {
-                if dynamicTypeSize.isAccessibilitySize {
-                    Menu {
-                        assemblyPicker
-                    } label: {
-                        Label(fittingTitle, systemImage: "chevron.up.chevron.down")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    .buttonStyle(PanelAction())
-                    .accessibilityLabel("Сборка в ангаре")
-                    .accessibilityValue(fittingTitle.gameLocalized)
-                    .accessibilityIdentifier("hangarAssemblyPicker")
-                } else {
-                    assemblyPicker
-                        .pickerStyle(.segmented)
-                        .accessibilityIdentifier("hangarAssemblyPicker")
-                }
-            } else {
-                Text(fittingTitle.gameLocalized)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(IskraStyle.secondary)
-            }
-            GeometryReader { proxy in
-                let fitting = (showsDraft ? assembly.draft : nil) ?? assembly.starter
-                TimelineView(.animation(minimumInterval: 1.0 / 15, paused: !turnsAutomatically)) { timeline in
-                    let visibleAngle = turnAngle(at: timeline.date, automatic: turnsAutomatically)
-                    WorkshopAssemblySurface(robot: assembly.robot, chassis: fitting.chassis, loadout: fitting.loadout,
-                                            heading: Self.heading(at: visibleAngle), fitsAllHeadings: true) { _, _ in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !playing)) { timeline in
+            let time = clock(at: timeline.date)
+            let frame = tour.frame(at: time)
+            let example = preview(frame.finish)
+            let base = (showsDraft ? assembly.draft : nil) ?? assembly.starter
+            let robot = example?.robot ?? assembly.robot
+            let chassis = example?.chassis ?? base.chassis
+            let loadout = example?.loadout ?? base.loadout
+            let caption = title(for: example)
+            let stage = HangarStagePose(frame: frame, heading: heading(at: time, frame: frame), moving: playing || dragOrigin != nil)
+
+            VStack(spacing: 0) {
+                GeometryReader { proxy in
+                    WorkshopAssemblySurface(robot: robot, chassis: chassis, loadout: loadout, heading: 7,
+                                            serpentinePreviewTime: !reduced && chassis.hasBranch(.legs, .g) ? time : nil,
+                                            fitsAllHeadings: true, stage: stage) { _, _ in
                         EmptyView()
                     }
-                }
-                .contentShape(Rectangle())
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 8)
-                        .updating($isTrackingDrag) { _, active, _ in active = true }
-                        .onChanged { gesture in
-                            let offset = Double(gesture.translation.width / max(proxy.size.width, 1)) * Self.tau
-                            if let dragOrigin {
-                                angle = dragOrigin - offset
-                            } else if abs(gesture.translation.width) > abs(gesture.translation.height) {
-                                let displayed = turnAngle(at: Date(), automatic: turnsAutomatically)
-                                dragOrigin = displayed + offset
-                                angle = displayed
-                            }
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(turnGesture(width: proxy.size.width))
+                    .onTapGesture { next() }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Модель робота \(robot.data.name.gameLocalized)")
+                    .accessibilityValue(caption)
+                    .accessibilityHint("Смахните вверх или вниз, чтобы повернуть модель")
+                    .accessibilityAdjustableAction { direction in
+                        hold()
+                        switch direction {
+                        case .increment: angle += .pi / 4
+                        case .decrement: angle -= .pi / 4
+                        @unknown default: break
                         }
-                        .onEnded { _ in finishDrag() }
-                )
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Модель робота \(assembly.robot.data.name.gameLocalized)")
-                .accessibilityValue(fittingTitle.gameLocalized)
-                .accessibilityHint("Смахните вверх или вниз, чтобы повернуть модель")
-                .accessibilityAdjustableAction { direction in
-                    let displayed = turnAngle(at: Date(), automatic: turnsAutomatically)
-                    switch direction {
-                    case .increment: angle = displayed + Self.headingStep
-                    case .decrement: angle = displayed - Self.headingStep
-                    @unknown default: return
                     }
-                    lastInteraction = Date()
+                    .accessibilityIdentifier("hangarRobotStage")
                 }
-                .accessibilityIdentifier("hangarRobotStage")
+                controls(title: caption, isExample: example != nil)
+            }
+            .onChange(of: frame.next, initial: true) { _, upcoming in
+                let sample = preview(upcoming)
+                if let fit = LiveMixedHeroFit.match(robot: sample?.robot ?? assembly.robot,
+                                                     chassis: sample?.chassis ?? assembly.starter.chassis,
+                                                     loadout: sample?.loadout ?? assembly.starter.loadout) {
+                    LiveHeroMeshPresentation.prepareMixedHero(fit)
+                }
             }
         }
         .onChange(of: assembly.robot) { _, _ in
-            showsDraft = false
-            angle = Self.initialAngle
-            dragOrigin = nil
-            lastInteraction = Date()
+            tour = HangarShowcase()
+            selectDraft(false)
+            paused = false
         }
-        .onChange(of: assembly.draft != nil) { _, hasDraft in
-            if !hasDraft { showsDraft = false }
+        .onChange(of: assembly.draft) { _, draft in
+            if draft == nil && showsDraft { selectDraft(false) }
         }
         .onChange(of: isTrackingDrag) { _, tracking in
-            if !tracking { finishDrag() }
+            if !tracking { dragOrigin = nil }
         }
-        .onChange(of: turnsAutomatically) { wasTurning, _ in
+        .onChange(of: reduced) { _, quiet in
+            if quiet { hold() }
+        }
+        .onChange(of: playing, initial: true) { _, active in
             let now = Date()
-            if wasTurning { angle = turnAngle(at: now, automatic: true) }
-            lastInteraction = now
+            elapsed = clock(at: now)
+            startedAt = active ? now : nil
         }
     }
 
-    private static func heading(at angle: Double) -> Int {
-        let turn = Int((angle.truncatingRemainder(dividingBy: tau) / headingStep).rounded())
-        return (turn + headingCount) % headingCount
+    private func preview(_ finish: ChassisFinish?) -> WorkshopBlueprint? {
+        guard !showsDraft, let finish else { return nil }
+        return WorkshopReadyBuild.catalog.first { $0.id == finish }?.blueprint
     }
 
-    private func finishDrag() {
-        guard dragOrigin != nil else { return }
+    private func title(for example: WorkshopBlueprint?) -> String {
+        if let example { return "Пример".gameLocalized + " · " + example.name.gameLocalized }
+        return (showsDraft ? "Примерка сборки" : "Стартовая сборка").gameLocalized
+    }
+
+    private func controls(title: String, isExample: Bool) -> some View {
+        HStack(spacing: 2) {
+            Group {
+                if assembly.draft != nil {
+                    Menu {
+                        Button("Стартовая сборка") { selectDraft(false) }
+                        Button("Примерка сборки") { selectDraft(true) }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(title)
+                            Image(systemName: "chevron.up.chevron.down")
+                        }
+                        .frame(minHeight: 44)
+                    }
+                    .accessibilityLabel("Сборка в ангаре")
+                    .accessibilityValue(title)
+                    .accessibilityIdentifier("hangarAssemblyPicker")
+                } else if isExample {
+                    Button { selectDraft(false) } label: {
+                        Label(title, systemImage: "arrow.uturn.backward").frame(minHeight: 44)
+                    }
+                    .accessibilityHint("Вернуть стартовую сборку")
+                } else {
+                    Text(title)
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(isExample ? IskraStyle.cyan : IskraStyle.ink)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if !reduced && !showsDraft {
+                Button {
+                    if !paused { hold() }
+                    paused.toggle()
+                } label: {
+                    Image(systemName: paused ? "play.fill" : "pause.fill")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(paused ? "Продолжить показ".gameLocalized : "Приостановить показ".gameLocalized)
+                .accessibilityIdentifier("hangarPausePreview")
+            }
+            Button { next() } label: {
+                Image(systemName: "shuffle")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Следующая сборка")
+            .accessibilityIdentifier("hangarNextPreview")
+        }
+        .buttonStyle(.plain)
+        .font(.subheadline.weight(.bold))
+        .foregroundStyle(IskraStyle.cyan)
+        .padding(.leading, 5)
+    }
+
+    private func turnGesture(width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 8)
+            .updating($isTrackingDrag) { _, active, _ in active = true }
+            .onChanged { gesture in
+                let offset = Double(gesture.translation.width / max(width, 1)) * 2 * .pi
+                if let dragOrigin {
+                    angle = dragOrigin - offset
+                } else if abs(gesture.translation.width) > abs(gesture.translation.height) {
+                    hold()
+                    dragOrigin = angle + offset
+                }
+            }
+            .onEnded { _ in dragOrigin = nil }
+    }
+
+    private func clock(at date: Date) -> Double {
+        elapsed + (startedAt.map { max(0, date.timeIntervalSince($0)) } ?? 0)
+    }
+
+    private func heading(at time: Double, frame: HangarShowcase.Frame) -> Double {
+        let idle = angle + frame.yaw
+        guard let turn = manualTurn else { return idle }
+        // A manual skip starts from the actual displayed angle, including
+        // any drag. Rejoin the normal orbit before docking the new rig.
+        let t = max(0, min(1, (time - turn.start) / HangarShowcase.change))
+        return idle + turn.correction * (1 - t * t * (3 - 2 * t))
+    }
+
+    private func hold() {
+        let t = clock(at: Date())
+        angle = heading(at: t, frame: tour.frame(at: t))
+        manualTurn = nil
+        elapsed = HangarShowcase.seek(from: t, next: false, animate: false)
+        startedAt = nil
+    }
+
+    private func next() {
+        guard dragOrigin == nil else { return }
+        let now = Date()
+        let t = clock(at: now)
+        let animate = playing
+        guard !animate || tour.frame(at: t).transition == 0 else { return }
+        let visible = heading(at: t, frame: tour.frame(at: t))
+        let target = HangarShowcase.seek(from: t, next: true, animate: animate)
+        let delta = visible - Self.initialAngle - tour.frame(at: target).yaw
+        manualTurn = animate ? (target, atan2(sin(delta), cos(delta))) : nil
+        showsDraft = false
+        elapsed = target
+        startedAt = animate ? now : nil
+        angle = Self.initialAngle
+    }
+
+    private func selectDraft(_ draft: Bool) {
+        showsDraft = draft
+        manualTurn = nil
+        elapsed = 0
+        angle = Self.initialAngle
         dragOrigin = nil
-        lastInteraction = Date()
-    }
-
-    private func turnAngle(at date: Date, automatic: Bool) -> Double {
-        guard automatic, dragOrigin == nil else { return angle }
-        return angle + max(0, date.timeIntervalSince(lastInteraction) - 0.8) * Self.turnSpeed
+        startedAt = playing ? Date() : nil
     }
 }
 

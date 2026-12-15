@@ -28,6 +28,7 @@ private struct GameRoot: View {
     @State private var restoredRun: RestoredCampaignRun?
     @State private var replacementRun: RunRequest?
     @State private var section: HangarSection = .hangar
+    @State private var campaignSelected = false
     @State private var showsOperations = false
     @State private var lastOperation: OperationID?
     @State private var workshopDraft: RobotLoadout?
@@ -232,7 +233,9 @@ private struct GameRoot: View {
                         OperationsView(profile: profile, returningTo: lastOperation,
                                        close: { showsOperations = false }, launch: startOperation)
                     } else {
-                        HangarView(profile: profile, settings: settings, buildGoal: preferredBuildGoal,
+                        HangarView(profile: profile, settings: settings, campaignSelected: $campaignSelected,
+                                   coveredByParent: showsReadyBuilds || showsGallery || replacementRun != nil || challengeLinkError != nil,
+                                   buildGoal: preferredBuildGoal,
                                    chassisAchievements: chassisAchievements, selectBuildGoal: setPreferredBuildGoal,
                                    campaignProtocol: preferredCampaignProtocol, selectCampaignProtocol: setPreferredCampaignProtocol,
                                    launch: startCampaign, launchQuickSortie: startQuickSortie,

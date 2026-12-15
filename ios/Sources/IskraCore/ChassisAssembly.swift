@@ -85,6 +85,34 @@ public struct ChassisAssembly: Identifiable, Equatable, Sendable {
         return enter * leave
     }
 
+    /// Visual timing for a single physical module. The old part pauses at
+    /// full extension before its replacement appears, then the part straightens
+    /// and seats on the authoritative commit. No additional simulation ticks.
+    public struct ModuleMotion: Equatable, Sendable {
+        public let showsReplacement: Bool
+        public let separation: Double
+        public let turn: Double
+        public let lockProgress: Double
+    }
+
+    public var releaseTime: Double { compact ? 0.12 : 0.42 }
+
+    public func moduleMotion(at elapsed: Double) -> ModuleMotion {
+        let q = (elapsed - releaseTime) / (commitTime - releaseTime)
+        func smooth(_ value: Double) -> Double {
+            let t = max(0, min(1, value))
+            return t * t * (3 - 2 * t)
+        }
+        let release = smooth(q / 0.38)
+        let seat = smooth((q - 0.60) / 0.40)
+        let turn = smooth(q / 0.40) * (1 - smooth((q - 0.54) / 0.34))
+        let settle = max(0, min(1, (elapsed - commitTime) / (compact ? 0.052 : 0.13)))
+        // Rebound toward the outside only, under one model point at full travel.
+        let rebound = 0.045 * 16 * settle * settle * (1 - settle) * (1 - settle)
+        return ModuleMotion(showsReplacement: q >= 0.5, separation: release * (1 - seat) + rebound,
+                            turn: turn, lockProgress: seat)
+    }
+
     /// Dimensions in unzoomed world points after reserving the HUD. A larger
     /// form, a split pose and an extended arm need room inside the same shot.
     public func closeUpZoom(robot: RobotID, viewportWidth: Double, viewportHeight: Double) -> Double {

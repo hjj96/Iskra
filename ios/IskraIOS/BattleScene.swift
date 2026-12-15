@@ -219,6 +219,10 @@ final class BattleScene: SKScene {
     private var preparedAssemblyID: Int?
     private var weaponFitting: WeaponFitting?
     var fittingMount: EquippedWeapon? { weaponFitting?.mount }
+    var fittingBeforeMount: EquippedWeapon? {
+        guard let stage = weaponFitting else { return nil }
+        return stage.before[stage.mount.weapon]
+    }
     private var mixedHeroRackLaunches: [MountSlot: Double] = [:]
 
     private struct CachedActorPose {
@@ -965,10 +969,16 @@ final class BattleScene: SKScene {
         if hypot(phaseCameraOffset.x, phaseCameraOffset.y) < 0.125 { phaseCameraOffset = .zero }
     }
 
+    private var installationHeight: CGFloat {
+        // Use the area between the actual HUD and controls, including narrow phones
+        // in landscape. A first layout pass can still have the previous HUD's insets.
+        max(size.height * 0.35, size.height - combatHeaderInset - combatDockInset - 20)
+    }
+
     private func assemblyZoom(_ state: ChassisAssembly?, frame: AssemblyArt.Frame) -> CGFloat {
         guard let state else { return 1 }
         let base = max(0.79, 400 / max(1, size.width))
-        let usableHeight = max(size.height * 0.54, size.height - combatHeaderInset - combatDockInset)
+        let usableHeight = installationHeight
         let zoom = state.closeUpZoom(robot: robotID, viewportWidth: Double(size.width * base),
                                      viewportHeight: Double(usableHeight * base))
         return 1 + CGFloat(zoom - 1) * frame.focus
@@ -1057,8 +1067,13 @@ final class BattleScene: SKScene {
             let frameScale = latest.chassis?.form.scale ?? 1
             let modelScale = ChassisGait.modelScale(robot: robotID, formScale: frameScale)
             let base = max(0.79, 400 / max(1, size.width))
-            let height = max(size.height * 0.54, size.height - combatHeaderInset - combatDockInset)
-            cinematicLift = CGFloat(30 * robotID.prototype.buildScale * frameScale * stage.focus)
+            let height = installationHeight
+            let focusHeight: Double = switch stage.mount.slot {
+            case .shL, .shR: 35
+            case .back: 33
+            case .armL, .armR, .chest: 28
+            }
+            cinematicLift = CGFloat(focusHeight * robotID.prototype.buildScale * frameScale * stage.focus)
             cinematicZoom = CGFloat(stage.zoom(modelScale: modelScale, width: Double(size.width * base),
                                                 height: Double(height * base)))
         } else {
@@ -1068,8 +1083,13 @@ final class BattleScene: SKScene {
         let cameraOffset: CGPoint = reducedMotion ? .zero : phaseCameraOffset
         let groundCamera = CGPoint(x: cameraTarget.x + cameraOffset.x * retention,
                                    y: cameraTarget.y + cameraOffset.y * retention)
-        let centeredCamera = CGPoint(x: groundCamera.x, y: groundCamera.y + cinematicLift)
         let lensScale = cameraScale(at: elapsed, reduceMotion: reducedMotion) / cinematicZoom
+        // Move only the cinematic camera. The encounter viewport and all physical
+        // hit tests keep their original ground centre. Camera y increases upwards.
+        let focus = weaponFitting.map { CGFloat($0.focus) } ?? framing.focus
+        let reserved = min(size.height * 0.14, max(-size.height * 0.14, (combatHeaderInset - combatDockInset) / 2))
+        let centeredCamera = CGPoint(x: groundCamera.x,
+                                     y: groundCamera.y + cinematicLift + reserved * focus * lensScale)
         let impact = assemblyImpact(subframe: subframe, scale: lensScale, reduceMotion: reducedMotion)
         let scale = lensScale / impact.zoom
         if battleCamera.xScale != scale { battleCamera.setScale(scale) }
@@ -1077,9 +1097,9 @@ final class BattleScene: SKScene {
         let visibleHeight = size.height * scale
         let groundedView = CGRect(x: centeredCamera.x - visibleWidth / 2, y: centeredCamera.y - visibleHeight / 2,
                                   width: visibleWidth, height: visibleHeight)
-        let bossJolt = assembly == nil
+        let bossJolt = assembly == nil && weaponFitting == nil
             ? matriarchLandingJolt(at: elapsed, within: groundedView, scale: scale, reduceMotion: reducedMotion) : .zero
-        let heroJolt = assembly == nil
+        let heroJolt = assembly == nil && weaponFitting == nil
             ? spiderLandingJolt(at: battleTime, scale: scale, reduceMotion: reducedMotion) : .zero
         let jolt = CGPoint(x: bossJolt.x + heroJolt.x + impact.offset.x,
                            y: bossJolt.y + heroJolt.y + impact.offset.y)
@@ -1130,7 +1150,15 @@ final class BattleScene: SKScene {
                                              heroAt: position, robot: robotID, formScale: latest.chassis?.form.scale ?? 1,
                                              sockets: heroSockets)
         assemblyArt.render(assembly, elapsed: assemblyTime, heroAt: position, motion: reducedMotion ? nil : fitting,
-                           sockets: heroSockets)
+                           sockets: heroSockets, weapon: weaponFitting)
+        fittingLight.isHidden = true
+        if let stage = weaponFitting, stage.light > 0, let seat = assemblyArt.installationAnchor {
+            fittingLight.position = seat
+            fittingLight.alpha = CGFloat(stage.light)
+            fittingLight.size = CGSize(width: 32, height: 32)
+            fittingLight.zPosition = assemblyArt.zPosition - actors.zPosition + 0.02
+            fittingLight.isHidden = false
+        }
         assemblyExposure.isHidden = impact.exposure == 0
         if !assemblyExposure.isHidden {
             let anchor = assemblyArt.installationAnchor ?? centeredCamera
@@ -1200,7 +1228,8 @@ final class BattleScene: SKScene {
                              reduceMotion: reducedMotion, wardenPulseOrigin: enemyArt.wardenPulseOrigin,
                              hiveBaySocket: hiveBaySocket,
                              hiveSpiderTetherEnd: hiveSpiderTetherEnd(at: position, lift: lift), phaseBlink: activeSplit,
-                             assemblyAnchor: assemblyArt.installationAnchor, hammerUsesFrost: mapID == .cryo,
+                             assemblyAnchor: assembly == nil ? nil : assemblyArt.installationAnchor,
+                             hammerUsesFrost: mapID == .cryo,
                              hammerTelegraphs: (elapsed < latest.visualTime ? previous : latest).telegraphs,
                              hammerStrikeOrigin: liveHammer.socket(named: "hammerStrike"),
                              visualTime: elapsed, bossWreckEventIDs: bossWrecks.activeEventIDs,
@@ -1546,10 +1575,17 @@ final class BattleScene: SKScene {
         }
         pose.attachmentOffsets = HeroAttachmentMotion.attachments(offsets)
         if let stage = weaponFitting {
-            pose.attachmentOffsets = [
-                stage.attachmentKey: HeroAttachmentMotion.project(stage.offset, heading: torso, scale: modelScale)
-            ]
-            pose.attachmentMargin = ceil(12 * modelScale)
+            // Never pull an empty holder off the robot during a first installation.
+            // A stat-only rank receives the contact cue but no simulated part swap.
+            pose.attachmentOffsets = [:]
+            if stage.replacesPayload, !stage.quiet {
+                if loadout[stage.mount.slot] != nil {
+                    pose.attachmentOffsets[stage.attachmentKey] = HeroAttachmentMotion.project(
+                        stage.offset, heading: torso, scale: modelScale)
+                    pose.attachmentRotations[stage.attachmentKey] = stage.alignmentTurn
+                }
+                pose.attachmentMargin = ceil(15 * modelScale)
+            }
         } else if let fitting {
             pose.attachmentRotations = HeroAttachmentMotion.attachments(fitting.rotations)
             pose.attachmentMargin = ceil(26 * modelScale)
@@ -1583,17 +1619,6 @@ final class BattleScene: SKScene {
         armoryPresentation.useLiveSockets(sockets, loadout: loadout, modelScale: CGFloat(modelScale * displayScale))
         // Visual disassembly must never push a returning triangle's simulation target across the arena.
         if split == nil, fitting == nil, weaponFitting == nil { updateTriangleDock(relativeTo: position) }
-        fittingLight.isHidden = true
-        if let stage = weaponFitting, stage.light > 0 {
-            let port = stage.mount.slot.rawValue
-            if let pivot = sockets["socket_" + port] ?? sockets[port] {
-                fittingLight.position = pivot
-                fittingLight.alpha = CGFloat(stage.light)
-                fittingLight.size = CGSize(width: 32, height: 32)
-                fittingLight.zPosition = z + 0.02
-                fittingLight.isHidden = false
-            }
-        }
         if assembly == nil, latest.loadout == nil,
            let muzzle = sockets["armR"] ?? sockets["socket_armR"] ?? sockets["chestSeat"] {
             if let latestShot = latest.playerShot { observeEmittedShot(latestShot, emitter: muzzle, ground: position) }

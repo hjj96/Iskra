@@ -72,6 +72,76 @@ struct BlueprintGrid: View {
     }
 }
 
+/// The two highlights follow the actual rounded perimeter. No detached
+/// right-angle overlays or glow around ordinary secondary actions.
+private struct BlueprintPanel: ViewModifier {
+    let tint: Color
+    let radius: CGFloat
+
+    func body(content: Content) -> some View {
+        let surface = RoundedRectangle(cornerRadius: radius, style: .circular)
+        content
+            .background {
+                surface.fill(IskraStyle.background.opacity(0.96))
+                    .overlay { surface.fill(tint.opacity(0.045)) }
+                    .overlay { surface.strokeBorder(IskraStyle.line, lineWidth: 1) }
+                    .overlay {
+                        Canvas { context, size in
+                            let inset: CGFloat = 0.75
+                            let w = size.width - 2 * inset, h = size.height - 2 * inset
+                            guard min(w, h) > 2 else { return }
+                            let r = min(radius - inset, min(w, h) * 0.5)
+                            guard r > 0 else { return }
+                            let tail = min(9, max(0, min(w, h) * 0.5 - r))
+                            context.translateBy(x: inset, y: inset)
+                            var edges = Path()
+                            edges.move(to: CGPoint(x: 0, y: r + tail))
+                            edges.addArc(tangent1End: .zero, tangent2End: CGPoint(x: r + tail, y: 0), radius: r)
+                            edges.addLine(to: CGPoint(x: r + tail, y: 0))
+                            edges.move(to: CGPoint(x: w, y: h - r - tail))
+                            edges.addArc(tangent1End: CGPoint(x: w, y: h), tangent2End: CGPoint(x: w - r - tail, y: h), radius: r)
+                            edges.addLine(to: CGPoint(x: w - r - tail, y: h))
+                            context.stroke(edges, with: .color(tint.opacity(0.78)),
+                                           style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                        }
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
+}
+
+extension View {
+    func blueprintPanel(tint: Color = IskraStyle.cyan, radius: CGFloat = 12) -> some View {
+        modifier(BlueprintPanel(tint: tint, radius: radius))
+    }
+}
+
+/// A single outlined, folded cube for the hangar and the installed build.
+struct BlueprintMark: View {
+    var body: some View {
+        Canvas { context, size in
+            let scale = min(size.width, size.height) / 24
+            context.translateBy(x: size.width / 2, y: size.height / 2)
+            context.scaleBy(x: scale, y: scale)
+            let center = CGPoint.zero
+            let a = CGPoint(x: 0, y: -11), b = CGPoint(x: 10, y: -6)
+            let c = CGPoint(x: 10, y: 5), d = CGPoint(x: 0, y: 11)
+            let e = CGPoint(x: -10, y: 5), f = CGPoint(x: -10, y: -6)
+            for (facet, strength) in [([a,b,center,f],0.34), ([f,center,d,e],0.17), ([center,b,c,d],0.06)] {
+                var outline = Path()
+                outline.addLines(facet)
+                outline.closeSubpath()
+                context.fill(outline, with: .color(IskraStyle.cyan.opacity(strength)))
+                context.stroke(outline, with: .color(IskraStyle.cyan),
+                               style: StrokeStyle(lineWidth: 1.65, lineJoin: .round))
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}
+
 struct PrimaryAction: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
@@ -83,8 +153,13 @@ struct PrimaryAction: ButtonStyle {
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(IskraStyle.cyan.opacity(isEnabled ? (configuration.isPressed ? 0.77 : 1) : 0.48), in: RoundedRectangle(cornerRadius: 10))
-            .contentShape(RoundedRectangle(cornerRadius: 10))
+            .background {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(LinearGradient(colors: [Color(red: 0.61, green: 0.97, blue: 1), IskraStyle.cyan],
+                                         startPoint: .top, endPoint: .bottom))
+                    .opacity(isEnabled ? (configuration.isPressed ? 0.77 : 1) : 0.48)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 

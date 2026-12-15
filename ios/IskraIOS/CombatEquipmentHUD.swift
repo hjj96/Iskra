@@ -22,7 +22,9 @@ struct CombatEquipmentHUD: View {
                 row(width: 25)
                 row(width: 21)
                 row(width: 21, limit: 4)
-                Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
+                row(width: 21, limit: 3)
+                row(width: 21, limit: 2)
+                row(width: 21, limit: 1)
             }
             .allowsHitTesting(false)
             .accessibilityIdentifier("combatEquipment")
@@ -30,9 +32,18 @@ struct CombatEquipmentHUD: View {
     }
 
     private func row(width: CGFloat, limit: Int = 6) -> some View {
-        HStack(spacing: 2) {
-            ForEach(weapons.prefix(limit)) { weapon in
+        let visible = weapons.count > limit ? limit - 1 : weapons.count
+        return HStack(spacing: 2) {
+            ForEach(weapons.prefix(visible)) { weapon in
                 weaponBadge(weapon, width: width)
+            }
+            if visible < weapons.count {
+                Text("+\(weapons.count - visible)")
+                    .font(.caption2.monospacedDigit().weight(.bold))
+                    .foregroundStyle(IskraStyle.cyan)
+                    .frame(minWidth: width, minHeight: width + 4)
+                    .accessibilityLabel("Другие модули")
+                    .accessibilityValue(weapons.dropFirst(visible).map { $0.mount.displayName.gameLocalized }.joined(separator: ", "))
             }
         }
         .padding(4)

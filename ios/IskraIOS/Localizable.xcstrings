@@ -1,6 +1,7288 @@
 {
   "sourceLanguage": "ru",
   "strings": {
+    "+%lld лома": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld scrap"
+          }
+        }
+      }
+    },
+    "+1 броня. Опоры встают быстрее, уменьшают урон на 22% и крепче держат в потоке": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 armor. Braces deploy faster, reduce damage taken by 22% and resist stronger currents."
+          }
+        }
+      }
+    },
+    "+1 выстрел": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 shot"
+          }
+        }
+      }
+    },
+    "+1 выстрел, попадание оглушает": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 shot, hits stun enemies"
+          }
+        }
+      }
+    },
+    "+1 диск": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 disc"
+          }
+        }
+      }
+    },
+    "+1 диск, порезы вызывают коррозию": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 disc, cuts cause corrosion"
+          }
+        }
+      }
+    },
+    "+1 заряд для совместимых орудий. В паузе кампании доступна одна перестановка на совместимое крепление.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 shot for compatible weapons. During a campaign pause, you can move one weapon to a compatible mount once."
+          }
+        }
+      }
+    },
+    "+1 захват": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 grab"
+          }
+        }
+      }
+    },
+    "+1 кольцо": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 ring"
+          }
+        }
+      }
+    },
+    "+1 мина за раз": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 mine per drop"
+          }
+        }
+      }
+    },
+    "+1 разряд": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 discharge"
+          }
+        }
+      }
+    },
+    "+1 разряд, шанс оглушения +15%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 discharge, stun chance +15%"
+          }
+        }
+      }
+    },
+    "+1 ракета": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 rocket"
+          }
+        }
+      }
+    },
+    "+1 сингулярность": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 singularity"
+          }
+        }
+      }
+    },
+    "+12 прочности. На опорах урон ниже на 26%. Пережитый удар отталкивает Рой рядом, раз в 4 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+12 integrity. Bracing reduces damage taken by 26%. Survive a hit to repel the nearby Swarm once every 4 s."
+          }
+        }
+      }
+    },
+    "+12 прочности. После остановки опоры снижают урон на 18% и силу течения вдвое": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+12 integrity. Stop to brace against 18% of incoming damage and half the current’s force."
+          }
+        }
+      }
+    },
+    "+2 захвата": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+2 grabs"
+          }
+        }
+      }
+    },
+    "+2 перескока": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+2 chain jumps"
+          }
+        }
+      }
+    },
+    "+2 перескока, дальность +25": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+2 chain jumps, range +25"
+          }
+        }
+      }
+    },
+    "+2 ракеты": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+2 rockets"
+          }
+        }
+      }
+    },
+    "+2 рикошета": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+2 ricochets"
+          }
+        }
+      }
+    },
+    "+2 рикошета, скорость +20%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+2 ricochets, speed +20%"
+          }
+        }
+      }
+    },
+    "+20 прочности, +1 броня": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+20 integrity, +1 armor"
+          }
+        }
+      }
+    },
+    "+20 прочности, регенерация +0,5/с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+20 integrity, +0.5 integrity/s"
+          }
+        }
+      }
+    },
+    "+30 лома": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+30 scrap"
+          }
+        }
+      }
+    },
+    "+30 прочности и ответный урон шипами": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+30 integrity and thorns that hit back"
+          }
+        }
+      }
+    },
+    "+30 прочности, +1 броня. Шипы ×2, 12% шанс поглотить удар": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+30 integrity, +1 armor. Thorns ×2, 12% chance to absorb a hit."
+          }
+        }
+      }
+    },
+    "+30 прочности, +2 брони. Шипы: обидчик получает урон": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+30 integrity, +2 armor. Thorns damage attackers."
+          }
+        }
+      }
+    },
+    "+50 прочности, +2 брони. При получении урона даёт ударную волну не чаще раза в 0,8 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+50 integrity, +2 armor. Taking damage triggers a shockwave at most once every 0.8 s."
+          }
+        }
+      }
+    },
+    "11 выстрелов поочерёдно из двух стволов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "11 alternating shots from two barrels"
+          }
+        }
+      }
+    },
+    "12 дронов на двух орбитах стреляют лазерами": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 laser drones circle in two orbits"
+          }
+        }
+      }
+    },
+    "2 дрона бьют залпом по одной цели": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 drones fire together at one target"
+          }
+        }
+      }
+    },
+    "3 короткие очереди по 3 выстрела": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 short bursts of 3 shots"
+          }
+        }
+      }
+    },
+    "5 импульсов подряд пробивают до 4 целей": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 rapid pulses pierce up to 4 targets each"
+          }
+        }
+      }
+    },
+    "5–7 мин": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5–7 min"
+          }
+        }
+      }
+    },
+    "6 разломов и 3 оглушающих кольца": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 fissures and 3 stunning waves"
+          }
+        }
+      }
+    },
+    "Амортизаторы": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shock Absorbers"
+          }
+        }
+      }
+    },
+    "Анализатор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzer"
+          }
+        }
+      }
+    },
+    "Базовая единица Роя. Берёт числом.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The basic Swarm unit. It attacks in numbers."
+          }
+        }
+      }
+    },
+    "Базовая прочность %lld · Скорость %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base HP %1$lld · Speed %2$lld"
+          }
+        }
+      }
+    },
+    "Батарея залпа": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volley Battery"
+          }
+        }
+      }
+    },
+    "Берегите рывок на случай телепортации.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a dash for when it teleports."
+          }
+        }
+      }
+    },
+    "Бестиарий": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestiary"
+          }
+        }
+      }
+    },
+    "Блуждающая чёрная дыра стирает ослабших врагов и взрывается каждые 6 с.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A roaming black hole consumes weakened enemies and explodes every 6 s."
+          }
+        }
+      }
+    },
+    "Боковые рельсы": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side Rails"
+          }
+        }
+      }
+    },
+    "Боковые створки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side gates"
+          }
+        }
+      }
+    },
+    "Боковые упоры расширяют сектор ещё на 25°, перезарядка −0,5 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side supports widen the arc by another 25°, cooldown −0.5 s"
+          }
+        }
+      }
+    },
+    "Более широкая дуга оглушает до трёх машин на 0,45 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stun up to three units in a wider arc for 0.45 s."
+          }
+        }
+      }
+    },
+    "Большие пилы отскакивают от краёв экрана": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giant saws bounce off screen edges"
+          }
+        }
+      }
+    },
+    "Босс": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boss"
+          }
+        }
+      }
+    },
+    "Босс %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boss %lld"
+          }
+        }
+      }
+    },
+    "Боссы %lld/%lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bosses %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Броневик": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Armored Crawler"
+          }
+        }
+      }
+    },
+    "Бронешторки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Armored Shutters"
+          }
+        }
+      }
+    },
+    "Бронеюбка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Armor Skirt"
+          }
+        }
+      }
+    },
+    "Броня +1, сопротивление отбрасыванию +12%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 armor, +12% knockback resistance."
+          }
+        }
+      }
+    },
+    "Броня +1.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 armor."
+          }
+        }
+      }
+    },
+    "Броня +2, прочность +12.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+2 armor, +12 integrity."
+          }
+        }
+      }
+    },
+    "Бросок быстрее на 36": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Throw speed +36"
+          }
+        }
+      }
+    },
+    "Брошенные электромагнитом машины пылают на лету и взрываются огненным шаром.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Machines flung by the electromagnet catch fire and explode midair."
+          }
+        }
+      }
+    },
+    "Быстрые ракеты берут на прицел ведущую тарелку, затем остальные летающие цели. Прямое попадание в воздухе наносит в 3,3 раза больше урона. По земле остаётся короткий залп с малой областью взрыва.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast rockets target the lead saucer before other flying enemies. Direct hits in the air deal 3.3× damage. Ground targets take a short volley with a small blast radius."
+          }
+        }
+      }
+    },
+    "Быстрый осколок Делителя.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fast-moving piece of a Splitter."
+          }
+        }
+      }
+    },
+    "В бой!": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        }
+      }
+    },
+    "В каждой кассете по две ячейки, в залпе четыре заряда. Перезарядка −6%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two cells per pod fire four shots per volley. −6% reload time."
+          }
+        }
+      }
+    },
+    "В приоритете открытый привод босса": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prioritizes the exposed boss drive"
+          }
+        }
+      }
+    },
+    "Ведёт выбранную цель точной очередью из пяти быстрых импульсов. Каждый пробивает до четырёх машин в линии. После гибели цели доводит очередь по тому же направлению.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracks a target with five rapid pulses. Each pierces up to four machines in a line. If the target falls, the burst continues in the same direction."
+          }
+        }
+      }
+    },
+    "Ведёт звено в налёт. Сбейте ведущего до удара или укройтесь между полосами.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leads a formation on an attack run. Shoot it down before the strike or move between the lanes."
+          }
+        }
+      }
+    },
+    "Ведёт сильную наземную цель с упреждением. Один тяжёлый заряд бьёт в отмеченную точку через 0,68 с. Полный урон в центре, 42% по краю узкого взрыва.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leads a strong ground target. One heavy charge hits the marked point after 0.68 s. The narrow blast deals full damage at the center and 42% at the edge."
+          }
+        }
+      }
+    },
+    "Ведёт цель во время короткой зарядки и выпускает один дальний выстрел насквозь. Приоритет у ведущей тарелки и целей, отмеченных Ледоколом.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracks a target during a short charge, then fires one long piercing shot. Prioritizes the lead saucer and targets marked by Icebreaker."
+          }
+        }
+      }
+    },
+    "Веер достигает дальше и поджигает цели. По замороженным машинам срабатывает Термошок": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The heat reaches farther and ignites targets. Frozen units suffer Thermal Shock."
+          }
+        }
+      }
+    },
+    "Вектор тяги": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrust Vector"
+          }
+        }
+      }
+    },
+    "Верните опыт, уничтожив Пожирателя.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defeat the Devourer to reclaim your XP."
+          }
+        }
+      }
+    },
+    "Вернуть стартовую сборку": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show starting build"
+          }
+        }
+      }
+    },
+    "Вечный двигатель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perpetual Motion"
+          }
+        }
+      }
+    },
+    "Взламывает врага и делает его союзником": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hack an enemy to fight alongside you"
+          }
+        }
+      }
+    },
+    "Взрыв достаёт на 4 дальше": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blast reach +4"
+          }
+        }
+      }
+    },
+    "Взрыв при первом попадании, урон +8 и дальность +22": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detonates on first hit, damage +8 and range +22"
+          }
+        }
+      }
+    },
+    "Взрыв шире на 4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blast radius +4"
+          }
+        }
+      }
+    },
+    "Взрывается рядом с целью. Держите дистанцию.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explodes at close range. Keep your distance."
+          }
+        }
+      }
+    },
+    "Взрывной": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explosive"
+          }
+        }
+      }
+    },
+    "Вихрь затягивает врагов на орбиту вокруг корпуса — они таранят остальных — и каждые 3 с вышвыривает их во все стороны.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A vortex pulls enemies into orbit around your hull. They ram other enemies before the vortex flings them outward every 3 s."
+          }
+        }
+      }
+    },
+    "Вихрь швыряет врагов каждые 3 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A vortex flings enemies away every 3 s"
+          }
+        }
+      }
+    },
+    "Вместо опор работает одна нижняя турбина. Скорость +9%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A single turbine replaces the legs. +9% speed."
+          }
+        }
+      }
+    },
+    "Возвращает снаряд тому, кто выстрелил": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send a captured shot back to its source"
+          }
+        }
+      }
+    },
+    "Восстановить 35% прочности": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore 35% integrity"
+          }
+        }
+      }
+    },
+    "Восстановление рывка быстрее на 12%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash recharges 12% faster."
+          }
+        }
+      }
+    },
+    "Восстановление рывка быстрее на 14%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash recharges 14% faster."
+          }
+        }
+      }
+    },
+    "Враги": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enemies"
+          }
+        }
+      }
+    },
+    "Время на земле +2 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time on the ground +2 s"
+          }
+        }
+      }
+    },
+    "Время перезарядки −10%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −10%"
+          }
+        }
+      }
+    },
+    "Всевидящее око": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All-Seeing Eye"
+          }
+        }
+      }
+    },
+    "Встречен · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encountered · %@"
+          }
+        }
+      }
+    },
+    "Вторая камера с небольшой задержкой забрасывает заряд в соседний подход. У второго взрыва меньше радиус и 60% урона": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A second charge lands nearby after a short delay. It has a smaller blast radius and deals 60% damage."
+          }
+        }
+      }
+    },
+    "Вторая камора добавляет выстрел через то же устье с 60% урона. Она готовится 4,5 с между дополнительными выстрелами.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A second chamber fires an extra shot through the same muzzle for 60% damage. It takes 4.5 s to prepare each extra shot."
+          }
+        }
+      }
+    },
+    "Второе сопло — назад": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Second nozzle fires backward"
+          }
+        }
+      }
+    },
+    "Второй взрыв накрывает соседний проход": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A second blast covers the next approach"
+          }
+        }
+      }
+    },
+    "Второй треугольник бьёт с другой стороны": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A second triangle strikes from the other side"
+          }
+        }
+      }
+    },
+    "Выбраковка выводка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brood cull"
+          }
+        }
+      }
+    },
+    "Выбрасывает заряд в отмеченную точку. Взрыв происходит через 0,62 с, радиус 46": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch a charge at the marked spot. It explodes after 0.62 s in a radius of 46."
+          }
+        }
+      }
+    },
+    "Вызовите 4 разные реакции за одну вылазку кампании.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trigger four different reactions in one campaign run."
+          }
+        }
+      }
+    },
+    "Выйдите за край петли": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move beyond the loop"
+          }
+        }
+      }
+    },
+    "Выйдите из воронки вбок": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move sideways out of the vortex"
+          }
+        }
+      }
+    },
+    "Выйдите из круга приземления": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave the landing circle"
+          }
+        }
+      }
+    },
+    "Выйдите из круга разряда": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave the pulse circle"
+          }
+        }
+      }
+    },
+    "Выйдите из метки до падения кислоты.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave the marked spot before the acid lands."
+          }
+        }
+      }
+    },
+    "Выманите врагов из-под щита.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw enemies out from under the shield."
+          }
+        }
+      }
+    },
+    "Выносная рамка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outboard Frame"
+          }
+        }
+      }
+    },
+    "Выпускает машины, пока цело. После созревания посылает элиту.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spawns machines until destroyed. Once mature, it sends out elites."
+          }
+        }
+      }
+    },
+    "Высокий шаг": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High Step"
+          }
+        }
+      }
+    },
+    "Выстрел длиннее на 45": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shot range +45"
+          }
+        }
+      }
+    },
+    "Выход к кристаллам": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crystal rush"
+          }
+        }
+      }
+    },
+    "Галерея": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gallery"
+          }
+        }
+      }
+    },
+    "Гарпун": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harpoon"
+          }
+        }
+      }
+    },
+    "Гатлинги": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gatling Guns"
+          }
+        }
+      }
+    },
+    "Гидра": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hydra"
+          }
+        }
+      }
+    },
+    "Гироскоп": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gyroscope"
+          }
+        }
+      }
+    },
+    "Гнездо Роя": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swarm Nest"
+          }
+        }
+      }
+    },
+    "Горение +2, перезарядка −0,12 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burn +2, cooldown −0.12 s"
+          }
+        }
+      }
+    },
+    "Горящие враги взрываются при гибели": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burning enemies explode on defeat"
+          }
+        }
+      }
+    },
+    "Губки перехвата": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interceptor Jaws"
+          }
+        }
+      }
+    },
+    "Гусеничная база": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracked Base"
+          }
+        }
+      }
+    },
+    "Давите врагов на ходу": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crush enemies as you move"
+          }
+        }
+      }
+    },
+    "Давите врагов на ходу. Отбрасывание по вам −80%, +15 прочности": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crush enemies as you move. −80% knockback taken, +15 integrity."
+          }
+        }
+      }
+    },
+    "Дальний выстрел пробивает весь ряд": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A long shot pierces the entire line"
+          }
+        }
+      }
+    },
+    "Дальность +20%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range +20%"
+          }
+        }
+      }
+    },
+    "Дальность +60, накопление холода +1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range +60, chill buildup +1"
+          }
+        }
+      }
+    },
+    "Дальность броска +10": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Throw range +10"
+          }
+        }
+      }
+    },
+    "Дальность броска +12": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Throw range +12"
+          }
+        }
+      }
+    },
+    "Дальность броска +14": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Throw range +14"
+          }
+        }
+      }
+    },
+    "Дальность вылета +12": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outbound range +12"
+          }
+        }
+      }
+    },
+    "Дальность захвата +12": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grab range +12"
+          }
+        }
+      }
+    },
+    "Дальность и урон лучей возрастают.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beams reach farther and deal more damage."
+          }
+        }
+      }
+    },
+    "Дальность наводки +15": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Targeting range +15"
+          }
+        }
+      }
+    },
+    "Дальность очереди +12": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burst range +12"
+          }
+        }
+      }
+    },
+    "Дальность перескока +15": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chain jump range +15"
+          }
+        }
+      }
+    },
+    "Дальность перехвата +2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interception range +2"
+          }
+        }
+      }
+    },
+    "Дальность поиска первой цели +35": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Initial targeting range +35"
+          }
+        }
+      }
+    },
+    "Два ближних разряда с приоритетом по Рогачам, готовящим таран. Срывает подготовку и оглушает обычную наземную цель до 0,68 с. Повторный срыв одной цели доступен через 2,4 с.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two short-range arcs target enemies preparing to ram first. They interrupt the charge and stun a regular ground enemy for up to 0.68 s. The same enemy can be interrupted again after 2.4 s."
+          }
+        }
+      }
+    },
+    "Два дрона держатся по сторонам робота и парным залпом стреляют в одну цель. Перехватывают дальние цели, пока робот меняет позицию.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two drones flank the robot and fire together at one target. They intercept distant enemies while the robot changes position."
+          }
+        }
+      }
+    },
+    "Два излучателя держат разные подходы на протяжении всего прохода и быстрее набирают холод. Дальность и урон по одной цели ниже. Каждую машину можно заморозить раз за проход.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two emitters cover different approaches for a full sweep and build up chill faster. Range and single-target damage are lower. Each machine can freeze once per sweep."
+          }
+        }
+      }
+    },
+    "Два красных луча бьют по ближайшей цели.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two red beams strike the nearest target."
+          }
+        }
+      }
+    },
+    "Два луча быстрее замораживают врагов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin beams freeze enemies faster"
+          }
+        }
+      }
+    },
+    "Два сопла питают одно поле радиусом 86 на 3,2 с. Каждая машина замерзает до одного раза за цикл": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two nozzles feed one field with a radius of 86 for 3.2 s. Each unit can freeze once per cycle."
+          }
+        }
+      }
+    },
+    "Два ствола и восемь выстрелов, урон +1 и дальность +16. Смена ленты быстрее на 0,15 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two barrels and eight shots, damage +1 and range +16. Belt changes are 0.15 s faster."
+          }
+        }
+      }
+    },
+    "Две кассеты выпускают по одному самонаводящемуся заряду. Перезарядка −8%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each of the two pods fires a homing shot. −8% reload time."
+          }
+        }
+      }
+    },
+    "Две кассеты кладут мины вразбежку через 130 единиц пути. До пяти зарядов, взведение 0,46 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two pods take turns dropping mines every 130 units traveled. Up to five charges, 0.46 s arming time."
+          }
+        }
+      }
+    },
+    "Две лёгкие руки за плечами сами наводят мини-пушки. Всего четыре руки. Урон +6%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two light arms behind the shoulders aim mini-cannons automatically. Four arms in total. +6% damage."
+          }
+        }
+      }
+    },
+    "Две направляющие расширяют сектор на 23°, дальность +2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin guides widen the arc by 23°, range +2"
+          }
+        }
+      }
+    },
+    "Две начальные метки, до двух перескоков от каждой. Каждый следующий перенос слабее": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two starting marks, each with up to two jumps. Each jump is weaker than the last."
+          }
+        }
+      }
+    },
+    "Две пластины": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin Plates"
+          }
+        }
+      }
+    },
+    "Двенадцать дронов на двух встречных орбитах. Каждый стреляет лазером.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twelve drones fly in two opposite orbits. Each fires a laser."
+          }
+        }
+      }
+    },
+    "Двигайтесь между лучами": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move between the beams"
+          }
+        }
+      }
+    },
+    "Двойная ячейка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dual Cell"
+          }
+        }
+      }
+    },
+    "Двойной калибр": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double Caliber"
+          }
+        }
+      }
+    },
+    "Двойной канал": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dual Vent"
+          }
+        }
+      }
+    },
+    "Двойной распылитель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin Sprayers"
+          }
+        }
+      }
+    },
+    "Двойной сигнал": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dual Signal"
+          }
+        }
+      }
+    },
+    "Двойной ход": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dual Stroke"
+          }
+        }
+      }
+    },
+    "Дежурный ток": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standby current"
+          }
+        }
+      }
+    },
+    "Делитель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splitter"
+          }
+        }
+      }
+    },
+    "Держит дистанцию. Перед выстрелом отмечает линию прицела.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps its distance and marks its firing line before shooting."
+          }
+        }
+      }
+    },
+    "Держит одну узкую струю по направлению сопла 1,4 с. Струя поворачивает вместе с корпусом и поджигает все машины в коридоре. Между проходами сопло остывает.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A narrow jet fires for 1.4 s. It turns with the hull and ignites every machine in its path. The nozzle cools down between sweeps."
+          }
+        }
+      }
+    },
+    "Держите дистанцию, пока пробиваете броню.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay back while you pierce the armor."
+          }
+        }
+      }
+    },
+    "Держитесь вне траектории рывка и летящих кос. Атакуйте, когда Жнец остановится.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avoid the dash path and flying scythes. Attack when the Reaper stops."
+          }
+        }
+      }
+    },
+    "Держитесь между полосами": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay between the lanes"
+          }
+        }
+      }
+    },
+    "Держитесь между рельсами": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay between the rails"
+          }
+        }
+      }
+    },
+    "Держится по краям строя тарелки. После потери ведущего выходит из строя и ведёт огонь.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flies on the edges of the saucer formation. When the leader falls, it breaks away and opens fire."
+          }
+        }
+      }
+    },
+    "Детали": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        }
+      }
+    },
+    "Детонатор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detonator"
+          }
+        }
+      }
+    },
+    "Диски выпускают волну, которая ранит и отбрасывает Рой. Заряд занимает 2,5 с на ходу или 5 с в покое": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discs emit a wave that damages and pushes back the Swarm. Charges in 2.5 s while moving or 5 s while stationary."
+          }
+        }
+      }
+    },
+    "Диски ускоряются с каждым попаданием": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discs speed up on each hit"
+          }
+        }
+      }
+    },
+    "Длинная рама": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extended Frame"
+          }
+        }
+      }
+    },
+    "Длительность +1 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration +1 s"
+          }
+        }
+      }
+    },
+    "Длительность +10%, овердрайв длится на 3 с дольше, кольцо мощнее": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10% duration. Overdrive lasts 3 s longer and the ring hits harder."
+          }
+        }
+      }
+    },
+    "Длительность +15%, заряд овердрайва +15%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+15% duration, +15% Overdrive charge"
+          }
+        }
+      }
+    },
+    "Длительность +15%, площадь +10%. Жгучее кольцо вокруг корпуса": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+15% duration, +10% area. A burning ring surrounds the hull."
+          }
+        }
+      }
+    },
+    "Длительность луча +0,6 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beam duration +0.6 s"
+          }
+        }
+      }
+    },
+    "Длительность струи +0,2 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jet duration +0.2 s"
+          }
+        }
+      }
+    },
+    "Длительность струи +0,4 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jet duration +0.4 s"
+          }
+        }
+      }
+    },
+    "До 8 тяжёлых мин на вашем пути": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave up to 8 heavy mines behind"
+          }
+        }
+      }
+    },
+    "До двух компактных дисков прыгают от машины к машине и разгоняются при попадании. После последней цели диск возвращается в направляющие.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to two compact discs jump between machines, gaining speed with each hit. Each disc returns to its guides after the final target."
+          }
+        }
+      }
+    },
+    "До двух союзников. Они крупнее, прочнее и дольше держатся. Порог перехвата 52, для прочных целей до 83": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to two larger, tougher allies that last longer. Hack at up to 52 integrity, or 83 for tougher targets."
+          }
+        }
+      }
+    },
+    "До одного союзника. Порог перехвата 35 прочности, для прочных целей растёт до 56. Полная заморозка повышает порог на 30%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gain one ally. Hack at up to 35 integrity, or 56 for tougher targets. A full freeze raises the limit by 30%."
+          }
+        }
+      }
+    },
+    "До трёх союзников. Порог перехвата 70, для прочных целей до 112. В конце службы союзник взрывается": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to three allies. Hack at up to 70 integrity, or 112 for tougher targets. Allies explode when their time runs out."
+          }
+        }
+      }
+    },
+    "До шести мин через 115 единиц пути, взведение 0,42 с. Взрыв передаётся одной соседней взведённой мине": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to six mines, one every 115 units traveled. Arm in 0.42 s. Each blast triggers one nearby armed mine."
+          }
+        }
+      }
+    },
+    "Доживите до %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Survive until %@"
+          }
+        }
+      }
+    },
+    "Дополнительный выстрел с 60% урона": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An extra shot deals 60% damage"
+          }
+        }
+      }
+    },
+    "Дополнительный заряд рывка.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra dash charge."
+          }
+        }
+      }
+    },
+    "Достижения": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achievements"
+          }
+        }
+      }
+    },
+    "Дроны повторяют каждый выстрел бластера по той же цели.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drones echo every blaster shot at the same target."
+          }
+        }
+      }
+    },
+    "Другие модули": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More modules"
+          }
+        }
+      }
+    },
+    "Ещё 2 руки с автоматическими мини-пушками": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add 2 arms with auto-aiming mini cannons"
+          }
+        }
+      }
+    },
+    "Ещё две руки с мини-пушками выходят у талии. Всего шесть рук. Перезарядка −5%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two more arms with mini-cannons deploy at the waist. Six arms in total. −5% reload time."
+          }
+        }
+      }
+    },
+    "ЖНЕЦ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REAPER"
+          }
+        }
+      }
+    },
+    "Жала": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stingers"
+          }
+        }
+      }
+    },
+    "За роботом тянется хвост из 5 звеньев": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A five-link tail follows your path"
+          }
+        }
+      }
+    },
+    "Займите безопасную соту": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to a safe cell"
+          }
+        }
+      }
+    },
+    "Займите сухой островок": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reach dry ground"
+          }
+        }
+      }
+    },
+    "Залп ракет оставляет огонь на земле": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rocket volleys leave burning ground"
+          }
+        }
+      }
+    },
+    "Залпы тяжёлых плазменных сфер: бесконечное пробивание и микровзрывы.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heavy plasma volleys pierce every target and trigger small explosions."
+          }
+        }
+      }
+    },
+    "Заманите Рой в круг и выйдите": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lure the swarm in, then step out"
+          }
+        }
+      }
+    },
+    "Замедление сильнее на 5 п.п.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slow increases by 5 percentage points"
+          }
+        }
+      }
+    },
+    "Замирает, целится и бросается вперёд.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops, aims and charges forward."
+          }
+        }
+      }
+    },
+    "Замороженные цели получают на 50% больше урона": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frozen enemies take 50% more damage"
+          }
+        }
+      }
+    },
+    "Заморозка +0,2 с, дальность +24": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze duration +0.2 s, range +24"
+          }
+        }
+      }
+    },
+    "Заморозка длится на 0,7 с дольше": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze duration +0.7 s"
+          }
+        }
+      }
+    },
+    "Замыкающий импульс": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Pulse"
+          }
+        }
+      }
+    },
+    "Занос ледокола": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icebreaker skid"
+          }
+        }
+      }
+    },
+    "Заранее отмечает место падения кислоты. Обходите лужу.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marks where its acid will land. Avoid the puddle."
+          }
+        }
+      }
+    },
+    "Заряжается от пройденного пути. При остановке выпускает веер назад, если там есть цель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charges as you move. Stop to release a fan of heat if there’s a target behind you."
+          }
+        }
+      }
+    },
+    "Заслон ангаров": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar blockade"
+          }
+        }
+      }
+    },
+    "Зеркальная броня": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirror Armor"
+          }
+        }
+      }
+    },
+    "Змеиная петля": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serpent loop"
+          }
+        }
+      }
+    },
+    "Излучатели стреляют чаще и сильнее.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emitters fire faster and hit harder."
+          }
+        }
+      }
+    },
+    "Импульс тяги": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrust Pulse"
+          }
+        }
+      }
+    },
+    "Информация о вылазке": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortie details"
+          }
+        }
+      }
+    },
+    "Исключить ×%lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banish ×%lld"
+          }
+        }
+      }
+    },
+    "Искровик": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparkler"
+          }
+        }
+      }
+    },
+    "Ищите просвет между перекрываемыми проходами. После последней атаки привод открывается.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find the gap between the closing gates. The drive opens after the last attack."
+          }
+        }
+      }
+    },
+    "Ищите проход между полосами льда": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move between the ice lanes"
+          }
+        }
+      }
+    },
+    "Ищите проход между полосами сброса. После сброса воды привод открывается.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find a gap between the flood lanes. The drive opens after the water drains."
+          }
+        }
+      }
+    },
+    "Ищите проход между створками": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find the gap between the gates"
+          }
+        }
+      }
+    },
+    "К главному лучу ненадолго подключается боковая оптика. Замороженные враги получают +50% урона и раскалываются на осколки.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side optics briefly join the main beam. Frozen enemies take 50% more damage and shatter into shards."
+          }
+        }
+      }
+    },
+    "К сохранённой вылазке": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to saved run"
+          }
+        }
+      }
+    },
+    "КРАНОВЩИК": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CRANE OPERATOR"
+          }
+        }
+      }
+    },
+    "Каждые 122 единицы обычного хода кассета ставит позади тяжёлую контактную мину. До восьми мин держат оставленный маршрут, каждая взводится за 0,48 с.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For every 122 units of regular movement, the rack drops a heavy contact mine behind you. Up to eight mines guard your trail. Each arms in 0.48 s."
+          }
+        }
+      }
+    },
+    "Каждый враг, погибший в облаке, создаёт ещё одно": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each defeat in the cloud spawns another"
+          }
+        }
+      }
+    },
+    "Киль гадюки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viper Keel"
+          }
+        }
+      }
+    },
+    "Кислотный": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acid"
+          }
+        }
+      }
+    },
+    "Кладка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egg Cluster"
+          }
+        }
+      }
+    },
+    "Кладка Паучихи. Разбейте до появления выводка.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arachna’s eggs. Break them before the brood hatches."
+          }
+        }
+      }
+    },
+    "Клещ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tick"
+          }
+        }
+      }
+    },
+    "Когда замрёт, шагните вбок.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step aside when it stops."
+          }
+        }
+      }
+    },
+    "Колодец тяготения": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravity well"
+          }
+        }
+      }
+    },
+    "Кольца оглушают": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rings stun enemies"
+          }
+        }
+      }
+    },
+    "Кольцевое сопло": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annular Nozzle"
+          }
+        }
+      }
+    },
+    "Контактный башмак": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact Pad"
+          }
+        }
+      }
+    },
+    "Контуры реактора": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reactor circuits"
+          }
+        }
+      }
+    },
+    "Конус шире на 0,08 рад": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cone widens by 0.08 rad"
+          }
+        }
+      }
+    },
+    "Конус шире, площадь +20%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wider cone, area +20%"
+          }
+        }
+      }
+    },
+    "Концы лап жалят ближайших врагов: урон и коррозия до трёх целей каждые 0,5 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leg tips sting up to three nearby enemies every 0.5 s, dealing damage and applying corrosion."
+          }
+        }
+      }
+    },
+    "Короткое замыкание": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short Circuit"
+          }
+        }
+      }
+    },
+    "Коррозия сильнее на 3 п.п.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrosion increases by 3 percentage points"
+          }
+        }
+      }
+    },
+    "Коса на перехват": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intercepting scythe"
+          }
+        }
+      }
+    },
+    "Крит +8%. Криты помечают цель: +15% урона по ней": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+8% crit chance. Critical hits mark the target to take 15% more damage."
+          }
+        }
+      }
+    },
+    "Ледяное поле замораживает целую группу": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An icy field freezes groups of enemies"
+          }
+        }
+      }
+    },
+    "Ледяной": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frost"
+          }
+        }
+      }
+    },
+    "Ледяные борозды": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ice trails"
+          }
+        }
+      }
+    },
+    "Ленточная подача": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belt Feed"
+          }
+        }
+      }
+    },
+    "Летающая машина, которую выпускает Улей.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A flying unit launched by the Hive."
+          }
+        }
+      }
+    },
+    "Лимит мин +2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mine limit +2"
+          }
+        }
+      }
+    },
+    "Личные рекорды пока не записаны": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No personal bests yet"
+          }
+        }
+      }
+    },
+    "Ловчая нить": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snare thread"
+          }
+        }
+      }
+    },
+    "Луч действует на 0,2 с дольше": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beam duration +0.2 s"
+          }
+        }
+      }
+    },
+    "Луч шире на 4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beam width +4"
+          }
+        }
+      }
+    },
+    "Лёд, кислота и паутина больше не замедляют": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignore slowing from ice, acid and webs"
+          }
+        }
+      }
+    },
+    "МОЛОТ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HAMMER"
+          }
+        }
+      }
+    },
+    "Метеоры": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meteors"
+          }
+        }
+      }
+    },
+    "Метка замрёт — смените курс": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change course after lock-on"
+          }
+        }
+      }
+    },
+    "Микродрон": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microdrone"
+          }
+        }
+      }
+    },
+    "Микродрон Улья": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hive Microdrone"
+          }
+        }
+      }
+    },
+    "Мина взводится на 0,08 с быстрее": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mines arm 0.08 s faster"
+          }
+        }
+      }
+    },
+    "Мины сыплются на ходу, каждый взрыв разбрасывает суббоеприпасы.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drops mines as you move. Each blast scatters explosive charges."
+          }
+        }
+      }
+    },
+    "Модули": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modules"
+          }
+        }
+      }
+    },
+    "Модули и способности": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modules and abilities"
+          }
+        }
+      }
+    },
+    "Модуль открыт": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Module discovered"
+          }
+        }
+      }
+    },
+    "Молнии бьют с неба по всему экрану и прыгают по врагам. Каждые 3 с — удар грома.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lightning strikes across the arena and jumps between enemies. A thunderclap hits every 3 s."
+          }
+        }
+      }
+    },
+    "На верхних кистях спаренные мини-пушки. Шесть стволов бьют чаще и пробивают насквозь": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The upper arms carry twin mini-cannons. All six barrels fire faster and pierce enemies."
+          }
+        }
+      }
+    },
+    "На обратной дуге урон ×1,65": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The return arc deals 1.65× damage"
+          }
+        }
+      }
+    },
+    "Набирает заряд быстрее. Веер длиннее и сильнее отбрасывает Рой": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charges faster. The heat reaches farther and knocks the Swarm back harder."
+          }
+        }
+      }
+    },
+    "Навесная камера": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mounted Chamber"
+          }
+        }
+      }
+    },
+    "Награда получена": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reward collected"
+          }
+        }
+      }
+    },
+    "Назад к сборке": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to build"
+          }
+        }
+      }
+    },
+    "Накопление холода +1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chill buildup +1"
+          }
+        }
+      }
+    },
+    "Наниты чинят корпус за счёт врагов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanites drain enemies to repair the hull"
+          }
+        }
+      }
+    },
+    "Начните вылазку. Здесь появятся карточки встреченных врагов и подсказки для боя.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a run to collect enemy cards and combat tips here."
+          }
+        }
+      }
+    },
+    "Не дайте стае вас окружить.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the pack from surrounding you."
+          }
+        }
+      }
+    },
+    "Нижнее сопло": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower Nozzle"
+          }
+        }
+      }
+    },
+    "Новая игра": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New run"
+          }
+        }
+      }
+    },
+    "Новая форма": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New form"
+          }
+        }
+      }
+    },
+    "Новое · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New · %@"
+          }
+        }
+      }
+    },
+    "Обнаружение целей на 3 дальше": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detection range +3"
+          }
+        }
+      }
+    },
+    "Обойдите Стража сбоку": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flank the Warden"
+          }
+        }
+      }
+    },
+    "Обойдите веер Жара, затем уйдите с линии луча Инея. Во второй фазе порядок меняется.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avoid the fan of flames, then dodge the frost beam. The order reverses in the second phase."
+          }
+        }
+      }
+    },
+    "Обойдите огонь и луч льда": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodge the flame and ice beam"
+          }
+        }
+      }
+    },
+    "Обратное колено": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverse Joint"
+          }
+        }
+      }
+    },
+    "Обратный сброс": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backflow"
+          }
+        }
+      }
+    },
+    "Обходите ледяной след": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avoid the icy trail"
+          }
+        }
+      }
+    },
+    "Обходите метки паутины": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avoid the web markers"
+          }
+        }
+      }
+    },
+    "Обходите полосы отделившихся рук. Атакуйте корпус, пока руки возвращаются к креплениям.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avoid the paths of the detached arms. Attack the torso while the arms return."
+          }
+        }
+      }
+    },
+    "Обходите раскалённый шов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avoid the hot seam"
+          }
+        }
+      }
+    },
+    "Оглушает врага впереди и срывает таран": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stun the enemy ahead and stop its charge"
+          }
+        }
+      }
+    },
+    "Оглушает одну наземную машину впереди на 0,32 с. Рогач прерывает подготовку тарана. Оглушённая машина не ранит при касании": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stun one ground unit ahead for 0.32 s. This interrupts a Charger’s windup. Stunned units deal no contact damage."
+          }
+        }
+      }
+    },
+    "Оглушение +0,08 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stun duration +0.08 s"
+          }
+        }
+      }
+    },
+    "Оглушение до 0,5 с. В конце рывка шасси бьёт по увеличенной дуге. Общая перезарядка 2,7 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stun for up to 0.5 s. Dashing ends with a wider strike. Shared cooldown of 2.7 s."
+          }
+        }
+      }
+    },
+    "Огневая поддержка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fire Support"
+          }
+        }
+      }
+    },
+    "Огонь и лёд": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fire and ice"
+          }
+        }
+      }
+    },
+    "Огонь по разъеденной броне: термитная вспышка и лужа расплава, которая жжёт и разъедает.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignite corroded armor to create a thermite flash and a pool of burning, corrosive metal."
+          }
+        }
+      }
+    },
+    "Огромное облако нанитов. Каждая смерть внутри порождает новое облако.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An enormous nanite cloud. Every enemy defeated inside it creates another cloud."
+          }
+        }
+      }
+    },
+    "Огромные пилы рикошетят от краёв экрана и режут всё на пути.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giant saws bounce off the edges of the screen and cut through everything in their path."
+          }
+        }
+      }
+    },
+    "Один длинный боёк после короткого замаха пробивает широкий проход к наземной цели. Разлом оглушает и отбрасывает машины вдоль линии удара.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After a short windup, one long piston clears a wide path toward a ground target. The fissure stuns and pushes back machines along the impact line."
+          }
+        }
+      }
+    },
+    "Один заряд": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single Charge"
+          }
+        }
+      }
+    },
+    "Один лоток": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single Tray"
+          }
+        }
+      }
+    },
+    "Один тяжёлый выстрел после 0,52 с наводки. Открытый привод босса в приоритете. Светлая риска фиксирует линию перед выстрелом. Снаряд останавливается на первой цели, осколки расходятся близко.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One heavy shot after 0.52 s of aiming. Prioritizes an exposed boss drive. A bright line marks the shot before it fires. The shell stops at the first target and scatters fragments nearby."
+          }
+        }
+      }
+    },
+    "Один упор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single Ram"
+          }
+        }
+      }
+    },
+    "Одиннадцать выстрелов из двух стволов по очереди. У шести выстрелов в середине очереди разброс заметно ниже.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eleven shots alternate between two barrels. The six middle shots have much less spread."
+          }
+        }
+      }
+    },
+    "Одна кассета": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single Pod"
+          }
+        }
+      }
+    },
+    "Одна перехваченная игла или ледяной заряд превращается в импульс и летит обратно к стрелку. Створки перехватывают спереди, затем перезаряжаются.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One captured needle or ice shot turns into a pulse and flies back to its source. The plates intercept from the front and then recharge."
+          }
+        }
+      }
+    },
+    "Одна рамка летит на 40% дальше, чем у «Двойного контура». На широкой обратной дуге урон ×1,65. Перезарядка 3,15 с.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One triangle travels 40% farther than Twin Circuit. Its wide return arc deals 1.65× damage. Cooldown is 3.15 s."
+          }
+        }
+      }
+    },
+    "Одна турбина": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single Thruster"
+          }
+        }
+      }
+    },
+    "Одна турбина вместо ног. Скорость +9%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A single turbine replaces the legs. Speed +9%"
+          }
+        }
+      }
+    },
+    "Опорные ползуны": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sliding Supports"
+          }
+        }
+      }
+    },
+    "Оптика": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optics"
+          }
+        }
+      }
+    },
+    "Опущенный противовес": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowered Counterweight"
+          }
+        }
+      }
+    },
+    "Опыт +10%, удача +15%. Каждые 40 с — импульс, стягивающий кристаллы": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10% XP, +15% luck. A pulse pulls in crystals every 40 s."
+          }
+        }
+      }
+    },
+    "Опыт +15%, лом +50%. Контейнеры дают доп. награду": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+15% XP, +50% scrap. Supply cases grant an extra reward."
+          }
+        }
+      }
+    },
+    "Оркестр": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orchestra"
+          }
+        }
+      }
+    },
+    "Осадный режим": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siege Mode"
+          }
+        }
+      }
+    },
+    "Осколок": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragment"
+          }
+        }
+      }
+    },
+    "Особые варианты": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Special variants"
+          }
+        }
+      }
+    },
+    "Оставляет мину через 150 единиц пути. До четырёх зарядов, взведение 0,50 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop a mine every 150 units traveled. Up to four charges, 0.50 s arming time."
+          }
+        }
+      }
+    },
+    "Отбрасывает до трёх наземных машин по ходу движения или по прицелу в покое. Перезарядка 3 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push up to three ground units in your direction of travel or aim while stationary. 3 s cooldown."
+          }
+        }
+      }
+    },
+    "Отбрасывание +12%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+12% knockback."
+          }
+        }
+      }
+    },
+    "Отбрасывание +18%, площадь +10%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+18% knockback, +10% area."
+          }
+        }
+      }
+    },
+    "Отбрасывание +25": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knockback +25"
+          }
+        }
+      }
+    },
+    "Отбрасывание +38": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knockback +38"
+          }
+        }
+      }
+    },
+    "Отвлекает до 4 врагов и взрывается": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distract up to 4 enemies, then explode"
+          }
+        }
+      }
+    },
+    "Открытая ферма": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Truss"
+          }
+        }
+      }
+    },
+    "Открыто врагов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enemies found"
+          }
+        }
+      }
+    },
+    "Отойдите от Ядра при вылете Роя": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back away as the swarm emerges"
+          }
+        }
+      }
+    },
+    "Отойдите перед взмахом косы": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay out of scythe range"
+          }
+        }
+      }
+    },
+    "Отойдите перед последним ударом.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back off before the final hit."
+          }
+        }
+      }
+    },
+    "Отступите до взрыва.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retreat before it explodes."
+          }
+        }
+      }
+    },
+    "Отталкивает до 3 врагов с пути": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push up to 3 enemies out of your path"
+          }
+        }
+      }
+    },
+    "Охладитель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooler"
+          }
+        }
+      }
+    },
+    "Парение защищает от кислоты, огня и паутины на полу. Скорость +10%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover above acid, fire and webs on the ground. +10% speed."
+          }
+        }
+      }
+    },
+    "Парение защищает от огня, кислоты и паутины": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover over ground fire, acid and webs"
+          }
+        }
+      }
+    },
+    "Парная кассета": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin Cartridge"
+          }
+        }
+      }
+    },
+    "Парные камеры": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin Chambers"
+          }
+        }
+      }
+    },
+    "Парные линзы": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin Lenses"
+          }
+        }
+      }
+    },
+    "Парные тяги": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin Linkages"
+          }
+        }
+      }
+    },
+    "Парные упоры": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin Rams"
+          }
+        }
+      }
+    },
+    "Парный канал": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dual Link"
+          }
+        }
+      }
+    },
+    "Парный упор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin Braces"
+          }
+        }
+      }
+    },
+    "Пауза между выстрелами −0,004 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time between shots −0.004 s"
+          }
+        }
+      }
+    },
+    "Паутина под напряжением": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Electrified web"
+          }
+        }
+      }
+    },
+    "Первая встреча": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First encounter"
+          }
+        }
+      }
+    },
+    "Первый отброшенный противник может толкнуть ещё одну машину при столкновении": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first enemy pushed back can knock another unit away on impact."
+          }
+        }
+      }
+    },
+    "Перед гарпуном выйдите из длинной полосы прицела. Атакуйте во время паузы после выстрела.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave the long targeting lane before the harpoon fires. Attack during the pause after the shot."
+          }
+        }
+      }
+    },
+    "Передача подрыва": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chain Detonation"
+          }
+        }
+      }
+    },
+    "Передача толчка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chain Push"
+          }
+        }
+      }
+    },
+    "Перезарядка −0,09 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −0.09 s"
+          }
+        }
+      }
+    },
+    "Перезарядка −0,12 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −0.12 s"
+          }
+        }
+      }
+    },
+    "Перезарядка −0,15 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −0.15 s"
+          }
+        }
+      }
+    },
+    "Перезарядка −0,2 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −0.2 s"
+          }
+        }
+      }
+    },
+    "Перезарядка −0,24 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −0.24 s"
+          }
+        }
+      }
+    },
+    "Перезарядка −0,3 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −0.3 s"
+          }
+        }
+      }
+    },
+    "Перезарядка −0,3 с, дальность +1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −0.3 s, range +1"
+          }
+        }
+      }
+    },
+    "Перезарядка −0,35 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −0.35 s"
+          }
+        }
+      }
+    },
+    "Перезарядка −0,4 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −0.4 s"
+          }
+        }
+      }
+    },
+    "Перезарядка −0,5 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −0.5 s"
+          }
+        }
+      }
+    },
+    "Перезарядка −10%. +1 заряд у орудий с изменяемым размером залпа": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−10% reload time. +1 shot for weapons with variable burst size."
+          }
+        }
+      }
+    },
+    "Перезарядка −2% (накапливается)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown −2% (stacks)"
+          }
+        }
+      }
+    },
+    "Перезарядка −5%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−5% reload time."
+          }
+        }
+      }
+    },
+    "Перезарядка −8%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−8% reload time"
+          }
+        }
+      }
+    },
+    "Перезарядка −8%, скорость снарядов +15%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−8% reload time, +15% projectile speed"
+          }
+        }
+      }
+    },
+    "Перезарядка −8%. Ещё +1 заряд у орудий с изменяемым размером залпа": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−8% reload time. Another +1 shot for weapons with variable burst size."
+          }
+        }
+      }
+    },
+    "Перехват": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takeover"
+          }
+        }
+      }
+    },
+    "Плазма пробивает весь ряд и взрывается": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plasma pierces the entire line and explodes"
+          }
+        }
+      }
+    },
+    "Плазменный пробой": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plasma Burst"
+          }
+        }
+      }
+    },
+    "Плевун": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spitter"
+          }
+        }
+      }
+    },
+    "Площадь +15%. Запуск овердрайва рождает гравитационный взрыв": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+15% area. Activating Overdrive triggers a gravity blast."
+          }
+        }
+      }
+    },
+    "Площадь +20%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Area +20%"
+          }
+        }
+      }
+    },
+    "Площадь +20%, притяжение сильнее": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Area +20%, stronger pull"
+          }
+        }
+      }
+    },
+    "Площадь +3% (накапливается)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Area +3% (stacks)"
+          }
+        }
+      }
+    },
+    "Площадь рамки +8% от базовой": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triangle area +8% of base area"
+          }
+        }
+      }
+    },
+    "Плюётся ледяными сгустками: попадание на 1,6 с замедляет робота.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fires ice shards that slow your robot for 1.6 seconds."
+          }
+        }
+      }
+    },
+    "Победите трёх боссов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defeat three bosses"
+          }
+        }
+      }
+    },
+    "Победите трёх боссов за 7 минут": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defeat three bosses in 7 minutes"
+          }
+        }
+      }
+    },
+    "Побеждено врагов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enemies defeated"
+          }
+        }
+      }
+    },
+    "Повержен · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defeated · %@"
+          }
+        }
+      }
+    },
+    "Поворотные пятки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pivoting Feet"
+          }
+        }
+      }
+    },
+    "Погибая, оставляет лужу кислоты — она жжёт робота.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leaves a pool of damaging acid when destroyed."
+          }
+        }
+      }
+    },
+    "Поглощает кристаллы опыта и растёт. При гибели возвращает накопленный опыт.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consumes XP crystals to grow. Drops all stolen XP when destroyed."
+          }
+        }
+      }
+    },
+    "Под энергощитом: сначала пробейте щит, потом корпус.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break the energy shield before hitting the hull."
+          }
+        }
+      }
+    },
+    "Подвес груза": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suspended Ballast"
+          }
+        }
+      }
+    },
+    "Поддерживает щит Ядра Роя. Разбейте узлы, чтобы открыть реактор.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sustains the Swarm Core’s shield. Destroy the nodes to expose the reactor."
+          }
+        }
+      }
+    },
+    "Подожгите замороженную машину (боссу хватит холода) — взрыв льда и пламени: огромный урон по цели и осколки вокруг.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignite a frozen machine to deal heavy damage and scatter ice shards. Chilling is enough for bosses."
+          }
+        }
+      }
+    },
+    "Подрыв при отключении": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shutdown Blast"
+          }
+        }
+      }
+    },
+    "Пожиратель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devourer"
+          }
+        }
+      }
+    },
+    "Показать маршрут и награды": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show route and rewards"
+          }
+        }
+      }
+    },
+    "Поле держится 2 с. После раскрытия шанс критического попадания по отмеченным машинам выше на 10 п.п.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The field lasts 2 s. Once deployed, it raises crit chance against marked units by 10 percentage points."
+          }
+        }
+      }
+    },
+    "Поле держится на 0,3 с дольше": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Field duration +0.3 s"
+          }
+        }
+      }
+    },
+    "Поле озлобления": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rage Field"
+          }
+        }
+      }
+    },
+    "Поле под роботом замедляет врагов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A field beneath the robot slows enemies"
+          }
+        }
+      }
+    },
+    "Поле радиусом 80 работает 2,9 с и быстрее накапливает холод": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A field with a radius of 80 lasts 2.9 s and builds up frost faster."
+          }
+        }
+      }
+    },
+    "Полевой ремонт": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Field repair"
+          }
+        }
+      }
+    },
+    "Помечает ближайшую машину. После её гибели заряд перепрыгивает на соседнюю один раз": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark the nearest unit. When it dies, the charge jumps to one nearby unit."
+          }
+        }
+      }
+    },
+    "Попытки %lld · Выполнено %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attempts %1$lld · Clears %2$lld"
+          }
+        }
+      }
+    },
+    "После гибели цели второго перескока заряд даёт локальный импульс. До пяти разных врагов на весь запуск": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When the second jump’s target dies, the charge emits a local pulse. Up to five different enemies per activation."
+          }
+        }
+      }
+    },
+    "После падения тарелки уходите от выстрелов.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodge incoming fire when the saucer falls."
+          }
+        }
+      }
+    },
+    "Предиктор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predictor"
+          }
+        }
+      }
+    },
+    "При взрыве мины разбрасывают заряды": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mines scatter explosive charges"
+          }
+        }
+      }
+    },
+    "При гибели распадается на три осколка.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splits into three fragments when destroyed."
+          }
+        }
+      }
+    },
+    "При рывке диски меняют наклон. Удар повреждает и отбрасывает врагов на пути": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discs tilt as you dash. The impact damages and knocks back enemies in your path."
+          }
+        }
+      }
+    },
+    "При таране уходите вбок": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sidestep the charge"
+          }
+        }
+      }
+    },
+    "Прикрывает соседей щитом и снижает входящий урон.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shields nearby machines, reducing the damage they take."
+          }
+        }
+      }
+    },
+    "Приманка прочнее. Последний сигнал обновляет цели, до восьми машин. Увеличенный взрыв": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tougher decoy with a larger blast. The final signal retargets up to eight units."
+          }
+        }
+      }
+    },
+    "Пример": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
+          }
+        }
+      }
+    },
+    "Приостановить показ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause preview"
+          }
+        }
+      }
+    },
+    "Притягивает одну обычную наземную машину и швыряет её по прямой. В момент захвата фиксирует направление движения, в покое — текущий прицел.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulls in a regular ground machine and throws it in a straight line. The throw locks to your movement direction on contact, or to your aim if stationary."
+          }
+        }
+      }
+    },
+    "Пробивает две цели, урон +6, дальность +20": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pierces two targets, damage +6, range +20"
+          }
+        }
+      }
+    },
+    "Продолжить показ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume preview"
+          }
+        }
+      }
+    },
+    "Продувка реле": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relay purge"
+          }
+        }
+      }
+    },
+    "Пройдите между полосами налёта.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move between the attack lanes."
+          }
+        }
+      }
+    },
+    "Пролёт перехватчика": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interceptor pass"
+          }
+        }
+      }
+    },
+    "Прочность +12 (накапливается)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integrity +12 (stacks)"
+          }
+        }
+      }
+    },
+    "Прочность +18.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+18 integrity."
+          }
+        }
+      }
+    },
+    "Прочность +20, урон +8%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+20 integrity, +8% damage."
+          }
+        }
+      }
+    },
+    "Прочность 2,5% от максимального здоровья Ядра": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health is 2.5% of the Core’s maximum."
+          }
+        }
+      }
+    },
+    "Прочность приманки 42. Она отвлекает до шести машин и действует до 2,3 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The decoy has 42 integrity and distracts up to six units for up to 2.3 s."
+          }
+        }
+      }
+    },
+    "Прыгает сквозь пространство и за два-три скачка оказывается рядом.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teleports to you in two or three jumps."
+          }
+        }
+      }
+    },
+    "Прыжок паука": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spider Leap"
+          }
+        }
+      }
+    },
+    "Прямое попадание в воздухе наносит урон ×3,3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct hits on flying enemies deal 3.3× damage"
+          }
+        }
+      }
+    },
+    "Пятка опоры": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Support Heel"
+          }
+        }
+      }
+    },
+    "Пять механических звеньев повторяют путь робота.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five mechanical links follow your path."
+          }
+        }
+      }
+    },
+    "Радиус +20%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radius +20%"
+          }
+        }
+      }
+    },
+    "Радиус +20%, взрыв оглушает": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radius +20%, blasts stun enemies"
+          }
+        }
+      }
+    },
+    "Радиус +20%, урон +6": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radius +20%, damage +6"
+          }
+        }
+      }
+    },
+    "Радиус взрыва +20%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blast radius +20%"
+          }
+        }
+      }
+    },
+    "Радиус взрыва +4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blast radius +4"
+          }
+        }
+      }
+    },
+    "Радиус взрыва 56, выше урон и дальность броска": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blast radius 56. Higher damage and longer throw range."
+          }
+        }
+      }
+    },
+    "Радиус взрыва при падении +5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impact blast radius +5"
+          }
+        }
+      }
+    },
+    "Радиус захвата +25%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grab radius +25%"
+          }
+        }
+      }
+    },
+    "Радиус кольца +7": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ring radius +7"
+          }
+        }
+      }
+    },
+    "Радиус поля +4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Field radius +4"
+          }
+        }
+      }
+    },
+    "Радиус поля больше, длительность 1,7 с. Перезарядка 5,2 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wider field, 1.7 s duration. 5.2 s cooldown."
+          }
+        }
+      }
+    },
+    "Радиус сбора +30%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+30% pickup radius"
+          }
+        }
+      }
+    },
+    "Радиус сбора +50%, опыт +12%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pickup range +50%, XP +12%"
+          }
+        }
+      }
+    },
+    "Радиус сбора +50%, опыт +12%, удача +15%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+50% pickup radius, +12% XP, +15% luck"
+          }
+        }
+      }
+    },
+    "Разбейте гнездо до выхода элиты.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destroy the nest before it spawns an elite."
+          }
+        }
+      }
+    },
+    "Разбейте кладку до вылупления.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break the eggs before they hatch."
+          }
+        }
+      }
+    },
+    "Разбивайте узлы щита и следите за лазерами. Когда плиты расходятся, цельтесь в открытый реактор.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break the shield nodes and watch the lasers. When the plates open, aim for the exposed reactor."
+          }
+        }
+      }
+    },
+    "Разборка на ходу": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving disassembly"
+          }
+        }
+      }
+    },
+    "Раздел бестиария": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestiary section"
+          }
+        }
+      }
+    },
+    "Размер +20%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size +20%"
+          }
+        }
+      }
+    },
+    "Размер +8% от базового": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size +8% of base size"
+          }
+        }
+      }
+    },
+    "Разрезной груз": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split Ballast"
+          }
+        }
+      }
+    },
+    "Разряды срывают таран и оглушают": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arcs interrupt charges and stun enemies"
+          }
+        }
+      }
+    },
+    "Разъеденная машина замерзает и раскалывается: тяжёлый урон и ледяные осколки вокруг.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze a corroded machine to deal heavy damage and scatter ice shards."
+          }
+        }
+      }
+    },
+    "Ракеты сворачивают в сингулярность. В её поле урон взрыва ×1,65–2 по мере развития пары, радиус ×1,4. У Перехватчика налёта связка действует на наземный залп.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missiles turn toward the singularity. As the pair levels up, blast damage inside rises from ×1.65 to ×2. Blast radius is ×1.4. For the Raid Interceptor this applies to its ground volley."
+          }
+        }
+      }
+    },
+    "Рамка крупнее, разворот шире, дальность +24": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Larger triangle, wider turn, range +24"
+          }
+        }
+      }
+    },
+    "Раскалённый шов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Molten seam"
+          }
+        }
+      }
+    },
+    "Раскрытие створок": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Vents"
+          }
+        }
+      }
+    },
+    "Реактивные дюзы": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jet Nozzles"
+          }
+        }
+      }
+    },
+    "Реактор «Феникс»": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phoenix Reactor"
+          }
+        }
+      }
+    },
+    "Реакции · %lld из %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reactions · %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Реверсивная юбка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverse Thrust Skirt"
+          }
+        }
+      }
+    },
+    "Регенерация +0,5/с. Щит восстанавливается за 8 с, при пробое — взрыв": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+0.5 integrity/s. The shield explodes when broken and recharges in 8 s."
+          }
+        }
+      }
+    },
+    "Регенерация +1/с. Раз за забег — воскрешение с огненным взрывом": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 integrity/s. Revive once per run in a burst of fire."
+          }
+        }
+      }
+    },
+    "Регенерация +1/с. Энергощит поглощает удар (перезарядка 12 с)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 integrity/s. Energy shield absorbs a hit. 12 s cooldown."
+          }
+        }
+      }
+    },
+    "Рез на упреждение": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predictive slash"
+          }
+        }
+      }
+    },
+    "Рекорды": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records"
+          }
+        }
+      }
+    },
+    "Рельса бьёт холодом и ищет охлаждённых. Урон растёт до ×2,5 по охлаждённой цели и до ×4 по замороженной. При попадании в замороженную цель разлетаются осколки льда.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The railgun chills enemies and seeks chilled targets. Damage scales to ×2.5 against chilled targets and ×4 against frozen ones. Frozen targets scatter ice shards on impact."
+          }
+        }
+      }
+    },
+    "Рельсовый выстрел плюс удары с орбиты по скоплениям врагов.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A rail shot calls down orbital strikes on clusters of enemies."
+          }
+        }
+      }
+    },
+    "Ремонтник": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mechanic"
+          }
+        }
+      }
+    },
+    "Решётка сот": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Honeycomb grid"
+          }
+        }
+      }
+    },
+    "Ржавые пилы": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rust Saws"
+          }
+        }
+      }
+    },
+    "Рогач": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charger"
+          }
+        }
+      }
+    },
+    "Рой чинит корпус до 6,6 ед. в секунду": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The swarm restores up to 6.6 integrity per second"
+          }
+        }
+      }
+    },
+    "Рывок становится таранным ударом: урон и оглушение по пути": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash to ram enemies, damaging and stunning them in your path."
+          }
+        }
+      }
+    },
+    "Рывок — прыжок по дуге: при приземлении ударная волна и паутина, вязнущий в ней Рой замедлен": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash to leap in an arc. Landing creates a shockwave and a web that slows the Swarm."
+          }
+        }
+      }
+    },
+    "Рывок — телепорт со взрывами в начале и конце. 3 заряда": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash to teleport with a blast at both ends. 3 charges."
+          }
+        }
+      }
+    },
+    "Рядом с врагом раскрывает неподвижное поле радиусом 66 на 2,6 с. Машины копят холод внутри круга": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Near an enemy, deploy a stationary field with a radius of 66 for 2.6 s. Units build up frost inside."
+          }
+        }
+      }
+    },
+    "Рядом с группой Роя сбрасывает приманку на 2 с. Отвлекает до четырёх наземных машин и взрывается после сигнала": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Near a group of enemies, drop a decoy for 2 s. It distracts up to four ground units and explodes after the signal."
+          }
+        }
+      }
+    },
+    "Рядом с наземным Роем оставляет под роботом поле на 1,35 с. Скорость врагов внутри −25%, у боссов −12,5%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Near ground units, deploy a field under your robot for 1.35 s. Enemies move 25% slower, bosses 12.5% slower."
+          }
+        }
+      }
+    },
+    "СТРАЖ РЕЛЕ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RELAY WARDEN"
+          }
+        }
+      }
+    },
+    "Сбейте все узлы, чтобы снять щит.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break every node to drop the shield."
+          }
+        }
+      }
+    },
+    "Сборки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Builds"
+          }
+        }
+      }
+    },
+    "Сброс давления": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressure Release"
+          }
+        }
+      }
+    },
+    "Сброс тепла": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heat Vent"
+          }
+        }
+      }
+    },
+    "Сверхновая": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supernova"
+          }
+        }
+      }
+    },
+    "Сверхпроводник": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superconductor"
+          }
+        }
+      }
+    },
+    "Сверхразгон: корпус": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hull boost"
+          }
+        }
+      }
+    },
+    "Сверхразгон: поле": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Field boost"
+          }
+        }
+      }
+    },
+    "Сверхразгон: такт": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooldown boost"
+          }
+        }
+      }
+    },
+    "Сверхразгон: урон": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage boost"
+          }
+        }
+      }
+    },
+    "Связки · %lld из %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combos · %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Сегментный хвост": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segmented Tail"
+          }
+        }
+      }
+    },
+    "Сектор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sector"
+          }
+        }
+      }
+    },
+    "Сектор шире на 7°": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arc widens by 7°"
+          }
+        }
+      }
+    },
+    "Сектор шире. Толчок отбрасывает дальше и захватывает до четырёх машин": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wider push knocks up to four units farther back."
+          }
+        }
+      }
+    },
+    "Сервоприводы": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servo Drives"
+          }
+        }
+      }
+    },
+    "Сеть стрелков": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gunner network"
+          }
+        }
+      }
+    },
+    "Сила отбрасывания +18": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knockback +18"
+          }
+        }
+      }
+    },
+    "Сила притяжения +18": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull strength +18"
+          }
+        }
+      }
+    },
+    "Сингулярность": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Singularity"
+          }
+        }
+      }
+    },
+    "Сканер поля": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Field Scanner"
+          }
+        }
+      }
+    },
+    "Скорость +10%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10% speed"
+          }
+        }
+      }
+    },
+    "Скорость +12%, 2 заряда рывка, за рывком тянется пламя": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+12% speed, 2 dash charges. Dashing leaves a trail of fire."
+          }
+        }
+      }
+    },
+    "Скорость +6%, перезарядка рывка −20%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+6% speed, −20% dash cooldown"
+          }
+        }
+      }
+    },
+    "Скорость +7%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+7% speed."
+          }
+        }
+      }
+    },
+    "Скорость +8%, броня +1.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+8% speed, +1 armor."
+          }
+        }
+      }
+    },
+    "Скорость +8%, перезарядка рывка −20%, пламя жарче": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+8% speed, −20% dash cooldown, hotter flames"
+          }
+        }
+      }
+    },
+    "Скорость диска +22": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disc speed +22"
+          }
+        }
+      }
+    },
+    "Скорость зарядов +28": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round speed +28"
+          }
+        }
+      }
+    },
+    "Скорость ракеты +20": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rocket speed +20"
+          }
+        }
+      }
+    },
+    "Скорость рамки +25": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triangle speed +25"
+          }
+        }
+      }
+    },
+    "Скорость рамки +35": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triangle speed +35"
+          }
+        }
+      }
+    },
+    "Скорость снаряда +20": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell speed +20"
+          }
+        }
+      }
+    },
+    "Скорость снаряда +24": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell speed +24"
+          }
+        }
+      }
+    },
+    "Скорость снаряда +28": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell speed +28"
+          }
+        }
+      }
+    },
+    "Скорость снарядов +8%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+8% projectile speed."
+          }
+        }
+      }
+    },
+    "Скорость трассеров +36": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracer speed +36"
+          }
+        }
+      }
+    },
+    "Следите за линией броска и огнём сегментов. Атакуйте, когда откроются жвалы.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch for the lunge and fire from the segments. Attack when the jaws open."
+          }
+        }
+      }
+    },
+    "Следующая сборка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next build"
+          }
+        }
+      }
+    },
+    "Сменить ×%lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reroll ×%lld"
+          }
+        }
+      }
+    },
+    "Сначала выберите новую форму": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a new form first"
+          }
+        }
+      }
+    },
+    "Сначала держитесь центра": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start in the middle"
+          }
+        }
+      }
+    },
+    "Сначала по земле расходятся шесть раскалённых разломов. Затем бойки по очереди выпускают три оглушающих кольца.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Six burning fissures spread along the ground. The pistons then release three stunning rings in sequence."
+          }
+        }
+      }
+    },
+    "Сначала сбейте стрелков": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take out the gunners first"
+          }
+        }
+      }
+    },
+    "Соберите 3 действующие одновременно связки за одну вылазку кампании.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activate three combos at once in a campaign run."
+          }
+        }
+      }
+    },
+    "Совместите два эффекта на одной цели.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply two effects to the same target."
+          }
+        }
+      }
+    },
+    "Сойдите с линии прицела.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step out of the firing line."
+          }
+        }
+      }
+    },
+    "Стабилизаторы": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stabilizers"
+          }
+        }
+      }
+    },
+    "Стойки заслона": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shield Struts"
+          }
+        }
+      }
+    },
+    "Стоп-кадр · %lld с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze · %lld s"
+          }
+        }
+      }
+    },
+    "Сторукий": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hundred Hands"
+          }
+        }
+      }
+    },
+    "Стоя на месте, получаете на 18% меньше урона": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take 18% less damage while stationary"
+          }
+        }
+      }
+    },
+    "Стрелок": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gunner"
+          }
+        }
+      }
+    },
+    "Струя летит дальше": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jet reaches farther"
+          }
+        }
+      }
+    },
+    "Струя огня следует за поворотом корпуса": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flame jet turns with your hull"
+          }
+        }
+      }
+    },
+    "Стягивает наземных врагов в одну точку на 4,8 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull ground enemies together for 4.8 s"
+          }
+        }
+      }
+    },
+    "Схлопывание: взрыв 60 урона": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse deals 60 blast damage"
+          }
+        }
+      }
+    },
+    "Тайник": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache"
+          }
+        }
+      }
+    },
+    "Тактика": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tactics"
+          }
+        }
+      }
+    },
+    "Таран и разлом": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ram and fracture"
+          }
+        }
+      }
+    },
+    "Тарелка-наводчик": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lead Saucer"
+          }
+        }
+      }
+    },
+    "Телепортируется рядом с целью.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teleports next to its target."
+          }
+        }
+      }
+    },
+    "Термит": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermite"
+          }
+        }
+      }
+    },
+    "Термошок": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermal Shock"
+          }
+        }
+      }
+    },
+    "Толстый панцирь гасит 30% урона.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thick armor absorbs 30% of incoming damage."
+          }
+        }
+      }
+    },
+    "Тормозное поле": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braking Field"
+          }
+        }
+      }
+    },
+    "Точный удар по движущейся наземной цели": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lead a moving ground target with a heavy blast"
+          }
+        }
+      }
+    },
+    "Три вращающихся потока плазмы. Горящие враги взрываются при смерти.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three rotating plasma jets. Burning enemies explode on defeat."
+          }
+        }
+      }
+    },
+    "Три короткие очереди по три патрона. После каждой ствол может взять другой сектор. Заряды сильнее отбрасывают, дальность меньше.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three short bursts of three shots. After each burst the barrel can turn toward another sector. More knockback, less range."
+          }
+        }
+      }
+    },
+    "Три направляющие по очереди выпускают залп по целям на экране. Взрывы оставляют пламя.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three launch rails take turns firing volleys at targets on screen. The blasts leave burning ground."
+          }
+        }
+      }
+    },
+    "Три порта реле": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three relay ports"
+          }
+        }
+      }
+    },
+    "Три ячейки на каждом борту дают шесть усиленных зарядов. Перезарядка −6%, заряд овердрайва +30%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three cells per side fire six enhanced shots. −6% reload time, +30% Overdrive charge."
+          }
+        }
+      }
+    },
+    "Уводите дрон от Улья.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw the drone away from the Hive."
+          }
+        }
+      }
+    },
+    "Удар пилы выпускает облачко нанитов; разъеденные машины пила режет на 60% сильнее.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saw hits release nanites. Saws deal 60% more damage to corroded machines."
+          }
+        }
+      }
+    },
+    "Удар по прямой оглушает и отбрасывает": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A straight strike stuns and pushes enemies back"
+          }
+        }
+      }
+    },
+    "Удар при сборке": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reassembly Strike"
+          }
+        }
+      }
+    },
+    "Ударная волна подрывает мины, которых коснулась, — взрыв в полтора раза мощнее.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shockwave detonates mines on contact for 50% more damage."
+          }
+        }
+      }
+    },
+    "Удары с орбиты по группам врагов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orbital strikes hit groups of enemies"
+          }
+        }
+      }
+    },
+    "Узел щита": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shield Node"
+          }
+        }
+      }
+    },
+    "Узкое кольцо коррозии чинит корпус за счёт до трёх обычных машин за импульс. Лечение срабатывает после нанесения урона. До 6,6 прочности в секунду.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A narrow ring of corrosion drains up to three regular machines per pulse to repair your hull. Repair follows damage and restores up to 6.6 integrity per second."
+          }
+        }
+      }
+    },
+    "Уклонитесь от кос на возврате": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodge the returning scythes"
+          }
+        }
+      }
+    },
+    "Уклоняйтесь от залпов. Улей останавливается и становится уязвимым, когда раскрываются люки.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodge the volleys. The Hive stops and becomes vulnerable when its hatches open."
+          }
+        }
+      }
+    },
+    "Уничтожьте до следующего ремонта.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take it out before it repairs again."
+          }
+        }
+      }
+    },
+    "Уровень": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level"
+          }
+        }
+      }
+    },
+    "Урон +1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +1"
+          }
+        }
+      }
+    },
+    "Урон +1, ремонт от каждого контакта +0,10": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +1, repair per contact +0.10"
+          }
+        }
+      }
+    },
+    "Урон +1,5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +1.5"
+          }
+        }
+      }
+    },
+    "Урон +10": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +10"
+          }
+        }
+      }
+    },
+    "Урон +10%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10% damage"
+          }
+        }
+      }
+    },
+    "Урон +10%, прочность +25, скорость +4%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10% damage, +25 integrity, +4% speed"
+          }
+        }
+      }
+    },
+    "Урон +10, падение взрывается": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +10, impact triggers a blast"
+          }
+        }
+      }
+    },
+    "Урон +12, перезарядка −0,09 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +12, cooldown −0.09 s"
+          }
+        }
+      }
+    },
+    "Урон +15%, площадь +12%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+15% damage, +12% area"
+          }
+        }
+      }
+    },
+    "Урон +18%, отбрасывание +50%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +18%, knockback +50%"
+          }
+        }
+      }
+    },
+    "Урон +18%, площадь +12%, отбрасывание +50%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+18% damage, +12% area, +50% knockback"
+          }
+        }
+      }
+    },
+    "Урон +18%, прочность +45, броня +1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+18% damage, +45 integrity, +1 armor"
+          }
+        }
+      }
+    },
+    "Урон +2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +2"
+          }
+        }
+      }
+    },
+    "Урон +2, горение +2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +2, burn +2"
+          }
+        }
+      }
+    },
+    "Урон +2, горение +3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +2, burn +3"
+          }
+        }
+      }
+    },
+    "Урон +2, коррозия сильнее": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +2, stronger corrosion"
+          }
+        }
+      }
+    },
+    "Урон +2, смена ленты быстрее на 0,08 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +2, belt changes are 0.08 s faster"
+          }
+        }
+      }
+    },
+    "Урон +20": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +20"
+          }
+        }
+      }
+    },
+    "Урон +20%. После 0,7 с без движения итоговый урон дополнительно выше на 35%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+20% damage. Stand still for 0.7 s to increase total damage by a further 35%."
+          }
+        }
+      }
+    },
+    "Урон +25": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +25"
+          }
+        }
+      }
+    },
+    "Урон +3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +3"
+          }
+        }
+      }
+    },
+    "Урон +3, пауза между попаданиями по цели −0,04 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +3, time between hits on the same target −0.04 s"
+          }
+        }
+      }
+    },
+    "Урон +30%, прочность +70, броня +2, перезарядка −6%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+30% damage, +70 integrity, +2 armor, −6% reload time"
+          }
+        }
+      }
+    },
+    "Урон +4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +4"
+          }
+        }
+      }
+    },
+    "Урон +4 и ещё один перескок": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +4 and one more chain jump"
+          }
+        }
+      }
+    },
+    "Урон +4 и ещё один рикошет": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +4 and one more ricochet"
+          }
+        }
+      }
+    },
+    "Урон +4% (накапливается)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +4% (stacks)"
+          }
+        }
+      }
+    },
+    "Урон +4, ракеты круче поворачивают": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +4, rockets turn more sharply"
+          }
+        }
+      }
+    },
+    "Урон +5%, прочность +10": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+5% damage, +10 integrity"
+          }
+        }
+      }
+    },
+    "Урон +5, перезарядка −0,10 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +5, cooldown −0.10 s"
+          }
+        }
+      }
+    },
+    "Урон +5, перезарядка −0,12 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +5, cooldown −0.12 s"
+          }
+        }
+      }
+    },
+    "Урон +7, лимит мин +1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +7, mine limit +1"
+          }
+        }
+      }
+    },
+    "Урон +7, перезарядка −0,1 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +7, cooldown −0.1 s"
+          }
+        }
+      }
+    },
+    "Урон +7, перезарядка −0,15 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +7, cooldown −0.15 s"
+          }
+        }
+      }
+    },
+    "Урон +8": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +8"
+          }
+        }
+      }
+    },
+    "Урон +8%, скорость снарядов +15%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+8% damage, +15% projectile speed"
+          }
+        }
+      }
+    },
+    "Урон +8%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+8% damage."
+          }
+        }
+      }
+    },
+    "Урон взрыва +8, наводка быстрее на 0,025 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blast damage +8, aiming is 0.025 s faster"
+          }
+        }
+      }
+    },
+    "Урон давления ×2, броня +1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crush damage ×2, +1 armor"
+          }
+        }
+      }
+    },
+    "Урон при схлопывании +20": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse damage +20"
+          }
+        }
+      }
+    },
+    "Урон при ударе о землю +7, перезарядка −0,14 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ground impact damage +7, cooldown −0.14 s"
+          }
+        }
+      }
+    },
+    "Усиленная рамка сохраняет обратный рез. После её посадки вторая рамка подрезает с другой стороны и наносит половину урона первой.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reinforced triangle cuts on its return. Once it docks, a second triangle slices from the other side for half the damage."
+          }
+        }
+      }
+    },
+    "Усиленное устье: радиус взрыва +8, урон +5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinforced muzzle, blast radius +8, damage +5"
+          }
+        }
+      }
+    },
+    "Усиленные передние секции и стреловидный киль.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinforced front segments and a swept keel."
+          }
+        }
+      }
+    },
+    "Усиленные приводы": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinforced Actuators"
+          }
+        }
+      }
+    },
+    "Установите два совместимых орудия за одну вылазку.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equip two compatible weapons in one run."
+          }
+        }
+      }
+    },
+    "Установка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing"
+          }
+        }
+      }
+    },
+    "Утилизация": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvage"
+          }
+        }
+      }
+    },
+    "Уходите из кругов приземления и разбивайте кладки. После серии прыжков открывается брюшко.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave the landing circles and break the eggs. The abdomen opens after a series of jumps."
+          }
+        }
+      }
+    },
+    "Уходите от осколков по дуге.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move in an arc to evade the fragments."
+          }
+        }
+      }
+    },
+    "Уходите поперёк линии тарана. После заноса Ледокол уязвим.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move across the charge lane. Icebreaker is vulnerable after it skids."
+          }
+        }
+      }
+    },
+    "Уходите поперёк отмеченных полос. Створки открываются после разряда.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cross the marked lanes. The shutters open after the discharge."
+          }
+        }
+      }
+    },
+    "Уходите поперёк полосы тарана. Стена или удар пресса могут остановить Молота. Атакуйте, пока привод открыт.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move across the charge lane. A wall or a press can stop Hammer. Attack while its drive is exposed."
+          }
+        }
+      }
+    },
+    "Уходите с линии броска": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sidestep the lunge"
+          }
+        }
+      }
+    },
+    "Уходите с линии гарпуна": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sidestep the harpoon"
+          }
+        }
+      }
+    },
+    "Уходите с линии разряда": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step out of the discharge path"
+          }
+        }
+      }
+    },
+    "Уходите с пути отлетевших рук": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodge the detached arms"
+          }
+        }
+      }
+    },
+    "Учёт попаданий на 0,02 с чаще": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hit interval −0.02 s"
+          }
+        }
+      }
+    },
+    "Фазовый": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phase"
+          }
+        }
+      }
+    },
+    "Фазовый скачок": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phase Jump"
+          }
+        }
+      }
+    },
+    "Фантом": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phantom"
+          }
+        }
+      }
+    },
+    "Фокус": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus"
+          }
+        }
+      }
+    },
+    "Хватает одного врага и бросает по прямой": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grab one enemy and throw it straight ahead"
+          }
+        }
+      }
+    },
+    "Химик": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chemist"
+          }
+        }
+      }
+    },
+    "Хрупкая кладка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brittle eggs"
+          }
+        }
+      }
+    },
+    "Хрупкость": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brittle"
+          }
+        }
+      }
+    },
+    "Целеуказатель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Targeting Module"
+          }
+        }
+      }
+    },
+    "Цепкие зубья": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gripping Teeth"
+          }
+        }
+      }
+    },
+    "Цепные молнии по всему полю": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chain lightning strikes across the arena"
+          }
+        }
+      }
+    },
+    "Цитадель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Citadel"
+          }
+        }
+      }
+    },
+    "Частота атак +20%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attack rate +20%"
+          }
+        }
+      }
+    },
+    "Челюсти": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jaws"
+          }
+        }
+      }
+    },
+    "Чередующиеся лотки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alternating Trays"
+          }
+        }
+      }
+    },
+    "Через 0,29 с вторая камера накрывает соседний подход. Дополнительный заряд наносит 60% урона в 70% радиуса первого взрыва.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After 0.29 s a second chamber covers the next approach. Its extra charge deals 60% damage within 70% of the first blast radius."
+          }
+        }
+      }
+    },
+    "Через полсекунды после гибели взрывается — задевает и робота, и своих.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explodes half a second after destruction, hitting both your robot and nearby enemies."
+          }
+        }
+      }
+    },
+    "Чинит соседние машины. Уничтожайте первым.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repairs nearby machines. Take it out first."
+          }
+        }
+      }
+    },
+    "Чёрная дыра взрывается каждые 6 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A black hole explodes every 6 s"
+          }
+        }
+      }
+    },
+    "Шанс крита +10%, критический урон +40%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10% crit chance, +40% crit damage"
+          }
+        }
+      }
+    },
+    "Шанс крита +5%, опыт +8%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+5% crit chance, +8% XP"
+          }
+        }
+      }
+    },
+    "Шанс крита +7 п.п., множитель крита +0,60. Итоговый урон крита выше ещё на 15%. Криты бьют цепной молнией": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+7 percentage points to crit chance, +0.60 crit multiplier. Crits deal a further 15% damage and trigger chain lightning."
+          }
+        }
+      }
+    },
+    "Шарнирный хвост": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Articulated Tail"
+          }
+        }
+      }
+    },
+    "Шесть выстрелов, урон +1 и дальность +18. Смена ленты быстрее на 0,15 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Six shots, damage +1 and range +18. Belt changes are 0.15 s faster."
+          }
+        }
+      }
+    },
+    "Шесть лап: паутина, лёд и кислота не замедляют. Скорость +8%, +10 прочности": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Six legs ignore slow effects from webs, ice and acid. +8% speed, +10 integrity."
+          }
+        }
+      }
+    },
+    "Ширина линии +2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line width +2"
+          }
+        }
+      }
+    },
+    "Ширина луча +50%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beam width +50%"
+          }
+        }
+      }
+    },
+    "Широкая камера": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Chamber"
+          }
+        }
+      }
+    },
+    "Широкая камера: радиус взрыва +8, урон +3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide chamber, blast radius +8, damage +3"
+          }
+        }
+      }
+    },
+    "Широкая линза, накопление холода +2, перезарядка −0,6 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide lens, chill buildup +2, cooldown −0.6 s"
+          }
+        }
+      }
+    },
+    "Широкая опора": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Base"
+          }
+        }
+      }
+    },
+    "Широкая юбка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Skirt"
+          }
+        }
+      }
+    },
+    "Широкие боковые пластины подчёркивают изгиб хвоста.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Broad side plates accentuate the curve of the tail."
+          }
+        }
+      }
+    },
+    "Широкий разворот, рамка крупнее, дальность +20": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wider turn, larger triangle, range +20"
+          }
+        }
+      }
+    },
+    "Шквал": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barrage"
+          }
+        }
+      }
+    },
+    "Шок по горящей машине: пламя прыгает по молниям на четыре соседние и поджигает их.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shock a burning machine to spread the fire to four nearby enemies."
+          }
+        }
+      }
+    },
+    "Шок по охлаждённой машине: ледяная молния бежит по пяти целям и быстро их замораживает.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shock a chilled machine to send icy lightning through five targets and rapidly freeze them."
+          }
+        }
+      }
+    },
+    "Шок по разъеденной машине: электрический взрыв по площади.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shock a corroded machine to trigger an electrical blast in the area."
+          }
+        }
+      }
+    },
+    "Щит поглощает удар раз в 12 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A shield absorbs one hit every 12 s"
+          }
+        }
+      }
+    },
+    "Щитовой": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shielded"
+          }
+        }
+      }
+    },
+    "Щитоносец": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shieldbearer"
+          }
+        }
+      }
+    },
+    "ЯДРО РОЯ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SWARM CORE"
+          }
+        }
+      }
+    },
+    "Якорь закрепляется на земле рядом с противником и 4,8 с тянет наземные машины в одну точку. Рой дольше держится в зоне, чтобы его накрыли другие орудия.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An anchor locks onto the ground near an enemy and draws ground units together for 4.8 s. The swarm stays grouped for other modules to hit."
+          }
+        }
+      }
+    },
     "Опыт приближает следующий уровень.": {
       "extractionState": "manual",
       "localizations": {

@@ -68,7 +68,7 @@ struct AbilityIndexView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
-                Text("Все способности")
+                Text("Модули и способности")
                     .font(.title2.weight(.bold))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)

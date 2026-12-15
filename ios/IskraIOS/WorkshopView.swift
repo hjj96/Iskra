@@ -950,10 +950,10 @@ struct ArsenalView: View {
             header {
                 SectionTitle(title: "Коллекция", subtitle: nil)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button { showsNotebook = true } label: { Label("Журнал", systemImage: "book.closed") }
+                Button { showsNotebook = true } label: { Label("Бестиарий", systemImage: "book.closed") }
                     .buttonStyle(PanelAction())
                     .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
-                    .accessibilityLabel("Журнал вылазок")
+                    .accessibilityLabel("Бестиарий")
                     .accessibilityIdentifier("openEncounterNotebook")
                     .accessibilityFocused($notebookButtonFocused)
             }

@@ -90,6 +90,35 @@ final class ChassisAssemblyTests: XCTestCase {
         }
     }
 
+    func testModuleExchangeOccursAtRestAndOutsideTheCarrierOnBothClocks() throws {
+        let seen = Set(ChassisPart.allCases.map { "part/\($0.rawValue)/-/1" })
+        for discovered in [Set<String>(), seen] {
+            let stage = try chooseFirstModule(in: makeBattle(ChassisBuild(), discovered: discovered))
+            let span = stage.commitTime - stage.releaseTime
+            let old = stage.moduleMotion(at: stage.releaseTime + span * 0.44)
+            let new = stage.moduleMotion(at: stage.releaseTime + span * 0.54)
+            XCTAssertFalse(old.showsReplacement)
+            XCTAssertTrue(new.showsReplacement)
+            XCTAssertEqual(old.separation, 1)
+            XCTAssertEqual(new.separation, old.separation)
+            XCTAssertEqual(new.turn, old.turn)
+            let impact = stage.moduleMotion(at: stage.commitTime)
+            XCTAssertEqual(impact.separation, 0)
+            XCTAssertEqual(impact.turn, 0)
+            XCTAssertEqual(impact.lockProgress, 1)
+            var rebound = 0.0
+            for i in 0...240 {
+                let t = stage.duration * Double(i) / 240
+                let motion = stage.moduleMotion(at: t)
+                XCTAssertTrue((0...1).contains(motion.separation))
+                if t >= stage.commitTime { rebound = max(rebound, motion.separation) }
+            }
+            XCTAssertGreaterThan(rebound, 0)
+            XCTAssertLessThan(rebound, 0.05)
+            XCTAssertEqual(stage.moduleMotion(at: stage.duration).separation, 0)
+        }
+    }
+
     func testFormZoomJoinsModuleWithoutAPullbackAndReducedMotionHasNoSwoop() throws {
         let chassis = try nearFirstForm()
         let seen = Set(ChassisPart.allCases.map { part in

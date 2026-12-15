@@ -12,6 +12,51 @@ final class IskraIOSUITests: XCTestCase {
         return app
     }
 
+    // Keep native reference frames in the local test report for comparison
+    // across device sizes. Only the isolated game window is captured.
+    private func recordScreen(_ app: XCUIApplication, _ name: String) {
+        let image = XCTAttachment(screenshot: app.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+
+    private func chooseCampaign(_ app: XCUIApplication) {
+        let tab = app.buttons["campaignMode"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 10))
+        if !tab.isSelected { tab.tap() }
+        XCTAssertTrue(app.buttons["launchRun"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["launchQuickSortie"].exists)
+    }
+
+    func testHangarPreviewDoesNotChangePilotOrModeAndOpensBestiary() {
+        let app = isolatedApp()
+        app.launch()
+        let start = app.buttons["launchQuickSortie"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertTrue(start.isHittable)
+        recordScreen(app, "hangar-ru")
+        let pilot = app.buttons["pickRobot"]
+        let pilotName = pilot.value as? String
+        let next = app.buttons["hangarNextPreview"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        next.tap()
+        let book = app.buttons["openHangarBestiary"]
+        XCTAssertTrue(book.waitForExistence(timeout: 5))
+        book.tap()
+        XCTAssertTrue(app.staticTexts["encounterNotebook"].waitForExistence(timeout: 5))
+        recordScreen(app, "bestiary-ru")
+        app.buttons["Закрыть"].tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertEqual(pilot.value as? String, pilotName)
+        chooseCampaign(app)
+        XCTAssertTrue(app.buttons["pickMap"].isHittable)
+        recordScreen(app, "hangar-campaign-ru")
+        app.buttons["sortieMode"].tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["pickMap"].exists)
+    }
+
     func testFieldLootGuideExplainsTheMagnetInBothLanguages() {
         for (language, hint) in [("ru", "Магнит притягивает весь опыт на поле."),
                                  ("en", "The magnet draws in all XP on the field.")] {
@@ -45,8 +90,13 @@ final class IskraIOSUITests: XCTestCase {
         let launch = app.buttons["launchQuickSortie"]
         XCTAssertTrue(launch.waitForExistence(timeout: 5))
         XCTAssertEqual(launch.label, "Quick sortie · 5–7 min")
+        XCTAssertEqual(app.buttons["campaignMode"].label, "Campaign")
+        recordScreen(app, "hangar-en")
+        app.buttons["sortieDetails"].tap()
+        XCTAssertTrue(app.staticTexts["quickSortieTargets"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["quickSortieTargets"].label, "Rust Wastes · Hammer → Scorcher → Rust Hive")
-        XCTAssertEqual(app.buttons["pickMap"].label, "Campaign")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(launch.waitForExistence(timeout: 5))
         for _ in 0..<2 where !launch.isHittable { app.scrollViews.firstMatch.swipeUp() }
         launch.tap()
 
@@ -96,6 +146,7 @@ final class IskraIOSUITests: XCTestCase {
         XCTAssertFalse(app.alerts.firstMatch.exists)
         app.buttons["closeWorkshopReadyBuilds"].tap()
         XCTAssertTrue(gallery.waitForExistence(timeout: 5))
+        chooseCampaign(app)
         XCTAssertEqual(app.buttons["launchRun"].label, "В бой со стартовой сборкой")
     }
 
@@ -223,6 +274,7 @@ final class IskraIOSUITests: XCTestCase {
         let app = isolatedApp()
         app.launch()
 
+        chooseCampaign(app)
         let launch = app.buttons["launchRun"]
         XCTAssertTrue(launch.waitForExistence(timeout: 10))
         let maps = app.buttons["pickMap"]
@@ -300,18 +352,25 @@ final class IskraIOSUITests: XCTestCase {
 
         let quickStart = app.buttons["launchQuickSortie"]
         XCTAssertTrue(quickStart.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["launchRun"].exists)
+        app.buttons["sortieDetails"].tap()
+        XCTAssertTrue(app.staticTexts["quickSortieTargets"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["quickSortieTargets"].label, "Ржавые пустоши · Молот → Прожигатель → Ржавый улей")
         XCTAssertTrue(app.staticTexts["quickSortieRewards"].label.contains("без зачёта кампании"))
-        XCTAssertEqual(app.buttons["pickMap"].label, "Кампания")
+        app.buttons["Закрыть"].tap()
+        XCTAssertTrue(quickStart.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["campaignMode"].label, "Кампания")
         for _ in 0..<2 where !quickStart.isHittable { app.scrollViews.firstMatch.swipeUp() }
         quickStart.tap()
 
         let timer = app.descendants(matching: .any)["quickSortieTimer"]
         XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        recordScreen(app, "quick-sortie-ru")
         let returnToHangar = endCurrentRun(app)
         XCTAssertTrue(app.buttons["resultShareRunBuild"].exists)
         returnToHangar.tap()
 
+        chooseCampaign(app)
         let campaign = app.buttons["launchRun"]
         XCTAssertTrue(campaign.waitForExistence(timeout: 5))
         for _ in 0..<2 where !campaign.isHittable { app.scrollViews.firstMatch.swipeUp() }
@@ -324,6 +383,7 @@ final class IskraIOSUITests: XCTestCase {
         let app = isolatedApp()
         app.launch()
 
+        chooseCampaign(app)
         let launch = app.buttons["launchRun"]
         XCTAssertTrue(launch.waitForExistence(timeout: 10))
         launch.tap()
@@ -380,6 +440,11 @@ final class IskraIOSUITests: XCTestCase {
         let saved = app.buttons["resumeSavedRun"]
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
         for _ in 0..<2 where !saved.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertFalse(start.exists)
+        app.buttons["chooseNewRun"].tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        app.buttons["backToSavedRun"].tap()
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
         saved.tap()
         XCTAssertTrue(resume.waitForExistence(timeout: 20))
         resume.tap()
@@ -450,6 +515,7 @@ final class IskraIOSUITests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertEqual(buildGoalFromHangar(app).value as? String, "Бастион")
+        chooseCampaign(app)
         app.buttons["launchRun"].tap()
 
         let pause = app.buttons["pauseRun"]
@@ -485,12 +551,8 @@ final class IskraIOSUITests: XCTestCase {
     }
 
     private func buildGoalFromHangar(_ app: XCUIApplication) -> XCUIElement {
-        let setup = app.buttons["toggleRunSetup"]
-        XCTAssertTrue(setup.waitForExistence(timeout: 10))
-        for _ in 0..<3 where !setup.isHittable { app.scrollViews.firstMatch.swipeUp() }
-        setup.tap()
         let entry = app.buttons["openBuildGoal"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
         for _ in 0..<3 where !entry.isHittable { app.scrollViews.firstMatch.swipeUp() }
         return entry
     }
@@ -756,6 +818,7 @@ final class IskraIOSUITests: XCTestCase {
             launch.tap()
             let status = app.descendants(matching: .any)["battleBossStatus"]
             XCTAssertTrue(status.waitForExistence(timeout: 5))
+            recordScreen(app, "boss-\(scenario)")
 
             app.buttons["pauseRun"].tap()
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
@@ -812,6 +875,7 @@ final class IskraIOSUITests: XCTestCase {
         let app = isolatedApp()
         app.launch()
 
+        chooseCampaign(app)
         let launch = app.buttons["launchRun"]
         XCTAssertTrue(launch.waitForExistence(timeout: 10))
         launch.tap()
@@ -843,6 +907,7 @@ final class IskraIOSUITests: XCTestCase {
         let app = isolatedApp()
         app.launch()
 
+        chooseCampaign(app)
         let launch = app.buttons["launchRun"]
         XCTAssertTrue(launch.waitForExistence(timeout: 10))
         launch.tap()
@@ -905,6 +970,7 @@ final class IskraIOSUITests: XCTestCase {
         let app = isolatedApp()
         app.launch()
 
+        chooseCampaign(app)
         let maps = app.buttons["pickMap"]
         XCTAssertTrue(maps.waitForExistence(timeout: 10))
         maps.tap()
@@ -925,6 +991,7 @@ final class IskraIOSUITests: XCTestCase {
         let app = isolatedApp()
         app.launch()
 
+        chooseCampaign(app)
         let campaign = app.buttons["launchRun"]
         XCTAssertTrue(campaign.waitForExistence(timeout: 10))
         app.buttons["pickMap"].tap()

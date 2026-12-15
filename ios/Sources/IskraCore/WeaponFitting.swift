@@ -8,6 +8,8 @@ public struct WeaponFitting: Equatable, Sendable {
     public let after: RobotLoadout
     public let mount: EquippedWeapon
     public let duration: Double
+    /// Stat ranks energize the installed tool without pulling an identical mesh off the arm.
+    public let replacesPayload: Bool
     public let quiet: Bool
     public private(set) var progress: Double = 0
 
@@ -18,8 +20,9 @@ public struct WeaponFitting: Equatable, Sendable {
         self.after = after
         self.mount = item
         self.quiet = quiet
-        let changedShape = before[weapon]?.stage != item.stage
-        duration = quiet ? 0.95 : item.evolution != nil ? 2.45 : changedShape ? 2.05 : 1.65
+        let old = before[weapon]
+        replacesPayload = old?.stage != item.stage || old?.evolution != item.evolution || old?.variant != item.variant
+        duration = quiet ? 0.95 : item.evolution != nil ? 2.45 : replacesPayload ? 2.05 : 1.65
     }
 
     public mutating func advance(seconds: Double) {
@@ -31,14 +34,43 @@ public struct WeaponFitting: Equatable, Sendable {
     public var loadout: RobotLoadout { quiet || progress >= 0.39 ? after : before }
     public var focus: Double { quiet ? 1 : smooth(progress / 0.21) * smooth((1 - progress) / 0.17) }
     public var extensionAmount: Double {
+        guard !quiet, replacesPayload else { return 0 }
+        // Unlatch, park during the mesh swap at 39%, then seat with a single
+        // small rebound. A negative displacement would bury the tool in its cuff.
+        let release = smooth((progress - 0.18) / 0.17)
+        let seat = smooth((progress - 0.46) / 0.11)
+        let settle = max(0, min(1, (progress - 0.57) / 0.06))
+        return release * (1 - seat) + 0.048 * 16 * settle * settle * (1 - settle) * (1 - settle)
+    }
+
+    /// The coupling is open while the replacement is visible on the axis.
+    /// The returning part has to be straight before it touches the seat.
+    public var alignmentTurn: SIMD4<Double> {
+        guard !quiet, replacesPayload else { return .zero }
+        let excursion = smooth((progress - 0.21) / 0.15) * (1 - smooth((progress - 0.44) / 0.09))
+        let sign: Double = mount.slot == .armL || mount.slot == .shL ? -1 : 1
+        switch mount.slot {
+        case .armL, .armR:
+            // Roll around the tool shaft, never swing the muzzle across the face.
+            return SIMD4(sign * 0.05, 1, 0, sign * 0.24 * excursion)
+        case .shL, .shR:
+            return SIMD4(0, 0, 1, sign * 0.22 * excursion)
+        case .back, .chest:
+            return SIMD4(0, 1, 0, 0.16 * excursion)
+        }
+    }
+
+    public var lockProgress: Double { quiet ? 1 : smooth((progress - 0.46) / 0.11) }
+
+    public var guideOpacity: Double {
         guard !quiet else { return 0 }
-        return smooth((progress - 0.16) / 0.20) * (1 - smooth((progress - 0.44) / 0.16))
+        return smooth((progress - 0.16) / 0.10) * (1 - smooth((progress - 0.58) / 0.13))
     }
     public var light: Double {
         if quiet { return 0.18 }
         let scanning = smooth((progress - 0.19) / 0.16) * (1 - smooth((progress - 0.43) / 0.15))
-        let seated = smooth((progress - 0.52) / 0.08) * (1 - smooth((progress - 0.60) / 0.20))
-        return 0.28 * scanning + 0.60 * seated
+        let seated = smooth((progress - 0.51) / 0.06) * (1 - smooth((progress - 0.60) / 0.20))
+        return 0.25 * scanning + 0.62 * seated
     }
     /// Wrist mounts share their arm's motion during a dash. Only the tool
     /// should come off the coupling when the player changes equipment.

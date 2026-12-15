@@ -59,6 +59,48 @@ final class WeaponFittingTests: XCTestCase {
         XCTAssertNil(WeaponFitting(before: top, after: .init(), weapon: .blaster, quiet: false))
     }
 
+    func testSameCastingStaysBoltedOnDuringRankPulse() throws {
+        let start = try loadout(.blaster, .armR)
+        let next = try loadout(.blaster, .armR, level: 2)
+        var fitting = try XCTUnwrap(WeaponFitting(before: start, after: next, weapon: .blaster, quiet: false))
+        XCTAssertFalse(fitting.replacesPayload)
+        var peak = 0.0
+        for _ in 0...120 {
+            XCTAssertEqual(fitting.offset, .zero)
+            XCTAssertEqual(fitting.alignmentTurn, .zero)
+            peak = max(peak, fitting.light)
+            fitting.advance(seconds: fitting.duration / 120)
+        }
+        XCTAssertGreaterThan(peak, 0.6)
+        XCTAssertEqual(fitting.loadout, next)
+    }
+
+    func testNewGeometryStraightensBeforeSeatingAndHoldsTheResult() throws {
+        for slot in MountSlot.allCases {
+            let weapon = try XCTUnwrap(WeaponID.allCases.first { $0.canMount(in: slot) })
+            let after = try loadout(weapon, slot)
+            let shot = try XCTUnwrap(WeaponFitting(before: .init(), after: after, weapon: weapon, quiet: false))
+            XCTAssertTrue(shot.replacesPayload)
+            var peak = 0.0
+            for tick in 0...100 {
+                var fitting = shot
+                fitting.advance(seconds: Double(tick) / 100 * fitting.duration)
+                XCTAssertTrue((0...1).contains(fitting.extensionAmount))
+                if tick == 40 {
+                    XCTAssertGreaterThan(abs(fitting.alignmentTurn.w), 0.1)
+                    XCTAssertEqual(fitting.loadout, after)
+                }
+                if tick >= 54 { XCTAssertEqual(fitting.alignmentTurn.w, 0) }
+                if tick >= 57 { peak = max(peak, fitting.extensionAmount) }
+                if tick >= 72 {
+                    XCTAssertEqual(fitting.offset, .zero)
+                    XCTAssertEqual(fitting.guideOpacity, 0)
+                }
+            }
+            XCTAssertEqual(peak, 0.048, accuracy: 1e-7)
+        }
+    }
+
     func testReducedMotionShowsResultAndIgnoresInvalidTime() throws {
         let after = try loadout(.nanites, .back)
         var fit = try XCTUnwrap(WeaponFitting(before: .init(), after: after, weapon: .nanites, quiet: true))
@@ -69,6 +111,8 @@ final class WeaponFittingTests: XCTestCase {
             XCTAssertEqual(fit.loadout, after)
             XCTAssertEqual(fit.offset, .zero)
             XCTAssertEqual(fit.focus, 1)
+            XCTAssertEqual(fit.alignmentTurn, .zero)
+            XCTAssertEqual(fit.guideOpacity, 0)
             XCTAssertEqual(fit.heading(from: 1.2), heading)
             fit.advance(seconds: 0.05)
         }

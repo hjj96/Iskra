@@ -249,6 +249,11 @@ struct RunView: View {
         presentation.result == nil && isOverlayOpen
     }
 
+    private var combatFocus: CombatReadout.Focus {
+        CombatReadout.focus(assembling: presentation.chassisAssembly != nil,
+                            fitting: presentation.fittingMount != nil, boss: presentation.hud.boss)
+    }
+
     private var battleControls: some View {
         GeometryReader { viewport in
             // Transparent space must still send drags to SpriteKit.
@@ -269,9 +274,13 @@ struct RunView: View {
                 }
                 .overlay(alignment: .bottom) {
                     HStack(alignment: .bottom, spacing: 8) {
-                        equipmentDock
-                        Spacer(minLength: 0)
-                        combatActions(compact: viewport.size.width < 375).layoutPriority(1)
+                        if combatFocus == .installation {
+                            Color.clear.frame(height: 1).allowsHitTesting(false)
+                        } else {
+                            equipmentDock
+                            Spacer(minLength: 0)
+                            combatActions(compact: viewport.size.width < 375).layoutPriority(1)
+                        }
                     }
                     .padding(.horizontal, 12)
                     .padding(.bottom, 10)
@@ -338,7 +347,7 @@ struct RunView: View {
         if canInspect {
             Button(action: openBlueprint) {
                 HStack(spacing: 5) {
-                    Image(systemName: "cube")
+                    BlueprintMark().frame(width: 16, height: 16)
                     if !dynamicTypeSize.isAccessibilitySize {
                         Text("Робот").font(.caption.weight(.bold))
                     }
@@ -347,8 +356,7 @@ struct RunView: View {
                 .foregroundStyle(IskraStyle.cyan)
                 .padding(.horizontal, 9)
                 .frame(minWidth: 44, minHeight: 34)
-                .background(IskraStyle.background.opacity(0.94), in: RoundedRectangle(cornerRadius: 9))
-                .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(IskraStyle.cyan.opacity(0.54)) }
+                .blueprintPanel(radius: 9)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
@@ -419,32 +427,50 @@ struct RunView: View {
         .foregroundStyle(IskraStyle.secondary)
     }
 
+    // Keep timed effects with player vitals so boss cues never displace them.
+    @ViewBuilder
+    private func combatEffects(_ hud: BattleHUD) -> some View {
+        if hud.playerChilled {
+            Label("Ход замедлен", systemImage: "snowflake")
+                .foregroundStyle(IskraStyle.cyan)
+                .accessibilityIdentifier("playerChilled")
+        }
+        if hud.fieldFreezeRemaining > 0 {
+            Label("Стоп-кадр · \(Int(hud.fieldFreezeRemaining.rounded(.up))) с", systemImage: "pause.circle")
+                .foregroundStyle(IskraStyle.cyan)
+        }
+        if presentation.relaySurgeSeconds > 0 {
+            Label("Урон +25% · \(presentation.relaySurgeSeconds) с", systemImage: "bolt.fill")
+                .foregroundStyle(IskraStyle.gold)
+        }
+    }
+
     private var battleHUD: some View {
         let hud = presentation.hud
         let expedition = presentation.scene.currentSnapshot.supplementalExpedition
         return VStack(spacing: 7) {
             HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 5) {
-                    runCounters(hud)
-                    if request.isQuickSortie {
-                        let remaining = max(0, BattleConfiguration.quickSortieDuration - hud.elapsed)
-                        Label("До эвакуации \(IskraStyle.elapsed(remaining.rounded(.up)))", systemImage: "timer")
+                if let mount = presentation.fittingMount {
+                    fittingNotice(mount)
+                } else if let assembly = presentation.chassisAssembly {
+                    assemblyNotice(assembly)
+                } else {
+                    VStack(alignment: .leading, spacing: 5) {
+                        runCounters(hud)
+                        combatMeters(hud)
+                        if hud.playerChilled || hud.fieldFreezeRemaining > 0 || presentation.relaySurgeSeconds > 0 {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 8) { combatEffects(hud) }.fixedSize()
+                                VStack(alignment: .leading, spacing: 3) { combatEffects(hud) }
+                            }
                             .font(.caption2.monospacedDigit().weight(.semibold))
-                            .foregroundStyle(remaining < 60 ? IskraStyle.gold : IskraStyle.secondary)
-                            .accessibilityIdentifier("quickSortieTimer")
+                        }
                     }
-                    combatMeters(hud)
-                    if hud.playerChilled {
-                        Label("Ход замедлен", systemImage: "snowflake")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(IskraStyle.cyan)
-                            .accessibilityIdentifier("playerChilled")
-                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 7)
+                    .blueprintPanel(tint: hud.health <= hud.maxHealth * 0.25 ? IskraStyle.danger : IskraStyle.cyan)
+                    .allowsHitTesting(false)
                 }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 6)
-                .background { CombatPlate() }
-                .allowsHitTesting(false)
 
                 Button { presentation.pause() } label: {
                     Image(systemName: "pause.fill")
@@ -459,7 +485,9 @@ struct RunView: View {
                 .accessibilityFocused($focus, equals: .pauseButton)
             }
 
-            if let boss = hud.boss {
+            if let intro = presentation.bossArrival {
+                BossArrivalCard(intro: intro, health: hud.bossHealth, reduceMotion: presentation.scene.prefersReducedMotion)
+            } else if combatFocus == .boss, let boss = hud.boss {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text((expedition?.activeBoss?.name ?? request.map.bossDefinition(boss).name).gameLocalized)
@@ -502,30 +530,14 @@ struct RunView: View {
                 }
                 .padding(.horizontal, 9)
                 .padding(.vertical, 6)
-                .background(IskraStyle.background.opacity(0.94), in: RoundedRectangle(cornerRadius: 10))
+                .blueprintPanel(tint: hud.bossVulnerable ? IskraStyle.gold : IskraStyle.danger)
                 .accessibilityElement(children: .combine)
                 .accessibilityValue("\(Int(hud.bossHealth * 100)) процентов прочности")
                 .accessibilityIdentifier("battleBossStatus")
                 .allowsHitTesting(false)
             }
 
-            if let mount = presentation.fittingMount {
-                HStack(spacing: 8) {
-                    Image(systemName: "wrench.and.screwdriver")
-                    Text(mount.displayName.gameLocalized)
-                    Text("Уровень \(mount.level)").monospacedDigit()
-                }
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(IskraStyle.cyan)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(IskraStyle.background.opacity(0.94), in: Capsule())
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("weaponFittingNotice")
-                .allowsHitTesting(false)
-            } else if let assembly = presentation.chassisAssembly {
-                assemblyNotice(assembly)
-            } else if let mount = presentation.recentHammerDrive, !hud.prioritizesBossHUD {
+            if combatFocus == .field, let mount = presentation.recentHammerDrive {
                 Label("Привод Молота · \(mount.title.gameLocalized)", systemImage: "wrench.and.screwdriver")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(IskraStyle.gold)
@@ -536,29 +548,7 @@ struct RunView: View {
                     .allowsHitTesting(false)
             }
 
-            if !hud.prioritizesBossHUD, presentation.fittingMount == nil, presentation.chassisAssembly == nil {
-                if hud.fieldFreezeRemaining > 0 || presentation.relaySurgeSeconds > 0 {
-                    let effectsLayout = dynamicTypeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
-                        : AnyLayout(HStackLayout(spacing: 10))
-                    effectsLayout {
-                        if hud.fieldFreezeRemaining > 0 {
-                            Label("Стоп-кадр", systemImage: "snowflake")
-                                .foregroundStyle(IskraStyle.cyan)
-                                .accessibilityValue("\(Int(hud.fieldFreezeRemaining.rounded(.up))) с")
-                        }
-                        if presentation.relaySurgeSeconds > 0 {
-                            Label("Урон +25% · \(presentation.relaySurgeSeconds) с", systemImage: "bolt.fill")
-                                .foregroundStyle(IskraStyle.gold)
-                        }
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(IskraStyle.background.opacity(0.94), in: RoundedRectangle(cornerRadius: 9))
-                    .allowsHitTesting(false)
-                }
-
+            if combatFocus == .field {
                 if let trophy = presentation.recentExpeditionTrophy {
                     fieldTrophyNotice(trophy, title: "Золотой трофей", accessibilityID: "supplementalExpeditionTrophyNotice")
                 } else if let trophy = presentation.recentOperationTrophy {
@@ -591,56 +581,107 @@ struct RunView: View {
                     if expedition.activeBoss == nil { expeditionHUD(expedition) }
                 } else if let arena = presentation.scene.currentSnapshot.supplementalArena {
                     supplementalArenaHUD(arena)
-                } else if presentation.beaconIsNewlyLinked || !presentation.campaignRouteObjectives.isEmpty {
+                } else if presentation.recentHammerDrive == nil && presentation.recentEdition == nil
+                            && presentation.recentWeaponLink == nil && presentation.recentStatusReaction == nil
+                            && (presentation.beaconIsNewlyLinked || !presentation.campaignRouteObjectives.isEmpty) {
                     campaignRouteHUD
                 }
             }
         }
     }
 
-    private func assemblyNotice(_ assembly: ChassisAssembly) -> some View {
-        let title: String
-        let detail: String
-        let symbol: String
-        switch assembly.kind {
-        case .module(let part):
-            let module = assembly.after[part]
-            let rank = ["0", "I", "II", "III", "IV", "V"][module.rank]
-            title = String(localized: "\(part.displayName.gameLocalized) МК-\(rank)")
-            detail = (assembly.hasCommitted ? module.rankDefinition?.name ?? "Установлено" : "Монтаж").gameLocalized
-            symbol = chassisIcon(part)
-        case .form:
-            title = assembly.afterForm.displayName.gameLocalized
-            detail = String(localized: "Форма \(assembly.afterForm.code)")
-            symbol = "square.stack.3d.up"
-        }
-        return VStack(alignment: .leading, spacing: 4) {
-            if assembly.montageCount > 1 {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("Монтаж трофея")
-                    Spacer(minLength: 4)
-                    Text("\(assembly.montageIndex)/\(assembly.montageCount)")
-                        .monospacedDigit()
-                        .accessibilityLabel("Этап \(assembly.montageIndex) из \(assembly.montageCount)")
+    private func fittingNotice(_ mount: EquippedWeapon) -> some View {
+        let before = presentation.scene.fittingBeforeMount
+        let isEvolution = mount.evolution != nil && mount.evolution != before?.evolution
+        let accent = isEvolution ? IskraStyle.gold : IskraStyle.cyan
+        return HStack(spacing: 10) {
+            gunIcon(mount, size: 44).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(mount.displayName.gameLocalized)
+                    .font(.subheadline.weight(.bold))
+                HStack(spacing: 5) {
+                    if isEvolution {
+                        Label("Эволюция", systemImage: "sparkles")
+                    } else if let before {
+                        Text("Уровень \(before.level)")
+                        Image(systemName: "arrow.right").accessibilityHidden(true)
+                        Text(mount.level.formatted())
+                    } else {
+                        Text("Установка")
+                        Text("·")
+                        Text(slotLabel(mount.slot).gameLocalized)
+                    }
                 }
-                .font(.caption.weight(.bold))
-                .foregroundStyle(IskraStyle.gold)
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(accent)
             }
-            Label(title, systemImage: symbol)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .blueprintPanel(tint: accent)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("weaponFittingNotice")
+        .allowsHitTesting(false)
+    }
+
+    private func assemblyNotice(_ assembly: ChassisAssembly) -> some View {
+        let isDiscovery = !assembly.compact && (request.isCampaign || request.startingSupplementalExpedition != nil)
+        let accent = assembly.kind == .form ? IskraStyle.gold : IskraStyle.cyan
+        return HStack(spacing: 10) {
+            Group {
+                if case .module(let part) = assembly.kind,
+                   let icon = ChassisArt.partImage(robot: request.robot, module: assembly.after[part]) {
+                    Image(uiImage: icon).resizable().scaledToFit()
+                } else {
+                    BlueprintMark()
+                }
+            }
+            .frame(width: 40, height: 40)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    switch assembly.kind {
+                    case .module(let part):
+                        let module = assembly.after[part]
+                        Text((module.rankDefinition?.name ?? part.displayName).gameLocalized)
+                    case .form:
+                        Text(assembly.afterForm.displayName.gameLocalized)
+                    }
+                    Spacer(minLength: 0)
+                    if assembly.montageCount > 1 {
+                        Text("\(assembly.montageIndex)/\(assembly.montageCount)")
+                            .monospacedDigit()
+                            .accessibilityLabel("Этап \(assembly.montageIndex) из \(assembly.montageCount)")
+                    }
+                }
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(IskraStyle.cyan)
-            if assembly.montageCount == 1 {
-                Text(detail)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(IskraStyle.secondary)
-                InterfaceMeter(progress: assembly.elapsed / assembly.duration, color: IskraStyle.cyan)
+                HStack(spacing: 5) {
+                    if assembly.hasCommitted && isDiscovery {
+                        Image(systemName: "checkmark").accessibilityHidden(true)
+                        Text((assembly.kind == .form ? "Новая форма" : "Модуль открыт").gameLocalized)
+                    } else if case .module(let part) = assembly.kind {
+                        Text(part.displayName.gameLocalized)
+                        let old = assembly.before[part].rank
+                        if old > 0 {
+                            Text("МК-\(stageLabel(old))")
+                            Image(systemName: "arrow.right").accessibilityHidden(true)
+                        }
+                        Text("МК-\(stageLabel(assembly.after[part].rank))")
+                    } else {
+                        Text("Форма \(assembly.afterForm.code)")
+                    }
+                }
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(accent)
+                InterfaceMeter(progress: assembly.elapsed / assembly.duration, color: accent, thickness: 3)
                     .accessibilityHidden(true)
             }
         }
-        .frame(maxWidth: 250, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(IskraStyle.background.opacity(0.94), in: RoundedRectangle(cornerRadius: 10))
+        .blueprintPanel(tint: accent)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("chassisAssemblyNotice")
         .allowsHitTesting(false)
@@ -682,21 +723,34 @@ struct RunView: View {
     }
 
     private func runCounters(_ hud: BattleHUD) -> some View {
-        let scenario = request.startingPracticeScenario
-        let seconds = presentation.operation?.remaining ?? scenario.map { max(0, $0.duration - hud.elapsed) } ?? hud.elapsed
-        let time = IskraStyle.elapsed(seconds)
-        let bossCount = request.startingSupplementalExpedition?.definition.bossSchedule.count ?? request.map.data.bosses.count
+        let display = CombatReadout(elapsed: hud.elapsed, quickSortie: request.isQuickSortie,
+                                     operationRemaining: presentation.operation?.remaining,
+                                     practiceDuration: request.startingPracticeScenario?.duration,
+                                     scheduledBosses: request.startingSupplementalExpedition?.definition.bossSchedule.count
+                                        ?? request.map.data.bosses.count)
+        let time = IskraStyle.elapsed(display.seconds)
+        let bossCount = display.bossCount
         let counterLayout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(spacing: 8))
         return counterLayout {
-            Text(time)
-                .font(.title3.monospacedDigit().weight(.bold))
-                .foregroundStyle(IskraStyle.ink)
-                .lineLimit(1)
-                .layoutPriority(1)
-                .accessibilityLabel((scenario == nil && request.startingOperation == nil ? "Время" : "Осталось времени").gameLocalized)
-                .accessibilityValue(time)
+            if display.clock == .evacuation {
+                Label(time, systemImage: "timer")
+                    .font(.title3.monospacedDigit().weight(.bold))
+                    .foregroundStyle(display.seconds <= 60 ? IskraStyle.gold : IskraStyle.ink)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                    .accessibilityLabel("До эвакуации \(time)")
+                    .accessibilityIdentifier("quickSortieTimer")
+            } else {
+                Text(time)
+                    .font(.title3.monospacedDigit().weight(.bold))
+                    .foregroundStyle(IskraStyle.ink)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                    .accessibilityLabel((display.clock == .elapsed ? "Время" : "Осталось времени").gameLocalized)
+                    .accessibilityValue(time)
+            }
             if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
             if let mission = request.startingOperation {
                 Text(mission.data.name.gameLocalized)
@@ -760,7 +814,7 @@ struct RunView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(IskraStyle.background.opacity(0.94), in: RoundedRectangle(cornerRadius: 10))
+        .blueprintPanel(radius: 10)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("operationObjectives")
         .allowsHitTesting(false)
@@ -1394,145 +1448,177 @@ struct RunView: View {
     }
 
     private var upgradePanel: some View {
-        modalPanel {
-            let offers = presentation.armoryChoices.map(armoryOffer)
-            let evolution = offers.contains { $0.choice.isEvolution }
-            let part = presentation.choosingChassisPart
-            HStack {
-                Text(part?.displayName.gameLocalized ?? (evolution ? "Золотой трофей".gameLocalized : String(localized: "Уровень \(presentation.hud.level)")))
-                    .font(.title2.weight(.heavy))
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityFocused($focus, equals: .upgradeTitle)
-                    .onAppear { focus = .upgradeTitle }
-                Spacer(minLength: 4)
-                robotCardButton("upgradeRobotCard")
-            }
-            Text((part != nil ? "Выберите ветку МК-III" : evolution ? "Выберите эволюцию" : isChoosingBanish ? "Что больше не предлагать?" : "Выберите улучшение").gameLocalized)
-                .font(.subheadline)
-                .foregroundStyle(IskraStyle.secondary)
-            if let goal = presentation.buildGoal { BuildGoalProgressLine(progress: goal) }
+        let offers = presentation.armoryChoices.map {
+            ArmoryChoicePreview(choice: $0, loadout: presentation.loadout, chassis: presentation.chassis)
+        }
+        let evolution = offers.contains { $0.choice.isEvolution }
+        let part = presentation.choosingChassisPart
+        let accent = isChoosingBanish ? IskraStyle.danger : evolution ? IskraStyle.gold : IskraStyle.cyan
+        return VStack(alignment: .leading, spacing: 10) {
+            upgradeHeading(part: part, evolution: evolution, tint: accent)
+                .id(part)
             ForEach(offers, id: \.choice.id) { offer in
+                let unavailable = isChoosingBanish && !presentation.banishableArmoryChoices.contains(offer.choice)
                 Button {
                     if isChoosingBanish { presentation.banish(offer.choice) }
                     else { presentation.choose(offer.choice) }
                 } label: {
-                    armoryChoiceCard(offer)
+                    armoryChoiceCard(offer, tint: accent)
                 }
                 .buttonStyle(PanelAction())
-                .disabled(isChoosingBanish && !presentation.banishableArmoryChoices.contains(offer.choice))
+                .disabled(unavailable)
+                .opacity(unavailable ? 0.53 : 1)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("armory-\(offer.choice.id)")
             }
-            let detailedOffers = offers.filter(\.hasDetails)
-            if !detailedOffers.isEmpty {
-                DisclosureGroup("Подробности улучшений") {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(detailedOffers, id: \.choice.id) { offer in
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(offer.title.gameLocalized).font(.footnote.weight(.semibold))
-                                Text(offer.summary.gameLocalized).font(.footnote).foregroundStyle(IskraStyle.secondary)
+            if offers.isEmpty {
+                ForEach(presentation.upgrades) { upgrade in
+                    Button { presentation.choose(upgrade) } label: {
+                        upgradeRow {
+                            upgradePortrait(tint: accent) { upgradeIcon(.upgrade(upgrade)) }
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(upgrade.name.gameLocalized).font(.headline.weight(.semibold))
+                                Text(upgrade.summary.gameLocalized).font(.subheadline).foregroundStyle(IskraStyle.secondary)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityElement(children: .combine)
                         }
                     }
-                    .padding(.top, 8)
+                    .buttonStyle(PanelAction())
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("upgrade-\(upgrade.id)")
                 }
-                .font(.subheadline.weight(.semibold))
-                .tint(IskraStyle.cyan)
-                .padding(.horizontal, 4)
-                .frame(minHeight: 44)
-            }
-            if part != nil {
+            } else if part != nil {
                 Button("К улучшениям") { presentation.cancelChassisBranch() }
                     .buttonStyle(PanelAction())
                     .accessibilityIdentifier("cancelChassisBranch")
-            } else if !evolution && !presentation.armoryChoices.isEmpty {
-                if presentation.canRerollArmoryChoices {
-                    Button("Другие варианты ×\(presentation.rerollsRemaining)") { presentation.reroll() }
-                        .buttonStyle(PanelAction())
-                        .accessibilityIdentifier("rerollArmory")
-                }
-                if !presentation.banishableArmoryChoices.isEmpty {
-                    Button(isChoosingBanish ? "Отменить".gameLocalized : String(localized: "Исключить вариант ×\(presentation.banishesRemaining)")) {
-                        isChoosingBanish.toggle()
-                    }
-                    .buttonStyle(PanelAction())
-                    .accessibilityIdentifier("banishArmory")
-                }
+            } else if !evolution {
+                upgradeControls
             }
-            ForEach(presentation.armoryChoices.isEmpty ? presentation.upgrades : []) { upgrade in
-                Button {
-                    presentation.choose(upgrade)
-                } label: {
-                    upgradeRow {
-                        upgradePortrait(tint: IskraStyle.cyan) {
-                            upgradeIcon(.upgrade(upgrade))
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(upgrade.name.gameLocalized).font(.headline.weight(.semibold))
-                            Text(upgrade.summary.gameLocalized).font(.subheadline).foregroundStyle(IskraStyle.secondary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
+            if !offers.isEmpty && !isChoosingBanish { upgradeDetails(offers) }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .blueprintPanel(tint: accent, radius: 16)
+    }
+
+    private func upgradeHeading(part: ChassisPart?, evolution: Bool, tint: Color) -> some View {
+        let context = part?.displayName.gameLocalized
+            ?? (evolution ? "Золотой трофей".gameLocalized : String(localized: "Уровень \(presentation.hud.level)"))
+        let prompt = part != nil ? "Выберите ветку МК-III" : evolution ? "Выберите эволюцию"
+            : isChoosingBanish ? "Что больше не предлагать?" : "Выберите улучшение"
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(context)
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(tint)
+                Text(prompt.gameLocalized)
+                    .font(.title3.weight(.bold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused($focus, equals: .upgradeTitle)
+            .onAppear { focus = .upgradeTitle }
+            Spacer(minLength: 0)
+            robotCardButton("upgradeRobotCard")
+        }
+    }
+
+    private var upgradeControls: some View {
+        let layout = dynamicTypeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            if presentation.canRerollArmoryChoices && !isChoosingBanish {
+                Button { presentation.reroll() } label: {
+                    Label("Сменить ×\(presentation.rerollsRemaining)", systemImage: "arrow.triangle.2.circlepath")
+                }
+                .buttonStyle(PanelAction())
+                .accessibilityLabel("Другие варианты ×\(presentation.rerollsRemaining)")
+                .accessibilityIdentifier("rerollArmory")
+            }
+            if !presentation.banishableArmoryChoices.isEmpty || isChoosingBanish {
+                Button { isChoosingBanish.toggle() } label: {
+                    if isChoosingBanish {
+                        Label("Отменить", systemImage: "arrow.uturn.backward")
+                    } else {
+                        Label("Исключить ×\(presentation.banishesRemaining)", systemImage: "minus.circle")
                     }
                 }
                 .buttonStyle(PanelAction())
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("upgrade-\(upgrade.id)")
+                .accessibilityLabel(isChoosingBanish ? "Отменить".gameLocalized
+                    : String(localized: "Исключить вариант ×\(presentation.banishesRemaining)"))
+                .accessibilityIdentifier("banishArmory")
             }
         }
+        .font(.footnote.weight(.semibold))
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func armoryOffer(_ choice: ArmoryChoice) -> ArmoryUpgradeOffer {
-        let current = presentation.loadout?.weapons.first { $0.weapon == choice.weapon }
-        let part = choice.chassisPart
-        let currentModule = part.flatMap { presentation.chassis?[$0] }
-        let targetModule = part.flatMap {
-            ChassisModule(part: $0, rank: choice.level, branch: choice.chassisBranch ?? currentModule?.branch,
-                          variant: currentModule?.variant, finish: currentModule?.finish)
-        }
-        return ArmoryUpgradeOffer(choice: choice, weapon: proposedWeapon(for: choice, current: current),
-                                  previousStage: current?.stage, module: targetModule, previousRank: currentModule?.rank ?? 0)
-    }
-
-    private func armoryChoiceCard(_ offer: ArmoryUpgradeOffer) -> some View {
-        let choice = offer.choice
-        let tint = offer.tint.map { Color(hex: $0) } ?? IskraStyle.cyan
-        return upgradeRow {
-            upgradePortrait(tint: tint) {
-                if let weapon = offer.weapon {
-                    gunIcon(weapon, size: 54)
-                } else if let module = offer.module, let art = ChassisArt.partImage(robot: request.robot, module: module) {
-                    Image(uiImage: art).resizable().scaledToFit().frame(width: 56, height: 50)
-                } else {
-                    upgradeIcon(choice.kind, part: choice.chassisPart)
+    @ViewBuilder
+    private func upgradeDetails(_ offers: [ArmoryChoicePreview]) -> some View {
+        let detailed = offers.filter { $0.showsComparison || $0.lead != $0.summary.gameLocalized }
+        if !detailed.isEmpty || presentation.buildGoal != nil {
+            DisclosureGroup("Подробности улучшений") {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let goal = presentation.buildGoal { BuildGoalProgressLine(progress: goal) }
+                    ForEach(detailed, id: \.choice.id) { offer in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(offer.title.gameLocalized).font(.subheadline.weight(.semibold))
+                            if offer.showsComparison {
+                                HStack(spacing: 10) {
+                                    upgradeModel(offer, previous: true, size: 60)
+                                    Image(systemName: "arrow.right").foregroundStyle(IskraStyle.cyan)
+                                    upgradeModel(offer, previous: false, size: 60)
+                                }
+                                .accessibilityHidden(true)
+                            }
+                            Text(offer.summary.gameLocalized)
+                                .font(.footnote)
+                                .foregroundStyle(IskraStyle.secondary)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .combine)
+                    }
                 }
+                .padding(.top, 8)
             }
-            VStack(alignment: .leading, spacing: 4) {
+            .id(offers.map(\.choice.id))
+            .font(.subheadline.weight(.semibold))
+            .tint(IskraStyle.cyan)
+            .padding(.horizontal, 4)
+            .frame(minHeight: 44)
+        }
+    }
+
+    private func armoryChoiceCard(_ offer: ArmoryChoicePreview, tint: Color) -> some View {
+        let choice = offer.choice
+        let accent = isChoosingBanish ? tint : offer.rarity.map { Color(hex: $0.colorHex) } ?? tint
+        return upgradeRow {
+            upgradePortrait(tint: accent) {
+                upgradeModel(offer, previous: offer.opensBranch, size: 72)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                if let change = upgradeChange(offer) {
+                    Text(change)
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(accent)
+                }
                 Text(offer.title.gameLocalized).font(.headline.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
                 Text(offer.lead)
                     .font(.subheadline)
                     .foregroundStyle(IskraStyle.secondary)
-                    .lineLimit(offer.hasDetails && !dynamicTypeSize.isAccessibilitySize ? 2 : nil)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let weapon = offer.weapon {
-                    let mark = String(localized: "МК-\(stageLabel(weapon.stage))")
-                    let stage = offer.previousStage.flatMap { $0 != weapon.stage ? String(localized: "МК-\(stageLabel($0)) → \(mark)") : nil } ?? mark
-                    upgradeStage("\(slotLabel(weapon.slot).gameLocalized) · \(stage)", tint: tint)
-                } else if let part = choice.chassisPart {
-                    let rank = offer.previousRank > 0 ? String(localized: "МК-\(stageLabel(offer.previousRank))") : "База".gameLocalized
-                    upgradeStage(String(localized: "\(part.displayName.gameLocalized) · \(rank) → МК-\(stageLabel(choice.level))"), tint: tint)
-                }
                 if let rarity = offer.rarity, rarity != .standard {
                     upgradeRarity(rarity)
                 }
                 if let progress = presentation.buildGoal {
                     if progress.matches(choice) {
                         let label = progress.isGuaranteed && choice.chassisBranch == nil
-                            ? "Предложение гарантировано" : "Шаг к цели"
-                        Label(label.gameLocalized, systemImage: "scope")
+                            ? "Предложение гарантировано".gameLocalized
+                            : String(localized: "Цель · \(progress.goal.name.gameLocalized)")
+                        Label(label, systemImage: "scope")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(IskraStyle.cyan)
                     } else if progress.trophyReady, choice.isEvolution,
@@ -1544,32 +1630,64 @@ struct RunView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func upgradeChange(_ offer: ArmoryChoicePreview) -> String? {
+        if let weapon = offer.weapon {
+            let slot = slotLabel(weapon.slot).gameLocalized
+            guard let prior = offer.previousWeapon else { return String(localized: "Новое · \(slot)") }
+            if offer.choice.isEvolution { return prior.displayName.gameLocalized }
+            let nextMark = String(localized: "МК-\(stageLabel(weapon.stage))")
+            let change = prior.stage == weapon.stage
+                ? String(localized: "Уровень \(prior.level) → \(weapon.level)")
+                : String(localized: "МК-\(stageLabel(prior.stage)) → \(nextMark)")
+            return "\(slot) · \(change)"
+        }
+        if let part = offer.choice.chassisPart, let prior = offer.previousModule {
+            let before = prior.rank == 0 ? "База".gameLocalized : String(localized: "МК-\(stageLabel(prior.rank))")
+            let change = String(localized: "\(before) → МК-\(stageLabel(offer.choice.level))")
+            return offer.opensBranch || offer.choice.chassisBranch != nil ? change : "\(part.displayName.gameLocalized) · \(change)"
+        }
+        return nil
+    }
+
+    @ViewBuilder
+    private func upgradeModel(_ offer: ArmoryChoicePreview, previous: Bool, size: CGFloat) -> some View {
+        if let weapon = previous ? offer.previousWeapon : offer.weapon {
+            gunIcon(weapon, size: size)
+        } else if let module = previous ? offer.previousModule : offer.module,
+                  let art = ChassisArt.partImage(robot: request.robot, module: module) {
+            Image(uiImage: art).resizable().scaledToFit().frame(width: size, height: size)
+        } else {
+            upgradeIcon(offer.choice.kind, part: offer.choice.chassisPart)
         }
     }
 
     private func upgradeRow<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 11))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 11))
         return layout { content() }
+            .multilineTextAlignment(.leading)
     }
 
     private func upgradePortrait<Content: View>(tint: Color, @ViewBuilder content: () -> Content) -> some View {
         content()
             .foregroundStyle(tint)
-            .frame(width: 64, height: 58)
-            .background(IskraStyle.background, in: RoundedRectangle(cornerRadius: 7))
-            .overlay {
-                RoundedRectangle(cornerRadius: 7).strokeBorder(IskraStyle.line, lineWidth: 1)
+            .frame(width: 72, height: 72)
+            .background {
+                RadialGradient(colors: [tint.opacity(0.13), .clear], center: .center, startRadius: 2, endRadius: 36)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if isChoosingBanish {
+                    Image(systemName: "minus.circle.fill")
+                        .foregroundStyle(IskraStyle.danger, IskraStyle.background)
+                        .font(.headline)
+                }
             }
             .accessibilityHidden(true)
-    }
-
-    private func upgradeStage(_ mark: String, tint: Color) -> some View {
-        Text(mark)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(tint)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func upgradeRarity(_ rarity: WeaponRarity) -> some View {
@@ -1616,21 +1734,6 @@ struct RunView: View {
         case .arms: "arrow.up.left.and.arrow.down.right"
         case .legs: "figure.walk"
         case .back: "bolt.horizontal"
-        }
-    }
-
-    private func proposedWeapon(for choice: ArmoryChoice, current: EquippedWeapon?) -> EquippedWeapon? {
-        switch choice.kind {
-        case let .equip(weapon, slot):
-            return EquippedWeapon(weapon: weapon, slot: slot)
-        case .rankUp:
-            guard let current else { return nil }
-            return EquippedWeapon(weapon: current.weapon, slot: current.slot, level: current.level + 1, variant: current.variant)
-        case let .evolve(weapon, branch):
-            guard let current else { return nil }
-            return EquippedWeapon(weapon: weapon, slot: current.slot, level: current.level, evolution: branch, variant: current.variant)
-        default:
-            return nil
         }
     }
 
@@ -1984,31 +2087,18 @@ struct RunView: View {
     }
 }
 
-private struct ArmoryUpgradeOffer {
-    let choice: ArmoryChoice
-    let weapon: EquippedWeapon?
-    let previousStage: Int?
-    let module: ChassisModule?
-    let previousRank: Int
-
-    var title: String {
-        if case .module(let part) = choice.kind { return module?.rankDefinition?.name ?? part.displayName }
-        return choice.name
+private extension ArmoryChoicePreview {
+    var showsComparison: Bool {
+        if let previousWeapon, let weapon { return previousWeapon.stage != weapon.stage }
+        return previousModule != nil && module != nil
     }
 
-    var summary: String { (module?.rankDefinition?.summary ?? choice.summary).gameLocalized }
-    var rarity: WeaponRarity? { weapon?.variantDefinition?.rarity ?? module?.edition?.rarity }
-    var tint: String? { weapon?.colorHex ?? module?.chassisBranch?.colorHex }
-    var hasDetails: Bool { lead != summary || summary.count > 46 }
-
     var lead: String {
-        let sentence = summary.components(separatedBy: ". ").first ?? summary
-        switch choice.kind {
-        case .rankUp, .module:
-            return sentence.components(separatedBy: ", ").first ?? sentence
-        default:
-            return sentence
-        }
+        if opensBranch { return "Сначала выберите новую форму".gameLocalized }
+        if let highlight { return highlight.gameLocalized }
+        let text = summary.gameLocalized
+        guard text.count > 46 else { return text }
+        return text.components(separatedBy: ". ").first ?? text
     }
 }
 
@@ -2288,6 +2378,15 @@ private final class RunPresentation: ObservableObject {
     let campaignProtocol: CampaignProtocol?
     let modulePracticeCue: ModulePracticeCue?
     @Published private(set) var hud: BattleHUD
+    private let bossMap: MapID
+
+    // Computed from the published simulation frame. A pause or restored save
+    // must not start a second landing timer or interrupt an installation.
+    var bossArrival: BossArrival? {
+        guard hud.bossTransition?.kind == .arrival, chassisAssembly == nil, fittingMount == nil else { return nil }
+        return BossArrival(hud, on: bossMap, expedition: scene.currentSnapshot.supplementalExpedition)
+    }
+
     @Published private(set) var result: BattleResult?
     @Published private(set) var operation: OperationProgress?
     @Published private(set) var buildGoal: BuildGoalProgress?
@@ -2399,6 +2498,7 @@ private final class RunPresentation: ObservableObject {
         self.modulePracticeCue = request.startingModulePractice.flatMap(ModulePracticeCue.init)
         self.campaignProtocol = scene.currentSnapshot.campaignProtocol
         self.campaignProtocolRepairUsed = scene.currentSnapshot.campaignProtocolRepairUsed
+        self.bossMap = request.startingOperation?.data.map ?? request.map
         self.hud = scene.currentSnapshot.hud
         self.operation = scene.currentSnapshot.operation
         self.buildGoal = scene.currentSnapshot.buildGoal
@@ -2760,8 +2860,9 @@ private final class RunPresentation: ObservableObject {
         }
 
         // Hold the timers while the boss or assembly occupies the notice area.
-        let canShow = !snapshot.hud.prioritizesBossHUD && snapshot.chassisAssembly == nil && scene.fittingMount == nil
-            && !bossSalvagePending && recentHammerDrive == nil
+        let focus = CombatReadout.focus(assembling: snapshot.chassisAssembly != nil,
+                                        fitting: scene.fittingMount != nil, boss: snapshot.hud.boss)
+        let canShow = focus == .field && !bossSalvagePending && recentHammerDrive == nil
         let showsTrophy = canShow && (fieldTrophyNotice?.remaining ?? 0) > 0
         if showsTrophy { fieldTrophyNotice?.remaining -= elapsed }
         let showsEdition = canShow && !showsTrophy && (queuedEditionNotice?.remaining ?? 0) > 0
@@ -2779,10 +2880,6 @@ private final class RunPresentation: ObservableObject {
         let achieved = robots.filter { !unlockedRobots.contains($0) }
         if !achieved.isEmpty { unlockedRobots.append(contentsOf: achieved) }
     }
-}
-
-private extension BattleHUD {
-    var prioritizesBossHUD: Bool { boss != nil && (bossTransition != nil || bossCue != nil) }
 }
 
 private struct CombatControlInsetsKey: PreferenceKey {

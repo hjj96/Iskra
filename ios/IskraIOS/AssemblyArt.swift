@@ -93,26 +93,18 @@ final class AssemblyArt: SKNode {
     private let jointGuides = SKShapeNode()
     private let socketField = SKShapeNode()
     private let socketKeys = SKShapeNode()
-    private let guideLabels = ChassisPart.allCases.map { part in
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.text = part.chassisDefinition.code
-        label.fontColor = .iskra(0x9FDcff)
-        label.fontSize = 7
-        label.verticalAlignmentMode = .center
-        return label
-    }
     private let seal = SKShapeNode()
-    private let orbits = [0x46E3FF, 0xFFD36B, 0xFF4F9A].map { tint in
+    private let orbits = [0x46E3FF, 0xB4F7FF].map { tint in
         let ring = SKShapeNode()
         ring.strokeColor = UIColor.iskra(UInt32(tint))
-        ring.lineWidth = 2
+        ring.lineWidth = 0.9
         ring.blendMode = .add
         return ring
     }
-    private let orbitHalos = [0x46E3FF, 0xFFD36B, 0xFF4F9A].map { tint in
+    private let orbitHalos = [0x46E3FF, 0xB4F7FF].map { tint in
         let ring = SKShapeNode()
         ring.strokeColor = UIColor.iskra(UInt32(tint))
-        ring.lineWidth = 6
+        ring.lineWidth = 3.2
         ring.blendMode = .add
         return ring
     }
@@ -124,20 +116,19 @@ final class AssemblyArt: SKNode {
         super.init()
         isHidden = true
         scan.strokeColor = Self.accent
-        scan.lineWidth = 4
+        scan.lineWidth = 2.8
         scanCore.strokeColor = .iskra(0xA0F5FF)
-        scanCore.lineWidth = 1
+        scanCore.lineWidth = 0.6
         guides.strokeColor = Self.accent
         guides.lineWidth = 0.8
         jointGuides.strokeColor = .iskra(0x9FDCFF)
         jointGuides.lineWidth = 0.75
         socketField.strokeColor = Self.accent
-        socketField.lineWidth = 1
+        socketField.lineWidth = 2.1
         socketKeys.strokeColor = .iskra(0xEAF6FF)
-        socketKeys.fillColor = .iskra(0x46E3FF).withAlphaComponent(0.25)
-        socketKeys.lineWidth = 1.25
+        socketKeys.lineWidth = 0.64
         seal.strokeColor = .iskra(0xEAF6FF)
-        seal.lineWidth = 1.8
+        seal.lineWidth = 0.85
         speedLines.fillColor = .iskra(0xEAF6FF)
         speedLines.lineWidth = 0
         speedLines.zPosition = 94
@@ -151,7 +142,6 @@ final class AssemblyArt: SKNode {
             orbit.zPosition = -0.5
             addChild(orbit)
         }
-        for label in guideLabels { addChild(label) }
     }
 
     required init?(coder: NSCoder) { nil }
@@ -186,34 +176,28 @@ final class AssemblyArt: SKNode {
         let heading = angles(state, t: t, torsoHeading: torso, legsHeading: legs)
         switch state.kind {
         case .module(let part):
-            let removeAt = state.compact ? 0.12 : 0.42
-            let travel = Self.segment(t, removeAt, state.commitTime)
-            // Change the casting at maximum separation. The new part finishes
-            // seating on the simulation's strike, even in a shortened montage.
-            let build = travel < 0.5 ? state.before : state.after
+            let stroke = state.moduleMotion(at: t)
+            let build = stroke.showsReplacement ? state.after : state.before
             let scale = ChassisGait.modelScale(robot: robot, formScale: build.form.scale)
             var motion = Motion(build: build, torso: heading.torso, legs: heading.legs)
             let shared = Self.keepsCarrier(part: part, old: state.before[part], new: state.after[part])
-            if travel > 0, travel < 1 {
+            if stroke.separation > 0 {
                 for group in Self.groups(part) {
-                    let q = travel
-                    let excursion = q < 0.5 ? Self.outCubic(2 * q) : 1 - Self.inOutCubic(2 * q - 1)
                     let direction = HeroAttachmentMotion.direction(group)
                     let length = sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z)
                     let distance = shared ? 6.0 : (state.compact ? 13.0 : 17.0)
-                    var delta = direction * (distance * excursion / length)
-                    delta.z += (shared ? 1 : 3) * sin(q * .pi)
+                    var delta = direction * (distance * stroke.separation / length)
+                    delta.z += (shared ? 1 : 3) * stroke.turn
                     let yaw = group == .legs ? heading.legs : heading.torso
                     motion.offsets[group] = HeroAttachmentMotion.project(delta, heading: yaw, scale: scale)
                     if shared {
                         let side = group == .leftArm ? -0.5 : 0.5
-                        motion.rotations[group] = SIMD4(1, side, 0.25, 0.19 * sin(q * .pi))
+                        motion.rotations[group] = SIMD4(1, side, 0.25, 0.19 * stroke.turn)
                     } else {
-                        // Paired carriers swing out symmetrically and settle as
-                        // the socket closes. Avoid spinning a gun through the head.
+                        // Paired carriers swing out symmetrically and straighten
+                        // before the socket closes, leaving the new silhouette clear.
                         let sign = group == .leftArm ? -1.0 : 1.0
-                        let turn = sin(q * .pi)
-                        let yaw = (part == .arms ? 0.38 : 0.82) * turn
+                        let yaw = (part == .arms ? 0.38 : 0.72) * stroke.turn
                         motion.rotations[group] = SIMD4(0.4, sign * 0.3, 1, sign * yaw)
                     }
                 }
@@ -232,10 +216,11 @@ final class AssemblyArt: SKNode {
                 motion.lift = Self.formLift(t)
                 if state.hasCommitted {
                     motion.spread = max(0, 0.55 * (1 - Self.outBack(Self.segment(t, 1.62, 2.45))))
-                    motion.flash = CGFloat(0.66 * (1 - Self.outCubic(Self.segment(t, 1.6, 2.3))))
+                    motion.flash = CGFloat(0.48 * (1 - Self.outCubic(Self.segment(t, 1.6, 2.3))))
                 } else {
-                    motion.spread = 1.05 * Self.outCubic(Self.segment(t, 0.25, 1.15)) * (1 - pow(Self.segment(t, 1.3, 1.6), 3))
-                    motion.flash = CGFloat(0.88 * pow(Self.segment(t, 0.7, 1.6), 2))
+                    motion.spread = Self.outCubic(Self.segment(t, 0.25, 1.15))
+                        * (1.05 - 0.5 * Self.inOutCubic(Self.segment(t, 1.3, state.commitTime)))
+                    motion.flash = CGFloat(0.48 * pow(Self.segment(t, 0.7, 1.6), 2))
                 }
             }
             let scale = ChassisGait.modelScale(robot: robot, formScale: motion.build.form.scale)
@@ -252,16 +237,35 @@ final class AssemblyArt: SKNode {
     }
 
     func render(_ state: ChassisAssembly?, elapsed: Double?, heroAt: CGPoint, motion: Motion?,
-                sockets: [String: CGPoint]) {
+                sockets: [String: CGPoint], weapon: WeaponFitting?) {
         installationAnchor = nil
-        guard let state, let motion else {
+        guard (state != nil && motion != nil) || weapon != nil else {
             isHidden = true
             return
         }
         isHidden = false
         for node in [scan, scanCore, guides, jointGuides, socketField, socketKeys, seal] { node.isHidden = true }
         for orbit in orbitHalos + orbits { orbit.isHidden = true }
-        for label in guideLabels { label.isHidden = true }
+        if let weapon {
+            let slot = weapon.mount.slot.rawValue
+            guard let seat = sockets["socket_" + slot] ?? sockets[slot] else { return }
+            installationAnchor = seat
+            guard !weapon.quiet else { return }
+            // On a wrist the socket stays on the arm while the tool moves.
+            // Track the gap between the painted points so the guides do not
+            // bracket the chest when the hand is viewed across the robot.
+            var focus = seat
+            let wrist = weapon.mount.slot == .armL || weapon.mount.slot == .armR
+            if wrist, let tip = sockets[slot] {
+                let dx = tip.x - seat.x, dy = tip.y - seat.y
+                let weight = CGFloat(weapon.extensionAmount) * min(0.35, 6.5 / max(1, hypot(dx, dy)))
+                focus = CGPoint(x: seat.x + dx * weight, y: seat.y + dy * weight)
+            }
+            drawSocket(at: [focus], scale: weapon.replacesPayload && !wrist ? 0.92 : 0.77,
+                       progress: weapon.lockProgress, alpha: CGFloat(weapon.guideOpacity), depth: 0)
+            return
+        }
+        guard let state, let motion else { return }
         let t = Self.bounded(elapsed ?? state.elapsed, 0, state.duration)
         let scale = CGFloat(ChassisGait.modelScale(robot: robot, formScale: state.displayForm.scale))
         let raised = CGPoint(x: heroAt.x, y: heroAt.y + motion.lift)
@@ -275,10 +279,10 @@ final class AssemblyArt: SKNode {
         displaced[.rightArm] = sockets["jR"] ?? sockets["socket_armR"]
         switch state.kind {
         case .module(let part):
-            // Stay on the same joint while both arms turn through the camera.
-            let anchor = Self.groups(part).compactMap { displaced[$0] }.last ?? axis
-            installationAnchor = anchor
-            renderModule(state: state, t: t, hero: heroAt, anchor: anchor, scale: scale, depth: 0)
+            let points = Self.groups(part).compactMap { displaced[$0] }
+            installationAnchor = points.last ?? axis
+            renderModule(state: state, t: t, hero: heroAt, anchors: points.isEmpty ? [axis] : points,
+                         scale: scale, depth: 0)
         case .form:
             installationAnchor = displaced[.core] ?? axis
             guard !state.compact else { return }
@@ -291,7 +295,7 @@ final class AssemblyArt: SKNode {
                     }
                 }
                 let alpha = CGFloat(min(1, motion.spread * 1.4)) * (1 - 0.7 * motion.flash)
-                drawFormGuides(pivots: seated, displaced: displaced, center: axis, depth: 0, alpha: alpha)
+                drawFormGuides(pivots: seated, displaced: displaced, depth: 0, alpha: alpha)
             }
             renderForm(state, t: t, raised: raised, axis: axis, scale: scale, white: motion.flash, depth: 0)
         }
@@ -301,37 +305,41 @@ final class AssemblyArt: SKNode {
         speedLines.isHidden = speed <= 0.01
         guard !speedLines.isHidden else { return }
         let rim = hypot(size.width, size.height) / 2
-        let tick = Int32(truncatingIfNeeded: Int(time * 30))
+        // Stable bearings and continuous travel avoid the random edge shimmer
+        // of a new set of white rays on every other display frame.
         let path = CGMutablePath()
-        for i in Int32(0)..<44 {
-            let angle = -(CGFloat(i) / 44 * 2 * .pi + Self.hash(i, tick, 3) * 0.12)
-            let start = rim * (0.6 + Self.hash(i, tick, 5) * 0.3)
-            let width = 0.002 + Self.hash(i, tick, 7) * 0.004
+        for index in 0..<18 {
+            let phase = (time * 1.85 + Double(index) * 0.618).truncatingRemainder(dividingBy: 1)
+            let angle = CGFloat(index) * 2 * .pi / 18 + 0.10
+            let start = rim * (0.56 + CGFloat(phase) * 0.45)
+            let end = start + rim * 0.21
+            let width = CGFloat(0.0038 * sin(.pi * phase))
             path.move(to: CGPoint(x: cos(angle - width) * start, y: sin(angle - width) * start))
-            path.addLine(to: CGPoint(x: cos(angle) * rim * 1.2, y: sin(angle) * rim * 1.2))
+            path.addLine(to: CGPoint(x: cos(angle) * end, y: sin(angle) * end))
             path.addLine(to: CGPoint(x: cos(angle + width) * start, y: sin(angle + width) * start))
             path.closeSubpath()
         }
         speedLines.path = path
-        speedLines.alpha = min(1, 0.22 * speed)
+        speedLines.alpha = min(1, 0.17 * speed)
     }
 
     private func renderModule(state: ChassisAssembly, t: Double, hero: CGPoint,
-                              anchor: CGPoint, scale: CGFloat, depth: CGFloat) {
-        let removeAt = state.compact ? 0.12 : 0.42
+                              anchors: [CGPoint], scale: CGFloat, depth: CGFloat) {
+        let removeAt = state.releaseTime
         let installAt = state.compact ? 0.20 : 0.60
         if t < removeAt {
             drawScan(at: hero, scale: scale, progress: t / removeAt, depth: depth)
             return
         }
         // Show only the mounting point on the rig. The HUD carries the rank.
-        let grip = Self.segment(t, removeAt, state.commitTime)
+        let grip = state.moduleMotion(at: t).lockProgress
         let gate = Self.segment(t, removeAt, installAt) * (1 - Self.segment(t, state.commitTime, state.commitTime + 0.17))
-        drawSocket(at: anchor, scale: scale, progress: grip,
-                   alpha: CGFloat(gate * (state.compact ? 0.54 : 1)), depth: depth)
+        let span: CGFloat = anchors.count == 2 ? 0.82 : 1.12
+        drawSocket(at: anchors, scale: scale * span, progress: grip,
+                   alpha: CGFloat(gate * (state.compact ? 0.76 : 0.96)), depth: depth)
         if state.hasCommitted {
             let glow = 1 - Self.outCubic(Self.segment(t, state.commitTime, state.commitTime + 0.35))
-            drawSeal(at: anchor, radius: 11 * scale, alpha: CGFloat(glow * (state.compact ? 0.56 : 0.9)), depth: depth)
+            drawSeal(at: anchors, radius: 11 * scale * span, alpha: CGFloat(glow * (state.compact ? 0.46 : 0.76)), depth: depth)
         }
     }
 
@@ -356,18 +364,25 @@ final class AssemblyArt: SKNode {
                 halo.alpha = fade * (0.07 + CGFloat(white) * 0.15)
             }
         }
-        if state.hasCommitted { drawSeal(at: axis, radius: 27 * scale, alpha: white, depth: depth) }
+        if state.hasCommitted { drawSeal(at: [axis], radius: 27 * scale, alpha: white, depth: depth) }
     }
 
     private func angles(_ state: ChassisAssembly, t: Double, torsoHeading: Double, legsHeading: Double) -> (torso: Double, legs: Double) {
+        // A form always follows a module. Hand off at the same three-quarter
+        // angle and let the silhouette open towards the viewer through the lock.
+        let handoff = -Double.pi / 3
         switch state.kind {
         case .form:
-            let turn = state.compact ? 0 : Self.inOutCubic(Self.segment(t, 0.2, 2.7)) * 2 * .pi
-            return (torsoHeading - turn, legsHeading - turn)
+            let reveal = Self.inOutCubic(Self.segment(t, 0, state.commitTime))
+            let hold = 1 - Self.inOutCubic(Self.segment(t, 0.78 * state.duration, state.duration))
+            let target = handoff + reveal * 0.36
+            return (Self.turn(torsoHeading, toward: target, progress: hold),
+                    Self.turn(legsHeading, toward: target, progress: hold))
         case .module(let part):
-            let showAt = state.compact ? 0.12 : 0.42
+            let showAt = state.releaseTime
             let returnAt = state.duration * 0.83
-            let q = Self.inOutCubic(Self.segment(t, 0, showAt)) * (1 - Self.inOutCubic(Self.segment(t, returnAt, state.duration)))
+            let enter = Self.inOutCubic(Self.segment(t, 0, showAt))
+            let leave = Self.inOutCubic(Self.segment(t, returnAt, state.duration))
             let yaw: Double = switch part {
             case .head: .pi / 2 - 0.35
             case .core: .pi / 2 + 0.30
@@ -380,7 +395,12 @@ final class AssemblyArt: SKNode {
                     1.5 * .pi - 0.55
                 }
             }
-            return (Self.turn(torsoHeading, toward: -yaw, progress: q), Self.turn(legsHeading, toward: -yaw, progress: q))
+            func orient(_ initial: Double) -> Double {
+                let shown = Self.turn(initial, toward: -yaw, progress: enter)
+                let end = state.before.form != state.after.form ? handoff : initial
+                return Self.turn(shown, toward: end, progress: leave)
+            }
+            return (orient(torsoHeading), orient(legsHeading))
         }
     }
 
@@ -399,90 +419,65 @@ final class AssemblyArt: SKNode {
         scanCore.isHidden = false
     }
 
-    private func drawSocket(at seat: CGPoint, scale: CGFloat, progress: Double, alpha: CGFloat, depth: CGFloat) {
+    private func drawSocket(at seats: [CGPoint], scale: CGFloat, progress: Double, alpha: CGFloat, depth: CGFloat) {
         guard alpha > 0.01 else { return }
         let marks = CGMutablePath()
-        let keys = CGMutablePath()
-        let skew = 0.55
-        for index in 0..<4 {
-            let angle = Double(index) * .pi / 2 + .pi / 4
-            let phase = Double(index) * 0.06
-            let lock = Self.outCubic(Self.segment(progress, 0.30 + phase, 0.94 + phase * 0.3))
-            let distance = CGFloat(18 - 8 * lock) * scale
-            let radial = CGPoint(x: cos(angle), y: sin(angle) * skew)
-            let tangent = CGPoint(x: -sin(angle), y: cos(angle) * skew)
-            func point(_ r: CGFloat, _ side: CGFloat) -> CGPoint {
-                CGPoint(x: seat.x + radial.x * r + tangent.x * side,
-                        y: seat.y + radial.y * r + tangent.y * side)
+        let x = CGFloat(12 - 5 * progress) * scale
+        let y = x * 0.77
+        let tooth = x * 0.34
+        for seat in seats {
+            for sign in [CGFloat(-1), 1] {
+                for edge in [CGFloat(-1), 1] {
+                    let corner = CGPoint(x: seat.x + sign * x, y: seat.y + edge * y)
+                    marks.move(to: CGPoint(x: corner.x - sign * tooth, y: corner.y))
+                    marks.addLine(to: corner)
+                    marks.addLine(to: CGPoint(x: corner.x, y: corner.y - edge * tooth))
+                }
             }
-            let edge = 3.2 * scale, tooth = 3.4 * scale
-            keys.move(to: point(distance + tooth, -edge))
-            keys.addLine(to: point(distance + tooth, edge))
-            keys.addLine(to: point(distance, edge * 0.58))
-            keys.addLine(to: point(distance, -edge * 0.58))
-            keys.closeSubpath()
-            marks.move(to: point(distance + tooth + 2 * scale, 0))
-            marks.addLine(to: point(distance + tooth + (5 - 2 * lock) * scale, 0))
         }
         socketField.path = marks
-        socketField.alpha = alpha * 0.75
+        socketField.alpha = alpha * 0.26
         socketField.zPosition = depth + 2.8
         socketField.isHidden = false
-        socketKeys.path = keys
-        socketKeys.alpha = alpha * 0.97
+        socketKeys.path = marks
+        socketKeys.alpha = alpha * 0.95
         socketKeys.zPosition = depth + 2.9
         socketKeys.isHidden = false
     }
 
     private func drawFormGuides(pivots: [PhaseBlinkGroup: CGPoint], displaced: [PhaseBlinkGroup: CGPoint],
-                                center: CGPoint, depth: CGFloat, alpha: CGFloat) {
+                                depth: CGFloat, alpha: CGFloat) {
         let dashes = CGMutablePath()
-        let links = CGMutablePath()
-        let size: CGFloat = 2.4
-        for (index, part) in ChassisPart.allCases.enumerated() {
-            var anchors: [CGPoint] = []
-            for group in Self.groups(part) {
-                guard let start = pivots[group], let end = displaced[group] else { continue }
-                let x = end.x - start.x, y = end.y - start.y
-                let length = hypot(x, y)
-                guard length >= 2 else { continue }
-                for step in stride(from: CGFloat(0), to: length, by: 4.5) {
-                    let dashEnd = min(length, step + 2.4)
-                    dashes.move(to: CGPoint(x: start.x + x * step / length, y: start.y + y * step / length))
-                    dashes.addLine(to: CGPoint(x: start.x + x * dashEnd / length, y: start.y + y * dashEnd / length))
-                }
-                anchors.append(end)
+        let joints = CGMutablePath()
+        for group in PhaseBlinkGroup.allCases {
+            guard let start = pivots[group], let end = displaced[group] else { continue }
+            let x = end.x - start.x, y = end.y - start.y
+            let length = hypot(x, y)
+            guard length >= 2 else { continue }
+            for step in stride(from: CGFloat(0), to: length, by: 4.5) {
+                let dashEnd = min(length, step + 2.4)
+                dashes.move(to: CGPoint(x: start.x + x * step / length, y: start.y + y * step / length))
+                dashes.addLine(to: CGPoint(x: start.x + x * dashEnd / length, y: start.y + y * dashEnd / length))
             }
-            // The arms share one annotation, placed at the outermost visible shoulder.
-            guard let hinge = anchors.max(by: { abs($0.x - center.x) < abs($1.x - center.x) }) else { continue }
-            let side: CGFloat = abs(hinge.x - center.x) < 3 ? (index.isMultiple(of: 2) ? 1 : -1) : (hinge.x >= center.x ? 1 : -1)
-            let above: CGFloat = (part == .head || part == .back) ? 1 : -1
-            let bend = CGPoint(x: hinge.x + side * 11, y: hinge.y + above * 8)
-            let tail = CGPoint(x: bend.x + side * 8, y: bend.y)
-            links.move(to: hinge)
-            links.addLine(to: bend)
-            links.addLine(to: tail)
-            links.addEllipse(in: CGRect(x: hinge.x - size / 2, y: hinge.y - size / 2, width: size, height: size))
-            let label = guideLabels[index]
-            label.position = CGPoint(x: tail.x + side * 7, y: tail.y + 2)
-            label.alpha = alpha * 0.95
-            label.zPosition = depth + 3.2
-            label.isHidden = false
+            joints.addEllipse(in: CGRect(x: start.x - 1.2, y: start.y - 1.2, width: 2.4, height: 2.4))
         }
         guides.path = dashes
         guides.alpha = alpha * 0.57
         guides.zPosition = depth + 2.0
         guides.isHidden = false
-        jointGuides.path = links
+        jointGuides.path = joints
         jointGuides.alpha = alpha * 0.81
         jointGuides.zPosition = depth + 2.1
         jointGuides.isHidden = false
     }
 
-    private func drawSeal(at point: CGPoint, radius: CGFloat, alpha: CGFloat, depth: CGFloat) {
+    private func drawSeal(at points: [CGPoint], radius: CGFloat, alpha: CGFloat, depth: CGFloat) {
         guard alpha > 0.01 else { return }
-        seal.path = CGPath(ellipseIn: CGRect(x: -radius, y: -radius * 0.44, width: radius * 2, height: radius * 0.88), transform: nil)
-        seal.position = point
+        let path = CGMutablePath()
+        for p in points {
+            path.addEllipse(in: CGRect(x: p.x - radius, y: p.y - radius * 0.44, width: radius * 2, height: radius * 0.88))
+        }
+        seal.path = path
         seal.zPosition = depth + 3
         seal.alpha = alpha
         seal.isHidden = false
@@ -531,12 +526,5 @@ final class AssemblyArt: SKNode {
     private static func modelHash(_ a: Double, _ b: Double) -> Double {
         let hash = sin(a * 127.1 + b * 311.7) * 43_758.5453
         return hash - floor(hash)
-    }
-
-    private static func hash(_ index: Int32, _ time: Int32, _ salt: Int32) -> CGFloat {
-        var bits = UInt32(bitPattern: index &* 374_761_393 ^ time &* 668_265_263 ^ (salt &+ 1013) &* 1_442_695_041)
-        bits = (bits ^ (bits >> 13)) &* 1_274_126_177
-        bits ^= bits >> 16
-        return CGFloat(Double(bits) / 4_294_967_296)
     }
 }
