@@ -287,6 +287,7 @@ public struct ProjectileState: Identifiable, Equatable, Sendable {
     public var weaponLink: WeaponLink? = nil
     public var hostileVisual: HostileProjectileVisual? = nil
     public var reaperScythe: ReaperScytheFlightState? = nil
+    public var projectedAim: ProjectileAim? = nil
 }
 
 public struct SawFlightPresentation: Equatable, Sendable {
@@ -733,13 +734,25 @@ public struct BattleSnapshot: Equatable, Sendable {
     public let canRerollArmoryChoices: Bool
     public let banishableArmoryChoices: [ArmoryChoice]
     public let weaponEffects: [WeaponEffectState]
-    public let naniteSwarm: NaniteSwarm?
-    public let siegeAim: SiegeAimCue?
+    public let naniteSwarms: [NaniteSwarm]
+    public var naniteSwarm: NaniteSwarm? { naniteSwarms.first }
+    public let siegeAims: [SiegeAimCue]
+    public var siegeAim: SiegeAimCue? { siegeAims.first }
     public let rocketAudioPulses: [RocketAudioPulse]
     public let skyguardTargetLock: SkyguardTargetLock?
     public let weaponMountSignals: [WeaponMountSignal]
+    public let rotaryAngles: [MountSlot: Double]
+    public let mountSwivels: [MountSlot: Double]
     public let weaponCycles: [WeaponCycleReadout]
-    public let evolutionPlans: [WeaponID: EvolutionID]
+    public let mountEvolutionPlans: [MountSlot: EvolutionID]
+    /// Family view used by the catalog, focused on the nearest unfinished mount.
+    public var evolutionPlans: [WeaponID: EvolutionID] {
+        var result: [WeaponID: EvolutionID] = [:]
+        for (slot, plan) in mountEvolutionPlans where loadout?.nextMount(for: plan.definition.weapon)?.slot == slot {
+            result[plan.definition.weapon] = plan
+        }
+        return result
+    }
     public let weaponLinkPulses: [WeaponLinkPulse]
     public let statusReactions: [StatusReactionPulse]
     public let discoveredStatusReactions: Set<StatusReaction>
@@ -993,7 +1006,7 @@ struct Shot {
                         chassisMechanic: chassis?.mechanic, chassisEmitter: chassis?.emitter, mountPort: armory?.mountPort,
                         triangleFlight: armory?.triangle?.presentation(at: position), sawFlight: saw, isSerpentVenom: serpentVenom,
                         isVariantFrost: variantFrost, weaponLink: armory?.link, hostileVisual: hostileVisual,
-                        reaperScythe: supplementalScythe?.presentation)
+                        reaperScythe: supplementalScythe?.presentation, projectedAim: armory?.projectedAim)
     }
 }
 
@@ -1392,6 +1405,21 @@ public final class Battle {
     // A module or form impact can defeat a boss during assembly. Retain the drop immediately,
     // but only let an actionable reward pause the simulation or appear in the snapshot.
     var replaysLegacySalvageTiming = false
+    // Tags through 8 must consume the exact old random stream and hit ledger.
+    // Once verified, hand over the same sockets, ranks and editions to live play.
+    var replaysPreviousArmory = false
+
+    func finishPreviousArmoryReplay() {
+        guard replaysPreviousArmory else { return }
+        replaysPreviousArmory = false
+        armory.triangleDockOffsets.removeAll()
+        shots.removeAll { $0.armory?.triangle != nil }
+        armory.effects.removeAll { $0.weapon == .volt }
+        for slot in MountSlot.allCases where armoryLoadout?[slot]?.weapon == .volt {
+            armory.weapons[slot]?.triangle = TriangleReceiver()
+        }
+    }
+
     private var canOfferSalvage: Bool { chassisAssemblies.isEmpty || replaysLegacySalvageTiming }
     private var bossSalvagePending: Bool {
         canOfferSalvage && (hammerSalvageOrigin != nil || snakeSalvageOrigin != nil || spiderSalvageOrigin != nil)
@@ -1403,7 +1431,7 @@ public final class Battle {
     var catalystRanks: [WeaponCatalyst: Int] { chassisBuild?.ranks ?? [:] }
     private var armoryChoices = [ArmoryChoice]()
     private var buildGoalDirector = BuildGoalDirector()
-    private var evolutionPlans: [WeaponID: EvolutionID] = [:]
+    var mountEvolutionPlans: [MountSlot: EvolutionID] = [:]
     let campaignProtocol: CampaignProtocol?
     private var protocolCombat = CampaignProtocolCombat()
     private var chassisBranchOffer: (part: ChassisPart, previous: [ArmoryChoice])?
@@ -1437,12 +1465,50 @@ public final class Battle {
     var position = BattlePoint.zero
     var facing = BattlePoint(x: 0, y: -1)
     private var orientationMotion = PlayerOrientationMotion()
+    var playerOrientationForMounts: Double { orientationMotion.pose.torsoHeading }
     var health: Double
     var maxHealth: Double
     private var phase = BattlePhase.playing
     private var result: BattleResult?
     var units = [Unit]()
     private var shots = [Shot]()
+    /// Rewire ongoing effects as one permutation, keeping each projectile's
+    /// sampled position, damage and age. Returning discs find their new wrist,
+    /// queued salvos find the correct launcher, and field limits stay per tool.
+    func transferActiveMounts(from origin: MountSlot, to destination: MountSlot, after loadout: RobotLoadout) {
+        func moved(_ slot: MountSlot, weapon: WeaponID) -> MountSlot? {
+            guard slot == origin || slot == destination else { return nil }
+            let target = slot == origin ? destination : origin
+            return loadout[target]?.weapon == weapon ? target : nil
+        }
+        func remap(_ mount: EquippedWeapon?) -> EquippedWeapon? {
+            guard let mount, let target = moved(mount.slot, weapon: mount.weapon) else { return nil }
+            return mount.remounted(in: target)
+        }
+        for i in shots.indices {
+            if let next = remap(shots[i].armory?.mount) { shots[i].armory?.mount = next }
+        }
+        for i in units.indices {
+            if let next = remap(units[i].burn?.mount) { units[i].burn?.mount = next }
+        }
+        for i in armory.fields.indices {
+            if let next = remap(armory.fields[i].mount) { armory.fields[i].mount = next }
+        }
+        for i in armory.pendingRockets.indices {
+            if let next = remap(armory.pendingRockets[i].mount) { armory.pendingRockets[i].mount = next }
+        }
+        for i in armory.effects.indices {
+            let effect = armory.effects[i]
+            if let next = moved(effect.slot, weapon: effect.weapon) { armory.effects[i].slot = next }
+        }
+    }
+
+    var magnetizedRaidUnits: Set<Int> {
+        var excluded = airliftedMagnetUnits
+        for state in armory.weapons.values where !state.held.isEmpty { excluded.formUnion(state.held) }
+        return excluded
+    }
+
     var airliftedMagnetUnits: Set<Int> { Set(shots.compactMap { $0.armory?.throwID }) }
     private var playerShot: PlayerShotState?
     var loot = [Loot]()
@@ -1613,6 +1679,7 @@ public final class Battle {
     }
 
     public var snapshot: BattleSnapshot {
+        let siegeAims = siegeAimCues
         let boss = units.first { $0.boss != nil && $0.health > 0 }
         let hiveCore = usesHiveCoreCycle && boss?.boss == .core ? boss : nil
         let shieldLinks = coreShieldLinks
@@ -1736,13 +1803,15 @@ public final class Battle {
                               choosingChassisPart: chassisBranchOffer?.part,
                               goldTrophies: goldTrophies, rerollsRemaining: rerollsRemaining, banishesRemaining: banishesRemaining,
                               canRerollArmoryChoices: nextArmoryReroll != nil, banishableArmoryChoices: banishableArmoryChoices,
-                              weaponEffects: weaponEffectsForPresentation, naniteSwarm: mountedNaniteSwarm,
-                              siegeAim: siegeAimCue,
+                              weaponEffects: weaponEffectsForPresentation, naniteSwarms: mountedNaniteSwarms,
+                              siegeAims: siegeAims,
                               rocketAudioPulses: armory.rocketAudioPulses(at: visualTime),
                               skyguardTargetLock: skyguardTargetLock,
-                              weaponMountSignals: weaponMountSignals,
+                              weaponMountSignals: weaponMountSignals(for: siegeAims),
+                              rotaryAngles: armory.weapons.compactMapValues { $0.rotary.angle > 0 ? $0.rotary.angle : nil },
+                              mountSwivels: armory.weapons.compactMapValues { $0.swivel.turn != 0 ? $0.swivel.turn : nil },
                               weaponCycles: weaponCycleReadouts(goldTrophies: goldTrophies, progression: armoryProgression),
-                              evolutionPlans: evolutionPlans,
+                              mountEvolutionPlans: mountEvolutionPlans,
                               weaponLinkPulses: weaponLinkEvents,
                               statusReactions: statusReactionEvents, discoveredStatusReactions: discoveredStatusReactions,
                               prototypeOverdriveEffects: prototypeOverdriveCombat.visuals(at: visualTime),
@@ -2267,7 +2336,7 @@ public final class Battle {
 
     private func advanceSnakeDrive() {
         if let strike = snakeDriveCombat.takeImpact(at: time) {
-            let flamer = strike.ignited ? armoryLoadout?[.flamer] : nil
+            let flamer = strike.ignited ? armoryLoadout?.strongest(.flamer) : nil
             for index in units.indices where units[index].health > 0 && units[index].phaseUntil <= time &&
                 !units[index].isFieldCache && units[index].serpentJoint == nil && units[index].kind?.isAirborne != true {
                 guard strike.contains(units[index].position, padding: units[index].radius) else { continue }
@@ -2420,30 +2489,72 @@ public final class Battle {
     }
 
     @discardableResult
-    public func setEvolutionPlan(_ evolution: EvolutionID) -> Bool {
+    public func setEvolutionPlan(_ evolution: EvolutionID, at slot: MountSlot? = nil) -> Bool {
         let weapon = evolution.definition.weapon
         guard phase == .playing, !isSandbox, usesCampaignRewardRules,
-              let mount = armoryLoadout?[weapon], mount.evolution == nil,
+              let loadout = armoryLoadout, let target = slot ?? loadout.nextMount(for: weapon)?.slot,
+              let mount = loadout.resolved(weapon, at: target), mount.evolution == nil,
               weapon.evolutions.count > 1, weapon.evolutions.contains(evolution) else { return false }
-        recordCheckpointCommand(.evolution(evolution))
-        evolutionPlans[weapon] = evolution
+        recordCheckpointCommand(.planMount(evolution, target))
+        mountEvolutionPlans[target] = evolution
         return true
     }
 
+    /// Optional use of the current level. A copy always starts at level one.
+    /// No rolls are consumed just by inspecting sockets or dismissing the list.
+    public var additionalMountChoices: [ArmoryChoice] {
+        guard phase == .choosingUpgrade, pendingLevels > 0, chassisBranchOffer == nil,
+              !armoryChoices.contains(where: \.isEvolution), let loadout = armoryLoadout else { return [] }
+        var seen = Set<WeaponID>()
+        var result = [ArmoryChoice]()
+        for mount in loadout.weapons where seen.insert(mount.weapon).inserted {
+            let weapon = mount.weapon
+            guard armoryProgression.permits(weapon), !banishedChoices.contains("equip/\(weapon.rawValue)") else { continue }
+            for slot in weapon.preferredSlots where loadout[slot] == nil {
+                result.append(ArmoryChoice(kind: .equip(weapon, slot), level: 1, addressedSlot: slot))
+            }
+        }
+        return result
+    }
+
+    private func rankOptions(for weapon: WeaponID, in loadout: RobotLoadout) -> [ArmoryChoice] {
+        let limit = armoryProgression.levelLimit
+        let single = loadout.singleMount(of: weapon) != nil
+        return loadout.weapons.compactMap { mount -> ArmoryChoice? in
+            guard mount.weapon == weapon, mount.evolution == nil, mount.level < limit else { return nil }
+            return ArmoryChoice(kind: .rankUp(weapon), level: mount.level + 1,
+                                 addressedSlot: single ? nil : mount.slot)
+        }.sorted { $0.level > $1.level }
+    }
+
+    /// The socket picker is a pure view of an already rolled card. It cannot
+    /// turn an upgrade of a different weapon into a free choice of any mount.
+    public func rankOptions(for choice: ArmoryChoice) -> [ArmoryChoice] {
+        guard isChoosingArmoryLevel, case .rankUp(let weapon) = choice.kind,
+              choice.addressedSlot != nil, armoryChoices.contains(choice), let loadout = armoryLoadout else { return [] }
+        return rankOptions(for: weapon, in: loadout)
+    }
+
+    public var alternateRankChoices: [ArmoryChoice] {
+        armoryChoices.flatMap { rankOptions(for: $0).dropFirst() }
+    }
+
     public func choose(_ choice: ArmoryChoice) {
-        guard phase == .choosingUpgrade, armoryChoices.contains(choice), var loadout = armoryLoadout else { return }
+        guard phase == .choosingUpgrade, armoryChoices.contains(choice) || additionalMountChoices.contains(choice)
+                || alternateRankChoices.contains(choice),
+              var loadout = armoryLoadout else { return }
         recordCheckpointCommand(.chooseArmory(choice.id))
         switch choice.kind {
         case .evolve(let weapon, let path):
-            guard goldTrophies > 0, loadout.evolve(weapon, into: path, catalystRanks: catalystRanks,
+            guard goldTrophies > 0, loadout.evolve(weapon, at: choice.slot, into: path, catalystRanks: catalystRanks,
                                                   progression: armoryProgression) else { return }
             goldTrophies -= 1
-            evolutionPlans.removeValue(forKey: weapon)
+            if let slot = loadout.resolved(weapon, at: choice.slot)?.slot { mountEvolutionPlans[slot] = nil }
         case .equip(let weapon, let slot):
             guard pendingLevels > 0, armoryProgression.permits(weapon), loadout.equip(weapon, in: slot) else { return }
             pendingLevels -= 1
         case .rankUp(let weapon):
-            guard pendingLevels > 0, loadout.rankUp(weapon, progression: armoryProgression) else { return }
+            guard pendingLevels > 0, loadout.rankUp(weapon, at: choice.slot, progression: armoryProgression) else { return }
             pendingLevels -= 1
         case .module(let module):
             guard pendingLevels > 0, var build = chassisBuild else { return }
@@ -2765,8 +2876,8 @@ public final class Battle {
             digest.add(weapon.level)
             digest.add(weapon.evolution?.rawValue ?? "")
             digest.add(weapon.variant ?? "")
-            digest.add(evolutionPlans[weapon.weapon]?.rawValue ?? "")
-            digest.add(armory.weapons[weapon.weapon]?.cooldown ?? -1)
+            digest.add(mountEvolutionPlans[weapon.slot]?.rawValue ?? "")
+            digest.add(armory.weapons[weapon.slot]?.cooldown ?? -1)
         }
         digest.add(chassisAssemblies.count)
         for assembly in chassisAssemblies {
@@ -2944,7 +3055,7 @@ public final class Battle {
         }
         moveShots(dt)
         // Pulls and thrown units can change position again after movement.
-        if armory.weapons[.magnet] != nil || armory.fields.contains(where: { $0.pull > 0 }) {
+        if armoryLoadout?[.magnet] != nil || armory.fields.contains(where: { $0.pull > 0 }) {
             resolveGroundContacts(playerStep: .zero, carried: magnetizedRaidUnits, padding: chassisPadding)
         }
         observeWorkshopAbilityEffects()
@@ -2966,7 +3077,7 @@ public final class Battle {
         }
         if let workshopTrial {
             let finishingWeapon: WeaponProjectileStyle? = switch workshopTrial.abilityTrial {
-            case .boomerang: .triangle
+            case .twinVolt, .prism: .bolt
             case .grenade: .grenade
             default: nil
             }
@@ -3029,7 +3140,7 @@ public final class Battle {
     private var playerOrientationWeaponLock: Double? {
         guard let loadout = armoryLoadout else { return nil }
         for mount in loadout.weapons {
-            guard let state = armory.weapons[mount.weapon], state.evolution == mount.evolution else { continue }
+            guard let state = armory.weapons[mount.slot], state.evolution == mount.evolution else { continue }
             switch mount.weapon {
             case .beltgun, .cannon:
                 if state.shots > 0 { return state.aim.direction }
@@ -3199,14 +3310,15 @@ public final class Battle {
             armoryChoices.removeAll(keepingCapacity: true)
             if goldTrophies > 0 {
                 armoryChoices = loadout.weapons.flatMap { mount in
-                    var paths = loadout.eligibleEvolutions(of: mount.weapon, catalystRanks: catalystRanks,
+                    var paths = loadout.eligibleEvolutions(of: mount.weapon, at: mount.slot, catalystRanks: catalystRanks,
                                                           progression: armoryProgression)
-                    if let plan = evolutionPlans[mount.weapon], let index = paths.firstIndex(of: plan), index > 0 {
+                    if let plan = mountEvolutionPlans[mount.slot], let index = paths.firstIndex(of: plan), index > 0 {
                         let preferred = paths.remove(at: index)
                         paths.insert(preferred, at: 0)
                     }
                     return paths.map {
-                        ArmoryChoice(kind: .evolve(mount.weapon, $0), level: mount.level)
+                        ArmoryChoice(kind: .evolve(mount.weapon, $0), level: mount.level,
+                                     addressedSlot: loadout.singleMount(of: mount.weapon) == nil ? mount.slot : nil)
                     }
                 }
                 if case let .weapon(goalWeapon)? = buildGoalDirector.goal {
@@ -3259,13 +3371,19 @@ public final class Battle {
         let campaign = progression == .campaign
         let equipped = Set(loadout.weapons.map(\.weapon))
         let newWeapons = WeaponID.allCases.compactMap { weapon -> ArmoryChoice? in
-            guard progression.permits(weapon), !equipped.contains(weapon),
-                  let slot = loadout.firstAvailableSlot(for: weapon) else { return nil }
+            guard progression.permits(weapon), !equipped.contains(weapon) else { return nil }
+            let priorArmsOnly = replaysPreviousArmory && weapon.wristProfile == .inline && weapon != .grenadeLauncher
+            guard let slot = weapon.preferredSlots.first(where: { slot in
+                (!priorArmsOnly || slot == .armL || slot == .armR) && loadout[slot] == nil
+            }) else { return nil }
             return ArmoryChoice(kind: .equip(weapon, slot), level: 1)
         }
+        // A family occupies one card even with four mounts. Present the
+        // closest eligible upgrade first, then let the player pick the socket.
+        var ranked = Set<WeaponID>()
         let ranks = loadout.weapons.compactMap { mount -> ArmoryChoice? in
-            guard mount.evolution == nil, mount.level < progression.levelLimit else { return nil }
-            return ArmoryChoice(kind: .rankUp(mount.weapon), level: mount.level + 1)
+            guard ranked.insert(mount.weapon).inserted else { return nil }
+            return rankOptions(for: mount.weapon, in: loadout).first
         }
         let modules = chassisUpgradeOffers()
         let perks = Upgrade.allCases.compactMap { upgrade -> ArmoryChoice? in
@@ -4551,13 +4669,13 @@ extension Battle {
 
     private func awardTrophy(_ kind: TrophyRewards.Kind) -> BattleTrophyReward? {
         guard !isSandbox, var weapons = armoryLoadout, var chassis = chassisBuild else { return nil }
-        let award = TrophyRewards.apply(to: &weapons, chassis: &chassis, kind: kind, plans: evolutionPlans,
+        let award = TrophyRewards.apply(to: &weapons, chassis: &chassis, kind: kind, mountPlans: mountEvolutionPlans,
                                         goal: buildGoalDirector.goal, luck: trophyLuck, random: { self.random.next() })
         let metal = scaledLootScrap(award.rawScrap)
         scrap += metal
         armoryLoadout = weapons
         queueChassisAssemblies(award.chassisChanges, montage: true)
-        for case .evolution(let weapon, _) in award.items { evolutionPlans.removeValue(forKey: weapon) }
+        for mount in weapons.weapons where mount.evolution != nil { mountEvolutionPlans[mount.slot] = nil }
         return BattleTrophyReward(scrap: metal, items: award.items)
     }
 
@@ -5526,10 +5644,6 @@ private extension Battle {
             position = resolvePlayerGround(position + gap.normalized() * min(distance, force))
         }
         if distance < opening { _ = hurt(12 + time / 60 * 0.7) }
-    }
-
-    private var magnetizedRaidUnits: Set<Int> {
-        airliftedMagnetUnits.union(armory.weapons[.magnet]?.held ?? [])
     }
 
     private func flightPilot(_ id: Int, magnetized: Set<Int>) -> Int? {

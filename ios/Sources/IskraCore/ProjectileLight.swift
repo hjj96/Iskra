@@ -4,7 +4,7 @@ import Foundation
 /// one premultiplied sprite. The physical tip stays at the same pivot as the
 /// weapon's unpadded artwork, regardless of heading or trail extension.
 public struct ProjectileLight: Sendable {
-    public enum Style: Sendable { case bolt, tracer }
+    public enum Style: UInt64, Sendable { case bolt, tracer, needle, plasma }
     public static let width = 168
     public static let height = 72
     private static let bodyWidth = 120.0
@@ -20,7 +20,7 @@ public struct ProjectileLight: Sendable {
     }
 
     public var cacheKey: UInt64 {
-        UInt64(tint) << 16 | UInt64(nose) | (style == .tracer ? 0x8000 : 0)
+        UInt64(tint) << 16 | UInt64(nose) | (style.rawValue << 12)
     }
     private var head: Double { Double(nose) / 1024 }
     private var tail: Double { 1 - head }
@@ -37,9 +37,9 @@ public struct ProjectileLight: Sendable {
             let k = max(0, 1 - squared)
             return k * k * k
         }
-        let hot = style == .bolt ? SIMD3<Double>(0.95, 1, 1) : SIMD3(1, 0.96, 0.80)
+        let hot = style != .tracer ? SIMD3<Double>(0.95, 1, 1) : SIMD3(1, 0.96, 0.80)
         let rgb = SIMD3<Double>(Double(tint >> 16), Double((tint >> 8) & 255), Double(tint & 255)) / 255
-        let isBolt = style == .bolt
+        let isBolt = style != .tracer
         var rgba = [UInt8](repeating: 0, count: w * h * 4)
         // The falloff is symmetric about the projectile axis.
         for j in 0..<(h / 2) {
@@ -50,10 +50,30 @@ public struct ProjectileLight: Sendable {
                 let ahead = max(0, (x - tail) / head)
                 let rim: Double
                 let core: Double
-                if isBolt {
+                var rail = 0.0
+                switch style {
+                case .needle:
+                    // The pin and twin guide streaks meet just behind the tip.
+                    // Bake the air gap in the same texture to keep a whole burst cheap.
+                    let bevel = clamp((1 - ahead) * 1.65)
+                    rim = (0.18 + 0.48 * t) * bevel * clamp(x * 9)
+                    core = (0.06 + 0.27 * t) * bevel * clamp((t - 0.10) * 2.2)
+                    let separation = 1.18 - 0.77 * t * t
+                    let edge = clamp(1.05 - abs(y - separation) * 5.2)
+                    rail = edge * clamp((t - 0.2) * 4) * clamp((0.93 - t) * 6) * 0.88
+                case .plasma:
+                    // A translucent twin plume. The dense part sits under the
+                    // rotating 3D sphere, with a dark slit behind the leading edge.
+                    let arc = 0.80 * sin(.pi * t) + 0.18
+                    let falloff = sqrt(max(0, 1 - ahead * ahead))
+                    rim = t * t * falloff
+                    core = 0.49 * clamp((t - 0.76) * 4.1) * falloff
+                    let filament = clamp(1.05 - abs(y - arc) * 7.6)
+                    rail = filament * clamp((t - 0.06) * 4) * clamp((1 - t) * 4)
+                case .bolt:
                     rim = sqrt(max(0, 1 - ahead * ahead)) * t * (0.65 + 0.35 * t)
                     core = sqrt(max(0, 1 - 4 * ahead * ahead)) * 0.52 * clamp((t - 0.32) / 0.68)
-                } else {
+                case .tracer:
                     rim = (0.28 + 0.52 * t) * clamp(x * 12) * clamp((1 - x) * 16)
                     core = 0.43 * clamp((t - 0.28) / 0.56) * clamp((1 - x) * 12)
                 }
@@ -64,7 +84,7 @@ public struct ProjectileLight: Sendable {
                 let halo = lobe(q * q + y * y / 16) * (isBolt ? 0.52 : 0.36)
                 let band = (x - 0.55 * tail) / 0.59
                 let wake = 0.23 * lobe(band * band + y * y / 5.76)
-                let strength = max(halo + wake, boundary * (0.19 + t * 0.81))
+                let strength = max(rail, halo + wake, boundary * (0.19 + t * 0.81))
                 let light = rgb * (strength * (1 - white)) + hot * white
                 let alpha = strength * (1 - white) + white
                 let top = (j * w + i) * 4, bottom = ((h - j - 1) * w + i) * 4
@@ -80,6 +100,40 @@ public struct ProjectileLight: Sendable {
     }
 }
 
+/// Projection only. Collision tests stay in the battle plane. A round fired
+/// from the high shoulder mount descends to the target casing, then continues
+/// on that plane when it pierces another actor.
+public struct ProjectileAim: Equatable, Sendable {
+    public let duration: Double
+    public let height: Double
+    public let speed: Double
+    let rise: Vector2?
+
+    init(risingFrom start: BattlePoint, direction: BattlePoint, toward target: Unit?, speed: Double, radius: Double) {
+        self.speed = speed
+        let travel = target.map { max(0, ($0.position - start).length - $0.radius - radius) } ?? (speed * 0.41)
+        // The launcher lifts first. Join the gameplay path before the burst,
+        // keeping the same position and tangent at the end of the animation.
+        duration = min(0.52, max(0.058, 0.89 * travel / max(1, speed)))
+        height = 0
+        rise = direction.vector
+    }
+
+    init(from start: BattlePoint, at target: Unit, speed: Double, radius: Double) {
+        self.speed = speed
+        let travel = (target.position - start).length - target.radius - radius
+        duration = min(0.52, max(0.035, travel / max(1, speed)))
+        height = target.impactHeight
+        rise = nil
+    }
+}
+
+extension Unit {
+    var impactHeight: Double {
+        min(36, max(4, radius * (kind?.isAirborne == true ? 0.96 : 0.62))) * WeaponProjectileStyle.rocketHeightProjection
+    }
+}
+
 /// The same offset is sampled in flight and when the flight ends. Keeping
 /// the age at impact avoids pulling a flash back toward the floor as it fades.
 public struct ShotCorrection: Sendable {
@@ -88,14 +142,51 @@ public struct ShotCorrection: Sendable {
     public let duration: Double
     public let holdsElevation: Bool
 
-    public init(originDelta: CGPoint, projectileOrigin: Vector2, duration: Double, holdsElevation: Bool) {
+    public let aim: ProjectileAim?
+    private let startTangent: CGPoint
+
+    public init(originDelta: CGPoint, projectileOrigin: Vector2, duration: Double, holdsElevation: Bool,
+                aim: ProjectileAim? = nil, groundScale: CGFloat = 0.74) {
         self.originDelta = originDelta
         self.projectileOrigin = projectileOrigin
-        self.duration = duration
+        self.duration = aim?.duration ?? duration
         self.holdsElevation = holdsElevation
+        self.aim = aim
+        if let aim, let rise = aim.rise {
+            let span = CGFloat(aim.speed * aim.duration)
+            let lift = min(118, max(15, span * 0.94))
+            startTangent = CGPoint(x: -CGFloat(rise.x) * span * 0.88,
+                                   y: lift - CGFloat(rise.y) * span * groundScale)
+        } else {
+            startTangent = .zero
+        }
+    }
+
+    /// The same curve drives the moving ray and its tangent. A shot close
+    /// to the barrel can finish in a single simulation tick.
+    public func heading(_ world: Double, at age: Double, floor: CGFloat) -> Double {
+        guard let aim, age < aim.duration, aim.speed > 0 else { return world }
+        let dt = min(1.0 / 240, aim.duration - max(0, age))
+        guard dt > 1e-8 else { return world }
+        let a = offset(at: age), b = offset(at: age + dt)
+        let dx = cos(world) * aim.speed * dt + Double(b.x - a.x)
+        let dy = sin(world) * aim.speed * dt + Double(b.y - a.y) / Double(max(0.001, floor))
+        return atan2(dy, dx)
     }
 
     public func offset(at age: Double) -> CGPoint {
+        if let aim {
+            let t = CGFloat(max(0, 1 - max(0, age) / aim.duration))
+            if aim.rise != nil {
+                let k = t * t * (3 - 2 * t)
+                let tangent = (1 - t) * t * t
+                return CGPoint(x: originDelta.x * k + startTangent.x * tangent,
+                               y: originDelta.y * k + startTangent.y * tangent)
+            }
+            let k = t * t * (2 - t)
+            let height = CGFloat(aim.height)
+            return CGPoint(x: originDelta.x * k, y: height + (originDelta.y - height) * k)
+        }
         let decay = duration > 0 ? CGFloat(min(1, max(0, 1 - age / duration))) : 0
         return CGPoint(x: originDelta.x * decay, y: originDelta.y * (holdsElevation ? 1 : decay))
     }

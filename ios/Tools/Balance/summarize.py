@@ -111,6 +111,19 @@ def tables(report):
             both = sum("firstFamilyAt" in run for run in evolved)
             print(f"- {families}/{len(runs)} runs reached a chassis family. "
                   f"{both}/{len(runs)} reached both a family and an evolution.")
+        if all("ordinaryOffers" in run for run in runs):
+            ordinary = sum(run["ordinaryOffers"] for run in runs)
+            repeated = sum(run["repeatedRankOffers"] for run in runs)
+            evolved_starters = sum(
+                any(len(parts := item.split(":")) == 3 and parts[0] == run.get("startingWeapon")
+                    for item in run["weapons"]) for run in runs
+            )
+            print(f"- {repeated}/{ordinary} regular choices repeated a rank-up family. "
+                  f"{evolved_starters}/{len(runs)} finished with an evolved starting weapon.")
+            for key, name in (("firstPairAt", "pair"), ("firstQuartetAt", "quartet")):
+                times = [run[key] for run in runs if run.get(key) is not None]
+                suffix = f" Median {statistics.median(times):.2f} s." if times else ""
+                print(f"- {len(times)}/{len(runs)} reached a starter {name}.{suffix}")
         if runs[0].get("strategy") == "adaptive":
             starter = [run for run in runs if "firstStarterEvolutionAt" in run]
             starter_minute = sum(run["endedAt"] - run["firstStarterEvolutionAt"] >= 60 for run in starter)

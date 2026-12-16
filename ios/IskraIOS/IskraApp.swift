@@ -126,6 +126,16 @@ private struct GameRoot: View {
                         self.activeRun = RunRequest(map: .rust, robot: build.robot, loadout: build.loadout,
                                                     isPractice: true, startingChassis: build.chassis)
                     },
+                    replacesWorkshopDraft: hasUnsavedWorkshopDraft,
+                    onEditTrial: {
+                        guard self.activeRun?.id == activeRun.id, let trial = activeRun.startingAbilityTrial,
+                              trial.isBattery else { return }
+                        self.activeRun = nil
+                        restoredRun = nil
+                        loadGalleryBuild(trial.blueprint)
+                        workshopMode = .weapons
+                        workshopInspection.mount = trial.blueprint.loadout.weapons.first?.slot
+                    },
                     onNextMap: { nextMap in
                         guard self.activeRun?.id == activeRun.id, activeRun.isCampaign, !activeRun.isQuickSortie,
                               activeRun.map.nextCampaignMap == nextMap,

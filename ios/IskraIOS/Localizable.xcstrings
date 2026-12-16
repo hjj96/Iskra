@@ -320,17 +320,6 @@
         }
       }
     },
-    "11 выстрелов поочерёдно из двух стволов": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "11 alternating shots from two barrels"
-          }
-        }
-      }
-    },
     "12 дронов на двух орбитах стреляют лазерами": {
       "extractionState": "manual",
       "localizations": {
@@ -1057,17 +1046,6 @@
         }
       }
     },
-    "Второй треугольник бьёт с другой стороны": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A second triangle strikes from the other side"
-          }
-        }
-      }
-    },
     "Выбраковка выводка": {
       "extractionState": "manual",
       "localizations": {
@@ -1420,17 +1398,6 @@
         }
       }
     },
-    "Дальность вылета +12": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outbound range +12"
-          }
-        }
-      }
-    },
     "Дальность захвата +12": {
       "extractionState": "manual",
       "localizations": {
@@ -1570,17 +1537,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Two nozzles feed one field with a radius of 86 for 3.2 s. Each unit can freeze once per cycle."
-          }
-        }
-      }
-    },
-    "Два ствола и восемь выстрелов, урон +1 и дальность +16. Смена ленты быстрее на 0,15 с": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Two barrels and eight shots, damage +1 and range +16. Belt changes are 0.15 s faster."
           }
         }
       }
@@ -2949,17 +2905,6 @@
         }
       }
     },
-    "На обратной дуге урон ×1,65": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The return arc deals 1.65× damage"
-          }
-        }
-      }
-    },
     "Набирает заряд быстрее. Веер длиннее и сильнее отбрасывает Рой": {
       "extractionState": "manual",
       "localizations": {
@@ -3356,17 +3301,6 @@
         }
       }
     },
-    "Одиннадцать выстрелов из двух стволов по очереди. У шести выстрелов в середине очереди разброс заметно ниже.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eleven shots alternate between two barrels. The six middle shots have much less spread."
-          }
-        }
-      }
-    },
     "Одна кассета": {
       "extractionState": "manual",
       "localizations": {
@@ -3385,17 +3319,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "One captured needle or ice shot turns into a pulse and flies back to its source. The plates intercept from the front and then recharge."
-          }
-        }
-      }
-    },
-    "Одна рамка летит на 40% дальше, чем у «Двойного контура». На широкой обратной дуге урон ×1,65. Перезарядка 3,15 с.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One triangle travels 40% farther than Twin Circuit. Its wide return arc deals 1.65× damage. Cooldown is 3.15 s."
           }
         }
       }
@@ -4122,17 +4045,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Area +3% (stacks)"
-          }
-        }
-      }
-    },
-    "Площадь рамки +8% от базовой": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Triangle area +8% of base area"
           }
         }
       }
@@ -4962,17 +4874,6 @@
         }
       }
     },
-    "Рамка крупнее, разворот шире, дальность +24": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Larger triangle, wider turn, range +24"
-          }
-        }
-      }
-    },
     "Раскалённый шов": {
       "extractionState": "manual",
       "localizations": {
@@ -5574,28 +5475,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rocket speed +20"
-          }
-        }
-      }
-    },
-    "Скорость рамки +25": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Triangle speed +25"
-          }
-        }
-      }
-    },
-    "Скорость рамки +35": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Triangle speed +35"
           }
         }
       }
@@ -6623,17 +6502,6 @@
         }
       }
     },
-    "Усиленная рамка сохраняет обратный рез. После её посадки вторая рамка подрезает с другой стороны и наносит половину урона первой.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The reinforced triangle cuts on its return. Once it docks, a second triangle slices from the other side for half the damage."
-          }
-        }
-      }
-    },
     "Усиленное устье: радиус взрыва +8, урон +5": {
       "extractionState": "manual",
       "localizations": {
@@ -7169,17 +7037,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Broad side plates accentuate the curve of the tail."
-          }
-        }
-      }
-    },
-    "Широкий разворот, рамка крупнее, дальность +20": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wider turn, larger triangle, range +20"
           }
         }
       }
@@ -8246,7 +8103,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Back to workshop"
+            "value": "Back to the workshop"
           }
         }
       }
@@ -8280,17 +8137,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lead saucer escaped"
-          }
-        }
-      }
-    },
-    "Ведёт очередь в узком секторе. При смене кассеты огонь прерывается, затем орудие выбирает новое направление.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fires a burst in a narrow arc. It pauses to reload, then aims in a new direction."
           }
         }
       }
@@ -9098,17 +8944,6 @@
         }
       }
     },
-    "Дальний контур": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Long Circuit"
-          }
-        }
-      }
-    },
     "Дальность автоприцела +40": {
       "extractionState": "manual",
       "localizations": {
@@ -9171,17 +9006,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Twin Chambers"
-          }
-        }
-      }
-    },
-    "Двойной контур": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Twin Circuit"
           }
         }
       }
@@ -10561,17 +10385,6 @@
         }
       }
     },
-    "Лазерный треугольник": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Laser Triangle"
-          }
-        }
-      }
-    },
     "Ланцет": {
       "extractionState": "manual",
       "localizations": {
@@ -10645,17 +10458,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Icy passages between cryo vents. Chargers gain speed under cover from Shieldbearers."
-          }
-        }
-      }
-    },
-    "Ленточный пулемёт": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belt-fed Machine Gun"
           }
         }
       }
@@ -10777,17 +10579,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Light Guide"
-          }
-        }
-      }
-    },
-    "Лёгкое шасси срывает атаки рывком. Лазерный треугольник поражает врагов на пути туда и обратно.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A nimble chassis dashes out of attacks. The laser triangle hits enemies on the outward and return passes."
           }
         }
       }
@@ -12361,17 +12152,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move to the open side"
-          }
-        }
-      }
-    },
-    "Перекрёстная лента": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Crossfeed Belt"
           }
         }
       }
@@ -14330,17 +14110,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supercaliber"
-          }
-        }
-      }
-    },
-    "Световая рамка бьёт на вылете и на обратной дуге. Двигайтесь, чтобы провести её обратно через другую группу.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The light frame hits on the way out and back. Move to steer the return through a different group."
           }
         }
       }
@@ -16717,6 +16486,1029 @@
           "stringUnit": {
             "state": "translated",
             "value": "bottom right"
+          }
+        }
+      }
+    },
+    "Барабан раскручивается по ходу очереди. Между очередями выбирает новую цель.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rotor spins up as it fires. The minigun picks a new target between bursts."
+          }
+        }
+      }
+    },
+    "Барабан с передним кольцом и четыре ствола.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four barrels behind a front ring."
+          }
+        }
+      }
+    },
+    "Бластер «Вольт»": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volt Blaster"
+          }
+        }
+      }
+    },
+    "Будет снято орудие «%@».": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes %@."
+          }
+        }
+      }
+    },
+    "В работе": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active"
+          }
+        }
+      }
+    },
+    "Вместо улучшения поставьте такое же орудие 1-го уровня. Каждое развивается отдельно.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spend this upgrade on another level 1 weapon. Each copy levels up independently."
+          }
+        }
+      }
+    },
+    "Все крепления": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All mounts"
+          }
+        }
+      }
+    },
+    "Выбрать крепление": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a mount"
+          }
+        }
+      }
+    },
+    "Выбрать орудие для свободного крепления": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a weapon for an open mount"
+          }
+        }
+      }
+    },
+    "Грудь": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest"
+          }
+        }
+      }
+    },
+    "Дальность выстрела +12": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range +12"
+          }
+        }
+      }
+    },
+    "Дальность выстрела меньше на 15%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range reduced by 15%."
+          }
+        }
+      }
+    },
+    "Два бластера": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin blasters"
+          }
+        }
+      }
+    },
+    "Два изолятора удерживают светящийся сердечник на оси крепления.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two insulators hold a luminous core in line with the mount."
+          }
+        }
+      }
+    },
+    "Два минигана на плечах и два в руках. Держите тяжёлые цели перед собой.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two miniguns on the shoulders, two on the arms. Keep heavy enemies in front."
+          }
+        }
+      }
+    },
+    "Два огнемёта в руках. Ведите толпу между струями.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A flamethrower on each arm. Draw enemies between the two streams."
+          }
+        }
+      }
+    },
+    "Две руки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both arms"
+          }
+        }
+      }
+    },
+    "Двойное пламя": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin Flames"
+          }
+        }
+      }
+    },
+    "Доступна эволюция": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evolution available"
+          }
+        }
+      }
+    },
+    "Дуэли с боссами": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boss duels"
+          }
+        }
+      }
+    },
+    "Ещё один скачок молнии, дальность +20": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One extra lightning jump, range +20"
+          }
+        }
+      }
+    },
+    "Ещё один скачок молнии, дальность +24": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One extra lightning jump, range +24"
+          }
+        }
+      }
+    },
+    "Ещё одно орудие": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add another weapon"
+          }
+        }
+      }
+    },
+    "За двойной обоймой видны шесть стволов.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Six barrels inside two collars."
+          }
+        }
+      }
+    },
+    "За катушкой раскрываются две обкладки. Два скачка молнии.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two plates unfold behind the coil. Lightning jumps twice."
+          }
+        }
+      }
+    },
+    "Заряд летит на 20% быстрее.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bolts travel 20% faster."
+          }
+        }
+      }
+    },
+    "Заряд прыгает молнией на соседнюю цель. С ростом модуля цепь становится длиннее.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bolt arcs to a nearby enemy. Upgrades extend the chain."
+          }
+        }
+      }
+    },
+    "Заряжается": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charging"
+          }
+        }
+      }
+    },
+    "Защитный кожух удлиняется. Цепь до трёх скачков.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A longer casing. Lightning jumps up to three times."
+          }
+        }
+      }
+    },
+    "Изменить в конструкторе": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit in Workshop"
+          }
+        }
+      }
+    },
+    "Импульсная линза стоит по оси руки или на поворотной опоре плеча.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pulse lens sits in line with the arm or on a pivoting shoulder mount."
+          }
+        }
+      }
+    },
+    "Испытания": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trials"
+          }
+        }
+      }
+    },
+    "Камера огнемёта соединяется с муфтой руки или с опорой плеча.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flame chamber attaches to a wrist coupling or a shoulder mount."
+          }
+        }
+      }
+    },
+    "Кассета снаружи, вращающийся блок стволов по центру руки или над плечевым шарниром.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The feed box sits outside. The rotor lines up with the arm or sits above the shoulder joint."
+          }
+        }
+      }
+    },
+    "Копировать": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        }
+      }
+    },
+    "Копия": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        }
+      }
+    },
+    "Короткая катушка. Разряд прыгает ещё на одну цель.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short coil. The charge arcs to one more enemy."
+          }
+        }
+      }
+    },
+    "Крупная манжета удерживает пушку на оси предплечья или над шарниром плеча.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A broad collar holds the cannon in line with the forearm or above the shoulder joint."
+          }
+        }
+      }
+    },
+    "Левая рука": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left arm"
+          }
+        }
+      }
+    },
+    "Лёгкое шасси срывает атаки рывком. Бластер «Вольт» проводит разряд по цепочке врагов.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash to interrupt attacks. The Volt Blaster chains lightning through groups of enemies."
+          }
+        }
+      }
+    },
+    "Медленный шар проходит сквозь четыре цели. От каждого попадания расходятся три разряда.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A slow orb pierces four targets. Each hit sends out three bolts of lightning."
+          }
+        }
+      }
+    },
+    "Миниган": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minigun"
+          }
+        }
+      }
+    },
+    "Молния прыгает на 20% дальше.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lightning jumps 20% farther."
+          }
+        }
+      }
+    },
+    "Одиннадцать выстрелов из вращающегося блока. В середине очереди разброс заметно ниже.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eleven rounds from a rotating barrel cluster. The spread narrows mid-burst."
+          }
+        }
+      }
+    },
+    "Одна установка бьёт по земле, вторая перехватывает дронов. Сведите обе группы в один сектор.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One launcher targets the ground, the other intercepts drones. Bring both groups together."
+          }
+        }
+      }
+    },
+    "Открывает список совместимых орудий": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows compatible weapons"
+          }
+        }
+      }
+    },
+    "Открытые полюса удерживают светящийся шар между двумя обручами.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exposed poles hold a glowing orb between two rings."
+          }
+        }
+      }
+    },
+    "Парные сборки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired loadouts"
+          }
+        }
+      }
+    },
+    "Парные сборки, дуэли с боссами и приёмы модулей": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired builds, boss duels and module trials"
+          }
+        }
+      }
+    },
+    "Парный залп": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin volley"
+          }
+        }
+      }
+    },
+    "Перезарядка, готовность %lld процентов": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloading, %lld percent ready"
+          }
+        }
+      }
+    },
+    "Переставить": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move"
+          }
+        }
+      }
+    },
+    "Полюса расходятся симметрично от муфты на руке или над плечом.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The poles spread symmetrically from the arm or shoulder coupling."
+          }
+        }
+      }
+    },
+    "Правая рука": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right arm"
+          }
+        }
+      }
+    },
+    "Призма": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prism"
+          }
+        }
+      }
+    },
+    "Примерить такое же орудие на свободном креплении": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview a copy on an empty mount"
+          }
+        }
+      }
+    },
+    "Приёмы модулей": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Module drills"
+          }
+        }
+      }
+    },
+    "Прямое попадание слабее на 32%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct hits deal 32% less damage."
+          }
+        }
+      }
+    },
+    "Пять стволов и восемь выстрелов, урон +1 и дальность +16. Смена ленты быстрее на 0,15 с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five barrels and eight rounds. Damage +1, range +16. Reloads 0.15 s faster"
+          }
+        }
+      }
+    },
+    "Пять стволов и усиленная кассета. Восемь выстрелов за очередь.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five barrels, a reinforced feed box and eight rounds per burst."
+          }
+        }
+      }
+    },
+    "Радиус скачка +4%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jump radius +4%"
+          }
+        }
+      }
+    },
+    "Рука выпускает три заряда веером, плечо запускает шаровую молнию. Соберите врагов в цепочку.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wrist fires a fan of three bolts. The shoulder sends out ball lightning. Line up a chain of enemies."
+          }
+        }
+      }
+    },
+    "Сдвижная оправа встаёт в муфту на руке или в седло на плече.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sliding frame fits the wrist coupling or the shoulder saddle."
+          }
+        }
+      }
+    },
+    "Скачки молнии «Вольта» наносят на 35% больше урона обычным наземным врагам в тормозном поле.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volt arcs deal 35% more damage to regular ground enemies inside the slowing field."
+          }
+        }
+      }
+    },
+    "Скорость заряда +25": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bolt speed +25"
+          }
+        }
+      }
+    },
+    "Скорость заряда +35": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bolt speed +35"
+          }
+        }
+      }
+    },
+    "Скрыть улучшения всех копий до конца боя": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide upgrades for all copies for the rest of the run"
+          }
+        }
+      }
+    },
+    "Слева плазма разрывается в толпе. Справа пять быстрых импульсов прошивают строй. Ведите врагов в одну линию.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plasma bursts on the left. Five piercing pulses on the right. Draw enemies into a line."
+          }
+        }
+      }
+    },
+    "Снимает %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes %@"
+          }
+        }
+      }
+    },
+    "Соберите группу врагов перед собой. Каждый из трёх зарядов «Шторма» перебрасывает молнию ещё на две цели.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group enemies in front of you. Each of Storm’s three bolts arcs to two more targets."
+          }
+        }
+      }
+    },
+    "Три заряда веером, по два скачка молнии": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three bolts in a fan, two jumps each"
+          }
+        }
+      }
+    },
+    "Три заряда веером. Каждый проводит молнию ещё на две цели.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three bolts in a fan. Each arcs to two more targets."
+          }
+        }
+      }
+    },
+    "Три излучателя накрывают сектор веером зарядов.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three emitters fire in a fan."
+          }
+        }
+      }
+    },
+    "Три коротких ствола вокруг оси.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three short barrels around a central shaft."
+          }
+        }
+      }
+    },
+    "Три крупных ствола под высокой броневой дугой.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three wide barrels under a high protective arch."
+          }
+        }
+      }
+    },
+    "Три отдельные линзы над одной муфтой расходятся веером.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three distinct lenses fan out from a single joint."
+          }
+        }
+      }
+    },
+    "Ураган": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hurricane"
+          }
+        }
+      }
+    },
+    "Урон скачков молнии выше на 35%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lightning jumps deal 35% more damage."
+          }
+        }
+      }
+    },
+    "Установить копию": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install a copy"
+          }
+        }
+      }
+    },
+    "Фейерверк": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fireworks"
+          }
+        }
+      }
+    },
+    "Цель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal"
+          }
+        }
+      }
+    },
+    "Четыре минигана": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four miniguns"
+          }
+        }
+      }
+    },
+    "Четыре пробития, по три разряда": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four piercing hits, three arcs each"
+          }
+        }
+      }
+    },
+    "Что улучшить?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which one?"
+          }
+        }
+      }
+    },
+    "Шаровая молния": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ball Lightning"
+          }
+        }
+      }
+    },
+    "Шесть стволов, 11 выстрелов за очередь": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Six barrels, 11 rounds per burst"
+          }
+        }
+      }
+    },
+    "Шесть стволов. В середине очереди разброс уменьшается.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Six barrels. The spread narrows mid-burst."
+          }
+        }
+      }
+    },
+    "Шторм": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storm"
+          }
+        }
+      }
+    },
+    "Электрический шторм": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lightning Storm"
+          }
+        }
+      }
+    },
+    "грудь": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chest"
+          }
+        }
+      }
+    },
+    "левая рука": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "left arm"
+          }
+        }
+      }
+    },
+    "правая рука": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "right arm"
+          }
+        }
+      }
+    },
+    "спина": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back"
           }
         }
       }

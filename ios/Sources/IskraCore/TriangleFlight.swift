@@ -233,8 +233,8 @@ extension Battle {
 
     func updateTriangleFlight(_ shot: inout Shot, flight: inout WeaponFlight, dt: Double) {
         guard var triangle = flight.triangle,
-              let current = armoryLoadout?[.trigon],
-              armory.weapons[.trigon]?.triangle.activeToken == triangle.token else {
+              let current = armoryLoadout?[.volt],
+              armory.weapons[current.slot]?.triangle.activeToken == triangle.token else {
             shot.hitsLeft = 0
             return
         }
@@ -249,17 +249,16 @@ extension Battle {
     }
 
     func finishTriangleFlight(_ shot: Shot, flight: TriangleFlight) {
-        guard var state = armory.weapons[.trigon], state.triangle.activeToken == flight.token else { return }
+        guard let slot = armoryLoadout?[.volt]?.slot, var state = armory.weapons[slot], state.triangle.activeToken == flight.token else { return }
         state.triangle.activeToken = nil
-        guard flight.caught, let current = armoryLoadout?[.trigon] else {
-            armory.weapons[.trigon] = state
+        guard flight.caught, let current = armoryLoadout?[.volt] else {
+            armory.weapons[slot] = state
             return
         }
         if current.evolution == .triad && flight.port == 0 {
             state.triangle.repeatAt = time + TriangleReceiver.repeatDelay
         }
-        armory.weapons[.trigon] = state
-        if flight.port == 0 { recordWorkshopAbility(.boomerang) }
+        armory.weapons[slot] = state
         emitWeapon(.triangleLatch, current, from: shot.position, radius: 0, duration: 0.13,
                    mountPort: .triangle(flight.port))
     }

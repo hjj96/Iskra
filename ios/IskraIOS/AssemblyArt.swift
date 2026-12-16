@@ -37,6 +37,50 @@ enum HeroAttachmentMotion {
                       -forward * cos(0.42) + local.z * sin(0.42)) * scale
     }
 
+    /// One set of pivots and locks for the close-up and the shorter workshop preview.
+    static func install(_ stage: WeaponFitting, on pose: inout LiveHeroMeshPresentation.Pose,
+                        scale: Double, heavyArms: Bool) {
+        pose.isFitting = true
+        pose.attachmentOffsets = [:]
+        pose.assemblyStroke = AssemblyStroke.installation(stage)
+        pose.fittingMaterial = stage.materialProgress
+        pose.fittingPart = stage.attachmentKey
+        // Authored pitches of workshop-limbs.js, at rest with a tool fitted.
+        let slot = stage.mount.slot
+        let liftEmptyHand = !stage.quiet && (slot == .armL || slot == .armR) && stage.loadout[slot] == nil
+        pose.receivingArmPitch = liftEmptyHand ? (heavyArms ? 0.98 : 1.24) : nil
+        if let motion = pose.assemblyStroke {
+            pose.mixedHeadLift = 0.86 * motion.brace
+            if stage.mount.weapon == .beltgun, stage.replacesPayload, (0.39..<0.86).contains(stage.progress) {
+                // Add one complete turn to the actual rotor phase. At rest the
+                // painted barrel and its muzzle return to their exact bearing.
+                let spin = (stage.progress - 0.39) / 0.47
+                pose.drumAngles[stage.mount.slot.rawValue, default: 0] += 2 * .pi * spin*spin*(3 - 2*spin)
+            }
+        }
+        guard !stage.quiet else { return }
+        // A new copy runs a short mechanical self-check. Use the actual
+        // tracks and axle of each linked device. No projectiles are created.
+        for slot in stage.wakeSequence {
+            guard let reply = stage.wake(at: slot) else { continue }
+            let key = slot.rawValue
+            switch stage.mount.weapon {
+            case .beltgun:
+                if slot != stage.mount.slot { pose.drumAngles[key, default: 0] += reply.turn }
+                pose.weaponRecoil[key + "Belt0"] = reply.brightness * 0.62
+            case .cannon:
+                pose.weaponRecoil[key + "Charge"] = reply.brightness * 0.75
+            default:
+                pose.weaponRecoil[key] = reply.brightness * 0.52
+            }
+        }
+        pose.attachmentMargin = ceil(24 * scale)
+        // The wrist stays seated while an empty mount waits for its first payload.
+        guard stage.replacesPayload, stage.loadout[stage.mount.slot] != nil else { return }
+        pose.attachmentOffsets[stage.attachmentKey] = project(stage.offset, heading: pose.torsoHeading, scale: scale)
+        pose.attachmentRotations[stage.attachmentKey] = stage.alignmentTurn
+    }
+
     // Module centres relative to the web rig's expansion axis at z = 21.
     static func direction(_ group: PhaseBlinkGroup) -> Offset {
         switch group {
@@ -83,6 +127,7 @@ final class AssemblyArt: SKNode {
         var rotations: [PhaseBlinkGroup: SIMD4<Double>] = [:]
         var spread = 0.0
         var flash: CGFloat = 0
+        var mechanics: AssemblyStroke?
     }
 
     private static let accent = UIColor.iskra(0x46E3FF)
@@ -94,6 +139,9 @@ final class AssemblyArt: SKNode {
     private let socketField = SKShapeNode()
     private let socketKeys = SKShapeNode()
     private let seal = SKShapeNode()
+    private let track = SKShapeNode()
+    private let flecks = SKShapeNode()
+    private let whiteTips = SKShapeNode()
     private let orbits = [0x46E3FF, 0xB4F7FF].map { tint in
         let ring = SKShapeNode()
         ring.strokeColor = UIColor.iskra(UInt32(tint))
@@ -129,11 +177,17 @@ final class AssemblyArt: SKNode {
         socketKeys.lineWidth = 0.64
         seal.strokeColor = .iskra(0xEAF6FF)
         seal.lineWidth = 0.85
+        track.strokeColor = Self.accent
+        track.lineWidth = 0.7
+        flecks.strokeColor = .iskra(0x71DFFE)
+        flecks.lineWidth = 0.89
+        whiteTips.strokeColor = .iskra(0xE7FCFF)
+        whiteTips.lineWidth = 1.07
         speedLines.fillColor = .iskra(0xEAF6FF)
         speedLines.lineWidth = 0
         speedLines.zPosition = 94
         speedLines.isHidden = true
-        for node in [scan, scanCore, guides, jointGuides, socketField, socketKeys, seal] {
+        for node in [scan, scanCore, guides, jointGuides, socketField, socketKeys, seal, track, flecks, whiteTips] {
             node.blendMode = .add
             node.zPosition = 12
             addChild(node)
@@ -180,6 +234,7 @@ final class AssemblyArt: SKNode {
             let build = stroke.showsReplacement ? state.after : state.before
             let scale = ChassisGait.modelScale(robot: robot, formScale: build.form.scale)
             var motion = Motion(build: build, torso: heading.torso, legs: heading.legs)
+            motion.mechanics = .chassis(state, elapsed: t)
             let shared = Self.keepsCarrier(part: part, old: state.before[part], new: state.after[part])
             if stroke.separation > 0 {
                 for group in Self.groups(part) {
@@ -209,6 +264,7 @@ final class AssemblyArt: SKNode {
             return motion
         case .form:
             var motion = Motion(build: state.displayChassis, torso: heading.torso, legs: heading.legs)
+            motion.mechanics = .chassis(state, elapsed: t)
             if state.compact {
                 motion.spread = t < state.commitTime ? 0.52 * Self.segment(t, 0.09, 0.32)
                     : 0.52 * (1 - Self.outCubic(Self.segment(t, state.commitTime, 0.7)))
@@ -244,11 +300,11 @@ final class AssemblyArt: SKNode {
             return
         }
         isHidden = false
-        for node in [scan, scanCore, guides, jointGuides, socketField, socketKeys, seal] { node.isHidden = true }
+        for node in [scan, scanCore, guides, jointGuides, socketField, socketKeys, seal, track, flecks, whiteTips] { node.isHidden = true }
         for orbit in orbitHalos + orbits { orbit.isHidden = true }
         if let weapon {
             let slot = weapon.mount.slot.rawValue
-            guard let seat = sockets["socket_" + slot] ?? sockets[slot] else { return }
+            guard let seat = sockets["fixed_" + slot] ?? sockets["socket_" + slot] ?? sockets[slot] else { return }
             installationAnchor = seat
             guard !weapon.quiet else { return }
             // On a wrist the socket stays on the arm while the tool moves.
@@ -261,6 +317,27 @@ final class AssemblyArt: SKNode {
                 let weight = CGFloat(weapon.extensionAmount) * min(0.35, 6.5 / max(1, hypot(dx, dy)))
                 focus = CGPoint(x: seat.x + dx * weight, y: seat.y + dy * weight)
             }
+            if let joint = sockets["docking_" + slot], weapon.replacesPayload {
+                let x = joint.x-seat.x, y = joint.y-seat.y
+                let span = hypot(x,y)
+                if span > 3 && weapon.guideOpacity > 0 {
+                    let rails = CGMutablePath()
+                    for side in [CGFloat(-1), 1] {
+                        let reach = side * min(1.7, span * 0.22) / span
+                        rails.move(to: CGPoint(x: seat.x - y*reach, y: seat.y + x*reach))
+                        rails.addLine(to: CGPoint(x: joint.x - y*reach, y: joint.y + x*reach))
+                    }
+                    track.path = rails
+                    track.alpha = CGFloat(weapon.guideOpacity) * 0.56
+                    track.zPosition = 2.4
+                    track.isHidden = false
+                    focus = CGPoint(x: seat.x + x*0.51, y: seat.y + y*0.51)
+                }
+            }
+            if let stroke = AssemblyStroke.installation(weapon) {
+                lockSparks([seat], phase: stroke.spark, scale: weapon.replacesPayload ? 1 : 0.64)
+            }
+            wakeMatchingTools(weapon, sockets: sockets)
             drawSocket(at: [focus], scale: weapon.replacesPayload && !wrist ? 0.92 : 0.77,
                        progress: weapon.lockProgress, alpha: CGFloat(weapon.guideOpacity), depth: 0)
             return
@@ -281,6 +358,7 @@ final class AssemblyArt: SKNode {
         case .module(let part):
             let points = Self.groups(part).compactMap { displaced[$0] }
             installationAnchor = points.last ?? axis
+            lockSparks(points.isEmpty ? [axis] : points, phase: AssemblyStroke.chassis(state, elapsed: t).spark, scale: scale)
             renderModule(state: state, t: t, hero: heroAt, anchors: points.isEmpty ? [axis] : points,
                          scale: scale, depth: 0)
         case .form:
@@ -417,6 +495,66 @@ final class AssemblyArt: SKNode {
         scanCore.alpha = 0.88
         scan.isHidden = false
         scanCore.isHidden = false
+    }
+
+    /// One bright impulse at the coupling, followed by short cooling streaks.
+    /// No emitters or texture generation on a per-particle basis.
+    /// Short ticks at the real emitters. Do not draw a line through the
+    /// robot between two mounted tools. Reuse the two idle scanner nodes.
+    private func wakeMatchingTools(_ fitting: WeaponFitting, sockets: [String: CGPoint]) {
+        guard fitting.progress > 0.57, fitting.progress < 0.83, !fitting.wakeSequence.isEmpty else { return }
+        let rays = CGMutablePath()
+        var strength: CGFloat = 0
+        for slot in fitting.wakeSequence {
+            guard let wave = fitting.wake(at: slot), wave.brightness > 0.025,
+                  let tip = sockets[slot.rawValue] ?? sockets["socket_" + slot.rawValue] else { continue }
+            let gain = CGFloat(wave.brightness)
+            strength = max(strength, gain)
+            let inner = 2.5 + 6.1 * CGFloat(wave.phase)
+            for i in 0..<6 {
+                let t = CGFloat(i) * .pi / 3 + .pi / 6
+                let x = cos(t), y = sin(t) * 0.82
+                let outer = inner + (i.isMultiple(of: 3) ? 5.1 : 3.2) * gain
+                rays.move(to: CGPoint(x: tip.x + inner*x, y: tip.y + inner*y))
+                rays.addLine(to: CGPoint(x: tip.x + outer*x, y: tip.y + outer*y))
+            }
+        }
+        guard strength > 0 else { return }
+        for node in [scan, scanCore] {
+            node.isHidden = false
+            node.path = rays
+            node.alpha = node === scan ? strength * 0.34 : strength
+            node.zPosition = node === scan ? 2.9 : 3
+        }
+    }
+
+    private func lockSparks(_ positions: [CGPoint], phase: Double, scale: CGFloat) {
+        guard phase > 0, phase < 1 else { return }
+        let trails = CGMutablePath(), tips = CGMutablePath()
+        let t = CGFloat(phase)
+        for (index, point) in positions.enumerated() {
+            for i in 0..<10 {
+                let angle = CGFloat(i) * 2.399963 + CGFloat(index) * 0.8
+                let size = (14 + CGFloat(i * 7 % 13)) * scale
+                func project(_ u: CGFloat) -> CGPoint {
+                    let along = size * (0.13 + u * (1.72 - 0.85 * u))
+                    return CGPoint(x: point.x + cos(angle) * along,
+                                   y: point.y + sin(angle) * along * 0.77 + size * u * (0.46 - 0.73 * u))
+                }
+                let p = project(t)
+                trails.move(to: project(max(0,t-0.18)))
+                trails.addLine(to: p)
+                tips.move(to: project(max(0,t-0.066)))
+                tips.addLine(to: p)
+            }
+        }
+        flecks.path = trails
+        whiteTips.path = tips
+        for node in [flecks, whiteTips] {
+            node.alpha = min(1, (1-t) * 1.85)
+            node.zPosition = 3.4
+            node.isHidden = false
+        }
     }
 
     private func drawSocket(at seats: [CGPoint], scale: CGFloat, progress: Double, alpha: CGFloat, depth: CGFloat) {

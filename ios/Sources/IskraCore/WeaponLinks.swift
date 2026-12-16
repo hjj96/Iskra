@@ -58,7 +58,7 @@ public enum WeaponLink: String, CaseIterable, Identifiable, Codable, Hashable, S
 
     public func strength(in loadout: RobotLoadout) -> Double {
         let (first, second) = pair
-        guard let a = loadout[first], let b = loadout[second] else { return 0 }
+        guard let a = loadout.strongest(first), let b = loadout.strongest(second) else { return 0 }
         func rank(_ mount: EquippedWeapon) -> Int { mount.evolution == nil ? min(8, mount.level) : 8 }
         let weakest = min(rank(a), rank(b))
         return 0.6 + 0.05 * Double(weakest)
@@ -82,7 +82,7 @@ public enum WeaponTechnique: String, CaseIterable, Identifiable, Codable, Hashab
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
-        case .returnCut: "Обратный рез"
+        case .returnCut: "Сверхпроводник"
         case .grenadeInterrupt: "Сбитый строй"
         case .frozenCapture: "Холодный перехват"
         case .radarGuidance: "Целеуказание"
@@ -102,7 +102,7 @@ public enum WeaponTechnique: String, CaseIterable, Identifiable, Codable, Hashab
 
     public func isAvailable(in loadout: RobotLoadout, chassis: ChassisBuild) -> Bool {
         switch self {
-        case .returnCut: loadout[.trigon] != nil && chassis[.back].branch == .g
+        case .returnCut: loadout[.volt] != nil && chassis[.back].branch == .g
         case .grenadeInterrupt: loadout[.grenadeLauncher] != nil && chassis[.legs].branch == .f
         case .frozenCapture: chassis[.head].branch == .e && (loadout[.cryo] != nil || chassis[.back].branch == .j)
         case .radarGuidance: loadout[.missiles] != nil && chassis.parameters(for: .radarPulse) != nil
@@ -216,7 +216,7 @@ extension Battle {
 
     func droneLinkVolley(target: Int, damage: Double) {
         let strength = linkStrength(.support)
-        guard strength > 0, let drones = armoryLoadout?[.drones], units[target].health > 0 else { return }
+        guard strength > 0, let drones = armoryLoadout?.strongest(.drones), units[target].health > 0 else { return }
         let stats = combatStats(for: drones)
         let positions = dronePositions(drones, stats)
         let count = drones.evolution == .halo ? (positions.count + 1) / 2 : positions.count

@@ -24,11 +24,11 @@ final class ProgressionMapTests: XCTestCase {
         XCTAssertEqual(parts.map(\.part), [.core, .legs, .arms, .head, .back])
         XCTAssertEqual(ProgressionMap.weapons.map(\.weapon), [
             .blaster, .drones, .arc, .missiles, .flamer, .mines, .gravity, .cryo, .rail,
-            .saw, .nanites, .shock, .magnet, .trigon, .beltgun, .cannon, .grenadeLauncher, .deflector,
+            .saw, .nanites, .shock, .magnet, .volt, .beltgun, .cannon, .grenadeLauncher, .deflector,
         ])
         XCTAssertEqual(parts.map { $0.weapons.map(\.weapon) }, [
             [.gravity, .nanites, .deflector],
-            [.mines, .saw, .shock, .trigon],
+            [.mines, .saw, .shock, .volt],
             [.blaster, .cryo, .magnet, .beltgun, .cannon, .grenadeLauncher],
             [.arc, .missiles],
             [.drones, .flamer, .rail],
@@ -66,7 +66,7 @@ final class ProgressionMapTests: XCTestCase {
         XCTAssertEqual(Set(recipes.flatMap(\.evolutions)), Set(EvolutionID.allCases))
         XCTAssertTrue(recipes.allSatisfy { $0.weaponLevel == 12 && $0.catalystRank == 3 })
         XCTAssertEqual(ProgressionMap.weapon(.cryo).recipe()?.catalysts, [.arms, .back])
-        XCTAssertEqual(ProgressionMap.weapon(.trigon).recipe()?.catalysts, [.legs, .head])
+        XCTAssertEqual(ProgressionMap.weapon(.volt).recipe()?.catalysts, [.legs, .head])
         XCTAssertEqual(ProgressionMap.weapon(.grenadeLauncher).recipe()?.catalysts, [.arms, .legs])
         XCTAssertNil(ProgressionMap.weapon(.grenadeLauncher).recipe(campaign: false))
         XCTAssertNil(ProgressionMap.weapon(.deflector).recipe(campaign: false))
@@ -137,7 +137,7 @@ final class ProgressionMapTests: XCTestCase {
         XCTAssertEqual(moduleEditions.editions, bastion.definition.variants)
 
         XCTAssertEqual(ProgressionMap.techniques.map(\.technique), WeaponTechnique.allCases)
-        XCTAssertEqual(ProgressionMap.weapon(.trigon).techniques.first?.module, .branch(.back, .g))
+        XCTAssertEqual(ProgressionMap.weapon(.volt).techniques.first?.module, .branch(.back, .g))
         XCTAssertEqual(ProgressionMap.branch(.legs, .f)?.techniques.first?.weapon, .grenadeLauncher)
         let capture = try XCTUnwrap(ProgressionMap.weapon(.cryo).techniques.first)
         XCTAssertEqual(capture.module, .branch(.head, .e))

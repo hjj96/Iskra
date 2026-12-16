@@ -152,7 +152,7 @@ extension Battle {
     }
 
     private func isMagnetized(_ unit: Unit) -> Bool {
-        armory.weapons[.magnet]?.held.contains(unit.id) == true || airliftedMagnetUnits.contains(unit.id)
+        armory.weapons.values.contains { $0.held.contains(unit.id) } || airliftedMagnetUnits.contains(unit.id)
     }
 
     private func isBaitCandidate(_ unit: Unit) -> Bool {
@@ -160,7 +160,7 @@ extension Battle {
     }
 
     private func baitCandidates(at point: BattlePoint, within radius: Double) -> [Int] {
-        let unavailable = airliftedMagnetUnits.union(armory.weapons[.magnet]?.held ?? [])
+        let unavailable = magnetizedRaidUnits
         return units.indices.filter {
             let unit = units[$0]
             return ordinaryGroundUnit(unit) && unit.charge == nil && !unavailable.contains(unit.id)
@@ -289,7 +289,7 @@ extension Battle {
     private func hackerCandidate(_ stage: WeaponStats) -> Int? {
         let kinds: Set<EnemyKind> = [.skitter, .brute, .gunner, .charger, .mini, .shielder]
         let range = stage.number("range")
-        let unavailable = airliftedMagnetUnits.union(armory.weapons[.magnet]?.held ?? [])
+        let unavailable = magnetizedRaidUnits
         return targets(from: position, within: range, groundOnly: true).first { index in
             let unit = units[index]
             guard let kind = unit.kind, kinds.contains(kind), ordinaryGroundUnit(unit), !unavailable.contains(unit.id),

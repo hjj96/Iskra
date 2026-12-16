@@ -93,7 +93,6 @@ final class BattleScene: SKScene {
     private let battleEffects = BattleEffects(groundScale: BattleScene.groundScale)
     private let bossWrecks = BattleBossWreckPresentation()
     private let armoryPresentation: BattleArmoryPresentation
-    private let trigonPresentation = BattleTrigonPresentation()
     private let rocketPresentation = BattleRocketPresentation()
     private let chassisPresentation: BattleChassisPresentation
     private let liveMixedHero = LiveHeroMeshPresentation(family: .mixedHero)
@@ -208,7 +207,6 @@ final class BattleScene: SKScene {
     private var combatDockInset: CGFloat = 0
     private var joystickCurrent = CGPoint.zero
     private var movement = Vector2.zero
-    private var triangleDockSlot: MountSlot?
     private var chassisGait = ChassisGait()
     private var previousChassisGait = ChassisGait()
     private var serpentineMotion = SerpentineTail()
@@ -221,7 +219,7 @@ final class BattleScene: SKScene {
     var fittingMount: EquippedWeapon? { weaponFitting?.mount }
     var fittingBeforeMount: EquippedWeapon? {
         guard let stage = weaponFitting else { return nil }
-        return stage.before[stage.mount.weapon]
+        return stage.before[stage.mount.slot]
     }
     private var mixedHeroRackLaunches: [MountSlot: Double] = [:]
 
@@ -464,7 +462,9 @@ final class BattleScene: SKScene {
         // The next hand may already be queued. Keep its choices hidden until
         // the attachment is seated, without advancing combat or the replay.
         if var stage = weaponFitting {
+            let previousProgress = stage.progress
             stage.advance(seconds: min(5 * Self.tick, max(0, currentTime - (frameTime ?? currentTime))))
+            feedback.observeInstallation(stage, from: previousProgress)
             weaponFitting = stage.isComplete ? nil : stage
             frameTime = currentTime
             renderWorld(fraction: 1)
@@ -640,10 +640,24 @@ final class BattleScene: SKScene {
         finishCommand()
     }
 
+    var additionalMountChoices: [ArmoryChoice] {
+        weaponFitting == nil ? battle.additionalMountChoices : []
+    }
+
+    func rankOptions(for choice: ArmoryChoice) -> [ArmoryChoice] {
+        weaponFitting == nil ? battle.rankOptions(for: choice) : []
+    }
+
+    func accepts(_ choice: ArmoryChoice) -> Bool {
+        guard weaponFitting == nil, latest.phase == .choosingUpgrade else { return false }
+        return latest.armoryChoices.contains(choice) || battle.additionalMountChoices.contains(choice)
+            || battle.alternateRankChoices.contains(choice)
+    }
+
     func chooseArmory(_ choice: ArmoryChoice) {
-        guard latest.phase == .choosingUpgrade, weaponFitting == nil else { return }
+        guard accepts(choice) else { return }
         battle.choose(choice)
-        finishCommand(revealing: choice.weapon)
+        finishCommand(revealing: choice.weapon, slot: choice.slot)
     }
 
     func cancelChassisBranch() {
@@ -696,8 +710,8 @@ final class BattleScene: SKScene {
         finishCommand()
     }
 
-    func repositionChassisWeapon(_ weapon: WeaponID, to slot: MountSlot) {
-        guard suspended, battle.repositionChassisWeapon(weapon, to: slot) else { return }
+    func repositionChassisWeapon(from origin: MountSlot, to slot: MountSlot) {
+        guard suspended, battle.repositionChassisWeapon(from: origin, to: slot) else { return }
         finishCommand()
     }
 
@@ -719,8 +733,8 @@ final class BattleScene: SKScene {
         return true
     }
 
-    func setEvolutionPlan(_ evolution: EvolutionID) -> Bool {
-        guard suspended, battle.setEvolutionPlan(evolution) else { return false }
+    func setEvolutionPlan(_ evolution: EvolutionID, at slot: MountSlot? = nil) -> Bool {
+        guard suspended, battle.setEvolutionPlan(evolution, at: slot) else { return false }
         finishCommand()
         return true
     }
@@ -741,7 +755,7 @@ final class BattleScene: SKScene {
         finishCommand()
     }
 
-    private func finishCommand(revealing weapon: WeaponID? = nil) {
+    private func finishCommand(revealing weapon: WeaponID? = nil, slot: MountSlot? = nil) {
         let prior = latest.loadout
         latest = battle.snapshot
         // The player can alter a mount or redeem a reserve from the pause
@@ -752,7 +766,7 @@ final class BattleScene: SKScene {
         }
         if let weapon, let prior, let next = latest.loadout, let chassis = latest.chassis,
            latest.result == nil, !latest.bossSalvagePending, latest.chassisAssembly == nil,
-           let stage = WeaponFitting(before: prior, after: next, weapon: weapon, quiet: prefersReducedMotion) {
+           let stage = WeaponFitting(before: prior, after: next, weapon: weapon, slot: slot, quiet: prefersReducedMotion) {
             weaponFitting = stage
             if let fit = LiveMixedHeroFit.match(robot: robotID, chassis: chassis, loadout: next, isolating: stage.mount.slot) {
                 LiveHeroMeshPresentation.prepareMixedHero(fit)
@@ -898,7 +912,6 @@ final class BattleScene: SKScene {
         actors.addChild(spiderDrivePickup)
         actors.addChild(chassisPresentation)
         actors.addChild(armoryPresentation)
-        actors.addChild(trigonPresentation)
         actors.addChild(rocketPresentation)
         actors.addChild(bossWrecks)
         skyguardTargetLockNode.strokeColor = UIColor.iskra(0x8DE8EB).withAlphaComponent(0.92)
@@ -1088,7 +1101,10 @@ final class BattleScene: SKScene {
         // hit tests keep their original ground centre. Camera y increases upwards.
         let focus = weaponFitting.map { CGFloat($0.focus) } ?? framing.focus
         let reserved = min(size.height * 0.14, max(-size.height * 0.14, (combatHeaderInset - combatDockInset) / 2))
-        let centeredCamera = CGPoint(x: groundCamera.x,
+        let followSocket = weaponFitting.map {
+            $0.lateralFocus * ChassisGait.modelScale(robot: robotID, formScale: latest.chassis?.form.scale ?? 1)
+        } ?? 0
+        let centeredCamera = CGPoint(x: groundCamera.x + CGFloat(followSocket),
                                      y: groundCamera.y + cinematicLift + reserved * focus * lensScale)
         let impact = assemblyImpact(subframe: subframe, scale: lensScale, reduceMotion: reducedMotion)
         let scale = lensScale / impact.zoom
@@ -1205,13 +1221,13 @@ final class BattleScene: SKScene {
             guard $0.mechanic == .phaseBlink else { return true }
             return !(($0.kind == .beam && suppressPhaseBeam) || ($0.kind == .blast && showsPhaseBursts))
         }
-        armoryPresentation.renderNanites(showsAssembly || phasePose != nil ? nil : latest.naniteSwarm,
+        armoryPresentation.renderNanites(showsAssembly || phasePose != nil ? [] : latest.naniteSwarms,
                                           at: position, lift: lift, depth: depth(at: position), time: battleTime,
                                           reduceMotion: reducedMotion, warnings: groundWarnings)
         armoryPresentation.renderEffects(latest.weaponEffects, chassis: chassisEffects,
                                          editions: latest.editionEvents, prototype: latest.prototypeOverdriveEffects, time: elapsed,
                                          reducedMotion: reducedMotion, zoom: scale,
-                                         siegeAim: latest.siegeAim,
+                                         siegeAims: latest.siegeAims,
                                          warnings: groundWarnings,
                                          protectedFlameArea: protectHero ? CGRect(
                                             x: heroBody.x - heroRadius * 1.65, y: heroBody.y - heroRadius * 1.45,
@@ -1560,7 +1576,7 @@ final class BattleScene: SKScene {
             let turn = atan2(sin(head - torso), cos(head - torso))
             pose.mixedHeadLift = 0.65 * min(2 * abs(turn), 1)
         }
-        // Preview the complete installation even if a saw, triangle or
+        // Preview the complete installation even if a saw or
         // rocket happened to be in flight when the choice opened.
         if weaponFitting == nil {
             applyMountMotion(to: &pose, loadout: loadout, time: time, reduceMotion: reduceMotion)
@@ -1575,18 +1591,9 @@ final class BattleScene: SKScene {
         }
         pose.attachmentOffsets = HeroAttachmentMotion.attachments(offsets)
         if let stage = weaponFitting {
-            // Never pull an empty holder off the robot during a first installation.
-            // A stat-only rank receives the contact cue but no simulated part swap.
-            pose.attachmentOffsets = [:]
-            if stage.replacesPayload, !stage.quiet {
-                if loadout[stage.mount.slot] != nil {
-                    pose.attachmentOffsets[stage.attachmentKey] = HeroAttachmentMotion.project(
-                        stage.offset, heading: torso, scale: modelScale)
-                    pose.attachmentRotations[stage.attachmentKey] = stage.alignmentTurn
-                }
-                pose.attachmentMargin = ceil(15 * modelScale)
-            }
+            HeroAttachmentMotion.install(stage, on: &pose, scale: modelScale, heavyArms: build.hasBranch(.arms, .a))
         } else if let fitting {
+            pose.assemblyStroke = fitting.mechanics
             pose.attachmentRotations = HeroAttachmentMotion.attachments(fitting.rotations)
             pose.attachmentMargin = ceil(26 * modelScale)
         } else if overdrive.boost > 0 || transitioning {
@@ -1617,8 +1624,6 @@ final class BattleScene: SKScene {
         // fitting. SpriteKit may finish another queued paint later in this frame.
         let sockets = liveMixedHero.sockets()
         armoryPresentation.useLiveSockets(sockets, loadout: loadout, modelScale: CGFloat(modelScale * displayScale))
-        // Visual disassembly must never push a returning triangle's simulation target across the arena.
-        if split == nil, fitting == nil, weaponFitting == nil { updateTriangleDock(relativeTo: position) }
         if assembly == nil, latest.loadout == nil,
            let muzzle = sockets["armR"] ?? sockets["socket_armR"] ?? sockets["chestSeat"] {
             if let latestShot = latest.playerShot { observeEmittedShot(latestShot, emitter: muzzle, ground: position) }
@@ -1696,11 +1701,26 @@ final class BattleScene: SKScene {
     private func applyMountMotion(to pose: inout LiveHeroMeshPresentation.Pose, loadout: RobotLoadout,
                                   time: Double, reduceMotion: Bool) {
         let sawsAway = sawCradlesAway
-        if !reduceMotion, let saw = loadout[WeaponID.saw], !sawsAway.contains(saw.slot) { pose.mixedSawAngle = time * 2.8 }
+        if !reduceMotion, loadout.weapons.contains(where: { $0.weapon == .saw }) { pose.mixedSawAngle = time * 2.8 }
         pose.hiddenMountParts = Set(sawsAway.map { .saw(slot: $0.rawValue) })
-        if loadout[WeaponID.trigon] != nil {
-            for (slot, ports) in trianglePortsAway(at: time) {
-                for port in ports { pose.hiddenMountParts.insert(.triangle(slot: slot.rawValue, port: port)) }
+        if !reduceMotion && !pose.isFitting && pose.dashLean == 0 &&
+           (!latest.mountSwivels.isEmpty || !previous.mountSwivels.isEmpty) {
+            let span = latest.visualTime - previous.visualTime
+            let blend = span > 0 ? max(0, min(1, (time - previous.visualTime) / span)) : 1
+            for mount in loadout.weapons {
+                let slot = mount.slot
+                let start = previous.mountSwivels[slot] ?? 0
+                let end = latest.mountSwivels[slot] ?? 0
+                let turn = start + (end - start) * blend
+                if abs(turn) > 0.001 { pose.mountSwivels[slot.rawValue] = turn }
+            }
+        }
+        if !reduceMotion && !latest.rotaryAngles.isEmpty {
+            let span = latest.visualTime - previous.visualTime
+            let blend = span > 0 ? max(0, min(1, (time - previous.visualTime) / span)) : 1
+            for (slot, end) in latest.rotaryAngles where loadout[slot]?.weapon == .beltgun {
+                let start = previous.rotaryAngles[slot] ?? end
+                pose.drumAngles[slot.rawValue, default: 0] += start + (end - start) * blend
             }
         }
         for signal in previous.weaponMountSignals + latest.weaponMountSignals where signal.startedAt <= time {
@@ -1712,6 +1732,10 @@ final class BattleScene: SKScene {
                     (port ?? .belt(0)).sourceAnchor(in: signal.slot) ?? signal.slot.rawValue
                 } else { signal.slot.rawValue }
                 pose.weaponRecoil[channel] = 1 - progress
+            case .ignite where !reduceMotion && progress < 1:
+                let open = min(1, progress * 10) * min(1, (1 - progress) * 7)
+                let pulse = 0.71 + 0.14 * sin((time - signal.startedAt) * 27)
+                pose.weaponRecoil[signal.slot.rawValue] = open * pulse
             case .charge where weapon.weapon == .cannon && progress < 1:
                 pose.weaponRecoil[signal.slot.rawValue + "Charge"] = reduceMotion ? 0.35 : progress
             case .reloadTube(let tube):
@@ -1928,59 +1952,12 @@ final class BattleScene: SKScene {
     }
 
     private var sawCradlesAway: Set<MountSlot> {
-        guard let saw = latest.loadout?[WeaponID.saw] else { return [] }
-        // All blades in a volley share one cradle. Offscreen blades still keep it empty.
-        return latest.projectiles.contains {
-            $0.sawFlight != nil && $0.side == .player && $0.slot == saw.slot && $0.evolution == saw.evolution
-        } ? [saw.slot] : []
-    }
-
-    private func trianglePortsAway(at time: Double) -> [MountSlot: Set<Int>] {
-        var ports: [MountSlot: Set<Int>] = [:]
-        for flight in trianglePresentations(at: time).compactMap({ $0.projectile.triangleFlight }) {
-            ports[flight.dockSlot, default: []].insert(flight.port)
-        }
-        return ports
-    }
-
-    private func triangleCue(_ kind: WeaponEffectKind, for flight: TriangleFlightPresentation) -> WeaponEffectState? {
-        latest.weaponEffects.last {
-            $0.kind == kind && $0.slot == flight.dockSlot && $0.mountPort == .triangle(flight.port)
-        }
-    }
-
-    private func trianglePresentations(at time: Double) -> [(projectile: ProjectileState, docking: Bool)] {
-        guard latest.loadout?[.trigon] != nil else { return [] }
-        let current = latest.projectiles.filter { $0.triangleFlight != nil }
-        guard time < latest.visualTime else { return current.map { ($0, false) } }
-        let prior = previous.projectiles.filter { $0.triangleFlight != nil }
-        let priorIDs = Set(prior.map(\.id))
-        let currentIDs = Set(current.map(\.id))
-        func pending(_ kind: WeaponEffectKind, for projectile: ProjectileState) -> Bool {
-            guard let flight = projectile.triangleFlight else { return false }
-            return triangleCue(kind, for: flight).map { $0.time > time } ?? false
-        }
-        let airborne = current.filter { priorIDs.contains($0.id) || !pending(.triangleLaunch, for: $0) }
-        let docking = prior.filter { !currentIDs.contains($0.id) && pending(.triangleLatch, for: $0) }
-        return airborne.map { ($0, false) } + docking.map { ($0, true) }
-    }
-
-    private func updateTriangleDock(relativeTo position: CGPoint) {
-        let slot = latest.loadout?[.trigon]?.slot
-        if let prior = triangleDockSlot, prior != slot { battle.setTriangleDockOffsets(nil, for: prior) }
-        triangleDockSlot = slot
-        guard let slot else { return }
-        // Subtract the same origin used by the drawn rig. The engine can apply the
-        // resulting local offset to the pilot's center on its next simulation step.
-        let convert: (CGPoint) -> Vector2 = { point in
-            Vector2(x: Double(point.x - position.x), y: Double((point.y - position.y) / Self.groundScale))
-        }
-        guard let primary = armoryPresentation.triangleDock(at: slot, port: 0) else {
-            battle.setTriangleDockOffsets(nil, for: slot)
-            return
-        }
-        let secondary = armoryPresentation.triangleDock(at: slot, port: 1).map { convert($0.center) }
-        battle.setTriangleDockOffsets(TriangleDockOffsets(primary: convert(primary.center), secondary: secondary), for: slot)
+        guard let loadout = latest.loadout, loadout[.saw] != nil else { return [] }
+        return Set(latest.projectiles.compactMap { blade in
+            guard blade.sawFlight != nil, blade.side == .player, let slot = blade.slot,
+                  loadout[slot]?.weapon == .saw, loadout[slot]?.evolution == blade.evolution else { return nil }
+            return slot
+        })
     }
 
     private func observeEmittedShot(_ shot: PlayerShotState, emitter: CGPoint, ground: CGPoint) {
@@ -3637,43 +3614,10 @@ final class BattleScene: SKScene {
         let elapsed = previousTime + (latest.hud.elapsed - previousTime) * Double(fraction)
         var visible = Set<Int>()
         var correctionIDs = Set<Int>()
-        var triangleIDs = Set<Int>()
         var rocketIDs = Set<Int>()
         bounce.begin(reduceMotion: reduceMotion || latest.chassisAssembly != nil || weaponFitting != nil)
         var heroProjectileIDs = Set<Int>()
         var orbitals: [BattleEffects.OrbitalPose] = []
-        for (projectile, docking) in trianglePresentations(at: visualTime) {
-            guard let flight = projectile.triangleFlight else { continue }
-            let earlier = prior[projectile.id]
-            let dock = armoryPresentation.triangleDock(at: flight.dockSlot, port: flight.port)
-            var center = Self.interpolate(earlier?.position ?? projectile.launchOrigin ?? projectile.position,
-                                          projectile.position, fraction: fraction)
-            if let dock {
-                var seating = docking ? fraction : 0
-                if flight.phase == .outbound, let cue = triangleCue(.triangleLaunch, for: flight) {
-                    // Simulation advances the blade on the firing tick. Release its art from the drawn fork.
-                    seating = CGFloat(max(0, 1 - (visualTime - cue.time) / 0.045))
-                }
-                center.x += (dock.center.x - center.x) * seating
-                center.y += (dock.center.y - center.y) * seating
-            }
-            let fit = CGFloat(projectile.radius) * 1.25 + 8 * cameraScale
-            guard Self.isVisible(center, in: viewport, margin: max(65, fit))
-                || trigonPresentation.wakeIntersects(viewport, flight: flight, center: center, padding: fit,
-                                                     groundScale: Self.groundScale, cameraScale: cameraScale,
-                                                     reduceMotion: reduceMotion) else { continue }
-            let oldHeading = earlier?.triangleFlight?.heading ?? flight.heading
-            let turn = atan2(sin(flight.heading - oldHeading), cos(flight.heading - oldHeading))
-            let oldBank = earlier?.triangleFlight?.bank ?? 0
-            let oldAge = earlier?.age ?? 0
-            trigonPresentation.render(projectile, flight: flight, center: center,
-                                      heading: oldHeading + turn * Double(fraction),
-                                      bank: oldBank + (flight.bank - oldBank) * Double(fraction),
-                                      age: oldAge + (projectile.age - oldAge) * Double(fraction),
-                                      dock: dock, groundScale: Self.groundScale, cameraScale: cameraScale,
-                                      reduceMotion: reduceMotion)
-            triangleIDs.insert(projectile.id)
-        }
         for projectile in latest.projectiles where projectile.triangleFlight == nil && projectile.reaperScythe == nil {
             let earlier = prior[projectile.id]
             let sawDock: (center: CGPoint, scale: CGFloat)? = projectile.sawFlight == nil ? nil : projectile.slot.flatMap { slot in
@@ -3695,7 +3639,8 @@ final class BattleScene: SKScene {
                 }
                 shotCorrections[projectile.id] = ShotCorrection(originDelta: delta, projectileOrigin: launch,
                                                                duration: max(Self.shotProjectionDuration, 2 * ahead),
-                                                               holdsElevation: holdsElevation)
+                                                               holdsElevation: holdsElevation, aim: projectile.projectedAim,
+                                                               groundScale: Self.groundScale)
             }
             let correction = shotCorrections[projectile.id]
             let before = earlier?.position ?? correction?.projectileOrigin ?? projectile.position
@@ -3721,7 +3666,7 @@ final class BattleScene: SKScene {
             let fit = CGFloat(max(2, projectile.radius))
             let style = projectile.style
             let hostile = projectile.side == .hostile
-            var heading = projectile.heading
+            var heading = correction?.heading(projectile.heading, at: age, floor: Self.groundScale) ?? projectile.heading
             if let earlier, projectile.isOrbital || style == .rocket || projectile.chassisMechanic == .pulseBank {
                 let turn = atan2(sin(heading - earlier.heading), cos(heading - earlier.heading))
                 heading = earlier.heading + turn * Double(fraction)
@@ -3845,7 +3790,6 @@ final class BattleScene: SKScene {
                             in: viewport, reduceMotion: reduceMotion, visible: &visible)
         removeHidden(&shots, visible: visible)
         removeHidden(&heroProjectiles, visible: heroProjectileIDs)
-        trigonPresentation.keep(visible: triangleIDs)
         rocketPresentation.keep(live: rocketIDs)
         // A swept impact can outlive the projectile that generated it.
         // Retain its exact mounting correction until the last visible sample.
@@ -4529,6 +4473,8 @@ private final class BattlePlayerProjectileNode: SKNode {
     private let heat: UIColor
     private let heavy: Bool
     private let secondary: Bool
+    private let charged: Bool
+    private let sphere: Bool
     private let focused: Bool
     private let sawStage: Int
     private let relay: Bool
@@ -4547,6 +4493,8 @@ private final class BattlePlayerProjectileNode: SKNode {
         radius = CGFloat(projectile.radius)
         heavy = projectile.evolution == .siegeSlug || projectile.evolution == .sawmill
         secondary = projectile.mountPort == .chamber(1)
+        charged = projectile.weapon == .volt
+        sphere = projectile.evolution == .longcurve
         focused = projectile.evolution == .pinpoint
         sawStage = min(4, max(1, projectile.sawFlight?.stage ?? 1))
         relay = projectile.evolution == .relaySaw
@@ -4568,9 +4516,10 @@ private final class BattlePlayerProjectileNode: SKNode {
         default: atlas = nil
         }
         let layerCount: Int = switch style {
-        case .bolt, .shard, .belt: 0
+        case .bolt: projectile.weapon == .volt ? 2 : 0
+        case .shard, .belt: 0
         case .pulse: 2
-        case .orb: 3
+        case .orb: 0
         case .shell: 5
         case .charge: 6
         case .saw: 8
@@ -4592,27 +4541,51 @@ private final class BattlePlayerProjectileNode: SKNode {
             (onTrail ? trail : model).addChild(layer)
         }
         if style == .orb {
-            for (index, offset) in [-0.55, 0, 0.55].enumerated() {
-                let y = CGFloat(offset) * radius
-                let near: CGFloat = index == 1 ? 1 : 1.2
-                let far: CGFloat = index == 1 ? 4.4 : 3.2
-                stroke(index, line([(-near * radius, y), (-far * radius, y)]), tint.withAlphaComponent(0.45),
-                       width: 1.2, additive: true)
-            }
+            let recipe = ProjectileLight(.plasma, tint: 0x49CFFF, headFraction: 0.16)
+            let size = ProjectileLight.paddedSize(length: radius * 4.45, diameter: radius * 1.51)
+            let tail = SKSpriteNode(texture: Self.texture(recipe), color: tint, size: size)
+            tail.anchorPoint = CGPoint(x: CGFloat(recipe.anchor), y: 0.5)
+            tail.blendMode = .add
+            tail.alpha = 0.87
+            trail.addChild(tail)
         }
         if style == .bolt || style == .belt {
             let tracer = style == .belt
-            let head = tracer ? min(1.9, radius * 0.65) : 0.6 + radius * 0.5
-            let tail = tracer ? max(8, radius * 3.1) : (10 + radius * 3.4).rounded()
-            let recipe = ProjectileLight(tracer ? .tracer : .bolt, tint: hex, headFraction: Double(head / (tail + head)))
+            let needle = projectile.evolution == .needleline
+            let head = needle ? radius * 1.64 : tracer ? min(2.1, radius * 0.74) : charged ? radius * 0.92 : 0.8 + radius * 0.61
+            let tail: CGFloat = needle ? 36 : tracer ? max(14, radius * 5.2) : sphere ? 23 : (13 + radius * 3.85).rounded()
+            let recipe = ProjectileLight(needle ? .needle : tracer ? .tracer : .bolt, tint: needle ? 0x52EFFF : hex, headFraction: Double(head / (tail + head)))
             let texture = Self.texture(recipe)
-            let size = ProjectileLight.paddedSize(length: tail + head, diameter: tracer ? 2.45 : 2 * head)
+            let size = ProjectileLight.paddedSize(length: tail + head, diameter: needle ? 6.85 : tracer ? 2.77 : 2 * head)
             let sprite = SKSpriteNode(texture: texture, color: tint, size: size)
             sprite.anchorPoint = CGPoint(x: CGFloat(recipe.anchor), y: 0.5)
             sprite.blendMode = .add
             mesh = sprite
             model.addChild(sprite)
-            if !tracer { yScale = BattleScene.groundScale }
+            if !tracer && !charged { yScale = BattleScene.groundScale }
+            if charged {
+                // Both paths are built once. A cracked electric halo travels
+                // with the shot and rotates independently of the trailing ray.
+                let rim = CGMutablePath(), filament = CGMutablePath()
+                let ringSize = radius * (sphere ? 1.06 : 1.21)
+                let pieces = sphere ? 3 : 2
+                for piece in 0..<pieces {
+                    let phase = CGFloat(piece) * 2 * CGFloat.pi / CGFloat(pieces)
+                    for i in 0...6 {
+                        let angle = phase + CGFloat(i) * 1.48 * CGFloat.pi / CGFloat(6 * pieces)
+                        let r = ringSize * (i == 3 ? 0.75 : i == 2 ? 1.14 : 1)
+                        let dot = CGPoint(x: r * cos(angle), y: r * sin(angle))
+                        if i == 0 { rim.move(to: dot) } else { rim.addLine(to: dot) }
+                    }
+                }
+                let span = radius * 0.77
+                filament.move(to: CGPoint(x: -span, y: -span * 0.24))
+                filament.addLine(to: CGPoint(x: span * 0.14, y: span * 0.48))
+                filament.addLine(to: CGPoint(x: -span * 0.15, y: -span * 0.44))
+                filament.addLine(to: CGPoint(x: span, y: span * 0.22))
+                stroke(0, rim, tint, width: sphere ? 1.59 : 1.0, additive: true)
+                stroke(1, filament, .white, width: sphere ? 1.7 : 1.06, additive: true)
+            }
         } else if style == .pulse {
             fill(0, polygon([(-4.5, 1.7), (2.2, 1.7), (4.5, 0.85), (4.5, -0.85), (2.2, -1.7), (-4.5, -1.7)]),
                  tint.withAlphaComponent(0.93))
@@ -4636,18 +4609,24 @@ private final class BattlePlayerProjectileNode: SKNode {
         let px = cameraScale
         switch style {
         case .bolt:
-            model.zRotation = worldHeading
-            model.xScale = 0.30 + 0.70 * CGFloat(min(1, age / 0.07))
+            model.zRotation = charged ? projectedHeading : worldHeading
+            model.xScale = 0.38 + 0.62 * CGFloat(min(1, age / 0.064))
+            if charged {
+                let phase: CGFloat = reduceMotion ? 0 : CGFloat(age) * (sphere ? 7.8 : 13)
+                layers[0].zRotation = phase
+                layers[1].zRotation = -phase * 0.56
+                layers[0].setScale(1 + 0.072 * sin(phase * 2.8))
+            }
         case .pulse:
             model.zRotation = worldHeading
         case .belt:
             model.zRotation = projectedHeading
-            let reach = max(8 * px, radius * 3.1) * CGFloat(max(0.4, min(1, age / 0.035))) * (reduceMotion ? 0.78 : 1)
+            let reach = max(14 * px, radius * 5.2) * CGFloat(max(0.4, min(1, age / 0.035))) * (reduceMotion ? 0.78 : 1)
             guard beltReach != reach || outlineScale != px else { return }
             beltReach = reach
             outlineScale = px
-            let nose = min(1.9 * px, radius * 0.65)
-            mesh?.size = ProjectileLight.paddedSize(length: reach + nose, diameter: 2.45 * px)
+            let nose = min(2.1 * px, radius * 0.74)
+            mesh?.size = ProjectileLight.paddedSize(length: reach + nose, diameter: 2.77 * px)
         case .shell:
             model.zRotation = projectedHeading
             trail.zRotation = projectedHeading
@@ -4664,8 +4643,11 @@ private final class BattlePlayerProjectileNode: SKNode {
             renderCharge(altitude: altitude, px: px, quiet: reduceMotion)
         case .orb:
             trail.zRotation = projectedHeading
-            let frame = reduceMotion ? 0 : Int(floor(time * 14 + Double(center.x) * 0.1))
-            renderMesh(frame: frame, scale: radius / 5 * 1.25)
+            // Camera motion and heading can never reverse the spin.
+            let phase: CGFloat = reduceMotion ? 0 : CGFloat(age) * 16
+            trail.xScale = (reduceMotion ? 0.70 : 0.32 + 0.68 * CGFloat(min(1, age / 0.078)))
+            trail.yScale = 1 + sin(phase) * 0.17
+            renderMesh(frame: reduceMotion ? 0 : Int(floor(age * 19)), scale: radius / 5 * 1.25)
         case .saw:
             guard let saw else { return }
             let dockRadius = (relay ? 9.5 : [6.8, 9.3, 10.6, 12.1][sawStage - 1]) * saw.scale
@@ -7024,14 +7006,20 @@ private extension BattleScene {
                 let edge: CGFloat = style == .tracer ? 4 : 7
                 plate([(12, 20), (34, 20 - edge), (40, 20), (34, 20 + edge)], white)
             case .triangle:
-                break // Trigon projects its authored panels through all three flight tips.
+                break // Only present inside checkpoint replay, never presented.
             case .rocket:
-                plate([(11, 11), (17, 11), (20, 15), (30, 14), (39, 20), (30, 26), (20, 25), (17, 29), (11, 29)],
-                      dark, edge: .iskra(0x10151F), width: 3)
-                plate([(12, 12), (17, 12), (20, 16), (15, 17), (12, 16)], accent)
-                plate([(12, 24), (15, 23), (20, 24), (17, 28), (12, 28)], accent)
-                plate([(19, 16), (30, 15), (37, 20), (19, 20)], white)
-                plate([(19, 20), (37, 20), (30, 25), (19, 24)], accent)
+                // The rack, the flying shell and the cooled frame use the
+                // same graphite alloy and one bright bevel on the top face.
+                plate([(11, 9), (18, 12), (21, 14), (29, 14), (39, 20), (29, 26),
+                       (21, 26), (18, 28), (11, 31), (11, 25), (13, 20), (11, 15)],
+                      dark, edge: .iskra(0xBBD8F0), width: 1.65)
+                plate([(11, 10), (18, 13), (21, 16), (12, 16)], accent)
+                plate([(12, 24), (21, 24), (18, 27), (11, 30)], accent)
+                plate([(15, 16), (29, 15), (29, 20), (15, 20)], .iskra(0xA7CAE7))
+                plate([(15, 20), (29, 20), (29, 25), (15, 24)], .iskra(0x42618A))
+                plate([(29, 15), (39, 20), (29, 25)], accent)
+                plate([(19, 16), (30, 15), (37, 20), (28, 18)], white)
+                plate([(11, 16), (15, 16), (15, 24), (11, 24)], white)
             case .shell, .reflect:
                 plate([(3, 14), (26, 10), (38, 20), (26, 30), (3, 26)], dark, edge: accent)
                 plate([(10, 13), (15, 12), (15, 28), (10, 27)], accent)

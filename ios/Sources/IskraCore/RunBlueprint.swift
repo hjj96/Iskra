@@ -15,6 +15,8 @@ public struct RunBlueprint: Equatable, Sendable {
     public struct Slot: Identifiable, Equatable, Sendable {
         public let id: MountSlot
         public let mount: EquippedWeapon?
+        /// When two sockets share a family they still have independent paths.
+        public let installed: Weapon?
         /// Compatible families, including occupied mounts for inspection.
         public let weapons: [Weapon]
     }
@@ -56,16 +58,20 @@ public struct RunBlueprint: Equatable, Sendable {
         }
 
         fileprivate init(_ entry: ProgressionMap.Weapon, snapshot: BattleSnapshot, tracker: DevelopmentProgress,
-                         progress: BuildGoalProgress, recipe: ProgressionMap.WeaponRecipe, canSetGoal: Bool) {
+                         progress: BuildGoalProgress, recipe: ProgressionMap.WeaponRecipe, canSetGoal: Bool,
+                         at slot: MountSlot? = nil) {
             id = entry.weapon
-            let mount = snapshot.loadout?[entry.weapon]
+            let mount: EquippedWeapon?
+            if let slot { mount = snapshot.loadout?.resolved(entry.weapon, at: slot) }
+            else { mount = snapshot.loadout?.nextMount(for: entry.weapon) ?? snapshot.loadout?.strongest(entry.weapon) }
             self.mount = mount
             self.recipe = recipe
-            let plan = snapshot.evolutionPlans[entry.weapon]
+            let plan = mount.flatMap { snapshot.mountEvolutionPlans[$0.slot] }
             self.plan = plan
             catalysts = recipe.catalysts.compactMap { snapshot.chassis?[$0] }
             let path = mount?.evolution ?? plan ?? recipe.evolutions.first
-            evolution = tracker.status(for: path.map(DevelopmentNode.evolution) ?? entry.node)
+            if let path { evolution = tracker.evolutionStatus(path, at: mount?.slot) }
+            else { evolution = tracker.status(for: entry.node) }
             canPlan = canSetGoal && snapshot.phase == .playing && mount != nil && mount?.evolution == nil
                 && recipe.evolutions.count > 1 && evolution.state != .blocked && progress.status != .unavailable
             link = entry.links.first
@@ -185,7 +191,20 @@ public struct RunBlueprint: Equatable, Sendable {
         }
         self.weapons = weapons
         slots = snapshot.loadout == nil ? [] : MountSlot.allCases.map { slot in
-            Slot(id: slot, mount: loadout[slot], weapons: weapons.filter { $0.id.canMount(in: slot) })
+            let routes = weapons.filter { $0.id.canMount(in: slot) }
+            var installed: Weapon?
+            if let mount = loadout[slot], let primary = routes.first(where: { $0.id == mount.weapon }) {
+                if primary.mount == mount { installed = primary }
+                else {
+                    let entry = ProgressionMap.weapon(mount.weapon)
+                    let specific = director.progress(for: entry.goal, loadout: loadout, chassis: chassis,
+                        achievements: tracker.mode == .operation ? [] : achievements, banished: snapshot.banishedArmoryChoiceKeys,
+                        showingChoices: false, displayedChoices: snapshot.armoryChoices, at: slot)
+                    installed = Weapon(entry, snapshot: snapshot, tracker: tracker, progress: specific, recipe: primary.recipe,
+                                       canSetGoal: canSetGoal, at: slot)
+                }
+            }
+            return Slot(id: slot, mount: loadout[slot], installed: installed, weapons: routes)
         }
         modules = snapshot.chassis == nil ? [] : ProgressionMap.parts.map { entry in
             Module(module: chassis[entry.id], branches: entry.branches.compactMap(\.goal).map(progress), tracker: tracker)

@@ -9,7 +9,7 @@ public struct DevelopmentProgress: Equatable, Sendable {
     private let chassis: ChassisBuild?
     private let choices: [ArmoryChoice]
     private let banished: Set<String>
-    private let plans: [WeaponID: EvolutionID]
+    private let plans: [MountSlot: EvolutionID]
     private let catalystRanks: [ChassisPart: Int]
     private let achievements: Set<String>
     private let knownEvolutions: Set<EvolutionID>
@@ -43,7 +43,7 @@ public struct DevelopmentProgress: Equatable, Sendable {
         chassis = snapshot.chassis
         choices = snapshot.armoryChoices
         banished = snapshot.banishedArmoryChoiceKeys
-        plans = snapshot.evolutionPlans
+        plans = snapshot.mountEvolutionPlans
         catalystRanks = snapshot.catalystRanks
         self.achievements = mode == .operation ? [] : achievements
         self.knownEvolutions = mode == .campaign
@@ -85,8 +85,8 @@ public struct DevelopmentProgress: Equatable, Sendable {
         return loadout.weapons.compactMap { mount -> DevelopmentEvolutionFocus? in
             guard mount.evolution == nil,
                   let recipe = ProgressionMap.weapon(mount.weapon).recipe(progression: armoryProgression),
-                  let evolution = plans[mount.weapon] ?? recipe.evolutions.first else { return nil }
-            let progress = status(for: .evolution(evolution))
+                  let evolution = plans[mount.slot] ?? recipe.evolutions.first else { return nil }
+            let progress = evolutionStatus(evolution, at: mount.slot)
             guard [.inProgress, .available, .offered, .awaitingTrophy].contains(progress.state),
                   let catalystSteps = progress.catalysts.filter(\.isViable).compactMap(\.remainingRanks).min() else { return nil }
             let remaining = max(0, recipe.weaponLevel - mount.level) + catalystSteps
@@ -154,9 +154,13 @@ public struct DevelopmentProgress: Equatable, Sendable {
         return .init(state: .inProgress, currentRank: module.rank, requiredRank: rank)
     }
 
+    public func canPlan(_ weapon: WeaponID) -> Bool {
+        mode == .campaign && loadout?.nextMount(for: weapon) != nil
+    }
+
     private func weaponStatus(_ weapon: WeaponID) -> DevelopmentNodeProgress {
         let maximum = armoryProgression.levelLimit
-        let mount = loadout?[weapon]
+        let mount = loadout?.nextMount(for: weapon) ?? loadout?.strongest(weapon)
         if let mount, mount.evolution != nil || mode == .practice {
             return .init(state: .installed, currentRank: mount.level, requiredRank: maximum)
         }
@@ -173,15 +177,21 @@ public struct DevelopmentProgress: Equatable, Sendable {
         }
         if mount.level >= maximum { return .init(state: .reached, currentRank: mount.level, requiredRank: maximum) }
         let blocked = isBanished(.rankUp(weapon))
-        let offered = choices.contains { $0.kind == .rankUp(weapon) }
+        let offered = choices.contains { $0.kind == .rankUp(weapon) && ($0.slot == nil || $0.slot == mount.slot) }
         let state: DevelopmentNodeState = blocked ? .blocked : offered ? .offered : .installed
         let requirements = blocked ? [banishedWeaponRankDetail] : []
         return .init(state: state, currentRank: mount.level, requiredRank: maximum, requirements: requirements)
     }
 
-    private func evolutionStatus(_ evolution: EvolutionID) -> DevelopmentNodeProgress {
+    func evolutionStatus(_ evolution: EvolutionID, at slot: MountSlot? = nil) -> DevelopmentNodeProgress {
         let weapon = evolution.definition.weapon
-        let mount = loadout?[weapon]
+        let mount: EquippedWeapon?
+        if let slot {
+            mount = loadout?.resolved(weapon, at: slot)
+        } else {
+            mount = loadout?.weapons.first { $0.evolution == evolution }
+                ?? loadout?.nextMount(for: weapon) ?? loadout?.strongest(weapon)
+        }
         let recipe = ProgressionMap.weapon(weapon).recipe(progression: armoryProgression)
         let catalysts = (recipe?.catalysts ?? []).map { part in
             DevelopmentCatalystProgress(part: part, currentRank: chassis == nil ? nil : catalystRanks[part, default: 0],
@@ -191,7 +201,7 @@ public struct DevelopmentProgress: Equatable, Sendable {
         func result(_ state: DevelopmentNodeState, _ requirements: [String] = []) -> DevelopmentNodeProgress {
             DevelopmentNodeProgress(state: state, currentRank: loadout == nil ? nil : mount?.level ?? 0,
                                     requiredRank: recipe?.weaponLevel, requirements: requirements, catalysts: catalysts,
-                                    known: knownEvolutions.contains(evolution), isPlanned: plans[weapon] == evolution)
+                                    known: knownEvolutions.contains(evolution), isPlanned: mount.flatMap { plans[$0.slot] } == evolution)
         }
 
         if mount?.evolution == evolution { return result(.installed) }
@@ -200,12 +210,12 @@ public struct DevelopmentProgress: Equatable, Sendable {
         if let installed = mount?.evolution { return result(.alternate, ["Установлена эволюция «\(installed.displayName)»."]) }
         if mode == .practice { return result(.modeExcluded, ["Оснастка испытания задаётся в конструкторе."]) }
         guard let mount else { return result(.missing, ["Установите орудие «\(weapon.displayName)»."]) }
-        if choices.contains(where: { $0.kind == .evolve(weapon, evolution) }) { return result(.offered) }
+        if choices.contains(where: { $0.kind == .evolve(weapon, evolution) && ($0.slot == nil || $0.slot == mount.slot) }) { return result(.offered) }
         let rankBanished = mount.level < recipe.weaponLevel && isBanished(.rankUp(weapon))
         if (rankBanished && mode == .campaign) || !catalysts.contains(where: \.isViable) {
             return result(.blocked, ["Нужное улучшение исключено из выбора уровня до конца вылазки."])
         }
-        if loadout?.eligibleEvolutions(of: weapon, catalystRanks: catalystRanks, progression: armoryProgression).contains(evolution) != true {
+        if loadout?.eligibleEvolutions(of: weapon, at: mount.slot, catalystRanks: catalystRanks, progression: armoryProgression).contains(evolution) != true {
             return result(.inProgress, rankBanished ? [banishedWeaponRankDetail] : [])
         }
         if mode == .operation {

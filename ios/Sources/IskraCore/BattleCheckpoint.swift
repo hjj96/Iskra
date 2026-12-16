@@ -99,7 +99,9 @@ public struct BattleCheckpoint: Codable, Sendable {
             while !reader.isAtEnd {
                 let tag = try reader.byte()
                 switch tag {
-                case BattleCheckpointTag.legacyTick.rawValue, BattleCheckpointTag.tick.rawValue:
+                case BattleCheckpointTag.legacyTick.rawValue, BattleCheckpointTag.priorTick.rawValue, BattleCheckpointTag.tick.rawValue:
+                    if tag == BattleCheckpointTag.tick.rawValue { battle.finishPreviousArmoryReplay() }
+                    else { battle.replaysPreviousArmory = true }
                     // A save made during a blocked drive offer includes time spent waiting for
                     // assembly. Replay that wait exactly, then resume with the current ordering.
                     battle.replaysLegacySalvageTiming = tag == BattleCheckpointTag.legacyTick.rawValue
@@ -114,6 +116,9 @@ public struct BattleCheckpoint: Codable, Sendable {
                         stats.steps += 1
                     }
                     stats.seconds += tick.seconds * Double(tick.count)
+                case BattleCheckpointTag.armoryHandoff.rawValue:
+                    guard battle.replaysPreviousArmory else { throw RestoreError.invalidData }
+                    battle.finishPreviousArmoryReplay()
                 case BattleCheckpointTag.viewport.rawValue:
                     let center = try reader.point()
                     let extent = try reader.point()
@@ -130,7 +135,9 @@ public struct BattleCheckpoint: Codable, Sendable {
                     battle.setTriangleDockOffsets(nil, for: try reader.slot())
                 case BattleCheckpointTag.motion.rawValue:
                     battle.setChassisAssemblyReducedMotion(try reader.flag())
-                case BattleCheckpointTag.legacyCommand.rawValue, BattleCheckpointTag.command.rawValue:
+                case BattleCheckpointTag.legacyCommand.rawValue, BattleCheckpointTag.priorCommand.rawValue, BattleCheckpointTag.command.rawValue:
+                    if tag == BattleCheckpointTag.command.rawValue { battle.finishPreviousArmoryReplay() }
+                    else { battle.replaysPreviousArmory = true }
                     // The first input after loading an old checkpoint can be a choice,
                     // before a single simulation step has run under the new rules.
                     battle.replaysLegacySalvageTiming = tag == BattleCheckpointTag.legacyCommand.rawValue
@@ -149,8 +156,16 @@ public struct BattleCheckpoint: Codable, Sendable {
         guard current?.signature == signature, current?.elapsed == elapsed, current?.level == level else {
             throw RestoreError.diverged
         }
+        // The retiring projectile and its old dock affect the checksum.
+        // Record their removal even if iOS backgrounds the app before the
+        // next frame, without touching or skipping the original checksum.
+        var resumedTimeline = timeline
+        if battle.replaysPreviousArmory {
+            resumedTimeline.append(BattleCheckpointTag.armoryHandoff.rawValue)
+            battle.finishPreviousArmoryReplay()
+        }
         battle.attachCheckpointJournal(BattleCheckpointJournal(
-            runID: runID, setup: setup, timeline: timeline, commands: commands, steps: stats.steps, seconds: stats.seconds
+            runID: runID, setup: setup, timeline: resumedTimeline, commands: commands, steps: stats.steps, seconds: stats.seconds
         ))
         return battle
     }
@@ -173,10 +188,12 @@ enum BattleCheckpointCommand: Codable, Sendable {
     case spider(SpiderSalvageMount)
     case storeSpider
     case moveWeapon(WeaponID, MountSlot)
+    case moveMount(MountSlot, MountSlot)
     case family(ChassisFamily)
     case formProfile(ChassisFormPath)
     case goal(BuildGoal?)
     case evolution(EvolutionID)
+    case planMount(EvolutionID, MountSlot)
     case reroll
     case banish(String)
 
@@ -187,7 +204,9 @@ enum BattleCheckpointCommand: Codable, Sendable {
             guard battle.snapshot.upgradeChoices.contains(upgrade) else { throw BattleCheckpoint.RestoreError.diverged }
             battle.choose(upgrade)
         case .chooseArmory(let id):
-            guard let choice = battle.snapshot.armoryChoices.first(where: { $0.id == id }) else {
+            guard let choice = battle.snapshot.armoryChoices.first(where: { $0.id == id })
+                    ?? battle.alternateRankChoices.first(where: { $0.id == id })
+                    ?? battle.additionalMountChoices.first(where: { $0.id == id }) else {
                 throw BattleCheckpoint.RestoreError.diverged
             }
             battle.choose(choice)
@@ -198,11 +217,13 @@ enum BattleCheckpointCommand: Codable, Sendable {
         case .storeSnake: accepted = battle.storeSnakeDrive()
         case .spider(let mount): accepted = battle.installSpiderDrive(mount)
         case .storeSpider: accepted = battle.storeSpiderDrive()
+        case .moveMount(let origin, let slot): accepted = battle.repositionChassisWeapon(from: origin, to: slot)
         case .moveWeapon(let weapon, let slot): accepted = battle.repositionChassisWeapon(weapon, to: slot)
         case .family(let family): accepted = battle.selectChassisFamily(family)
         case .formProfile(let profile): accepted = battle.selectChassisFormProfile(profile)
         case .goal(let goal): accepted = battle.setBuildGoal(goal)
         case .evolution(let evolution): accepted = battle.setEvolutionPlan(evolution)
+        case .planMount(let evolution, let slot): accepted = battle.setEvolutionPlan(evolution, at: slot)
         case .reroll: accepted = legacy ? battle.replayArmoryReroll() : battle.rerollArmoryChoices()
         case .banish(let id):
             guard let choice = battle.snapshot.armoryChoices.first(where: { $0.id == id }) else {
@@ -217,7 +238,7 @@ enum BattleCheckpointCommand: Codable, Sendable {
 private enum BattleCheckpointTag: UInt8 {
     // Stable values in existing campaign and quick-sortie saves.
     case legacyTick = 0, viewport = 1, clearViewport = 2, dock = 3, clearDock = 4, motion = 5, legacyCommand = 6
-    case tick = 7, command = 8
+    case priorTick = 7, priorCommand = 8, tick = 9, command = 10, armoryHandoff = 11
 }
 
 private struct BattleCheckpointTick: Equatable {

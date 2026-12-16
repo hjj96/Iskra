@@ -12,7 +12,7 @@ final class ArmoryMagnetTests: XCTestCase {
         battle.loot = [Loot(id: 4, kind: .experience, value: 1, position: BattlePoint(x: 246, y: 0))]
 
         battle.step(seconds: 0.2, movement: .zero)
-        XCTAssertEqual(battle.armory.weapons[.magnet]?.held, [1, 2])
+        XCTAssertEqual(battle.armory.weapons[.armR]?.held, [1, 2])
         XCTAssertLessThan(battle.units[0].position.length, 100)
         XCTAssertTrue(battle.loot[0].pulled)
 
@@ -31,7 +31,7 @@ final class ArmoryMagnetTests: XCTestCase {
         ]
 
         battle.step(seconds: 0.05, movement: Vector2(x: 1))
-        XCTAssertEqual(battle.armory.weapons[.magnet]?.held, [2])
+        XCTAssertEqual(battle.armory.weapons[.armR]?.held, [2])
         battle.step(seconds: 0.66, movement: Vector2(y: 1))
 
         let projectile = try XCTUnwrap(battle.snapshot.projectiles.first { $0.style == .thrown })
@@ -47,7 +47,7 @@ final class ArmoryMagnetTests: XCTestCase {
         ]
 
         battle.step(seconds: 1, movement: .zero)
-        XCTAssertEqual(Set(battle.armory.weapons[.magnet]?.held ?? []), [1, 2])
+        XCTAssertEqual(Set(battle.armory.weapons[.armR]?.held ?? []), [1, 2])
         XCTAssertTrue(battle.units.allSatisfy { (60...90).contains($0.position.length) })
         battle.step(seconds: 1, movement: .zero)
         battle.step(seconds: 1, movement: .zero)
@@ -56,7 +56,7 @@ final class ArmoryMagnetTests: XCTestCase {
         let launches = battle.snapshot.projectiles.filter { $0.style == .thrown }
         XCTAssertEqual(launches.count, 2)
         XCTAssertEqual(battle.airliftedMagnetUnits, [1, 2])
-        XCTAssertTrue(battle.armory.weapons[.magnet]?.held.isEmpty ?? false)
+        XCTAssertTrue(battle.armory.weapons[.armR]?.held.isEmpty ?? false)
     }
 
     private func fixture(evolution: EvolutionID? = nil) throws -> Battle {

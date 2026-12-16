@@ -97,12 +97,35 @@ struct ArmoryRigModel: View {
     var showsMounts = true
     var fixedHeading: Int?
     var motion: GameMotionPreference = .system
+    var previewBase: RobotLoadout? = nil
     let select: (MountSlot) -> Void
     @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var sampleTime: Double?
     @State private var playback: Task<Void, Never>?
+    @State private var activeInstallation: WeaponFitting?
+
+    private var installation: WeaponFitting? {
+        guard let selected, let previewBase, showsMounts, scenePhase == .active, !reduceMotion else { return nil }
+        return .preview(before: previewBase, after: loadout, at: selected)
+    }
+
+    private func playInstallation(_ stage: WeaponFitting?) async {
+        guard var current = stage else { activeInstallation = nil; return }
+        // This local clock never advances the run. A new selection cancels
+        // this task, so no frame can seat an earlier selection afterwards.
+        var last = ProcessInfo.processInfo.systemUptime
+        activeInstallation = current
+        while !current.isComplete {
+            do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+            guard !Task.isCancelled else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            current.advance(seconds: min(1.0 / 24, now - last))
+            last = now
+            activeInstallation = current
+        }
+    }
 
     private var heading: Int {
         fixedHeading ?? Self.defaultHeading(for: selected)
@@ -128,8 +151,14 @@ struct ArmoryRigModel: View {
         let sample = sampleTime.flatMap { time in
             rocket.map { WorkshopModuleSample(subject: .rocket($0), time: time, reduceMotion: reduceMotion) }
         }
-        WorkshopAssemblySurface(robot: robot, chassis: chassis, loadout: loadout, heading: heading,
-                                moduleSample: sample) { size, projection in
+        let change = installation
+        let live = change.flatMap { first -> WeaponFitting? in
+            guard let stage = activeInstallation, stage.after == first.after,
+                  stage.before == first.before, stage.mount.slot == first.mount.slot else { return first }
+            return stage.isComplete ? nil : stage
+        }
+        WorkshopAssemblySurface(robot: robot, chassis: chassis, loadout: live?.loadout ?? loadout, heading: heading,
+                                moduleSample: sample, installation: live) { size, projection in
             if showsMounts && !dynamicTypeSize.isAccessibilitySize {
                 let markers = mountMarkers(in: size, projection: projection)
                 Canvas { context, _ in
@@ -143,22 +172,25 @@ struct ArmoryRigModel: View {
                         context.fill(Path(ellipseIn: dot), with: .color(color))
                     }
                 }
+                .opacity(1 - 0.93 * (live?.focus ?? 0))
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
                 ForEach(markers, id: \.slot) { marker in
                     pin(marker.slot, weapon: loadout[marker.slot])
+                        .opacity(1 - 0.86 * (live?.focus ?? 0))
                         .position(marker.center)
                 }
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if rocket != nil {
+            if rocket != nil && live == nil {
                 WorkshopModuleDemoButton(action: play)
                     .padding(7)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Модель робота \(robot.data.name)")
+        .task(id: change) { await playInstallation(change) }
         .onChange(of: rocket) { _, _ in stop() }
         .onChange(of: heading) { _, _ in stop() }
         .onChange(of: robot) { _, _ in stop() }
@@ -251,7 +283,7 @@ struct ArmoryRigModel: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(slot.displayName)
+        .accessibilityLabel(slot.displayName.gameLocalized)
         .accessibilityValue(mountValue(weapon))
         .accessibilityHint("Открывает список совместимых орудий")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -259,9 +291,9 @@ struct ArmoryRigModel: View {
     }
 
     private func mountValue(_ weapon: EquippedWeapon?) -> String {
-        guard let weapon else { return "Свободно" }
-        guard let variant = weapon.variantDefinition else { return weapon.displayName }
-        return "\(weapon.displayName), \(variant.name)"
+        guard let weapon else { return "Свободно".gameLocalized }
+        guard let variant = weapon.variantDefinition else { return weapon.displayName.gameLocalized }
+        return "\(weapon.displayName.gameLocalized), \(variant.name.gameLocalized)"
     }
 
     private struct Marker {
@@ -343,6 +375,7 @@ struct HangarStagePose: Equatable {
     func apply(to pose: inout LiveHeroMeshPresentation.Pose, scale: Double) {
         pose.isFitting = true
         guard frame.spread > 0 else { return }
+        pose.assemblyStroke = AssemblyStroke.showcase(frame.transition)
         var offsets = HeroAttachmentMotion.Groups()
         var rotations = [PhaseBlinkGroup: SIMD4<Double>]()
         for group in PhaseBlinkGroup.allCases {
@@ -377,6 +410,7 @@ struct WorkshopAssemblySurface<Overlay: View>: View {
     var fitsAllHeadings = false
     var moduleSample: WorkshopModuleSample? = nil
     var stage: HangarStagePose? = nil
+    var installation: WeaponFitting? = nil
     @ViewBuilder let overlay: (CGSize, WorkshopAssemblyProjection) -> Overlay
 
     // StateObject lazily creates the heavy SKScene once per mounted view,
@@ -402,14 +436,14 @@ struct WorkshopAssemblySurface<Overlay: View>: View {
                                                     locomotion: locomotion, spiderMotion: spiderMotion,
                                                     serpentinePreviewTime: serpentinePreviewTime, onlySerpentine: onlySerpentine,
                                                     fitsAllHeadings: fitsAllHeadings, moduleSample: moduleSample,
-                                                    stage: stage)
+                                                    stage: stage, installation: installation)
             ZStack {
                 BlueprintGrid()
                 if let projection {
                     platform(at: projection.origin)
                 }
                 let isMoving = stage?.moving ?? (locomotion != nil || spiderMotion != nil
-                    || serpentinePreviewTime != nil || moduleSample?.reduceMotion == false)
+                    || serpentinePreviewTime != nil || moduleSample?.reduceMotion == false || installation != nil)
                 SpriteView(scene: scene, preferredFramesPerSecond: isMoving ? 60 : 15,
                            options: [.allowsTransparency, .ignoresSiblingOrder])
                     .accessibilityHidden(true)
@@ -484,6 +518,7 @@ private final class WorkshopAssemblyScene: SKScene {
         var fitsAllHeadings = false
         var moduleSample: WorkshopModuleSample? = nil
         var stage: HangarStagePose? = nil
+        var installation: WeaponFitting? = nil
 
         var fitting: Input {
             Input(robot: robot, chassis: chassis, loadout: loadout, heading: 0,
@@ -509,6 +544,8 @@ private final class WorkshopAssemblyScene: SKScene {
     private let snakeDriveArt = SnakeDriveArt()
     private let spiderDriveArt = SpiderDriveArt()
     private var effectRenderer: BattleArmoryPresentation?
+    private var installationArt: AssemblyArt?
+    private var sourceFraming: (scale: CGFloat, originY: CGFloat)?
     private let rocketBody = SKShapeNode()
     private let rocketWake = SKShapeNode()
     private var rendered: Input?
@@ -543,8 +580,8 @@ private final class WorkshopAssemblyScene: SKScene {
         self.size = size
         let centerX = size.width / 2
         let horizontal = (centerX - 12) / max(1, -bounds.minX, bounds.maxX)
-        let scale: CGFloat
-        let originY: CGFloat
+        var scale: CGFloat
+        var originY: CGFloat
         if input.fitsAllHeadings {
             let lower = min(0, bounds.minY)
             let upper = max(0, bounds.maxY)
@@ -558,6 +595,23 @@ private final class WorkshopAssemblyScene: SKScene {
             let available = (size.height - 20) / max(1, bounds.maxY - min(0, bounds.minY))
             scale = min(horizontal, overhead, available)
             originY = max(floor, 5 - bounds.minY * scale)
+        }
+        if let stage = input.installation {
+            if stage.progress < 0.39 {
+                sourceFraming = (scale, originY)
+            } else if let start = sourceFraming {
+                // Ease between the two assembled silhouettes. Measuring the
+                // extended payload here would leave a large jump on release.
+                let t = min(1, max(0, CGFloat((stage.progress - 0.39) / 0.28)))
+                let blend = t*t*(3 - 2*t)
+                scale = min(scale * 1.10, start.scale + (scale - start.scale) * blend)
+                originY = start.originY + (originY - start.originY) * blend
+            }
+            let clearance = CGFloat(stage.previewFraming)
+            scale *= clearance
+            originY += (size.height * 0.5 - originY) * (1 - clearance)
+        } else {
+            sourceFraming = nil
         }
         let sceneOrigin = CGPoint(x: centerX, y: originY)
         assembly.setScale(scale)
@@ -605,6 +659,7 @@ private final class WorkshopAssemblyScene: SKScene {
         }
         if rendered?.robot != input.robot || rendered?.onlySerpentine != input.onlySerpentine {
             assembly.removeAllChildren()
+            installationArt = nil
             if input.onlySerpentine {
                 assembly.addChild(isolatedTail)
             } else {
@@ -654,8 +709,17 @@ private final class WorkshopAssemblyScene: SKScene {
         // Measure the first frame of a fitting once. As the hangar moves,
         // stream into the same mutable 3D surface used in battle instead of
         // allocating a full-resolution preview texture for each rotation.
-        let stream = input.stage?.moving == true && sameFitting && artworkBounds != nil
         let origin = CGPoint(x: 0, y: hover)
+        if input.installation != nil, artworkBounds == nil {
+            var rest = input
+            rest.installation = nil
+            let neutral = previewPose(rest, heading: heading)
+            if mixedRenderer.renderPreview(fit: fit, pose: neutral, at: origin, depth: 0, requiredSockets: requiredSockets),
+               let bounds = mixedRenderer.previewBounds, !bounds.isEmpty {
+                artworkBounds = bounds.union(renderDrives(rest, heading: heading, sockets: mixedRenderer.sockets()))
+            }
+        }
+        let stream = (input.stage?.moving == true && sameFitting || input.installation != nil) && artworkBounds != nil
         let ready = stream
             ? mixedRenderer.render(fit: fit, pose: pose, at: origin, depth: 0, requiredSockets: requiredSockets)
             : mixedRenderer.renderPreview(fit: fit, pose: pose, at: origin, depth: 0, requiredSockets: requiredSockets)
@@ -666,6 +730,13 @@ private final class WorkshopAssemblyScene: SKScene {
         let turntable = measureAllHeadings(for: input)
         let sockets = mixedRenderer.sockets()
         let drives = renderDrives(input, heading: heading, sockets: sockets)
+        if input.installation != nil, installationArt == nil {
+            let overlay = AssemblyArt(robot: input.robot)
+            overlay.zPosition = 3
+            installationArt = overlay
+            assembly.addChild(overlay)
+        }
+        installationArt?.render(nil, elapsed: nil, heroAt: origin, motion: nil, sockets: sockets, weapon: input.installation)
         if input.stage != nil, let turntable {
             // Frame against the assembled model. Measuring a spread pose
             // would leave the next robot permanently zoomed out.
@@ -712,6 +783,10 @@ private final class WorkshopAssemblyScene: SKScene {
             stage.apply(to: &pose, scale: ChassisGait.modelScale(robot: input.robot, formScale: input.chassis.form.scale))
         }
         if input.robot == .goliath { pose.mixedHeadLift = 0.65 * min(2 * abs(scan), 1) }
+        if let installation = input.installation {
+            HeroAttachmentMotion.install(installation, on: &pose,
+                                         scale: ChassisGait.modelScale(robot: input.robot, formScale: input.chassis.form.scale), heavyArms: input.chassis.hasBranch(.arms, .a))
+        }
         if input.chassis.hasBranch(.legs, .a), let tread = input.locomotion?.legFrame {
             pose.mixedTreadPhase = Double(tread) / frameCount
         }

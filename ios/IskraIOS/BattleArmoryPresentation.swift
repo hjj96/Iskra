@@ -18,9 +18,10 @@ final class FlameStreamArt: SKNode {
     @MainActor private final class Droplet: SKNode {
         let tongue = SKSpriteNode(texture: nil, color: .white, size: .zero)
         let halo = SKSpriteNode(texture: nil, color: .white, size: .zero)
-        let tip = SKSpriteNode(texture: FlameStreamArt.hotTip, color: .white, size: .zero)
+        let tip: SKSpriteNode
 
-        override init() {
+        init(tipTexture: SKTexture) {
+            tip = SKSpriteNode(texture: tipTexture, color: .white, size: .zero)
             super.init()
             glowLayer(halo, named: "web-flame-halo", depth: 0)
             glowLayer(tongue, named: "web-flame-tongue", depth: 0.00001)
@@ -140,24 +141,55 @@ final class FlameStreamArt: SKNode {
         hideDroplets(after: index)
     }
 
-    func renderForgeJet(from start: CGPoint, to end: CGPoint, radius: CGFloat, time: Double,
-                        reduceMotion: Bool, groundScale: CGFloat, heading: Double) {
-        hideDroplets(after: 0)
+    private lazy var forgeGlow: SKSpriteNode = {
+        let light = SKSpriteNode(texture: Self.warm.halo)
+        light.name = "forge-radiance"
+        light.blendMode = .add
+        light.zPosition = -0.0001
+        addChild(light)
+        return light
+    }()
+    private lazy var forgeSparks: SKShapeNode = {
+        let stars = SKShapeNode()
+        stars.name = "forge-embers"
+        stars.blendMode = .add
+        stars.zPosition = 0.0004
+        stars.lineCap = .round
+        stars.lineWidth = 1.08
+        stars.strokeColor = UIColor.iskra(0xffbf60)
+        addChild(stars)
+        return stars
+    }()
+
+    func renderForgeJet(from start: CGPoint, to end: CGPoint, ground: CGPoint, radius: CGFloat, time: Double,
+                        reduceMotion: Bool, groundScale: CGFloat, heading: Double, slot: MountSlot,
+                        warnings: GroundWarningCoverage) {
         let layers = preparedJetLayers()
-        let across = CGPoint(x: -sin(heading), y: cos(heading) * groundScale)
-        func point(_ travel: CGFloat, _ side: CGFloat) -> CGPoint {
-            CGPoint(x: start.x + (end.x - start.x) * travel + across.x * side,
-                    y: start.y + (end.y - start.y) * travel + across.y * side)
+        let jet = ForgePlume(from: start, to: end, radius: radius, heading: heading, floor: groundScale,
+                             time: time, slot: slot, quiet: reduceMotion, groundOrigin: ground)
+        // Keep the white spine visible and suppress the broad wash first
+        // whenever an enemy warning crosses the burn corridor.
+        let exposure = warnings.opacity(from: start, to: end, radius: radius)
+        forgeGlow.position = jet.center
+        forgeGlow.zRotation = jet.direction
+        forgeGlow.size = CGSize(width: jet.length * 1.19, height: radius * 5.4)
+        forgeGlow.alpha = (reduceMotion ? 0.14 : 0.27) * exposure
+        layers[0].path = Self.polygon(jet.sheath)
+        layers[0].fillColor = UIColor.iskra(0xf64916).withAlphaComponent(0.52 * exposure)
+        layers[1].path = Self.polygon(jet.stream)
+        layers[1].fillColor = UIColor.iskra(0xff931e).withAlphaComponent(0.32 + 0.58 * exposure)
+        layers[2].path = Self.polygon(jet.core)
+        layers[2].fillColor = UIColor.iskra(0xfff4be).withAlphaComponent(0.48 + 0.46 * exposure)
+        forgeSparks.isHidden = jet.embers.isEmpty
+        if !jet.embers.isEmpty {
+            let streaks = CGMutablePath()
+            for ember in jet.embers {
+                streaks.move(to: ember.tail)
+                streaks.addLine(to: ember.head)
+            }
+            forgeSparks.path = streaks
+            forgeSparks.alpha = 0.88 * exposure
         }
-        let swell: CGFloat = reduceMotion ? 1 : CGFloat(0.93 + 0.07 * sin(time * 17))
-        layers[0].path = Self.polygon([point(0, -2.7), point(0.74, -radius), end, point(0.74, radius), point(0, 2.7)])
-        layers[0].fillColor = UIColor.iskra(0xD26435).withAlphaComponent(0.28)
-        layers[1].path = Self.polygon([point(0, -1.65), point(0.49, -radius * 0.49 * swell), point(0.94, 0),
-                                      point(0.49, radius * 0.49 * swell), point(0, 1.65)])
-        layers[1].fillColor = UIColor.iskra(0xFFAC62).withAlphaComponent(0.8)
-        layers[2].path = Self.polygon([point(0, -1.35), point(0.32, -radius * 0.21), point(0.65, 0),
-                                      point(0.32, radius * 0.21), point(0, 1.35)])
-        layers[2].fillColor = UIColor.iskra(0xFFF2CA).withAlphaComponent(0.8)
     }
 
     func renderThermalVent(at start: CGPoint, radius: CGFloat, heading: Double, halfAngle: Double = 0.50, age: CGFloat, groundScale: CGFloat,
@@ -188,7 +220,7 @@ final class FlameStreamArt: SKNode {
 
     private func droplet(at index: Int) -> Droplet {
         if index < droplets.count { return droplets[index] }
-        let droplet = Droplet()
+        let droplet = Droplet(tipTexture: Self.hotTip)
         droplet.zPosition = CGFloat(index) * 0.0001
         droplets.append(droplet)
         addChild(droplet)
@@ -370,7 +402,7 @@ final class BattleArmoryPresentation: SKNode {
 
     private struct LiveSockets {
         let points: [String: CGPoint]
-        let sawSlot: MountSlot?
+        let sawSlots: Set<MountSlot>
         let modelScale: CGFloat
     }
 
@@ -409,11 +441,13 @@ final class BattleArmoryPresentation: SKNode {
         let emission: WeaponFlameEmission?
         let thermalVentHalfAngle: Double?
         var illuminatesFloor = false
+        var slot: MountSlot? = nil
     }
 
     private struct FlameInstance {
         let art: FlameStreamArt
         let muzzle: CGPoint
+        let openedAt: Double
         var nextLightSample = 0
     }
 
@@ -429,7 +463,6 @@ final class BattleArmoryPresentation: SKNode {
         let age: CGFloat
         let visor: Bool
         var overdrive: PrototypeOverdriveVisualKind? = nil
-        var triangleTips: [CGPoint] = []
         var groundCue: GroundCue? = nil
         var cryoBeam = false
         var flame: FlameSample? = nil
@@ -446,7 +479,7 @@ final class BattleArmoryPresentation: SKNode {
 
         var weaponAccent: Bool {
             switch (weapon, kind) {
-            case (.rail, .warning), (.rail, .beam), (.rail, .impact), (.arc, .arc),
+            case (.rail, .warning), (.rail, .beam), (.rail, .impact), (.arc, .arc), (.volt, .arc),
                  (.cryo, .beam), (.shock, .zone), (.shock, .warning), (.shock, .swing),
                  (.deflector, .shield): true
             default: thunderclap
@@ -466,8 +499,8 @@ final class BattleArmoryPresentation: SKNode {
     private var fieldInstances: [Int: HeroFieldArt] = [:]
     private let swarmLayer = SKNode()
     private var swarmParticles: [SKSpriteNode] = []
-    private var swarmEvolution: EvolutionID?
-    private var swarmTexture: SKTexture?
+    private var swarmTextures: [String: SKTexture] = [:]
+    private var swarmLayout: [NaniteSwarm] = []
     private var swarmCount = 0
     private var flameInstances: [Int: FlameInstance] = [:]
     private lazy var flameAtmosphere: FlameAtmosphereArt = {
@@ -476,13 +509,7 @@ final class BattleArmoryPresentation: SKNode {
         return art
     }()
     let groundCueLayer = SKNode()
-    private lazy var siegeGuide: SKShapeNode = {
-        let guide = SKShapeNode()
-        guide.name = "siege-slug-sight-line"
-        guide.lineCap = .round
-        groundCueLayer.addChild(guide)
-        return guide
-    }()
+    private var siegeGuides: [MountSlot: SKShapeNode] = [:]
     private var emitters: [MountSlot: CGPoint] = [:]
     private var mechanismEmitters: [MountSlot: MechanismEmitter] = [:]
     private var liveSockets: LiveSockets?
@@ -546,17 +573,12 @@ final class BattleArmoryPresentation: SKNode {
                 for tube in 1..<tubes {
                     if let anchor = WeaponMountPort.rocket(tube).sourceAnchor(in: slot) { anchors.insert(anchor) }
                 }
+            case .volt where mount.evolution == .triad:
+                anchors.insert(slot.rawValue + "VoltL")
+                anchors.insert(slot.rawValue + "VoltR")
             case .beltgun where mount.evolution == .crossbelt || (mount.evolution == nil && mount.level >= 7):
                 for barrel in 0..<2 {
                     if let anchor = WeaponMountPort.belt(barrel).sourceAnchor(in: slot) { anchors.insert(anchor) }
-                }
-            case .trigon:
-                let ports = mount.evolution == .triad ? 2 : 1
-                for port in 0..<ports {
-                    if let anchor = WeaponMountPort.triangle(port).sourceAnchor(in: slot) { anchors.insert(anchor) }
-                    let seat = trigonSeat(at: slot, port: port)
-                    anchors.insert(seat)
-                    for tip in 0..<3 { anchors.insert(seat + "Tip\(tip)") }
                 }
             default:
                 break
@@ -576,38 +598,17 @@ final class BattleArmoryPresentation: SKNode {
             return false
         }
         // The entire painted frame wins or falls back together. No layered muzzle is mixed into it.
-        liveSockets = LiveSockets(points: points, sawSlot: loadout[.saw]?.slot, modelScale: modelScale)
+        liveSockets = LiveSockets(points: points, sawSlots: Set(loadout.weapons.compactMap { $0.weapon == .saw ? $0.slot : nil }), modelScale: modelScale)
         return true
     }
 
     func sawDock(at slot: MountSlot) -> (center: CGPoint, scale: CGFloat)? {
         if let liveSockets {
-            guard liveSockets.sawSlot == slot, let center = liveSockets.points[slot.rawValue] else { return nil }
+            guard liveSockets.sawSlots.contains(slot), let center = liveSockets.points[slot.rawValue] else { return nil }
             return (center, liveSockets.modelScale)
         }
         guard let scale = fittings[slot]?.sawScale, let center = emitters[slot] else { return nil }
         return (center, scale)
-    }
-
-    func triangleDock(at slot: MountSlot, port: Int) -> (center: CGPoint, tips: [CGPoint])? {
-        let key = Self.trigonSeat(at: slot, port: port)
-        if let liveSockets {
-            guard let center = liveSockets.points[key] else { return nil }
-            let tips = (0..<3).compactMap { liveSockets.points[key + "Tip\($0)"] }
-            return (center, tips)
-        }
-        guard let fitting = mechanismEmitters[slot] else { return nil }
-        let stem = "#" + key
-        guard let seat = dockPoint(fitting, stem) else { return nil }
-        let corners = (0..<3).compactMap { tip in
-            dockPoint(fitting, stem + "Tip\(tip)")
-                .map { projectedMuzzle($0, fitting: fitting) }
-        }
-        return (projectedMuzzle(seat, fitting: fitting), corners)
-    }
-
-    private static func trigonSeat(at slot: MountSlot, port: Int) -> String {
-        "trigonSeat\(slot.rawValue)\(port)"
     }
 
     static func mechanismFrame(named name: String) -> ArmoryFrame? {
@@ -862,11 +863,6 @@ final class BattleArmoryPresentation: SKNode {
         CGFloat(saddleScales[robot.rawValue]?.first ?? 1)
     }
 
-    private func dockPoint(_ fitting: MechanismEmitter, _ tag: String) -> CGPoint? {
-        point(editionMarks, fitting.key + tag) ?? point(mechanismMarks, fitting.key + tag)
-            ?? point(mechanismMarks, fitting.rest + tag)
-    }
-
     private func rocketSaddleKey(_ weapon: EquippedWeapon, heading: Int) -> String? {
         guard weapon.weapon == .missiles, let variant = weapon.variant else { return nil }
         let rack = weapon.evolution == .skyguard ? "skyguard" : "missiles"
@@ -1031,9 +1027,9 @@ final class BattleArmoryPresentation: SKNode {
 
     // A single, bounded sprite pool follows the interpolated robot. Moving
     // the whole layer avoids a second independent camera or chase integrator.
-    func renderNanites(_ swarm: NaniteSwarm?, at ground: CGPoint, lift: CGFloat, depth: CGFloat,
+    func renderNanites(_ swarms: [NaniteSwarm], at ground: CGPoint, lift: CGFloat, depth: CGFloat,
                        time: Double, reduceMotion: Bool, warnings: GroundWarningCoverage) {
-        guard let swarm else {
+        guard !swarms.isEmpty else {
             if swarmLayer.parent != nil { swarmLayer.isHidden = true }
             return
         }
@@ -1041,38 +1037,44 @@ final class BattleArmoryPresentation: SKNode {
         swarmLayer.isHidden = false
         swarmLayer.position = CGPoint(x: ground.x, y: ground.y + lift)
         swarmLayer.zPosition = depth - zPosition
-        swarmLayer.alpha = warnings.opacity(at: ground, radius: CGFloat(swarm.radius))
-        let count = swarm.count(reduceMotion: reduceMotion)
-        if swarmTexture == nil || swarmEvolution != swarm.evolution {
-            swarmEvolution = swarm.evolution
-            let hex = swarm.evolution?.definition.colorHex ?? WeaponID.nanites.definition.colorHex
-            swarmTexture = Self.naniteTexture(tint: .iskraHex(hex) ?? .iskraCyan)
-            for sprite in swarmParticles { sprite.texture = swarmTexture }
-        }
-        while swarmParticles.count < count {
-            let sprite = SKSpriteNode(texture: swarmTexture)
-            sprite.name = "mounted-nanite"
-            // Crossing the depth plane changes occlusion, never brightness.
-            sprite.alpha = 0.9
-            swarmLayer.addChild(sprite)
-            swarmParticles.append(sprite)
-        }
-        let configure = swarmCount != count
+        let radius = swarms.reduce(0.0) { max($0, $1.radius) }
+        swarmLayer.alpha = warnings.opacity(at: ground, radius: CGFloat(radius))
+        let count = swarms.reduce(0) { $0 + $1.count(reduceMotion: reduceMotion) }
+        let configure = swarmLayout != swarms || swarmCount != count
         if configure {
+            while swarmParticles.count < count {
+                let sprite = SKSpriteNode()
+                sprite.name = "mounted-nanite"
+                swarmLayer.addChild(sprite)
+                swarmParticles.append(sprite)
+            }
             for sprite in swarmParticles.dropFirst(count) { sprite.isHidden = true }
+            swarmLayout = swarms
             swarmCount = count
         }
-        for index in 0..<count {
-            let particle = swarm.particle(index, at: time, groundScale: Double(groundScale), reduceMotion: reduceMotion)
-            let sprite = swarmParticles[index]
+        var cursor = 0
+        for swarm in swarms {
+            var texture: SKTexture?
             if configure {
-                sprite.isHidden = false
-                let diameter = CGFloat(particle.size) * 3.6
-                sprite.size = CGSize(width: diameter, height: diameter)
+                let hex = swarm.evolution?.definition.colorHex ?? WeaponID.nanites.definition.colorHex
+                if swarmTextures[hex] == nil { swarmTextures[hex] = Self.naniteTexture(tint: .iskraHex(hex) ?? .iskraCyan) }
+                texture = swarmTextures[hex]
             }
-            sprite.position = CGPoint(x: particle.offset.x, y: particle.offset.y)
-            sprite.zRotation = CGFloat(particle.spin)
-            sprite.zPosition = particle.front ? 0.02 : -0.02
+            for index in 0..<swarm.count(reduceMotion: reduceMotion) {
+                let particle = swarm.particle(index, at: time, groundScale: Double(groundScale), reduceMotion: reduceMotion)
+                let sprite = swarmParticles[cursor]
+                if configure {
+                    sprite.texture = texture
+                    sprite.isHidden = false
+                    sprite.alpha = swarm.paired ? 0.72 : 0.90
+                    let diameter = CGFloat(particle.size) * 3.6
+                    sprite.size = CGSize(width: diameter, height: diameter)
+                }
+                sprite.position = CGPoint(x: particle.offset.x, y: particle.offset.y)
+                sprite.zRotation = CGFloat(particle.spin)
+                sprite.zPosition = particle.front ? 0.02 : -0.02
+                cursor += 1
+            }
         }
     }
 
@@ -1103,11 +1105,14 @@ final class BattleArmoryPresentation: SKNode {
     /// Keep target coordinates and impact radii tied to simulation. Project only the working emitter.
     func renderEffects(_ effects: [WeaponEffectState], chassis: [ChassisEffectState], editions: [CampaignEditionEvent],
                        prototype: [PrototypeOverdriveVisual] = [],
-                       time: Double, reducedMotion: Bool, zoom: CGFloat, siegeAim: SiegeAimCue? = nil,
+                       time: Double, reducedMotion: Bool, zoom: CGFloat, siegeAims: [SiegeAimCue] = [],
                        warnings: GroundWarningCoverage = GroundWarningCoverage(),
                        protectedFlameArea: CGRect? = nil,
                        chassisEmitter: (String) -> CGPoint?) {
-        renderSiegeGuide(siegeAim, zoom: zoom, warnings: warnings)
+        for (slot, guide) in siegeGuides where !siegeAims.contains(where: { $0.slot == slot }) {
+            guide.isHidden = true
+        }
+        for aim in siegeAims { renderSiegeGuide(aim, zoom: zoom, warnings: warnings) }
         let visibleShots = WeaponVisualBudget.active(effects, at: time)
         var forgeJetHeads: [MountSlot: Int] = [:]
         for effect in visibleShots where effect.evolution == .forgejet && effect.kind == .beam && !effect.isThermalVent {
@@ -1130,21 +1135,11 @@ final class BattleArmoryPresentation: SKNode {
             let cryoBeam = effect.weapon == .cryo && effect.kind == .beam
             if cryoBeam && cryoTicks[effect.slot] != effect.time { return nil }
             let tint: UIColor
-            var source = effect.usesMountedOrigin && age < 0.20 ? emitter(at: effect.slot, port: effect.mountPort) : nil
-            var tips = [CGPoint]()
+            let isJet = effect.evolution == .forgejet && effect.kind == .beam && !effect.isThermalVent
+            let source = effect.usesMountedOrigin && (isJet || age < 0.20)
+                ? emitter(at: effect.slot, port: effect.mountPort) : nil
             if effect.kind == .guidance {
                 tint = .iskra(0x8CEBD9)
-            } else if effect.weapon == .trigon, case .triangle(let port) = effect.mountPort {
-                tint = switch effect.evolution {
-                case .longcurve: .iskra(0xFFC87D)
-                case .triad: .iskra(port == 1 ? 0xAA8FFB : 0x7FF0E5)
-                default: .iskra(0x7FEDED)
-                }
-                if effect.kind == .triangleLaunch || effect.kind == .triangleLatch,
-                   let dock = triangleDock(at: effect.slot, port: port) {
-                    if effect.kind == .triangleLaunch { source = dock.center }
-                    else { tips = dock.tips }
-                }
             } else {
                 let color = effect.link?.colorHex ?? effect.evolution?.definition.colorHex ?? effect.weapon.definition.colorHex
                 tint = UIColor.iskraHex(color) ?? .iskraCyan
@@ -1153,21 +1148,27 @@ final class BattleArmoryPresentation: SKNode {
             location.y += CGFloat(effect.altitude)
             var target = project(effect.target)
             target.y += CGFloat(effect.targetAltitude)
-            var pose = EffectPose(id: effect.id, kind: effect.kind, location: location,
+            // The jet is continuous through its 150 ms damage ticks. Reuse
+            // the same four layers instead of creating nodes on every tick.
+            let key = isJet ? Int.min + (MountSlot.allCases.firstIndex(of: effect.slot) ?? 0) : effect.id
+            var pose = EffectPose(id: key, kind: effect.kind, location: location,
                                   target: target, emitter: source, tint: tint, radius: effect.radius,
                                   heading: effect.heading, age: CGFloat(age / effect.duration),
-                                  visor: false, triangleTips: tips, cryoBeam: cryoBeam)
+                                  visor: false, cryoBeam: cryoBeam)
             if effect.weapon == .flamer && effect.kind == .beam {
                 pose.flame = FlameSample(age: age, emission: effect.flameEmission,
                                          thermalVentHalfAngle: effect.isThermalVent ? 0.50 : nil,
-                                         illuminatesFloor: effect.usesMountedOrigin && effect.evolution != .supernova)
+                                         illuminatesFloor: effect.usesMountedOrigin && effect.evolution != .supernova,
+                                         slot: effect.slot)
             }
             pose.weapon = effect.weapon
             pose.evolution = effect.evolution
             if let style = HeroFieldArt.Style.style(for: effect.weapon, evolution: effect.evolution,
                                                     kind: effect.kind, link: effect.link) {
                 pose.fieldArt = HeroFieldArt.Cue(style: style, age: age, duration: effect.duration,
-                                               armingDuration: effect.armingDuration, focusRadius: effect.focusRadius)
+                                               armingDuration: effect.armingDuration, focusRadius: effect.focusRadius,
+                                               evolution: effect.evolution, crowded: visibleShots.count >= 22 || effect.secondaryBurst,
+                                               secondary: effect.secondaryBurst)
             }
             pose.auxiliaryBeam = cryoBeam && !effect.usesMountedOrigin
             return pose
@@ -1285,8 +1286,10 @@ final class BattleArmoryPresentation: SKNode {
             case (.rail, .warning) where place != end, (.rail, .beam), (.rail, .impact):
                 renderRail(effect, in: nodes, zoom: zoom, time: time, reduceMotion: reducedMotion)
                 continue
-            case (.arc, .arc):
-                renderArcShot(effect, in: nodes, zoom: zoom, reduceMotion: reducedMotion)
+            case (.arc, .arc), (.volt, .arc):
+                let exposure = warnings.opacity(from: start, to: end, radius: effect.radius)
+                renderArcShot(effect, in: nodes, zoom: zoom, reduceMotion: reducedMotion,
+                              crowded: visibleShots.count >= 22, exposure: exposure)
                 continue
             case (.nanites, .beam), (.nanites, .impact):
                 guard effect.evolution == .repairSwarm else { break }
@@ -1314,7 +1317,6 @@ final class BattleArmoryPresentation: SKNode {
                 renderExpirySpark(effect, in: nodes, reduceMotion: reducedMotion)
                 continue
             case .triangleLaunch, .triangleCut, .triangleLatch:
-                renderTriangleCue(effect, in: nodes, zoom: zoom, reduceMotion: reducedMotion)
                 continue
             case .guidance:
                 path = fieldArcs(at: place, radius: CGFloat(effect.radius), segments: 4, opening: 0.45)
@@ -1383,10 +1385,15 @@ final class BattleArmoryPresentation: SKNode {
                                protectedArea: protectedFlameArea, warnings: warnings)
     }
 
-    private func renderSiegeGuide(_ aim: SiegeAimCue?, zoom: CGFloat, warnings: GroundWarningCoverage) {
-        guard let aim else {
-            siegeGuide.isHidden = true
-            return
+    private func renderSiegeGuide(_ aim: SiegeAimCue, zoom: CGFloat, warnings: GroundWarningCoverage) {
+        let siegeGuide: SKShapeNode
+        if let existing = siegeGuides[aim.slot] { siegeGuide = existing }
+        else {
+            siegeGuide = SKShapeNode()
+            siegeGuide.name = "siege-slug-sight-line"
+            siegeGuide.lineCap = .round
+            siegeGuides[aim.slot] = siegeGuide
+            groundCueLayer.addChild(siegeGuide)
         }
         let start = project(aim.origin), end = project(aim.target)
         let path = CGMutablePath()
@@ -1432,7 +1439,7 @@ final class BattleArmoryPresentation: SKNode {
             art.name = "hero-flame-stream"
             art.zPosition = 37
             addChild(art)
-            instance = FlameInstance(art: art, muzzle: effect.emitter ?? effect.location)
+            instance = FlameInstance(art: art, muzzle: effect.emitter ?? effect.location, openedAt: time - flame.age)
             flameInstances[effect.id] = instance
         }
         if let emission = flame.emission {
@@ -1471,11 +1478,12 @@ final class BattleArmoryPresentation: SKNode {
                                            reduceMotion: reduceMotion)
         } else {
             let muzzle = effect.emitter ?? instance.muzzle
-            let end = CGPoint(x: muzzle.x + effect.target.x - effect.location.x,
-                              y: muzzle.y + effect.target.y - effect.location.y)
-            instance.art.renderForgeJet(from: muzzle, to: end, radius: CGFloat(effect.radius) * 0.94,
+            let end = CGPoint(x: effect.target.x, y: effect.target.y + 8)
+            let stroke = ForgePlume.envelope(age: time - instance.openedAt, pulse: effect.age, quiet: reduceMotion)
+            instance.art.alpha = stroke.alpha
+            instance.art.renderForgeJet(from: muzzle, to: end, ground: effect.location, radius: CGFloat(effect.radius) * 0.94 * stroke.width,
                                         time: time, reduceMotion: reduceMotion, groundScale: groundScale,
-                                        heading: effect.heading)
+                                        heading: effect.heading, slot: flame.slot ?? .armR, warnings: warnings)
         }
     }
 
@@ -1614,75 +1622,38 @@ final class BattleArmoryPresentation: SKNode {
                width: 1.2 * pixel, alpha: q * 0.61, z: 0.01)
     }
 
-    private func renderArcShot(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat, reduceMotion: Bool) {
-        let axis = BeamAxis(effect.emitter ?? effect.location, effect.target)
-        guard axis.length > 1 else { return }
-        let breaker = effect.evolution == .circuitbreaker
-        let sky = effect.evolution == .stormdome && axis.start.y - axis.end.y > 44
-        let pixel = max(0.5, zoom)
-        let count = max(4, min(18, Int(ceil(axis.length / 20))))
-        let jitter: CGFloat = sky ? 22 : 8
-        func tracePoint(_ step: Int) -> CGPoint {
-            let progress = CGFloat(step) / CGFloat(count)
-            let grain = sin(CGFloat(effect.id % 251 + step * 31) * 1.783)
-            let shift = step == 0 || step == count ? 0 : grain * jitter
-            return axis.point(axis.length * progress, shift)
+    private func renderArcShot(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat,
+                               reduceMotion: Bool, crowded: Bool, exposure: CGFloat) {
+        let start = effect.emitter ?? effect.location
+        let heavy = effect.evolution == .circuitbreaker || effect.evolution == .stormdome
+        let volt = effect.weapon == .volt
+        let size: CGFloat = heavy ? 1.53 : volt ? 0.96 : 1.17
+        let pixel = min(1.48, max(0.65, zoom))
+        let trace = DischargeArt(start: start, end: effect.target, seed: effect.id, progress: effect.age,
+                                 strength: size, quiet: reduceMotion, crowded: crowded)
+        let conductor = CGMutablePath(), forks = CGMutablePath()
+        if !trace.conductor.isEmpty { conductor.addLines(between: trace.conductor) }
+        for branch in trace.forks { forks.addLines(between: branch) }
+        let energy = trace.energy * (0.50 + 0.50 * exposure)
+        let width = pixel * size * (crowded ? 0.87 : 1)
+        // The narrow white path is the actual link. Sidelight and forks give
+        // way to the warning plane without moving either end of the hit.
+        nodes.outer.blendMode = .add
+        nodes.bevel?.blendMode = .add
+        stroke(nodes.outer, path: conductor, name: "hero-arc-corona", color: effect.tint, width: width * 7.6,
+               alpha: energy * (crowded ? 0.10 : 0.18) * exposure, z: 36.99)
+        stroke(nodes.bevel, path: conductor, name: "hero-arc-channel", color: effect.tint, width: width * 3.13,
+               alpha: energy * 0.87, z: -0.01)
+        stroke(nodes.core, path: conductor, name: "hero-arc-core", color: .white, width: max(0.81 * pixel, width),
+               alpha: energy, z: 37.01)
+        if trace.contact > 0 && !reduceMotion {
+            let at = effect.target
+            let ray = (heavy ? 8 : 5) * pixel * trace.contact
+            appendLine(forks, CGPoint(x: at.x - ray, y: at.y), CGPoint(x: at.x + ray, y: at.y))
+            appendLine(forks, CGPoint(x: at.x, y: at.y - ray), CGPoint(x: at.x, y: at.y + ray))
         }
-
-        let main = CGMutablePath()
-        main.move(to: axis.start)
-        let grow = reduceMotion ? 1 : min(1, effect.age * 8 + 0.16)
-        let last = grow * CGFloat(count)
-        let complete = Int(last)
-        if complete > 0 {
-            for step in 1...complete { main.addLine(to: tracePoint(step)) }
-        }
-        if complete < count {
-            let a = tracePoint(complete)
-            let b = tracePoint(complete + 1)
-            let remainder = last - CGFloat(complete)
-            main.addLine(to: CGPoint(x: a.x + (b.x - a.x) * remainder, y: a.y + (b.y - a.y) * remainder))
-        }
-        let alpha = min(1, (1 - effect.age) * 2)
-        let width: CGFloat = breaker ? 2.1 : sky ? 1.7 : 1.3
-        stroke(nodes.outer, path: main, name: "hero-arc-channel", color: effect.tint, width: width * 1.6 * pixel,
-               alpha: alpha, z: 37)
-        stroke(nodes.core, path: main, name: "hero-arc-core", color: .white, width: width * 0.60 * pixel,
-               alpha: alpha, z: 37.01)
-
-        let branches = CGMutablePath()
-        if !reduceMotion && grow == 1 {
-            let forkCount = sky ? 2 : 1
-            for index in 0..<forkCount {
-                let step = max(1, count * (index + 2) / 5)
-                let joint = tracePoint(step)
-                let reach = CGFloat(19 + index * 6) * pixel
-                let side: CGFloat = (effect.id + index).isMultiple(of: 2) ? 1 : -1
-                let fork = BeamAxis(joint, axis.point(axis.length * CGFloat(step) / CGFloat(count) + reach, side * reach))
-                branches.move(to: joint)
-                branches.addLine(to: fork.point(fork.length * 0.37, side * 4 * pixel))
-                branches.addLine(to: fork.point(fork.length * 0.68, -side * 2 * pixel))
-                branches.addLine(to: fork.end)
-            }
-        }
-        stroke(nodes.bevel, path: branches, name: "hero-arc-branch", color: effect.tint, width: width * 0.75 * pixel,
-               alpha: alpha * 0.85, z: 0.01)
-
-        let contact = CGMutablePath()
-        if grow == 1 {
-            let reach = (2 + 7 * effect.age) * pixel
-            contact.addPath(weaponPolygon(at: axis.end, radius: reach, sides: 6))
-            if !reduceMotion {
-                for index in 0..<3 {
-                    let angle = CGFloat(effect.id % 16) * 0.37 + CGFloat(index) * 2.4
-                    let dx = cos(angle), dy = sin(angle)
-                    appendLine(contact, CGPoint(x: axis.end.x + dx * reach, y: axis.end.y + dy * reach),
-                               CGPoint(x: axis.end.x + dx * (reach + 4 * pixel), y: axis.end.y + dy * (reach + 4 * pixel)))
-                }
-            }
-        }
-        stroke(nodes.detail, path: contact, name: "hero-arc-contact", color: .iskra(0xE6F3FF),
-               width: 1.1 * pixel, alpha: alpha * 0.87, z: 0.02)
+        stroke(nodes.detail, path: forks, name: "hero-arc-forks", color: effect.tint, width: 1.1 * pixel,
+               alpha: min(1, energy * 1.15) * exposure, z: 0.01)
     }
 
     private func renderThunderclap(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat,
@@ -2078,80 +2049,6 @@ final class BattleArmoryPresentation: SKNode {
         return path
     }
 
-    private func renderTriangleCue(_ effect: EffectPose, in nodes: EffectNodes, zoom: CGFloat, reduceMotion: Bool) {
-        let main = CGMutablePath()
-        let detail = CGMutablePath()
-        let forward = CGPoint(x: cos(effect.heading), y: sin(effect.heading) * groundScale)
-        let sideways = CGPoint(x: -sin(effect.heading), y: cos(effect.heading) * groundScale)
-        let width: CGFloat
-        func stroke(_ path: CGMutablePath, from: CGPoint, to: CGPoint) {
-            path.move(to: from)
-            path.addLine(to: to)
-        }
-        func offset(_ point: CGPoint, by vector: CGPoint, distance: CGFloat) -> CGPoint {
-            CGPoint(x: point.x + vector.x * distance, y: point.y + vector.y * distance)
-        }
-
-        switch effect.kind {
-        case .triangleLaunch:
-            let origin = effect.emitter ?? effect.location
-            let length = reduceMotion ? 8 : CGFloat(effect.radius)
-            for side: CGFloat in [-1, 1] {
-                let start = offset(origin, by: sideways, distance: 3.7 * side)
-                stroke(main, from: start, to: offset(start, by: forward, distance: length))
-                stroke(detail, from: start, to: offset(start, by: forward, distance: length))
-            }
-            width = 1.25
-        case .triangleCut:
-            let center = effect.location
-            let span = reduceMotion ? 6.5 : CGFloat(effect.radius)
-            let left = offset(center, by: sideways, distance: -span)
-            let right = offset(center, by: sideways, distance: span)
-            stroke(main, from: left, to: right)
-            stroke(detail, from: left, to: right)
-            if !reduceMotion {
-                let leading = offset(center, by: forward, distance: span)
-                stroke(detail, from: offset(leading, by: sideways, distance: -span * 0.45),
-                       to: offset(leading, by: sideways, distance: span * 0.45))
-            }
-            width = effect.radius > 13 ? 2.4 : 1.8
-        case .triangleLatch:
-            guard effect.triangleTips.count == 3 else { return }
-            let left = effect.triangleTips[1]
-            let right = effect.triangleTips[2]
-            let leading = CGPoint(x: right.x - left.x, y: right.y - left.y)
-            let fromLeft = offset(left, by: leading, distance: 0.28)
-            let fromRight = offset(right, by: leading, distance: -0.28)
-            stroke(main, from: left, to: fromLeft)
-            stroke(main, from: right, to: fromRight)
-            stroke(detail, from: left, to: fromLeft)
-            stroke(detail, from: right, to: fromRight)
-            if !reduceMotion && effect.age < 0.69 {
-                let center = offset(left, by: leading, distance: 0.5)
-                let spark = muzzleStar(at: center, heading: effect.heading, reach: 4.5)
-                detail.addPath(spark)
-            }
-            width = 1.35
-        default:
-            return
-        }
-
-        let q = 1 - effect.age
-        let fit = max(0.75, min(1.45, zoom))
-        nodes.outer.path = main
-        nodes.outer.strokeColor = effect.tint
-        nodes.outer.lineWidth = width * (0.4 + 0.6 * q) * 2.2 * fit
-        nodes.outer.alpha = q * 0.72
-        nodes.outer.lineCap = .round
-        nodes.outer.zPosition = 37
-        nodes.core.path = detail
-        nodes.core.strokeColor = .white
-        nodes.core.lineWidth = width * q * 0.7 * fit
-        nodes.core.alpha = q
-        nodes.core.lineCap = .round
-        nodes.core.zPosition = 37.01
-    }
-
     private func renderMuzzle(_ effect: EffectPose, in nodes: EffectNodes, reduceMotion: Bool) -> Bool {
         guard let weapon = effect.weapon, effect.kind == .shot else { return false }
         let seconds = effect.age * 0.13
@@ -2187,7 +2084,7 @@ final class BattleArmoryPresentation: SKNode {
         }
         switch weapon {
         case .blaster, .cannon:
-            let size: CGFloat = weapon == .cannon ? 5.7 : effect.evolution == .needleline ? 3.3 : 4.2
+            let size: CGFloat = weapon == .cannon ? 6.1 : effect.evolution == .needleline ? 4.1 : 4.85
             if effect.evolution != .annihilator, weapon != .cannon || !reduceMotion {
                 let span = flashSize(size, lifetime: 0.09)
                 if span > 0 {
@@ -2198,12 +2095,29 @@ final class BattleArmoryPresentation: SKNode {
                 if weapon == .cannon { particles(2, speed: 112, lifetime: 0.08, spread: 0.27, direction: 0) }
             }
         case .beltgun:
-            particles(1, speed: 95, lifetime: 0.056, spread: 0.18, direction: 0)
+            let size = flashSize(reduceMotion ? 1.95 : 3.37, lifetime: 0.069)
+            if size > 0 {
+                facet(outer, [(-0.2,0), (0.52,0.68), (0.85,0.27), (3.45,0),
+                              (0.85,-0.27), (0.52,-0.68)], scale: size)
+                facet(center, [(0,0), (0.63,0.24), (2.31,0), (0.63,-0.24)], scale: size)
+            }
+            particles(2, speed: 154, lifetime: 0.07, spread: 0.59, direction: 0)
+        case .volt:
+            let size = flashSize(effect.evolution == .longcurve ? 5.2 : 3.8, lifetime: 0.117)
+            if size > 0 {
+                for side: CGFloat in [-1, 1] {
+                    facet(outer, [(-0.25, side * 0.44), (1.25, side * 0.83), (0.8, side * 0.4),
+                                  (2.55,0), (0.28, side * 0.13)], scale: size)
+                }
+                facet(center, [(-0.24,0), (0.68,0.36), (2.26,0), (0.68,-0.36)], scale: size)
+            }
+            particles(3, speed: 118, lifetime: 0.104, spread: 1.08, direction: 0)
         default:
             return false
         }
         let label = "hero-\(weapon.rawValue)-muzzle"
         nodes.outer.name = label
+        nodes.outer.blendMode = .add
         nodes.outer.path = outer
         nodes.outer.fillColor = tint.withAlphaComponent(0.9)
         nodes.outer.strokeColor = tint
@@ -2297,7 +2211,7 @@ final class BattleArmoryPresentation: SKNode {
 final class HeroFieldArt: SKNode {
     enum Style {
         case mine(trail: Bool), bomblet, fire, burst, gravityCollapse
-        case cannonBurst, missileBurst, mineBurst
+        case cannonBurst, missileBurst, mineBurst, plasmaBurst
         case grenadeLob, grenadeTarget, grenadeBurst
         case lanceTarget
         case gravity(anchored: Bool, moving: Bool), gravitySeed(anchored: Bool)
@@ -2320,6 +2234,7 @@ final class HeroFieldArt: SKNode {
             case (.rail, .warning) where evolution == .lance: return .lanceTarget
             case (.grenadeLauncher, .warning) where evolution == .pinpoint: return .grenadeTarget
             case (.grenadeLauncher, .blast): return .grenadeBurst
+            case (.blaster, .blast) where evolution == .annihilator: return .plasmaBurst
             case (.cannon, .blast): return .cannonBurst
             case (.missiles, .blast): return .missileBurst
             case (.mines, .blast): return .mineBurst
@@ -2344,6 +2259,9 @@ final class HeroFieldArt: SKNode {
         let duration: Double
         let armingDuration: Double?
         var focusRadius: Double? = nil
+        var evolution: EvolutionID? = nil
+        var crowded = false
+        var secondary = false
     }
 
     private let bed = SKShapeNode()
@@ -2413,9 +2331,33 @@ final class HeroFieldArt: SKNode {
                 paint(bed, boundary, stroke: .iskra(0x301C22).withAlphaComponent(0.73 * fade), width: 3 * pixel)
                 paint(rim, boundary, stroke: .iskra(0xFFE2B5).withAlphaComponent(fade), width: 1.55 * pixel)
             }
+        case .plasmaBurst:
+            let impact = PlasmaBurst(center: origin, radius: range, floor: groundScale, progress: progress,
+                                     seed: id, quiet: reduceMotion, crowded: cue.crowded)
+            let boundary = ellipse(at: origin, radius: impact.wave, floor: groundScale)
+            let halo = impact.fade * (cue.secondary ? 0.41 : 1)
+            let blue = UIColor.iskra(0x49CFFF), white = UIColor.iskra(0xD6FCFF)
+            paint(bed, boundary, stroke: blue.withAlphaComponent(0.27 * halo), width: 3.6 * pixel)
+            paint(rim, boundary, stroke: white.withAlphaComponent(0.86 * halo), width: 1.15 * pixel)
+            if !impact.facets.isEmpty {
+                let bright = CGMutablePath(), cool = CGMutablePath()
+                for shard in impact.facets {
+                    bright.move(to: shard.foot)
+                    bright.addLine(to: shard.left)
+                    bright.addLine(to: shard.crest)
+                    bright.closeSubpath()
+                    cool.move(to: shard.foot)
+                    cool.addLine(to: shard.right)
+                    cool.addLine(to: shard.crest)
+                    cool.closeSubpath()
+                }
+                paint(near, bright, fill: white.withAlphaComponent(impact.fade))
+                paint(far, cool, fill: blue.withAlphaComponent(impact.fade))
+            }
         case .missileBurst:
             drawMissileBurst(at: origin, radius: range, floor: groundScale, pixel: pixel, tint: tint,
-                             life: progress, seed: id, animated: !reduceMotion)
+                             life: progress, seed: id, animated: !reduceMotion, evolution: cue.evolution,
+                             crowded: cue.crowded, secondary: cue.secondary)
         case .mineBurst:
             drawMineBurst(at: origin, radius: range, floor: groundScale, pixel: pixel, tint: tint,
                           life: progress, animated: !reduceMotion)
@@ -2807,18 +2749,43 @@ final class HeroFieldArt: SKNode {
     }
 
     private func drawMissileBurst(at center: CGPoint, radius: CGFloat, floor: CGFloat, pixel: CGFloat, tint: UIColor,
-                                  life: CGFloat, seed: Int, animated: Bool) {
-        let fade = 1 - life
-        paint(rim, ellipse(at: center, radius: radius, floor: floor),
-              stroke: tint.withAlphaComponent(0.78 * fade), width: 1.4 * pixel)
-
+                                  life: CGFloat, seed: Int, animated: Bool, evolution: EvolutionID?, crowded: Bool, secondary: Bool) {
+        let bloom = RocketBloom(center: center, radius: radius, floor: floor, seed: seed, progress: life,
+                                evolution: evolution, quiet: !animated, crowded: crowded)
+        let fade = max(0, 1 - life * (secondary ? 2.67 : 1.65))
+        let gold = UIColor.iskra(bloom.mainTint)
+        let second = UIColor.iskra(bloom.secondTint)
+        let primary = CGMutablePath(), delayed = CGMutablePath(), tips = CGMutablePath()
+        for star in bloom.stars {
+            let line = star.delayed ? delayed : primary
+            line.move(to: star.tail)
+            line.addQuadCurve(to: star.head, control: star.middle)
+            let r = (star.delayed ? 0.92 : 1.2) * pixel
+            let p = star.head
+            tips.move(to: CGPoint(x: p.x-r, y: p.y))
+            tips.addLine(to: CGPoint(x: p.x, y: p.y+r*1.35))
+            tips.addLine(to: CGPoint(x: p.x+r, y: p.y))
+            tips.addLine(to: CGPoint(x: p.x, y: p.y-r*1.35))
+            tips.closeSubpath()
+        }
+        // Three paths regardless of star count. The warning mask attenuates
+        // the crown, including its white tips, before reducing the hot core.
+        paint(bed, ellipse(at: center, radius: radius, floor: floor),
+              stroke: tint.withAlphaComponent((secondary ? 0.18 : 0.51) * fade), width: 1.23 * pixel)
+        rim.blendMode = .add
+        far.blendMode = .add
+        near.blendMode = .add
+        paint(rim, primary, stroke: gold.withAlphaComponent(0.91 * bloom.alpha), width: 1.51 * pixel)
+        paint(far, delayed, stroke: second.withAlphaComponent(0.94 * bloom.alpha), width: 1.29 * pixel)
+        paint(near, tips, fill: UIColor.white.withAlphaComponent(bloom.alpha))
         // Three faceted lobes share one path per material. Heat retreats from their top faces first.
         let shells = CGMutablePath(), faces = CGMutablePath(), cores = CGMutablePath()
         let rise = animated ? 1 - fade * fade : 0.52
-        let scale = animated ? min(0.45 + life * 4, 1.10 - life * 0.66) : 0.72
+        let scale: CGFloat = (animated ? min(0.45 + life * 4, 1.10 - life * 0.66) : 0.72) * (secondary ? 0.72 : 1)
         let highSide: CGFloat = seed.isMultiple(of: 2) ? 1 : -1
         for side: CGFloat in [-1, 0, 1] {
             let main = side == 0
+            if !main && secondary { continue }
             let lift = main ? 0.12 + rise * 0.32 : 0.04 + rise * 0.17
             let x = center.x + side * radius * (0.18 + rise * 0.29)
             let y = center.y + radius * (lift + highSide * side * 0.14 * floor)
@@ -2835,7 +2802,7 @@ final class HeroFieldArt: SKNode {
         paint(body, shells, fill: .iskra(0xC44321).withAlphaComponent(0.92 * fade),
               stroke: .iskra(0x55201D).withAlphaComponent(0.77 * fade), width: pixel)
         paint(face, faces, fill: .iskra(0xFFA43F).withAlphaComponent(fade))
-        paint(hot, cores, fill: .iskra(0xFFF1B6).withAlphaComponent(max(0, 1 - life * 1.8)))
+        paint(hot, cores, fill: .iskra(0xFFF1B6).withAlphaComponent(bloom.flash))
     }
 
     private func drawBurst(at center: CGPoint, radius: CGFloat, floor: CGFloat, pixel: CGFloat, tint: UIColor,

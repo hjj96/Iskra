@@ -58,7 +58,7 @@ final class WorkshopBlueprintTests: XCTestCase {
             (#"{"base":"prototype","parts":{},"slots":{}}"#, .unreadable),
             (#"{"base":"iskra","parts":{"head":{"rank":6}},"slots":{}}"#, .unsupportedPart),
             (#"{"base":"iskra","parts":{},"slots":{"armL":{"id":"missiles","fieldMount":true}}}"#, .unsupportedWeapon),
-            (#"{"base":"iskra","parts":{},"slots":{"armL":{"id":"blaster"},"armR":{"id":"blaster"}}}"#, .duplicateWeapon),
+            (#"{"base":"iskra","parts":{},"slots":{"armL":{"id":"blaster"},"armR":{"id":"blaster"}},"mountOrder":["armL","armL"]}"#, .unsupportedWeapon),
             (String(repeating: "A", count: WorkshopBlueprintExchange.maxInputBytes + 1), .oversized),
         ]
         for (code, expected) in failures {

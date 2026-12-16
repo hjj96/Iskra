@@ -13,7 +13,7 @@ final class WorkshopReadyBuildTests: XCTestCase {
             (.legs, .g, .back, .nanites, .hive),
             (.core, .b, .armL, .flamer, .rust),
             (.core, .c, .chest, .shock, .cryo),
-            (.legs, .f, .armR, .trigon, .neon),
+            (.legs, .f, .armR, .volt, .neon),
         ]
         for (build, (part, branch, slot, weapon, map)) in zip(catalog, signatures) {
             let blueprint = build.blueprint

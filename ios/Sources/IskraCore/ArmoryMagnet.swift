@@ -49,7 +49,7 @@ extension Battle {
         }
 
         guard state.cooldown <= 0 else { return }
-        let eligible = magnetCandidates(within: range, groundOnly: isLinear, excluding: airliftedMagnetUnits)
+        let eligible = magnetCandidates(within: range, groundOnly: isLinear, excluding: magnetizedRaidUnits)
         let count = isLinear ? 1 : Int(stats.number("amount", default: 1))
         state.held = eligible.prefix(count).map { units[$0].id }
         guard !state.held.isEmpty else {
@@ -73,7 +73,7 @@ extension Battle {
             state.aim = BattlePoint(x: 1, y: 0)
         }
         var orbital = held
-        let inFlight = airliftedMagnetUnits
+        let inFlight = magnetizedRaidUnits
         if state.pulse <= 0, orbital.count < Int(stats.number("amount")) {
             state.pulse = 0.18
             let unavailable = Set(state.held).union(inFlight)

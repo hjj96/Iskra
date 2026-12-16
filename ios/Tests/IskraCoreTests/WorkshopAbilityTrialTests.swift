@@ -18,11 +18,11 @@ final class WorkshopAbilityTrialTests: XCTestCase {
         XCTAssertEqual(grenade.loadout[.armR]?.evolution, .barrage)
         XCTAssertEqual(grenade.loadout[.armR]?.level, 8)
 
-        let boomerang = WorkshopAbilityTrial.boomerang.blueprint
-        XCTAssertEqual(boomerang.name, "Обратный ход")
-        XCTAssertTrue(boomerang.chassis.hasBranch(.legs, .e, minimumRank: 4))
-        XCTAssertEqual(boomerang.loadout[.armR]?.evolution, .triad)
-        XCTAssertEqual(boomerang.loadout[.armR]?.level, 8)
+        let storm = WorkshopAbilityTrial.twinVolt.blueprint
+        XCTAssertEqual(storm.name, "Шторм")
+        XCTAssertTrue(storm.chassis.hasBranch(.legs, .e, minimumRank: 4))
+        XCTAssertEqual(storm.loadout[.armR]?.evolution, .triad)
+        XCTAssertEqual(storm.loadout[.armR]?.level, 8)
 
         let guardPreset = WorkshopAbilityTrial.projectileGuard.blueprint
         XCTAssertEqual(guardPreset.chassis.totalRanks, 0)
@@ -30,18 +30,20 @@ final class WorkshopAbilityTrialTests: XCTestCase {
         XCTAssertEqual(guardPreset.loadout[.chest]?.level, 7)
         XCTAssertNil(guardPreset.loadout[.chest]?.evolution)
         XCTAssertEqual(WorkshopPracticeScenario.allCases, [.swarm, .air, .target, .boss, .crossfire, .twins, .breaker])
-        XCTAssertEqual(Set(WorkshopAbilityTrial.allCases.map { $0.blueprint.id }).count, 4)
+        XCTAssertEqual(Set(WorkshopAbilityTrial.allCases.map { $0.blueprint.id }).count, 8)
     }
 
     func testAbilityPracticeUsesFixedPresetAndSeedOverCallerOptions() {
-        let normal = Battle(seed: 1, startingAbilityTrial: .boomerang)
+        let normal = Battle(seed: 1, startingAbilityTrial: .twinVolt)
         let supplied = Battle(map: .hive, robot: .omega, seed: 777, startingLoadout: RobotLoadout(),
                               permanentUpgrades: PermanentBonuses(upgrades: [.hp: 5, .od: 3]),
                               startingChassis: ChassisBuild(robot: .omega), startingPracticeScenario: .boss,
-                              startingBuildGoal: .weapon(.cannon), startingAbilityTrial: .boomerang)
+                              startingBuildGoal: .weapon(.cannon), startingAbilityTrial: .twinVolt)
         XCTAssertEqual(normal.snapshot, supplied.snapshot)
         XCTAssertEqual(supplied.snapshot.enemies.map(\.position), [
-            Vector2(x: 154, y: -54), Vector2(x: -132, y: 78), Vector2(x: 192, y: 120),
+            Vector2(x: 137, y: -18), Vector2(x: 177, y: -61), Vector2(x: 186, y: -8),
+            Vector2(x: 226, y: -40), Vector2(x: 149, y: 78), Vector2(x: 182, y: 45),
+            Vector2(x: 228, y: 70), Vector2(x: 192, y: 120),
         ])
         for _ in 0..<90 {
             step(normal, movement: Vector2(y: 0.6))
@@ -95,20 +97,67 @@ final class WorkshopAbilityTrialTests: XCTestCase {
         XCTAssertEqual(result.abilityTrial, WorkshopAbilityTrialResult(trial: .grenade, didDemonstrate: true))
     }
 
-    func testBoomerangReceiptRequiresAnActualCatchAtTheMovedDock() {
-        let battle = Battle(seed: 1, startingAbilityTrial: .boomerang)
-        advance(battle, through: 0.4)
-        XCTAssertTrue(battle.snapshot.projectiles.contains { $0.triangleFlight?.phase == .outbound })
+    func testStormDemonstrationWaitsForContactAndJumpsBetweenTargets() {
+        let battle = Battle(seed: 1, startingAbilityTrial: .twinVolt)
+        advance(battle, through: 0.245)
+        XCTAssertEqual(battle.snapshot.projectiles.filter { $0.style == .bolt }.count, 3)
         XCTAssertEqual(battle.snapshot.abilityTrial?.didDemonstrate, false)
-        var sawReturning = false
-        for _ in 0..<170 {
+        var arcs = 0
+        for _ in 0..<90 {
             step(battle, movement: Vector2(y: 1))
-            sawReturning = sawReturning || battle.snapshot.projectiles.contains { $0.triangleFlight?.phase == .returning }
-            if battle.snapshot.abilityTrial?.didDemonstrate == true { break }
+            XCTAssertFalse(battle.snapshot.projectiles.contains { $0.triangleFlight != nil || $0.style == .triangle })
+            arcs = max(arcs, battle.snapshot.weaponEffects.filter { $0.weapon == .volt && $0.kind == .arc }.count)
         }
-        XCTAssertTrue(sawReturning)
-        XCTAssertGreaterThan(battle.position.y, 0)
+        XCTAssertGreaterThanOrEqual(arcs, 2)
         XCTAssertEqual(battle.snapshot.abilityTrial?.didDemonstrate, true)
+    }
+
+    func testAllShowcaseBatteriesProveEachMountAndKeepCampaignRewardsOut() throws {
+        for trial in WorkshopAbilityTrial.batteries {
+            let game = Battle(seed: 273, startingAbilityTrial: trial)
+            let initial = try XCTUnwrap(game.snapshot.loadout)
+            XCTAssertEqual(initial, trial.blueprint.loadout)
+            XCTAssertEqual(initial.weapons.count, trial == .cyclone ? 4 : 2)
+            XCTAssertEqual(Set(initial.weapons.map(\.weapon)).count, 1)
+            XCTAssertFalse(try XCTUnwrap(game.snapshot.abilityTrial).didDemonstrate)
+            advance(game, through: 0.24)
+            XCTAssertFalse(try XCTUnwrap(game.snapshot.abilityTrial).didDemonstrate)
+            advance(game, through: 4.5)
+            XCTAssertTrue(try XCTUnwrap(game.snapshot.abilityTrial).didDemonstrate, trial.rawValue)
+            advance(game, through: 30)
+            let result = try XCTUnwrap(game.snapshot.result)
+            XCTAssertEqual(result.scrap, 0)
+            XCTAssertEqual(result.abilityTrial, .init(trial: trial, didDemonstrate: true))
+        }
+    }
+
+    func testPairedTrialsAdvanceWithoutLongGapsAndExposeDistinctFrames() {
+        var shapes = Set<String>()
+        for trial in WorkshopAbilityTrial.batteries {
+            let frame = trial.blueprint.chassis
+            let key = [ChassisPart.core, .legs].map { part in
+                String(describing: frame[part])
+            }.joined(separator: "+")
+            XCTAssertTrue(shapes.insert(key).inserted, trial.rawValue)
+            let game = Battle(seed: 55, startingAbilityTrial: trial)
+            var quietFrames = 0, longestRest = 0
+            var seen = Set<Int>()
+            for _ in 0..<900 {
+                game.step(seconds: 1.0 / 30, movement: .zero)
+                let snapshot = game.snapshot
+                if snapshot.result != nil { break }
+                seen.formUnion(snapshot.enemies.map(\.id))
+                if snapshot.enemies.isEmpty {
+                    quietFrames += 1
+                } else {
+                    longestRest = max(longestRest, quietFrames)
+                    quietFrames = 0
+                }
+            }
+            XCTAssertLessThanOrEqual(longestRest, 18, trial.rawValue)
+            XCTAssertGreaterThan(seen.count, 40, trial.rawValue)
+            XCTAssertNotNil(game.snapshot.result, trial.rawValue)
+        }
     }
 
     func testGuardTrialInterceptsTheAuthoredCrossfireNeedleAndCanBeWithdrawn() throws {

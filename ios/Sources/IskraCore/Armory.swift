@@ -143,7 +143,7 @@ public struct EquippedWeapon: Identifiable, Codable, Equatable, Sendable {
     public let evolution: EvolutionID?
     public let variant: String?
 
-    public var id: WeaponID { weapon }
+    public var id: MountSlot { slot }
     public var stage: Int { evolution == nil ? Armory.stage(at: level) : 4 }
     public var displayName: String { evolution?.displayName ?? weapon.displayName }
     public var colorHex: String { evolution?.colorHex ?? weapon.colorHex }
@@ -232,8 +232,8 @@ public struct RobotLoadout: Codable, Equatable, Sendable {
     }
 
     public init?(weapons: [EquippedWeapon]) {
-        guard Set(weapons.map(\.slot)).count == weapons.count,
-              Set(weapons.map(\.weapon)).count == weapons.count else { return nil }
+        guard weapons.count <= MountSlot.allCases.count,
+              Set(weapons.map(\.slot)).count == weapons.count else { return nil }
         self.weapons = weapons
     }
 
@@ -241,7 +241,7 @@ public struct RobotLoadout: Codable, Equatable, Sendable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         let weapons = try values.decode([EquippedWeapon].self, forKey: .weapons)
         guard let loadout = Self(weapons: weapons) else {
-            throw DecodingError.dataCorruptedError(forKey: .weapons, in: values, debugDescription: "Duplicate weapon family or mount")
+            throw DecodingError.dataCorruptedError(forKey: .weapons, in: values, debugDescription: "Duplicate mount")
         }
         self = loadout
     }
@@ -253,14 +253,48 @@ public struct RobotLoadout: Codable, Equatable, Sendable {
     public subscript(slot: MountSlot) -> EquippedWeapon? { weapons.first { $0.slot == slot } }
     public subscript(weapon: WeaponID) -> EquippedWeapon? { weapons.first { $0.weapon == weapon } }
 
+    /// Family queries are useful for recipes and links. Mutations need one
+    /// unambiguous mount, even if the two parts have identical stats.
+    public func strongest(_ weapon: WeaponID) -> EquippedWeapon? {
+        var best: EquippedWeapon?
+        for mount in weapons where mount.weapon == weapon {
+            if let best, best.evolution != nil || (mount.evolution == nil && best.level >= mount.level) { continue }
+            best = mount
+        }
+        return best
+    }
+
+    /// A recipe follows the nearest unfinished copy. One evolved copy must
+    /// never hide a second one that can take a different path.
+    func nextMount(for weapon: WeaponID) -> EquippedWeapon? {
+        var next: EquippedWeapon?
+        for mount in weapons where mount.weapon == weapon && mount.evolution == nil {
+            if let next, next.level >= mount.level { continue }
+            next = mount
+        }
+        return next
+    }
+
+    public func singleMount(of weapon: WeaponID) -> EquippedWeapon? {
+        guard let first = self[weapon], !weapons.contains(where: {
+            $0.weapon == weapon && $0.slot != first.slot
+        }) else { return nil }
+        return first
+    }
+
+    public func resolved(_ weapon: WeaponID, at slot: MountSlot?) -> EquippedWeapon? {
+        guard let slot else { return singleMount(of: weapon) }
+        guard let item = self[slot], item.weapon == weapon else { return nil }
+        return item
+    }
+
     public func firstAvailableSlot(for weapon: WeaponID) -> MountSlot? {
-        guard self[weapon] == nil else { return nil }
-        return weapon.preferredSlots.first { self[$0] == nil }
+        weapon.preferredSlots.first { self[$0] == nil }
     }
 
     @discardableResult
     public mutating func equip(_ weapon: WeaponID, in slot: MountSlot? = nil, level: Int = 1) -> Bool {
-        guard self[weapon] == nil, let slot = slot ?? firstAvailableSlot(for: weapon), self[slot] == nil,
+        guard let slot = slot ?? firstAvailableSlot(for: weapon), self[slot] == nil,
               let fitted = EquippedWeapon(weapon: weapon, slot: slot, level: level) else { return false }
         weapons.append(fitted)
         return true
@@ -272,10 +306,11 @@ public struct RobotLoadout: Codable, Equatable, Sendable {
     }
 
     @discardableResult
-    public mutating func rankUp(_ weapon: WeaponID, progression: ArmoryProgression) -> Bool {
-        guard let index = weapons.firstIndex(where: { $0.weapon == weapon }),
-              weapons[index].evolution == nil, weapons[index].level < progression.levelLimit else { return false }
-        let current = weapons[index]
+    public mutating func rankUp(_ weapon: WeaponID, at slot: MountSlot? = nil,
+                                progression: ArmoryProgression) -> Bool {
+        guard let current = resolved(weapon, at: slot), current.evolution == nil,
+              current.level < progression.levelLimit,
+              let index = weapons.firstIndex(where: { $0.slot == current.slot }) else { return false }
         guard let upgraded = EquippedWeapon(weapon: weapon, slot: current.slot, level: current.level + 1, variant: current.variant) else {
             return false
         }
@@ -290,10 +325,10 @@ public struct RobotLoadout: Codable, Equatable, Sendable {
     }
 
     public func eligibleEvolutions(
-        of weapon: WeaponID, catalystRanks: [WeaponCatalyst: Int], progression: ArmoryProgression
+        of weapon: WeaponID, at slot: MountSlot? = nil, catalystRanks: [WeaponCatalyst: Int], progression: ArmoryProgression
     ) -> [EvolutionID] {
         let campaign = progression == .campaign
-        guard let current = self[weapon], current.evolution == nil,
+        guard let current = resolved(weapon, at: slot), current.evolution == nil,
               progression.permits(weapon), current.level >= progression.levelLimit,
               weapon.catalysts(campaign: campaign).contains(where: { catalystRanks[$0, default: 0] >= Armory.catalystRank }) else {
             return []
@@ -310,11 +345,12 @@ public struct RobotLoadout: Codable, Equatable, Sendable {
 
     @discardableResult
     public mutating func evolve(
-        _ weapon: WeaponID, into evolution: EvolutionID, catalystRanks: [WeaponCatalyst: Int], progression: ArmoryProgression
+        _ weapon: WeaponID, at slot: MountSlot? = nil, into evolution: EvolutionID,
+        catalystRanks: [WeaponCatalyst: Int], progression: ArmoryProgression
     ) -> Bool {
-        guard eligibleEvolutions(of: weapon, catalystRanks: catalystRanks, progression: progression).contains(evolution),
-              let index = weapons.firstIndex(where: { $0.weapon == weapon }) else { return false }
-        let current = weapons[index]
+        guard eligibleEvolutions(of: weapon, at: slot, catalystRanks: catalystRanks, progression: progression).contains(evolution),
+              let current = resolved(weapon, at: slot),
+              let index = weapons.firstIndex(where: { $0.slot == current.slot }) else { return false }
         guard let evolved = EquippedWeapon(
             weapon: weapon, slot: current.slot, level: progression.levelLimit,
             evolution: evolution, variant: current.variant
@@ -326,49 +362,56 @@ public struct RobotLoadout: Codable, Equatable, Sendable {
     }
 
     public func compatibleMoves(for weapon: WeaponID) -> [MountSlot] {
-        guard let current = self[weapon] else { return [] }
-        return weapon.preferredSlots.filter { slot in
-            slot != current.slot && (self[slot]?.weapon.canMount(in: current.slot) ?? true)
+        guard let current = singleMount(of: weapon) else { return [] }
+        return compatibleMoves(from: current.slot)
+    }
+
+    public func compatibleMoves(from origin: MountSlot) -> [MountSlot] {
+        guard let current = self[origin] else { return [] }
+        return current.weapon.preferredSlots.filter { slot in
+            guard slot != origin else { return false }
+            guard let other = self[slot] else { return true }
+            return other.weapon.canMount(in: origin) && current.remounted(in: slot) != other
         }
     }
 
     @discardableResult
     public mutating func move(_ weapon: WeaponID, to slot: MountSlot) -> Bool {
-        guard compatibleMoves(for: weapon).contains(slot),
-              let index = weapons.firstIndex(where: { $0.weapon == weapon }) else { return false }
-        let current = weapons[index]
-        guard let moved = current.remounted(in: slot) else { return false }
-        if let otherIndex = weapons.firstIndex(where: { $0.slot == slot }) {
-            let other = weapons[otherIndex]
-            guard let swapped = other.remounted(in: current.slot) else { return false }
-            weapons[otherIndex] = swapped
+        guard let current = singleMount(of: weapon) else { return false }
+        return move(from: current.slot, to: slot)
+    }
+
+    @discardableResult
+    public mutating func move(from origin: MountSlot, to slot: MountSlot) -> Bool {
+        guard compatibleMoves(from: origin).contains(slot),
+              let index = weapons.firstIndex(where: { $0.slot == origin }),
+              let moved = weapons[index].remounted(in: slot) else { return false }
+        if let other = weapons.firstIndex(where: { $0.slot == slot }) {
+            guard let swapped = weapons[other].remounted(in: origin) else { return false }
+            weapons[other] = swapped
         }
         weapons[index] = moved
         return true
     }
 
-    /// Preview only. The workshop must show any displaced module before committing the fit.
-    /// In-run moves still use `move`, which never removes a module.
+    /// A preview edits exactly one socket. An identical item elsewhere is a
+    /// donor for the preview, never an implicit move or swap.
     public func workshopFit(_ mount: EquippedWeapon) -> (loadout: Self, displaced: EquippedWeapon?) {
         var result = self
-        if let source = self[mount.weapon], source.slot != mount.slot {
-            _ = result.move(mount.weapon, to: mount.slot)
-        }
-        let displaced = result[mount.slot].flatMap { $0.weapon == mount.weapon ? nil : $0 }
-        if let displaced { result.remove(displaced.weapon) }
-        if let index = result.weapons.firstIndex(where: { $0.weapon == mount.weapon }) {
+        if let index = weapons.firstIndex(where: { $0.slot == mount.slot }) {
+            let previous = weapons[index]
             result.weapons[index] = mount
-        } else {
-            result.weapons.append(mount)
+            return (result, previous.weapon == mount.weapon ? nil : previous)
         }
-        return (result, displaced)
+        result.weapons.append(mount)
+        return (result, nil)
     }
 
     @discardableResult
-    public mutating func setVariant(_ variant: String?, for weapon: WeaponID) -> Bool {
-        guard let index = weapons.firstIndex(where: { $0.weapon == weapon }) else { return false }
-        let current = weapons[index]
-        guard let installed = EquippedWeapon(weapon: weapon, slot: current.slot, level: current.level, evolution: current.evolution, variant: variant) else {
+    public mutating func setVariant(_ variant: String?, for weapon: WeaponID, at slot: MountSlot? = nil) -> Bool {
+        guard let current = resolved(weapon, at: slot),
+              let index = weapons.firstIndex(where: { $0.slot == current.slot }),
+              let installed = EquippedWeapon(weapon: weapon, slot: current.slot, level: current.level, evolution: current.evolution, variant: variant) else {
             return false
         }
         weapons[index] = installed
@@ -377,7 +420,13 @@ public struct RobotLoadout: Codable, Equatable, Sendable {
 
     @discardableResult
     public mutating func remove(_ weapon: WeaponID) -> Bool {
-        guard let index = weapons.firstIndex(where: { $0.weapon == weapon }) else { return false }
+        guard let current = singleMount(of: weapon) else { return false }
+        return remove(at: current.slot)
+    }
+
+    @discardableResult
+    public mutating func remove(at slot: MountSlot) -> Bool {
+        guard let index = weapons.firstIndex(where: { $0.slot == slot }) else { return false }
         weapons.remove(at: index)
         return true
     }

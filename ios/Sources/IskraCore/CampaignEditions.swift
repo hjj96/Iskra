@@ -90,11 +90,13 @@ public struct CampaignEditions: Equatable, Sendable {
               let candidate = candidates(for: reserve.rarity, source: reserve.source, weapons: weapons, chassis: chassis)
                 .first(where: { $0.offer.group == offer.group }) else { return nil }
         switch candidate.target {
-        case .weapon(let id):
-            let current = weapons[id]?.variantDefinition.map {
+        case .weapon(let mount):
+            let current = mount.variantDefinition.map {
                 CampaignEditionDetails(name: $0.name, gain: $0.gain, cost: $0.cost, rarity: $0.rarity)
             }
-            return CampaignEditionComparison(equipmentName: id.displayName, current: current, found: offer)
+            let name = weapons.singleMount(of: mount.weapon) == nil
+                ? mount.weapon.displayName + " · " + mount.slot.displayName : mount.weapon.displayName
+            return CampaignEditionComparison(equipmentName: name, current: current, found: offer)
         case .module(let module):
             let current = module.edition.map {
                 CampaignEditionDetails(name: $0.name, gain: $0.gain, cost: $0.cost, rarity: $0.rarity)
@@ -106,7 +108,7 @@ public struct CampaignEditions: Equatable, Sendable {
 
     private struct Candidate {
         enum Target {
-            case weapon(WeaponID)
+            case weapon(EquippedWeapon)
             case module(ChassisModule)
         }
 
@@ -129,7 +131,7 @@ public struct CampaignEditions: Equatable, Sendable {
                   mount.variant != edition.id else { return nil }
             let offer = CampaignEditionFind(group: group, edition: edition.id, name: edition.name,
                                             gain: edition.gain, cost: edition.cost, rarity: rarity, source: source)
-            return Candidate(target: .weapon(mount.weapon), offer: offer, isOccupied: mount.variant != nil)
+            return Candidate(target: .weapon(mount), offer: offer, isOccupied: mount.variant != nil)
         }
         let modules = chassis.modules.compactMap { module -> Candidate? in
             guard let branch = module.chassisBranch, let group = branch.variantGroup,
@@ -158,8 +160,8 @@ public struct CampaignEditions: Equatable, Sendable {
                                   chassis: inout ChassisBuild) -> CampaignEditionFind? {
         let offer = candidate.offer
         switch candidate.target {
-        case .weapon(let id):
-            guard weapons.setVariant(offer.edition, for: id) else { return nil }
+        case .weapon(let mount):
+            guard weapons.setVariant(offer.edition, for: mount.weapon, at: mount.slot) else { return nil }
         case .module(let module):
             guard let replacement = ChassisModule(part: module.part, rank: module.rank,
                                                   branch: module.branch, variant: offer.edition, finish: module.finish) else { return nil }

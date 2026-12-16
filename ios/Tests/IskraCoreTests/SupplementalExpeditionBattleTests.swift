@@ -13,7 +13,7 @@ final class SupplementalExpeditionBattleTests: XCTestCase {
                             permanentUpgrades: bonuses, startingChassis: ChassisBuild(robot: .iskra),
                             startingPracticeScenario: .crossfire, startingOperation: .distributor,
                             startingCampaignProtocol: .reserve, unlockedCampaignProtocols: [.reserve],
-                            startingAbilityTrial: .boomerang, startingSupplementalArena: .dock, startingSupplementalExpedition: .foundry)
+                            startingAbilityTrial: .twinVolt, startingSupplementalArena: .dock, startingSupplementalExpedition: .foundry)
         let snapshot = battle.snapshot
         let expedition = try XCTUnwrap(snapshot.supplementalExpedition)
         XCTAssertFalse(snapshot.isPractice)

@@ -12,7 +12,7 @@ final class OrbitRaidMagnetTests: XCTestCase {
         XCTAssertEqual(laneWidths(in: battle), [26, 26, 44])
 
         capture(leader, in: battle)
-        XCTAssertEqual(battle.armory.weapons[.magnet]?.held, [raid.leader])
+        XCTAssertEqual(battle.armory.weapons[.armR]?.held, [raid.leader])
         XCTAssertEqual(battle.units[leader].stun, 0)
         XCTAssertEqual(laneWidths(in: battle), [26, 26])
         let heldPosition = battle.units[leader].position
@@ -22,7 +22,7 @@ final class OrbitRaidMagnetTests: XCTestCase {
 
         battle.runArmory(0.62, walked: 0, walkingDirection: forward)
         XCTAssertEqual(battle.airliftedMagnetUnits, [raid.leader])
-        XCTAssertTrue(battle.armory.weapons[.magnet]?.held.isEmpty == true)
+        XCTAssertTrue(battle.armory.weapons[.armR]?.held.isEmpty == true)
         battle.moveUnits(frame)
         XCTAssertEqual(battle.orbitRaid?.clock, raid.clock)
         XCTAssertEqual(battle.units[leader].position, heldPosition)
@@ -44,7 +44,7 @@ final class OrbitRaidMagnetTests: XCTestCase {
         guard case .lane(let origin, let end, _) = lane.shape else { return XCTFail("Expected a locked flight lane") }
 
         capture(wingIndex, in: battle)
-        XCTAssertEqual(battle.armory.weapons[.magnet]?.held, [wing.id])
+        XCTAssertEqual(battle.armory.weapons[.armR]?.held, [wing.id])
         raid.begin(.strike, duration: 0.36)
         battle.orbitRaid = raid
         battle.position = (origin + end) * 0.5

@@ -14,6 +14,21 @@ public struct ArmoryChoice: Equatable, Identifiable, Sendable {
     public let kind: Kind
     public let level: Int
 
+    /// Only ambiguous families need an explicit address. Single-gun replays
+    /// retain the original card IDs. For a copy this is its new socket.
+    public let addressedSlot: MountSlot?
+
+    init(kind: Kind, level: Int, addressedSlot: MountSlot? = nil) {
+        self.kind = kind
+        self.level = level
+        self.addressedSlot = addressedSlot
+    }
+
+    public var isCopy: Bool {
+        if case .equip = kind { return addressedSlot != nil }
+        return false
+    }
+
     var banishKey: String {
         switch kind {
         case .equip(let weapon, _): "equip/\(weapon.rawValue)"
@@ -26,7 +41,10 @@ public struct ArmoryChoice: Equatable, Identifiable, Sendable {
         }
     }
 
-    public var id: String { "\(banishKey)/\(level)" }
+    public var id: String {
+        let base = "\(banishKey)/\(level)"
+        return addressedSlot.map { base + "/" + $0.rawValue } ?? base
+    }
 
     var canBeBanished: Bool {
         switch kind {
@@ -61,7 +79,7 @@ public struct ArmoryChoice: Equatable, Identifiable, Sendable {
 
     public var slot: MountSlot? {
         if case .equip(_, let slot) = kind { return slot }
-        return nil
+        return addressedSlot
     }
 
     public var name: String {
@@ -110,13 +128,49 @@ public enum WeaponVisualBudget {
                 && visualTime >= $0.time && visualTime - $0.time < $0.duration
         }
         guard visible.count > renderLimit else { return visible }
+        let last = latestSources(visible, at: visualTime)
         var excess = visible.count - renderLimit
-        let protected = visible.filter { effect in
+        let reserved = visible.filter { effect in
+            guard excess > 0, !effect.kind.ownsTacticalCue, !protect(effect, last) else { return true }
+            excess -= 1
+            return false
+        }
+        guard excess > 0 else { return reserved }
+        // Mine boundaries and warning zones always outrank decorative light.
+        let tactical = reserved.filter { effect in
             guard excess > 0, !effect.kind.ownsTacticalCue else { return true }
             excess -= 1
             return false
         }
-        return Array(protected.suffix(renderLimit))
+        return Array(tactical.suffix(renderLimit))
+    }
+
+    /// The latest active emission for each socket gets first use of the
+    /// light budget. A cryo fork's two tips share the same timestamp.
+    private static func latestSources(_ effects: [WeaponEffectState], at time: Double) -> [MountSlot: Double] {
+        var last: [MountSlot: Double] = [:]
+        for effect in effects where effect.usesMountedOrigin && time >= effect.time && time - effect.time < effect.duration {
+            if effect.kind == .beam || effect.kind == .arc || effect.kind == .shot {
+                last[effect.slot] = max(last[effect.slot] ?? effect.time, effect.time)
+            }
+        }
+        return last
+    }
+
+    private static func protect(_ effect: WeaponEffectState, _ last: [MountSlot: Double]) -> Bool {
+        guard last[effect.slot] == effect.time else { return false }
+        switch effect.kind {
+        case .shot, .arc: return effect.usesMountedOrigin
+        case .beam: return effect.usesMountedOrigin || effect.weapon == .cryo || effect.weapon == .flamer
+        default: return false
+        }
+    }
+
+    static func discardIndex(_ effects: [WeaponEffectState], at time: Double) -> Int? {
+        if let expired = effects.firstIndex(where: { time - $0.time >= $0.duration }) { return expired }
+        let last = latestSources(effects, at: time)
+        return effects.firstIndex(where: { !$0.kind.ownsTacticalCue && !protect($0, last) })
+            ?? effects.firstIndex(where: { !$0.kind.ownsTacticalCue })
     }
 }
 
@@ -147,13 +201,13 @@ public struct WeaponFlameEmission: Equatable, Sendable {
 public struct WeaponEffectState: Identifiable, Equatable, Sendable {
     public let id: Int
     public let weapon: WeaponID
-    public let slot: MountSlot
+    public internal(set) var slot: MountSlot
     public let evolution: EvolutionID?
     public let usesMountedOrigin: Bool
     public let kind: WeaponEffectKind
-    public let position: Vector2
-    public let target: Vector2
-    public let heading: Double
+    public internal(set) var position: Vector2
+    public internal(set) var target: Vector2
+    public internal(set) var heading: Double
     public let radius: Double
     public let time: Double
     public let duration: Double
@@ -167,6 +221,7 @@ public struct WeaponEffectState: Identifiable, Equatable, Sendable {
     public internal(set) var focusRadius: Double? = nil
     public internal(set) var impactProjectileID: Int? = nil
     public internal(set) var impactAge: Double = 0
+    public internal(set) var secondaryBurst: Bool = false
 }
 
 public struct RocketAudioPulse: Identifiable, Equatable, Sendable {
@@ -194,12 +249,11 @@ struct ArmoryRuntime {
     private static let rocketAudioLifetime = 0.30
     private var rocketAudio = [RocketAudioPulse]()
     private var nextRocketAudioID = 0
-    var weapons: [WeaponID: MountedWeaponRuntime] = [:]
+    var weapons: [MountSlot: MountedWeaponRuntime] = [:]
     var triangleDockOffsets: [MountSlot: TriangleDockOffsets] = [:]
     var effects = [WeaponEffectState]()
     var mountSignals: [WeaponMountSignal] = []
     var fields = [WeaponField]()
-    var nextDronesAt: [Int: Double] = [:]
     var nextInterruptionAt: [Int: Double] = [:]
     var cascadeMarks: [Int: Double] = [:]
     var cascadeReadyAt = 0.0
@@ -236,20 +290,25 @@ struct MountedWeaponRuntime {
     var hasLaunchedMainRocket = false
     var targetID: Int?
     var guidedTargets: [Int] = []
+    var rotary = RotaryMotion()
+    var swivel = MountSwivel()
     var triangle = TriangleReceiver()
     var aim = BattlePoint(x: 0, y: -1)
+    var focusDistance = 0.0
     var walked = 0.0
     var stationary = 0.0
+    var nextDronesAt: [Int: Double] = [:]
     var frozen = Set<Int>()
     var held = [Int]()
 }
 
 struct WeaponFlight {
-    let mount: EquippedWeapon
+    var mount: EquippedWeapon
     let style: WeaponProjectileStyle
     var mountPort: WeaponMountPort?
     var targetID: Int?
     var launch: BattlePoint?
+    var projectedAim: ProjectileAim?
     var headingRate = 0.0
     var speed = 0.0
     var splash = 0.0
@@ -303,7 +362,7 @@ struct WeaponFlight {
 }
 
 struct WeaponBurn {
-    let mount: EquippedWeapon?
+    var mount: EquippedWeapon?
     var damage: Double
     var until: Double
     var nextTick: Double
@@ -312,7 +371,7 @@ struct WeaponBurn {
 }
 
 struct RocketFollowup {
-    let mount: EquippedWeapon
+    var mount: EquippedWeapon
     let salvo: Int
     let center: BattlePoint
     let radius: Double
@@ -332,7 +391,7 @@ struct WeaponField {
     }
 
     let id: Int
-    let mount: EquippedWeapon
+    var mount: EquippedWeapon
     let behavior: Behavior
     var center: BattlePoint
     var offset = BattlePoint.zero
@@ -403,7 +462,7 @@ extension Battle {
             case .gravity: estimate = damage * 1.8
             case .cryo: estimate = damage * 4 * stats.number("dur", default: 1) / cd
             case .mines, .nanites, .shock, .magnet: estimate *= 0.45
-            case .rail, .saw, .trigon, .beltgun, .cannon, .grenadeLauncher: estimate *= 0.82
+            case .rail, .saw, .volt, .beltgun, .cannon, .grenadeLauncher: estimate *= 0.82
             case .deflector: estimate = 0
             }
             return total + estimate
@@ -420,8 +479,7 @@ extension Battle {
                     armingDuration: Double? = nil, focusRadius: Double = 0,
                     impactProjectileID: Int? = nil, impactAge: Double = 0) {
         if armory.effects.count >= 128 {
-            if let slot = armory.effects.firstIndex(where: { visualTime - $0.time >= $0.duration })
-                ?? armory.effects.firstIndex(where: { !$0.kind.ownsTacticalCue }) {
+            if let slot = WeaponVisualBudget.discardIndex(armory.effects, at: visualTime) {
                 armory.effects.remove(at: slot)
             } else if kind.ownsTacticalCue {
                 armory.effects.removeFirst()
@@ -431,6 +489,16 @@ extension Battle {
         }
         let target = end ?? start
         let heading = (target - start).normalized(or: facing).direction
+        // Decide once at birth. A following impact must not turn into a
+        // new large flash when the first impact expires or scrolls away.
+        let secondary = kind == .blast && (mount.weapon == .missiles || mount.evolution == .annihilator)
+            && armory.effects.reversed().contains { prior in
+                guard prior.kind == .blast, prior.weapon == mount.weapon, !prior.secondaryBurst,
+                      visualTime - prior.time >= 0, visualTime - prior.time < 0.24 else { return false }
+                let x = prior.position.x - start.x, y = prior.position.y - start.y
+                let reach = max(radius, prior.radius) * 0.90
+                return x*x + y*y < reach*reach
+            }
         armory.effects.append(WeaponEffectState(id: id ?? issueID(), weapon: mount.weapon, slot: mount.slot,
                                                 evolution: mount.evolution, usesMountedOrigin: mountedOrigin, kind: kind,
                                                 position: start.vector, target: target.vector, heading: heading,
@@ -439,7 +507,8 @@ extension Battle {
                                                 targetAltitude: targetAltitude, flameEmission: flameEmission,
                                                 isThermalVent: isThermalVent, armingDuration: armingDuration,
                                                 focusRadius: focusRadius > 0 ? min(radius, focusRadius) : nil,
-                                                impactProjectileID: impactProjectileID, impactAge: impactAge))
+                                                impactProjectileID: impactProjectileID, impactAge: impactAge,
+                                                secondaryBurst: secondary))
     }
 
     func runArmory(_ dt: Double, walked: Double, walkingDirection: BattlePoint) {
@@ -448,9 +517,16 @@ extension Battle {
         advanceWeaponFields(dt)
         launchRocketFollowups()
         let cooldownStep = dt / outputCooldown * (overdriveRemaining > 0 ? 2 : 1)
-        for mount in armoryLoadout.weapons {
-            var state = armory.weapons[mount.weapon] ?? MountedWeaponRuntime(evolution: mount.evolution)
+        let jointHeading = playerOrientationForMounts
+        for (index, mount) in armoryLoadout.weapons.enumerated() {
+            var state = armory.weapons[mount.slot] ?? MountedWeaponRuntime(evolution: mount.evolution)
             if state.evolution != mount.evolution { state = MountedWeaponRuntime(evolution: mount.evolution) }
+            if armory.weapons[mount.slot] == nil, index > 0, mount.weapon != .deflector {
+                // A short stagger keeps both barrels legible. Never alter the
+                // cycle length or roll extra random numbers for the second gun.
+                let peers = armoryLoadout.weapons[..<index].filter { $0.weapon == mount.weapon }.count
+                state.cooldown = Double(peers) * 0.095
+            }
             state.cooldown -= cooldownStep
             state.reserve -= cooldownStep
             state.pulse -= cooldownStep
@@ -467,17 +543,23 @@ extension Battle {
             case .mines: placeMines(mount, stats, &state, walked: walked)
             case .gravity: deployGravity(mount, stats, &state)
             case .rail, .cannon: fireHeavy(mount, stats, &state)
-            case .saw, .trigon: launchBlade(mount, stats, &state)
+            case .saw: launchBlade(mount, stats, &state)
+            case .volt:
+                if replaysPreviousArmory { launchTriangle(mount, stats, &state) }
+                else { fireVolt(mount, stats, &state) }
             case .nanites: spreadNanites(mount, stats, &state)
             case .shock: releaseShock(mount, stats, &state)
             case .magnet: useMagnet(mount, stats, &state, walkingDirection: walkingDirection, dt: dt)
             case .grenadeLauncher: lobGrenades(mount, stats, &state)
             case .deflector: break
             }
+            if mount.weapon == .beltgun {
+                state.rotary.step(dt, firing: state.shots > 0 || state.pulse > 0)
+            }
+            state.swivel.advance(slot: mount.slot, torso: jointHeading, dt: dt)
             if state.cooldown > tickedCooldown { state.cycleDuration = max(0, state.cooldown) }
-            armory.weapons[mount.weapon] = state
+            armory.weapons[mount.slot] = state
         }
-        if armory.nextDronesAt.count > 180 { armory.nextDronesAt = armory.nextDronesAt.filter { $0.value > time } }
         if armory.nextInterruptionAt.count > 180 {
             armory.nextInterruptionAt = armory.nextInterruptionAt.filter { $0.value > time }
         }
@@ -578,7 +660,8 @@ extension Battle {
 
     func reactToWeaponDeath(_ unit: Unit) {
         if let expiry = armory.cascadeMarks.removeValue(forKey: unit.id), expiry > time,
-           let arc = armoryLoadout?[.arc], time >= armory.cascadeReadyAt {
+           let arc = armoryLoadout?.weapons.first(where: { $0.weapon == .arc && $0.stats.flag("deathCascade") })
+               ?? armoryLoadout?[.arc], time >= armory.cascadeReadyAt {
             var source = unit.position
             var struck = Set<Int>()
             for hop in 0 ..< 3 {
@@ -596,14 +679,14 @@ extension Battle {
         if let burn = unit.burn, let mount = burn.mount, burn.deathBlast > 0 {
             explodeWeapon(mount, at: unit.position, radius: 54 * armoryArea, damage: burn.deathBlast)
         }
-        if let cryo = armoryLoadout?[.cryo], cryo.evolution == .zero, unit.freezeUntil > time {
+        if let cryo = armoryLoadout?.weapons.first(where: { $0.evolution == .zero }), unit.freezeUntil > time {
             for index in 0 ..< Int(cryo.stats.number("shards", default: 6)) {
                 let direction = BattlePoint(angle: Double(index) * .pi / 3)
                 fireProjectile(cryo, style: .bolt, from: unit.position, direction: direction, speed: 285,
                                damage: 8 * weaponPower, life: 0.48, radius: 2, muzzleFlash: false)
             }
         }
-        if let nanites = armoryLoadout?[.nanites], nanites.evolution == .goo,
+        if let nanites = armoryLoadout?.weapons.first(where: { $0.evolution == .goo }),
            (unit.position - position).length <= nanites.stats.number("radius") * armoryArea {
             addField(WeaponField(id: issueID(), mount: nanites, behavior: .cloud, center: unit.position,
                                  duration: 1.4 * armoryDuration, radius: nanites.stats.number("cloud") * armoryArea,
@@ -630,7 +713,7 @@ extension Battle {
         if muzzleFlash {
             emitWeapon(.shot, mount, from: origin, to: origin + direction * 26, radius: radius, duration: 0.13,
                        mountedOrigin: mountedOrigin, mountPort: flight.mountPort, link: flight.link)
-            if mountedOrigin && [.blaster, .beltgun, .cannon].contains(mount.weapon) {
+            if mountedOrigin && [.blaster, .volt, .beltgun, .cannon].contains(mount.weapon) {
                 animateMount(mount, action: .recoil(flight.mountPort), heading: direction.direction,
                              duration: mount.weapon == .cannon ? 0.20 : 0.115)
             }
@@ -655,6 +738,8 @@ extension Battle {
     }
 
     private func fireBurst(_ mount: EquippedWeapon, _ stats: WeaponStats, _ state: inout MountedWeaponRuntime) {
+        // Avoid scanning and sorting the arena for every cooling socket each frame.
+        guard state.shots == 0 ? state.cooldown <= 0 : state.pulse <= 0 else { return }
         let rockets = mount.weapon == .missiles
         let belt = mount.weapon == .beltgun
         let skyguard = mount.evolution == .skyguard
@@ -662,6 +747,7 @@ extension Battle {
         var candidates = targets(from: position, within: range, preferAir: skyguard).filter {
             !skyguard || units[$0].kind?.isAirborne == true || (units[$0].position - position).length <= stats.number("groundRange")
         }
+        if !rockets { spreadPairedFire(mount, among: &candidates) }
         let airLock = skyguard && candidates.contains { units[$0].kind?.isAirborne == true }
         if airLock { candidates.removeAll { units[$0].kind?.isAirborne != true } }
         let focused = rockets && !airLock ? focusedRocketTarget(
@@ -732,6 +818,7 @@ extension Battle {
                 let aim = (units[aimed].position - position).normalized(or: state.aim)
                 if !belt || state.fired == 0 || mount.evolution == .burstBelt && state.fired % 3 == 0 {
                     state.aim = aim
+                    state.focusDistance = (units[aimed].position - position).length
                     state.targetID = units[aimed].id
                 }
                 facing = state.aim
@@ -746,7 +833,6 @@ extension Battle {
                 let width = mount.variant == "fan" ? 0.25 : 0.12
                 spread = (Double(state.fired % 5) - 2) * width * (marked.isEmpty ? 1 : 0.45)
             } else { spread = 0 }
-            let direction = BattlePoint(angle: state.aim.direction + spread)
             let twin = belt && (mount.level >= 7 && mount.evolution == nil || mount.evolution == .crossbelt)
             let tubes = rockets ? rocketTubeCount(for: mount) : 1
             let port: WeaponMountPort?
@@ -756,6 +842,13 @@ extension Battle {
                 port = twin ? .belt((state.fired + offset) % 2) : nil
             }
             let launch = muzzle(for: mount, direction: state.aim, port: twin ? (state.fired % 2 == 0 ? -3 : 3) : 0)
+            // Converge offset shoulders and wrists at the point acquired by this
+            // burst. Parallel shots previously missed small enemies head-on.
+            let line = position + state.aim * state.focusDistance - launch
+            let axis = rockets || replaysPreviousArmory || state.focusDistance == 0
+                ? state.aim : line.normalized(or: state.aim)
+            if !rockets, offset == 0 { state.swivel.track(axis) }
+            let direction = BattlePoint(angle: axis.direction + spread)
             let damage = stats.number("dmg") * weaponPower
             let speed = stats.number("speed")
             let radius = stats.number("size", default: belt ? 2.4 : 4)
@@ -764,6 +857,12 @@ extension Battle {
                            speed: speed, damage: damage, life: stats.number("life", default: range / speed + 0.15),
                            radius: radius, pierce: pierce, mountPort: port) { flight in
                 flight.targetID = aimed.map { units[$0].id }
+                if rockets {
+                    flight.projectedAim = ProjectileAim(risingFrom: launch, direction: direction,
+                                                       toward: aimed.map { units[$0] }, speed: speed, radius: radius)
+                } else if let aimed {
+                    flight.projectedAim = ProjectileAim(from: launch, at: units[aimed], speed: speed, radius: radius)
+                }
                 flight.headingRate = stats.number("turn") * (marked.isEmpty ? 1 : 1.25)
                 flight.splash = stats.number("blast") * stats.number("area", default: 1) * armoryArea
                 if rockets && mount.variant == "fan" { flight.splash *= 0.78 }
@@ -798,6 +897,12 @@ extension Battle {
         state.shots -= count
         state.fired += count
         state.pulse = interval
+        if belt, !replaysPreviousArmory, mount.evolution != .burstBelt, state.shots > 0 {
+            // Compress the last gaps by the same amount that the first ones
+            // expand. The acceleration does not grant free damage per burst.
+            let fraction = Double(state.fired - 1) / Double(max(1, state.fired + state.shots - 2))
+            state.pulse *= 1.34 - 0.68 * fraction
+        }
         if mount.evolution == .burstBelt && state.shots > 0 && state.fired % 3 == 0 { state.pulse = stats.number("pause") }
         if belt && state.shots == 0 {
             // Belt reload starts only when the last cartridge leaves the chamber.
@@ -809,7 +914,7 @@ extension Battle {
         let due = armory.pendingRockets.filter { $0.due <= time }
         armory.pendingRockets.removeAll { $0.due <= time }
         for (index, followup) in due.enumerated() {
-            let mount = armoryLoadout?[followup.mount.weapon] ?? followup.mount
+            let mount = armoryLoadout?.resolved(followup.mount.weapon, at: followup.mount.slot) ?? followup.mount
             let stats = combatStats(for: mount)
             guard let target = targets(from: followup.center, within: followup.radius, preferAir: mount.evolution == .skyguard).first
             else { continue }
@@ -820,6 +925,8 @@ extension Battle {
                            speed: stats.number("speed"), damage: followup.damage, life: stats.number("life"), radius: 5,
                            mountPort: .rocket(tube)) { flight in
                 flight.targetID = units[target].id
+                flight.projectedAim = ProjectileAim(risingFrom: source, direction: direction, toward: units[target],
+                                                   speed: stats.number("speed"), radius: 5)
                 flight.headingRate = stats.number("turn")
                 flight.splash = followup.blast
                 flight.splashDamage = followup.damage
@@ -840,9 +947,10 @@ extension Battle {
     }
 
     func dronePositions(_ mount: EquippedWeapon, _ stats: WeaponStats) -> [(BattlePoint, Double)] {
+        let secondary = armoryLoadout?[.drones]?.slot != mount.slot
         if mount.evolution == .wingpair {
             return [-1.0, 1.0].map { side in
-                let offset = facing.perpendicular * (side * 38) - facing * 10
+                let offset = facing.perpendicular * (side * (secondary ? 56 : 38)) - facing * (secondary ? 20 : 10)
                 return (position + offset, facing.direction)
             }
         }
@@ -851,24 +959,30 @@ extension Battle {
             let second = mount.evolution == .halo && index >= count / 2
             let orbit = stats.number(second ? "orbit2" : "orbit", default: 64)
             let angle = time * stats.number("rot", default: 2.6) * (second ? -1 : 1)
-                + Double(index) * 2 * .pi / Double(mount.evolution == .halo ? count / 2 : count)
+                + (Double(index) + (secondary ? 0.5 : 0)) * 2 * .pi / Double(mount.evolution == .halo ? count / 2 : count)
             let radius = orbit * stats.number("area", default: 1)
             return (position + BattlePoint(angle: angle) * radius, angle + (second ? -.pi / 2 : .pi / 2))
         }
     }
 
     func armoryOrbitals() -> [ProjectileState] {
-        guard let mount = armoryLoadout?[.drones] else { return [] }
-        let stats = combatStats(for: mount)
-        return dronePositions(mount, stats).enumerated().map { index, pose in
-            ProjectileState(id: 50 + index, side: .player, position: pose.0.vector, heading: pose.1,
-                            radius: stats.number("size", default: 8), age: 0, isOrbital: true,
-                            isOverdriveOrbital: false, weapon: .drones, slot: mount.slot, evolution: mount.evolution,
-                            altitude: 0, style: .drone, launchOrigin: nil, chassisMechanic: nil, chassisEmitter: nil)
+        guard let loadout = armoryLoadout else { return [] }
+        var result = [ProjectileState]()
+        for mount in loadout.weapons where mount.weapon == .drones {
+            let stats = combatStats(for: mount)
+            let baseID = result.isEmpty ? 50 : 70
+            for (index, pose) in dronePositions(mount, stats).enumerated() {
+                result.append(ProjectileState(id: baseID + index, side: .player, position: pose.0.vector, heading: pose.1,
+                                              radius: stats.number("size", default: 8), age: 0, isOrbital: true,
+                                              isOverdriveOrbital: false, weapon: .drones, slot: mount.slot, evolution: mount.evolution,
+                                              altitude: 0, style: .drone, launchOrigin: nil, chassisMechanic: nil, chassisEmitter: nil))
+            }
         }
+        return result
     }
 
     private func updateDrones(_ mount: EquippedWeapon, _ stats: WeaponStats, _ state: inout MountedWeaponRuntime) {
+        if state.nextDronesAt.count > 180 { state.nextDronesAt = state.nextDronesAt.filter { $0.value > time } }
         let poses = dronePositions(mount, stats)
         if mount.evolution == .wingpair {
             if state.cooldown <= 0, let target = targets(from: position, within: stats.number("range")).first {
@@ -885,10 +999,10 @@ extension Battle {
         for index in units.indices where units[index].health > 0 {
             let id = units[index].id
             let target = units[index]
-            guard armory.nextDronesAt[id, default: 0] <= time,
+            guard state.nextDronesAt[id, default: 0] <= time,
                   poses.contains(where: { ($0.0 - target.position).length <= stats.number("size") + target.radius })
             else { continue }
-            armory.nextDronesAt[id] = time + stats.number("icd") * outputCooldown
+            state.nextDronesAt[id] = time + stats.number("icd") * outputCooldown
             applyWeaponDamage(damage, to: index, source: .weapon(mount.weapon))
             shove(index, direction: (units[index].position - position).normalized(), force: stats.number("kb"))
             let direction = (target.position - position).normalized(or: facing)
@@ -915,8 +1029,9 @@ extension Battle {
         }
         guard state.cooldown <= 0 else { return }
         let breaker = mount.evolution == .circuitbreaker
-        let roots = targets(from: position, within: stats.number("reach", default: 490), groundOnly: breaker)
+        var roots = targets(from: position, within: stats.number("reach", default: 490), groundOnly: breaker)
         guard !roots.isEmpty else { return }
+        spreadPairedFire(mount, among: &roots)
         let amount = Int(stats.number("amount", default: breaker ? 2 : 1))
         let limit = breaker ? 1 : Int(stats.number("chains", default: 1))
         let damage = stats.number("dmg") * weaponPower
@@ -966,13 +1081,50 @@ extension Battle {
         }
     }
 
+    /// The cutter follows the torso, even while the legs backpedal. With
+    /// four cutters the hands keep the central corridor and the shoulders
+    /// cover its flanks. Pulses deal damage at the same bearings as the art.
+    private func cutterAxis(_ mount: EquippedWeapon) -> BattlePoint {
+        if replaysPreviousArmory { return facing }
+        var heading = playerOrientationForMounts
+        switch mount.slot {
+        case .shL where armoryLoadout?[.armL]?.evolution == .forgejet: heading += 0.145
+        case .shR where armoryLoadout?[.armR]?.evolution == .forgejet: heading -= 0.145
+        default: break
+        }
+        return BattlePoint(angle: heading)
+    }
+
+    /// The left and right damage clocks intentionally tick at different
+    /// instants. Keep continuous light attached between hits, including the
+    /// last fraction of a pulse while the nozzle closes. Only geometry moves.
+    private func carryCutter(_ mount: EquippedWeapon, axis: BattlePoint, range: Double) {
+        let start = muzzle(for: mount, direction: axis)
+        let end = start + axis * range
+        for i in armory.effects.indices.reversed() {
+            let beam = armory.effects[i]
+            guard beam.slot == mount.slot, beam.kind == .beam, beam.evolution == .forgejet,
+                  !beam.isThermalVent, beam.usesMountedOrigin else { continue }
+            armory.effects[i].position = start.vector
+            armory.effects[i].target = end.vector
+            armory.effects[i].heading = axis.direction
+        }
+    }
+
     private func updateStream(_ mount: EquippedWeapon, _ stats: WeaponStats, _ state: inout MountedWeaponRuntime) {
         let flame = mount.weapon == .flamer
         let forge = mount.evolution == .forgejet
         let nova = mount.evolution == .supernova
         let range = stats.number("range") * (flame && !forge ? 133 : 1)
         let duration = stats.number("dur", default: 1) * armoryDuration
-        let candidates = targets(from: position, within: range + 18)
+        let cutter = forge ? cutterAxis(mount) : facing
+        if forge && !replaysPreviousArmory {
+            if state.active > 0 { state.swivel.track(cutter, for: 0.12) }
+            carryCutter(mount, axis: cutter, range: range)
+        }
+        guard state.active <= 0 ? state.cooldown <= 0 : state.pulse <= 0 else { return }
+        var candidates = targets(from: position, within: range + 18)
+        if !nova && !forge { spreadPairedFire(mount, among: &candidates) }
         if state.active <= 0 {
             guard state.cooldown <= 0, let target = candidates.first else { return }
             state.active = duration
@@ -1001,7 +1153,7 @@ extension Battle {
                 if !forge, let target = candidates.first {
                     state.aim = (units[target].position - position).normalized(or: state.aim)
                 }
-                let aim = forge ? facing : state.aim
+                let aim = forge ? cutter : state.aim
                 direction = beam == 0 ? aim : aim * -1
             } else if let target = candidates.dropFirst(beam).first {
                 direction = (units[target].position - position).normalized(or: state.aim)
@@ -1009,6 +1161,7 @@ extension Battle {
             } else {
                 direction = BattlePoint(angle: state.aim.direction + Double(beam) * 0.22)
             }
+            if !nova && beam == 0 { state.swivel.track(direction, for: tick + 0.1) }
             let start = muzzle(for: mount, direction: direction, port: count > 1 ? Double(beam * 7 - 3) : 0)
             let width = stats.number("width", default: range * stats.number("cone") * 0.4) * armoryArea
             let emission: WeaponFlameEmission? = flame && !forge
@@ -1094,10 +1247,19 @@ extension Battle {
         }
         let count = Int(stats.number("amount", default: 1))
         let limit = Int(stats.number("max", default: 8))
+        let paired = armoryLoadout?.singleMount(of: .mines) == nil
+        let lane = paired ? (mount.slot == .back ? -1.0 : 1.0) : 0
+        // Front and rear cassettes lay two staggered tracks. Each owns its
+        // capacity, including when a rare one carries a larger magazine.
+        let center = position - facing * (26 - lane * 8)
+        func belongsToCassette(_ field: WeaponField) -> Bool {
+            field.behavior == .mine && field.mount.weapon == .mines && field.mount.slot == mount.slot
+        }
+        var remaining = armory.fields.reduce(0) { $0 + (belongsToCassette($1) ? 1 : 0) }
         for index in 0 ..< count {
-            let source = position - facing * 26 + facing.perpendicular * ((Double(index) - Double(count - 1) / 2) * 21)
-            var remaining = armory.fields.filter { $0.mount.weapon == .mines && $0.behavior == .mine }.count
-            while remaining >= limit, let oldest = armory.fields.firstIndex(where: { $0.mount.weapon == .mines && $0.behavior == .mine }) {
+            let side = (Double(index) - Double(count - 1) / 2) * 21
+            let source = center + facing.perpendicular * (side + lane * 10)
+            while remaining >= limit, let oldest = armory.fields.firstIndex(where: belongsToCassette) {
                 let expired = armory.fields.remove(at: oldest)
                 armory.effects.removeAll { $0.id == expired.id }
                 remaining -= 1
@@ -1109,6 +1271,7 @@ extension Battle {
                                  damage: stats.number("dmg") * weaponPower, delay: stats.number("arm"),
                                  trigger: stats.number("trig"), stun: stats.number("stun"),
                                  submunitions: Int(stats.number("bomblets"))))
+            remaining += 1
             emitWeapon(.shot, mount, from: muzzle(for: mount, direction: facing), to: source, radius: 4, duration: 0.20,
                        mountedOrigin: true)
         }
@@ -1117,10 +1280,23 @@ extension Battle {
     private func deployGravity(_ mount: EquippedWeapon, _ stats: WeaponStats, _ state: inout MountedWeaponRuntime) {
         guard state.cooldown <= 0 else { return }
         let horizon = mount.evolution == .horizon
-        let candidates = targets(from: position, within: stats.number("range", default: 295), groundOnly: mount.evolution == .anchorwell)
-        guard !candidates.isEmpty else { return }
+        var candidates = targets(from: position, within: stats.number("range", default: 295), groundOnly: mount.evolution == .anchorwell)
+        guard let nearest = candidates.first else { return }
         let duration = stats.number(horizon ? "cycle" : "dur") * armoryDuration
         let radius = stats.number("radius") * stats.number("area", default: 1) * armoryArea
+        // Keep the focus on a lone target or a boss. When several groups
+        // are in range, prefer a centre outside the other emitter's core.
+        if candidates.count > 1, !units[nearest].isBossActor, armoryLoadout?.singleMount(of: .gravity) == nil {
+            let active = armory.fields.filter {
+                $0.mount.weapon == .gravity && $0.mount.slot != mount.slot && ($0.behavior == .gravity || $0.behavior == .horizon)
+            }
+            if !active.isEmpty {
+                func covered(_ index: Int) -> Bool {
+                    active.contains { (units[index].position - $0.center).length < min($0.radius, radius) * 0.72 }
+                }
+                candidates = candidates.filter { !covered($0) } + candidates.filter(covered)
+            }
+        }
         for index in candidates.prefix(Int(stats.number("amount", default: 1))) {
             let center = units[index].position
             let direction = armoryAim(at: center)
@@ -1240,7 +1416,8 @@ extension Battle {
                        focus: Double = 0, outerDamage: Double = 1, centerPush: Double = 0, link: WeaponLink? = nil,
                        rocketImpact: RocketAudioPulse.Cue? = nil) {
         guard radius > 0, damage > 0 else { return }
-        emitWeapon(.blast, mount, from: point, radius: radius, duration: 0.32, link: link, focusRadius: focus)
+        emitWeapon(.blast, mount, from: point, radius: radius, duration: mount.weapon == .missiles ? 0.54 : 0.32,
+                   link: link, focusRadius: focus)
         if let rocketImpact { armory.recordRocketAudio(rocketImpact, at: visualTime) }
         for index in targets(from: point, within: radius, groundOnly: groundOnly, excluding: excluding, includeCaches: true) {
             let gap = units[index].position - point
@@ -1348,10 +1525,6 @@ extension Battle {
 
 extension Battle {
     private func launchBlade(_ mount: EquippedWeapon, _ stats: WeaponStats, _ state: inout MountedWeaponRuntime) {
-        if mount.weapon == .trigon {
-            launchTriangle(mount, stats, &state)
-            return
-        }
         let mill = mount.evolution == .sawmill
         let relay = mount.evolution == .relaySaw
         guard state.cooldown <= 0 else { return }
@@ -1483,7 +1656,11 @@ extension Battle {
         let scale = targetIsAirborne ? flight.airDamage : 1
         let focus = focusedRocketStrength(at: point, flight: flight)
         let source: SerpentDamageSource = focus > 0 ? .link(.focus) : flight.link == .support ? .link(.support) : .weapon(mount.weapon)
-        let hit = applyWeaponDamage(shot.damage * scale * (1 + focus), to: index, source: source)
+        let voltage = mount.weapon == .volt ? VoltPattern(mount: mount, stats: combatStats(for: mount), area: armoryArea) : nil
+        let hit = applyWeaponDamage(shot.damage * scale * (1 + focus) * (voltage?.impactScale ?? 1), to: index, source: source)
+        if let voltage, hit != nil {
+            conductVolt(mount, from: index, damage: shot.damage, pattern: voltage)
+        }
         if mount.weapon == .saw, hit != nil { rustSawHit(at: index, mount: mount, damage: shot.damage * scale) }
         if let captive = flight.throwID, let carried = units.firstIndex(where: { $0.id == captive }) {
             applyWeaponDamage(shot.damage * 0.35, to: carried, critical: false, source: .weapon(mount.weapon))
@@ -1500,7 +1677,8 @@ extension Battle {
         }
         let aerialIntercept = flight.style == .rocket && mount.evolution == .skyguard && targetIsAirborne
         let marker = aerialIntercept ? units[index].position : point
-        let markerAltitude = aerialIntercept ? units[index].radius * 0.5 * WeaponProjectileStyle.rocketHeightProjection : 0
+        let markerAltitude = aerialIntercept ? units[index].radius * 0.5 * WeaponProjectileStyle.rocketHeightProjection
+            : flight.projectedAim == nil || flight.style == .rocket ? 0 : units[index].impactHeight
         emitWeapon(.impact, mount, from: marker, to: marker + shot.velocity.normalized() * 12,
                    radius: shot.radius, duration: 0.16, link: flight.link, altitude: markerAltitude,
                    impactProjectileID: aerialIntercept ? nil : shot.id, impactAge: shot.age)
@@ -1581,8 +1759,15 @@ extension Battle {
     }
 
     func interceptWithDeflector(_ shot: Shot, from start: BattlePoint, to end: BattlePoint) -> Bool {
-        guard let mount = armoryLoadout?[.deflector], dashRemaining <= 0, immunity <= 0, overdriveRemaining <= 0 else { return false }
-        var state = armory.weapons[.deflector] ?? MountedWeaponRuntime(evolution: mount.evolution)
+        guard let loadout = armoryLoadout, dashRemaining <= 0, immunity <= 0, overdriveRemaining <= 0 else { return false }
+        for mount in loadout.weapons where mount.weapon == .deflector {
+            if intercept(shot, with: mount, from: start, to: end) { return true }
+        }
+        return false
+    }
+
+    private func intercept(_ shot: Shot, with mount: EquippedWeapon, from start: BattlePoint, to end: BattlePoint) -> Bool {
+        var state = armory.weapons[mount.slot] ?? MountedWeaponRuntime(evolution: mount.evolution)
         guard state.cooldown <= 0 else { return false }
         let stats = mount.stats
         let direction = shot.velocity.normalized()
@@ -1598,7 +1783,7 @@ extension Battle {
         let frontal = (point - position).normalized(or: direction * -1).dot(facing)
         guard frontal >= cos(stats.number("guardHalf")) else { return false }
         state.cooldown = stats.number("cd")
-        armory.weapons[.deflector] = state
+        armory.weapons[mount.slot] = state
         emitWeapon(.shield, mount, from: muzzle(for: mount, direction: facing), to: point, radius: reach, duration: 0.23,
                    mountedOrigin: true)
         if mount.evolution == .returnshield {

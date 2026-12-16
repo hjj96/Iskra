@@ -6,7 +6,7 @@ final class WorkshopMountTests: XCTestCase {
     func testOneFullLoadoutSurvivesEveryRobotAndShoulderSwap() throws {
         var rig = RobotLoadout()
         for (slot, weapon) in [(MountSlot.shR, WeaponID.missiles), (.shL, .drones),
-                               (.armL, .blaster), (.armR, .trigon), (.chest, .shock), (.back, .nanites)] {
+                               (.armL, .blaster), (.armR, .volt), (.chest, .shock), (.back, .nanites)] {
             XCTAssertTrue(rig.equip(weapon, in: slot, level: 8))
         }
         XCTAssertEqual(rig.weapons.count, MountSlot.allCases.count)
@@ -15,13 +15,12 @@ final class WorkshopMountTests: XCTestCase {
             let build = try XCTUnwrap(WorkshopBlueprint(name: "Проверка", robot: robot, loadout: rig, chassis: chassis))
             let saved = try JSONDecoder().decode(WorkshopBlueprint.self, from: JSONEncoder().encode(build))
             XCTAssertEqual(saved, build)
-            let moved = try XCTUnwrap(saved.loadout[.shR]?.remounted(in: .shL))
-            let fit = saved.loadout.workshopFit(moved)
-            XCTAssertNil(fit.displaced)
-            XCTAssertEqual(fit.loadout[.shL]?.weapon, .missiles)
-            XCTAssertEqual(fit.loadout[.shR]?.weapon, .drones)
+            var swapped = saved.loadout
+            XCTAssertTrue(swapped.move(from: .shR, to: .shL))
+            XCTAssertEqual(swapped[.shL]?.weapon, .missiles)
+            XCTAssertEqual(swapped[.shR]?.weapon, .drones)
             for slot in [MountSlot.armL, .armR, .chest, .back] {
-                XCTAssertEqual(fit.loadout[slot], rig[slot])
+                XCTAssertEqual(swapped[slot], rig[slot])
             }
         }
     }
@@ -44,13 +43,13 @@ final class WorkshopMountTests: XCTestCase {
                     XCTAssertEqual(fit.loadout[slot], mount)
                     XCTAssertEqual(mount.remounted(in: first), donor)
                     XCTAssertEqual(RobotLoadout(weapons: fit.loadout.weapons), fit.loadout)
-                    for other in original.loadout.weapons where other.weapon != weapon && other.slot != slot {
+                    for other in original.loadout.weapons where other.slot != slot {
                         XCTAssertEqual(fit.loadout[other.slot], other)
                     }
                     fits += 1
                 }
             }
-            XCTAssertEqual(fits, 41)
+            XCTAssertEqual(fits, 55)
             XCTAssertEqual(build.blueprint, original)
         }
     }
@@ -77,13 +76,13 @@ final class WorkshopMountTests: XCTestCase {
         XCTAssertEqual(practice.snapshot.chassis, tank.chassis)
     }
 
-    func testWorkshopSwapsBothModulesAndAppliesIncomingProgression() throws {
+    func testWorkshopPreviewCopiesOneLauncherAndOnlyReplacesTheChosenSlot() throws {
         let source = try XCTUnwrap(WorkshopReadyBuild.catalog.first { $0.id == .rocket }?.blueprint.loadout)
         let mount = try XCTUnwrap(EquippedWeapon(weapon: .missiles, slot: .shL, level: 12, variant: "fan"))
         let fit = source.workshopFit(mount)
-        XCTAssertNil(fit.displaced)
+        XCTAssertEqual(fit.displaced, source[.shL])
         XCTAssertEqual(fit.loadout[.shL], mount)
-        XCTAssertEqual(fit.loadout[.shR], source[.shL]?.remounted(in: .shR))
+        XCTAssertEqual(fit.loadout[.shR], source[.shR])
         XCTAssertEqual(fit.loadout.weapons.count, source.weapons.count)
         XCTAssertEqual(fit.loadout.workshopFit(mount).loadout, fit.loadout)
     }
@@ -96,7 +95,7 @@ final class WorkshopMountTests: XCTestCase {
         XCTAssertFalse(source.move(.grenadeLauncher, to: .shR))
         let fit = source.workshopFit(destination)
         XCTAssertEqual(fit.displaced, source[.shR])
-        XCTAssertEqual(fit.loadout.weapons, [destination])
+        XCTAssertEqual(fit.loadout.weapons, [try XCTUnwrap(source[.armL]), destination])
         XCTAssertEqual(source.weapons.count, 2)
         let replacement = try XCTUnwrap(EquippedWeapon(weapon: .drones, slot: .shR))
         XCTAssertEqual(source.workshopFit(replacement).displaced, source[.shR])

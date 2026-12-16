@@ -4,15 +4,15 @@ import XCTest
 final class TriangleFlightTests: XCTestCase {
     func testStageParametersMatchSourceRadiusAndTurn() throws {
         for (level, radius, bend) in [(1, 11.0, 14.0), (4, 14, 21), (7, 17, 30)] {
-            let mount = try XCTUnwrap(EquippedWeapon(weapon: .trigon, slot: .armR, level: level))
+            let mount = try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armR, level: level))
             let shape = TriangleFlight.Shape.fitted(to: mount, port: 0)
             XCTAssertEqual(shape.radius, radius)
             XCTAssertEqual(shape.bend, bend)
         }
-        let triad = try XCTUnwrap(EquippedWeapon(weapon: .trigon, slot: .armR, level: 12, evolution: .triad))
+        let triad = try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armR, level: 12, evolution: .triad))
         XCTAssertEqual(TriangleFlight.Shape.fitted(to: triad, port: 0).bend, 32)
         XCTAssertEqual(TriangleFlight.Shape.fitted(to: triad, port: 1).bend, 18)
-        let long = try XCTUnwrap(EquippedWeapon(weapon: .trigon, slot: .armL, level: 12, evolution: .longcurve))
+        let long = try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armL, level: 12, evolution: .longcurve))
         let wide = TriangleFlight.Shape.fitted(to: long, port: 0)
         XCTAssertEqual(wide.radius, 21)
         XCTAssertEqual(wide.bend, 56)
@@ -20,7 +20,7 @@ final class TriangleFlightTests: XCTestCase {
     }
 
     func testOutboundAndTurnShareHitLedgerThenReturnFollowsMovingSocket() throws {
-        let mount = try XCTUnwrap(EquippedWeapon(weapon: .trigon, slot: .armR))
+        let mount = try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armR))
         let launch = BattlePoint(x: 12, y: 30)
         let forward = BattlePoint(x: 1, y: 0)
         var flight = TriangleFlight(token: 1, mount: mount, port: 0, origin: launch, direction: forward,
@@ -62,7 +62,7 @@ final class TriangleFlightTests: XCTestCase {
     }
 
     func testLongContourKeepsSweepOutsideStraightReturnUntilNearSocket() throws {
-        let mount = try XCTUnwrap(EquippedWeapon(weapon: .trigon, slot: .armL, level: 12, evolution: .longcurve))
+        let mount = try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armL, level: 12, evolution: .longcurve))
         let direction = BattlePoint(x: 1, y: 0)
         var flight = TriangleFlight(token: 2, mount: mount, port: 0, origin: .zero, direction: direction,
                                     speed: 450, range: 362, shape: .fitted(to: mount, port: 0),
@@ -82,7 +82,7 @@ final class TriangleFlightTests: XCTestCase {
     }
 
     func testWakeKeepsFourteenPriorSimulatedPosesAndSkipsTheCatch() throws {
-        let mount = try XCTUnwrap(EquippedWeapon(weapon: .trigon, slot: .armR))
+        let mount = try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armR))
         let launch = BattlePoint(x: 12, y: 30)
         let tick = 1.0 / 60
         var flight = TriangleFlight(token: 1, mount: mount, port: 0, origin: launch,
@@ -139,8 +139,8 @@ final class TriangleFlightTests: XCTestCase {
         XCTAssertEqual(firstLaunchCue.mountPort, .triangle(0))
         XCTAssertEqual(firstLaunchCue.radius, 18)
         XCTAssertEqual(firstLaunchCue.duration, 0.11)
-        XCTAssertFalse(battle.snapshot.weaponEffects.contains { $0.weapon == .trigon && $0.kind == .shot })
-        XCTAssertNil(battle.armory.weapons[.trigon]?.triangle.repeatAt)
+        XCTAssertFalse(battle.snapshot.weaponEffects.contains { $0.weapon == .volt && $0.kind == .shot })
+        XCTAssertNil(battle.armory.weapons[.armR]?.triangle.repeatAt)
 
         // The moving pilot forces an extra return leg. A fixed flight timer would launch the second frame early.
         for frame in 0..<72 {
@@ -148,9 +148,9 @@ final class TriangleFlightTests: XCTestCase {
             advance(battle)
         }
         XCTAssertEqual(battle.snapshot.projectiles.filter { $0.style == .triangle }.count, 1)
-        XCTAssertNil(battle.armory.weapons[.trigon]?.triangle.repeatAt)
-        for _ in 0..<200 where battle.armory.weapons[.trigon]?.triangle.repeatAt == nil { advance(battle) }
-        let deadline = try XCTUnwrap(battle.armory.weapons[.trigon]?.triangle.repeatAt)
+        XCTAssertNil(battle.armory.weapons[.armR]?.triangle.repeatAt)
+        for _ in 0..<200 where battle.armory.weapons[.armR]?.triangle.repeatAt == nil { advance(battle) }
+        let deadline = try XCTUnwrap(battle.armory.weapons[.armR]?.triangle.repeatAt)
         XCTAssertEqual(deadline - battle.snapshot.hud.elapsed, 0.18, accuracy: 1e-8)
         XCTAssertFalse(battle.snapshot.projectiles.contains { $0.style == .triangle })
         let latch = try XCTUnwrap(battle.snapshot.weaponEffects.first { $0.kind == .triangleLatch })
@@ -172,30 +172,30 @@ final class TriangleFlightTests: XCTestCase {
         XCTAssertEqual(secondLaunchCue.position, secondOrigin)
         XCTAssertEqual(secondLaunchCue.mountPort, .triangle(1))
         XCTAssertEqual(secondLaunchCue.radius, 13)
-        XCTAssertNil(battle.armory.weapons[.trigon]?.triangle.repeatAt)
+        XCTAssertNil(battle.armory.weapons[.armR]?.triangle.repeatAt)
         for _ in 0..<200 where battle.snapshot.projectiles.contains(where: { $0.mountPort == .triangle(1) }) {
             advance(battle)
         }
         let secondLatch = try XCTUnwrap(battle.snapshot.weaponEffects.first { $0.kind == .triangleLatch })
         XCTAssertEqual(secondLatch.mountPort, .triangle(1))
-        XCTAssertNil(battle.armory.weapons[.trigon]?.triangle.repeatAt)
+        XCTAssertNil(battle.armory.weapons[.armR]?.triangle.repeatAt)
     }
 
     func testExpiredUncaughtTriadDoesNotScheduleARepeat() throws {
         let battle = try fixture(.triad)
-        let mount = try XCTUnwrap(battle.snapshot.loadout?[.trigon])
+        let mount = try XCTUnwrap(battle.snapshot.loadout?[.volt])
         let shape = TriangleFlight.Shape.fitted(to: mount, port: 0)
         let flight = TriangleFlight(token: 22, mount: mount, port: 0, origin: .zero, direction: BattlePoint(x: 1, y: 0),
                                     speed: 470, range: 258, shape: shape, outboundScale: 1, returnScale: 1)
         var receiver = MountedWeaponRuntime(evolution: .triad)
         receiver.triangle.activeToken = 22
-        battle.armory.weapons[.trigon] = receiver
+        battle.armory.weapons[.armR] = receiver
         let payload = WeaponFlight(mount: mount, style: .triangle, triangle: flight)
         let shot = Shot(id: 55, side: .player, velocity: .zero, radius: 18, damage: 48, position: .zero, remaining: 0,
                         hitsLeft: .max, armory: payload)
         battle.finishWeaponFlight(shot)
-        XCTAssertNil(battle.armory.weapons[.trigon]?.triangle.activeToken)
-        XCTAssertNil(battle.armory.weapons[.trigon]?.triangle.repeatAt)
+        XCTAssertNil(battle.armory.weapons[.armR]?.triangle.activeToken)
+        XCTAssertNil(battle.armory.weapons[.armR]?.triangle.repeatAt)
         XCTAssertFalse(battle.snapshot.weaponEffects.contains { $0.kind == .triangleLatch })
     }
 
@@ -226,8 +226,8 @@ final class TriangleFlightTests: XCTestCase {
                                          damage: 1, life: 0.03, radius: 3))
         }
         advance(battle)
-        XCTAssertNil(battle.armory.weapons[.trigon]?.triangle.activeToken)
-        XCTAssertFalse(battle.snapshot.weaponEffects.contains { $0.weapon == .trigon })
+        XCTAssertNil(battle.armory.weapons[.armR]?.triangle.activeToken)
+        XCTAssertFalse(battle.snapshot.weaponEffects.contains { $0.weapon == .volt })
         advance(battle)
         advance(battle)
         XCTAssertTrue(battle.snapshot.projectiles.contains { $0.mountPort == .triangle(0) })
@@ -235,10 +235,13 @@ final class TriangleFlightTests: XCTestCase {
 
     private func fixture(_ evolution: EvolutionID?) throws -> Battle {
         let level = evolution == nil ? 1 : 12
-        let mount = try XCTUnwrap(EquippedWeapon(weapon: .trigon, slot: .armR, level: level, evolution: evolution))
+        let mount = try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armR, level: level, evolution: evolution))
         let loadout = try XCTUnwrap(RobotLoadout(weapons: [mount]))
-        return Battle(seed: 14, configuration: BattleConfiguration(bossTimeScale: 1_000, waveIntervalScale: 1_000),
+        let battle = Battle(seed: 14, configuration: BattleConfiguration(bossTimeScale: 1_000, waveIntervalScale: 1_000),
                       startingLoadout: loadout, sandbox: true)
+        // Replay coverage for pre-0.78 checkpoints only.
+        battle.replaysPreviousArmory = true
+        return battle
     }
 
     private func addEnemy(to battle: Battle, at point: BattlePoint) {

@@ -155,7 +155,7 @@ public enum WorkshopBlueprintExchange {
         }
 
         private static let retiredWeapons: [String: WeaponID] = [
-            "blade": .saw, "bladestorm": .saw, "glaive": .trigon, "bladedance": .trigon,
+            "blade": .saw, "bladestorm": .saw, "glaive": .volt, "bladedance": .volt,
         ]
     }
 }

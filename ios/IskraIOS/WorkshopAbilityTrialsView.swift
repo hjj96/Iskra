@@ -15,7 +15,12 @@ struct WorkshopAbilityTrialsView: View {
             WorkshopPageTitle(title: "Быстрые испытания", previous: "В конструктор", action: back)
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
+                    sectionTitle("Парные сборки")
+                    ForEach(WorkshopAbilityTrial.batteries) { trial in
+                        trialCard(trial)
+                    }
                     sectionTitle("Дуэли с боссами")
+                        .padding(.top, 6)
                     Text("Сборка из конструктора · \(duelRobot.data.name)")
                         .font(.subheadline)
                         .foregroundStyle(IskraStyle.secondary)
@@ -33,7 +38,7 @@ struct WorkshopAbilityTrialsView: View {
                     }
                     sectionTitle("Приёмы модулей")
                         .padding(.top, 6)
-                    ForEach(WorkshopAbilityTrial.allCases) { trial in
+                    ForEach(WorkshopAbilityTrial.allCases.filter { !$0.isBattery }) { trial in
                         trialCard(trial)
                     }
                 }
@@ -50,14 +55,14 @@ struct WorkshopAbilityTrialsView: View {
     }
 
     private func sectionTitle(_ title: String) -> some View {
-        Text(title)
+        Text(title.gameLocalized)
             .font(.headline.weight(.bold))
             .accessibilityAddTraits(.isHeader)
     }
 
     private func duelCard(_ scenario: WorkshopPracticeScenario, boss: BossID) -> some View {
         let tint = Color(hex: boss.data.accentHex)
-        return practiceCard(title: scenario.displayName, subtitle: "\(scenario.map.data.name) · \(Int(scenario.duration)) с",
+        return practiceCard(title: scenario.displayName, subtitle: "\(scenario.map.data.name.gameLocalized) · \(IskraStyle.elapsed(scenario.duration))",
                             hint: scenario.summary, tint: tint, identifier: "launchBossDuel-\(scenario.rawValue)",
                             action: { launchDuel(scenario) }) {
             Image(systemName: boss == .twins ? "square.on.square" : "square.split.2x2")
@@ -68,27 +73,27 @@ struct WorkshopAbilityTrialsView: View {
 
     private func trialCard(_ trial: WorkshopAbilityTrial) -> some View {
         let preset = trial.blueprint
-        return practiceCard(title: trial.title, subtitle: "\(preset.name) · \(Int(trial.duration)) с", hint: trial.tip,
-                            tint: IskraStyle.cyan, identifier: "launchAbilityTrial-\(trial.rawValue)", action: { launch(trial) }) {
+        return practiceCard(title: trial.title, subtitle: "\(preset.name.gameLocalized) · \(IskraStyle.elapsed(trial.duration))", hint: trial.tip,
+                            artSize: trial.isBattery ? 80 : 44, tint: IskraStyle.cyan, identifier: "launchAbilityTrial-\(trial.rawValue)", action: { launch(trial) }) {
             art(for: trial, preset: preset)
         }
     }
 
-    private func practiceCard<Artwork: View>(title: String, subtitle: String, hint: String, tint: Color,
+    private func practiceCard<Artwork: View>(title: String, subtitle: String, hint: String, artSize: CGFloat = 44, tint: Color,
                                                identifier: String, action: @escaping () -> Void,
                                                @ViewBuilder artwork: () -> Artwork) -> some View {
         Button(action: action) {
-            HStack(alignment: .top, spacing: 11) {
+            HStack(alignment: .center, spacing: 10) {
                 artwork()
-                    .frame(width: 44, height: 44)
+                    .frame(width: artSize, height: artSize)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.headline.weight(.semibold))
+                    Text(title.gameLocalized).font(.headline.weight(.semibold))
                     Text(subtitle)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(tint)
-                    Text(hint)
-                        .font(.subheadline)
+                    Text(hint.gameLocalized)
+                        .font(.footnote)
                         .foregroundStyle(IskraStyle.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -112,8 +117,19 @@ struct WorkshopAbilityTrialsView: View {
         case .weapon(let weapon): preset.loadout[weapon].flatMap { UIImage(named: ArmoryArt.iconKey(for: $0)) }
         case .part(let part, _): ChassisArt.partImage(robot: preset.robot, module: preset.chassis[part])
         }
-        if let icon {
+        let thumbnail = trial == .twinVolt ? "volt" : trial.rawValue
+        let image = trial.isBattery ? UIImage(named: "trial-pair-" + thumbnail) ?? icon : icon
+        if let icon = image {
             Image(uiImage: icon).resizable().scaledToFit()
+                .overlay(alignment: .bottomTrailing) {
+                    if trial.isBattery {
+                        Text(verbatim: "×\(preset.loadout.weapons.count)")
+                            .font(.caption.bold().monospacedDigit())
+                            .foregroundStyle(IskraStyle.cyan)
+                            .padding(.horizontal, 4)
+                            .background(Color.black.opacity(0.82), in: Capsule())
+                    }
+                }
         } else {
             Image(systemName: "bolt.circle").font(.title2).foregroundStyle(IskraStyle.cyan)
         }

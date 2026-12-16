@@ -12,7 +12,7 @@ struct RunBlueprintView: View {
     let returnTitle: String
     let choosingPart: ChassisPart?
     let selectGoal: (BuildGoal) -> Bool
-    let selectPlan: (EvolutionID) -> Bool
+    let selectPlan: (EvolutionID, MountSlot) -> Bool
     let clearGoal: () -> Bool
     let equipFamily: (ChassisFamily) -> Bool
     let close: () -> Void
@@ -309,7 +309,7 @@ struct RunBlueprintView: View {
             .accessibilityHidden(true)
             .allowsHitTesting(false)
             ForEach(labels) { item in
-                Button { path.append(.weapon(item.mount.weapon)) } label: {
+                Button { path.append(.slot(item.mount.slot)) } label: {
                     Image(item.mount.iconName)
                         .resizable().scaledToFit()
                         .frame(width: 28, height: 28)
@@ -320,7 +320,7 @@ struct RunBlueprintView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(item.mount.displayName.gameLocalized)
+                .accessibilityLabel(item.mount.slot.displayName.gameLocalized + " · " + item.mount.displayName.gameLocalized)
                 .accessibilityValue(item.id.displayName.gameLocalized)
                 .accessibilityIdentifier("runBlueprintCallout-\(item.id.rawValue)")
                 .position(item.center)
@@ -336,8 +336,7 @@ struct RunBlueprintView: View {
                 + " · " + rarity.displayName.gameLocalized
         }
         return Button {
-            if let mount { path.append(.weapon(mount.weapon)) }
-            else { path.append(.slot(slot.id)) }
+            path.append(.slot(slot.id))
         } label: {
             tile(icon: mount?.iconName, fallback: "circle.dashed", caption: slot.id.displayName,
                  title: mount?.displayName ?? "Свободно", mark: mark, color: Color(hex: rarity.colorHex))
@@ -439,7 +438,9 @@ struct RunBlueprintView: View {
                 weaponRoute(item)
             }
         case .slot(let id):
-            if let slot = map.slots.first(where: { $0.id == id }) {
+            if let installed = map.slots.first(where: { $0.id == id })?.installed {
+                weaponRoute(installed, inSlot: true)
+            } else if let slot = map.slots.first(where: { $0.id == id }) {
                 section("Совместимые орудия")
                 ForEach(slot.weapons) { item in
                     routeButton(.weapon(item.id), icon: item.id.iconName(stage: 1),
@@ -461,11 +462,11 @@ struct RunBlueprintView: View {
     }
 
     @ViewBuilder
-    private func weaponRoute(_ item: RunBlueprint.Weapon) -> some View {
+    private func weaponRoute(_ item: RunBlueprint.Weapon, inSlot: Bool = false) -> some View {
         let fitted = item.mount
         let blocked = locked(item.progress.status)
         subject(icon: fitted?.iconName ?? item.id.iconName(stage: 1),
-                title: fitted?.slot.displayName ?? "Не установлено",
+                title: inSlot ? item.id.displayName : (fitted?.slot.displayName ?? "Не установлено"),
                 detail: fitted?.variantDefinition?.name, next: nextWeaponStep(item),
                 rank: item.progress.rank, limit: item.recipe.weaponLevel, blocked: blocked)
         goalButton(item.progress)
@@ -529,8 +530,8 @@ struct RunBlueprintView: View {
                       systemImage: alternate ? "lock" : "checkmark.circle.fill")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(alternate ? IskraStyle.secondary : IskraStyle.cyan)
-            } else if item.canPlan {
-                Button { rejected = !selectPlan(evolution) } label: {
+            } else if item.canPlan, let fitted = item.mount {
+                Button { rejected = !selectPlan(evolution, fitted.slot) } label: {
                     Label("Запланировать", systemImage: "arrow.triangle.branch")
                         .font(.subheadline.weight(.semibold))
                 }

@@ -37,7 +37,8 @@ final class ImpactFrameTests: XCTestCase {
     }
 
     func testAllSelectedKindsKeepDistinctShapesAndExcludeSpecializedEffects() {
-        let weapons: [WeaponID] = [.blaster, .cannon, .beltgun, .saw, .drones, .missiles]
+        let weapons: [WeaponID] = [.blaster, .volt, .cannon, .beltgun, .saw, .drones, .missiles]
+        XCTAssertEqual(ImpactFrame.Shape(contact: shot(.volt)), .bolt)
         XCTAssertEqual(Set(weapons.compactMap { ImpactFrame.Shape(contact: shot($0)) }).count, 6)
         for weapon in WeaponID.allCases {
             XCTAssertNil(ImpactFrame.Shape(contact: shot(weapon, kind: .shot)))

@@ -39,7 +39,7 @@ enum TrophyRewards {
     }
 
     private enum RankOption {
-        case weapon(WeaponID)
+        case weapon(EquippedWeapon)
         case chassis(ChassisPart)
     }
 
@@ -47,26 +47,27 @@ enum TrophyRewards {
 
     static func apply(
         to weapons: inout RobotLoadout, chassis: inout ChassisBuild,
-        kind: Kind, plans: [WeaponID: EvolutionID] = [:], goal: BuildGoal? = nil, luck: Double, random: () -> Double
+        kind: Kind, plans: [WeaponID: EvolutionID] = [:], mountPlans: [MountSlot: EvolutionID] = [:],
+        goal: BuildGoal? = nil, luck: Double, random: () -> Double
     ) -> (items: [BattleTrophyItem], rawScrap: Int, chassisChanges: [ChassisAssembly.RankChange]) {
         let progression = kind.progression
         let campaign = progression == .campaign
-        let paths = weapons.weapons.compactMap { mount -> (weapon: WeaponID, evolution: EvolutionID)? in
-            let eligible = weapons.eligibleEvolutions(of: mount.weapon, catalystRanks: chassis.ranks, progression: progression)
+        let paths = weapons.weapons.compactMap { mount -> (mount: EquippedWeapon, evolution: EvolutionID)? in
+            let eligible = weapons.eligibleEvolutions(of: mount.weapon, at: mount.slot, catalystRanks: chassis.ranks, progression: progression)
             guard let primary = eligible.first else { return nil }
-            if campaign, let plan = plans[mount.weapon], eligible.contains(plan) { return (mount.weapon, plan) }
-            return (mount.weapon, primary)
+            if campaign, let plan = mountPlans[mount.slot] ?? plans[mount.weapon], eligible.contains(plan) { return (mount, plan) }
+            return (mount, primary)
         }
         var evolutions = paths
         if campaign, case let .weapon(preferred)? = goal,
-           let index = evolutions.firstIndex(where: { $0.weapon == preferred }), index > 0 {
+           let index = evolutions.firstIndex(where: { $0.mount.weapon == preferred }), index > 0 {
             let first = evolutions.remove(at: index)
             evolutions.insert(first, at: 0)
         }
         var items: [BattleTrophyItem] = []
-        for (weapon, path) in evolutions.prefix(kind.isLarge ? 2 : 1) {
-            if weapons.evolve(weapon, into: path, catalystRanks: chassis.ranks, progression: progression) {
-                items.append(.evolution(weapon: weapon, evolution: path))
+        for (mount, path) in evolutions.prefix(kind.isLarge ? 2 : 1) {
+            if weapons.evolve(mount.weapon, at: mount.slot, into: path, catalystRanks: chassis.ranks, progression: progression) {
+                items.append(.evolution(weapon: mount.weapon, evolution: path))
             }
         }
         let baseCount = kind.upgradeCount(luck: luck, random: random)
@@ -76,7 +77,7 @@ enum TrophyRewards {
             let weaponOptions: [RankOption] = weapons.weapons.compactMap { mount in
                 guard progression.permits(mount.weapon), mount.evolution == nil,
                       mount.level < progression.levelLimit else { return nil }
-                return .weapon(mount.weapon)
+                return .weapon(mount)
             }
             let partOptions: [RankOption] = partOrder.compactMap { part in
                 let rank = chassis[part].rank
@@ -86,9 +87,10 @@ enum TrophyRewards {
             let options = weaponOptions + partOptions
             guard !options.isEmpty else { break }
             switch options[Int(random() * Double(options.count))] {
-            case .weapon(let weapon):
-                guard weapons.rankUp(weapon, progression: progression), let updated = weapons[weapon] else { break ranks }
-                items.append(.weaponRank(weapon: weapon, level: updated.level))
+            case .weapon(let mount):
+                guard weapons.rankUp(mount.weapon, at: mount.slot, progression: progression),
+                      let updated = weapons[mount.slot] else { break ranks }
+                items.append(.weaponRank(weapon: updated.weapon, level: updated.level))
             case .chassis(let part):
                 let before = chassis
                 guard chassis.rankUp(part) else { break ranks }

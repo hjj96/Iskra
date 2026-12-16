@@ -10,7 +10,7 @@ public struct ImpactFrame: Sendable {
         public init?(contact: WeaponEffectState) {
             guard contact.kind == .impact else { return nil }
             switch contact.weapon {
-            case .blaster: self = .bolt
+            case .blaster, .volt: self = .bolt
             case .beltgun: self = .tracer
             case .cannon: self = .shell
             case .missiles: self = .rocket
@@ -55,8 +55,11 @@ public struct ImpactFrame: Sendable {
             let tint = shot.link?.colorHex ?? shot.evolution?.colorHex ?? shot.weapon.colorHex
             let correction = shot.impactProjectileID.flatMap { projections[$0] }
             let shift = correction?.offset(at: shot.impactAge) ?? .zero
+            // The first visible frame may already be a contact. Use the
+            // authored height only if we never observed the flying round.
+            let lift = correction?.aim == nil ? shot.altitude : 0
             let point = CGPoint(x: shot.position.x + shift.x,
-                                y: shot.position.y * groundScale + shot.altitude + shift.y)
+                                y: shot.position.y * groundScale + lift + shift.y)
             guard visible.contains(point) else { continue }
             let diameter: CGFloat = switch shape {
             case .tracer: 17

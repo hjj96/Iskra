@@ -32,6 +32,7 @@ struct WorkshopView: View {
     let launchArena: (SupplementalSectorID) -> Void
 
     @State private var saveMessage: String?
+    @State private var previewBase: RobotLoadout?
     @State private var showsArenas = false
     @State private var pendingArena: SupplementalSectorID?
     @AccessibilityFocusState private var mountFocus: MountSlot?
@@ -67,53 +68,38 @@ struct WorkshopView: View {
         GeometryReader { proxy in
             let compact = proxy.size.height < 500 || dynamicTypeSize.isAccessibilitySize
             let wide = proxy.size.width >= 730
-            VStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    SectionTitle(title: "Конструктор", subtitle: nil)
-                    Button(action: openAbilityTrials) { Image(systemName: "bolt.circle") }
-                        .buttonStyle(IconAction())
-                        .accessibilityLabel("Дуэли с боссами и испытания модулей")
-                        .accessibilityIdentifier("openAbilityTrials")
-                    Button(action: openLibrary) { Image(systemName: "books.vertical") }
-                        .buttonStyle(IconAction())
-                        .accessibilityLabel("Библиотека сборок")
-                        .accessibilityIdentifier("openWorkshopLibrary")
-                }
-                Button(action: openReadyBuilds) {
-                    HStack {
-                        Label("Готовые сборки", systemImage: "square.grid.2x2")
-                            .font(.subheadline.weight(.semibold))
-                        Spacer(minLength: 4)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .accessibilityHidden(true)
-                    }
-                }
-                .buttonStyle(PanelAction())
-                .accessibilityIdentifier("openWorkshopReadyBuilds")
-                workshopControls
-                if wide {
-                    HStack(alignment: .top, spacing: 22) {
-                        model.frame(maxWidth: .infinity, maxHeight: .infinity)
-                        ScrollView { inspector }
-                            .scrollBounceBehavior(.basedOnSize)
-                            .frame(width: min(proxy.size.width * 0.43, 480))
-                    }
-                } else if compact {
+            Group {
+                if compact {
+                    // On short screens and with large text the controls and dock
+                    // can exceed the viewport together. Keep every action reachable.
                     ScrollView {
                         VStack(spacing: 14) {
+                            workshopHeader
+                            workshopControls
                             model.frame(height: 228)
                             inspector
+                            actionDock
                         }
                     }
                 } else {
-                    model.frame(height: min(335, max(174, proxy.size.height * 0.39)))
-                    ScrollView {
-                        inspector
+                    VStack(spacing: 12) {
+                        workshopHeader
+                        workshopControls
+                        if wide {
+                            HStack(alignment: .top, spacing: 22) {
+                                model.frame(maxWidth: .infinity, maxHeight: .infinity)
+                                ScrollView { inspector }
+                                    .scrollBounceBehavior(.basedOnSize)
+                                    .frame(width: min(proxy.size.width * 0.43, 480))
+                            }
+                        } else {
+                            model.frame(height: min(335, max(174, proxy.size.height * 0.39)))
+                            ScrollView { inspector }
+                                .scrollBounceBehavior(.basedOnSize)
+                        }
+                        actionDock
                     }
-                    .scrollBounceBehavior(.basedOnSize)
                 }
-                actionDock
             }
             .padding(.horizontal, 16)
             .padding(.top, 5)
@@ -141,6 +127,41 @@ struct WorkshopView: View {
         }
         .onChange(of: hasSavedDraft) { _, saved in
             if !saved { saveMessage = nil }
+        }
+    }
+
+    private var workshopHeader: some View {
+        let links = dynamicTypeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(spacing: 7))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(spacing: 9) {
+            HStack(spacing: 8) {
+                SectionTitle(title: "Конструктор", subtitle: nil)
+                Button(action: openLibrary) { Image(systemName: "books.vertical") }
+                    .buttonStyle(IconAction())
+                    .accessibilityLabel("Библиотека сборок")
+                    .accessibilityIdentifier("openWorkshopLibrary")
+            }
+            links {
+                Button(action: openAbilityTrials) {
+                    Label("Испытания", systemImage: "bolt.circle")
+                        .foregroundStyle(IskraStyle.cyan)
+                }
+                .buttonStyle(PanelAction())
+                .accessibilityHint("Парные сборки, дуэли с боссами и приёмы модулей")
+                .accessibilityIdentifier("openAbilityTrials")
+                Button(action: openReadyBuilds) {
+                    ViewThatFits(in: .horizontal) {
+                        Label("Готовые сборки", systemImage: "square.grid.2x2").fixedSize()
+                        Label("Сборки", systemImage: "square.grid.2x2")
+                    }
+                }
+                .buttonStyle(PanelAction())
+                .accessibilityLabel("Готовые сборки")
+                .accessibilityIdentifier("openWorkshopReadyBuilds")
+            }
+            .font(.subheadline.weight(.semibold))
+            .multilineTextAlignment(.center)
         }
     }
 
@@ -192,12 +213,13 @@ struct WorkshopView: View {
             .font(.caption.weight(.semibold))
             if mode == .weapons {
                 if let selected {
-                    Label(selected.displayName, systemImage: "scope")
+                    Label(selected.displayName.gameLocalized, systemImage: "scope")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(IskraStyle.cyan)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                ArmoryRigModel(robot: robot, chassis: fitted, loadout: loadout, selected: selected, motion: motion, select: chooseSlot)
+                ArmoryRigModel(robot: robot, chassis: fitted, loadout: loadout, selected: selected, motion: motion,
+                               previewBase: preview == nil ? nil : previewBase, select: chooseSlot)
             } else {
                 ChassisWorkshopModel(robot: robot, build: fitted, loadout: loadout, page: chassisEditor, motion: motion,
                                      previewsReplacement: showsFittingPreview) { part in
@@ -433,9 +455,9 @@ struct WorkshopView: View {
             }
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(slot.title)
+                Text(slot.title.gameLocalized)
                     .font(.caption.weight(.semibold))
-                Text(weapon?.displayName ?? "Свободно")
+                Text((weapon?.displayName ?? "Свободно").gameLocalized)
                     .font(.caption2)
                     .foregroundStyle(IskraStyle.secondary)
             }
@@ -457,20 +479,20 @@ struct WorkshopView: View {
                 .accessibilityLabel("Все крепления")
                 .accessibilityIdentifier("showMounts")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(slot.title)
+                    Text(slot.title.gameLocalized)
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($mountFocus, equals: slot)
-                    Text(draft[slot]?.displayName ?? "Свободно")
+                    Text((draft[slot]?.displayName ?? "Свободно").gameLocalized)
                         .font(.subheadline)
                         .foregroundStyle(IskraStyle.secondary)
                 }
                 Spacer(minLength: 0)
                 if draft[slot] != nil {
                     Button {
-                        guard let installed = draft[slot] else { return }
+                        guard draft[slot] != nil else { return }
                         var edited = draft
-                        _ = edited.remove(installed.weapon)
+                        _ = edited.remove(at: slot)
                         draft = edited
                         preview = nil
                         saveMessage = nil
@@ -486,6 +508,9 @@ struct WorkshopView: View {
                 DisclosureGroup("Все крепления") { mountList.padding(.top, 6) }
             }
 
+            if let installed = draft[slot], preview == nil {
+                mountActions(installed)
+            }
             donorWeapons(for: slot)
 
             if let preview, rig != draft {
@@ -514,7 +539,7 @@ struct WorkshopView: View {
             }
 
             if let weapon = preview ?? draft[slot] {
-                WeaponStagePicker(selection: weapon) { preview = $0 }
+                WeaponStagePicker(selection: weapon) { tryOn($0) }
             }
         }
         .accessibilityAction(.escape) {
@@ -524,39 +549,92 @@ struct WorkshopView: View {
         .onChange(of: slot, initial: true) { _, value in mountFocus = value }
     }
 
+    private func tryOn(_ next: EquippedWeapon?) {
+        guard next != preview else { return }
+        previewBase = rig
+        preview = next
+    }
+
+    @ViewBuilder
+    private func mountActions(_ installed: EquippedWeapon) -> some View {
+        let moves = draft.compatibleMoves(from: installed.slot)
+        let empty = moves.filter { draft[$0] == nil }
+        if !moves.isEmpty {
+            let layout = dynamicTypeSize >= .xxLarge
+                ? AnyLayout(VStackLayout(spacing: 4))
+                : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                if !empty.isEmpty {
+                    Menu {
+                        ForEach(empty, id: \.self) { target in
+                            Button(target.title.gameLocalized) {
+                                guard draft[target] == nil, draft[installed.slot] == installed,
+                                      let twin = installed.remounted(in: target) else { return }
+                                chooseSlot(target)
+                                tryOn(twin)
+                            }
+                            .accessibilityIdentifier("workshopCopyTo-\(target.rawValue)")
+                        }
+                    } label: {
+                        Label("Копировать", systemImage: "plus.square.on.square")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .accessibilityValue(installed.displayName.gameLocalized)
+                    .accessibilityHint("Примерить такое же орудие на свободном креплении")
+                    .accessibilityIdentifier("workshopCopyWeapon")
+                }
+                Menu {
+                    ForEach(moves, id: \.self) { target in
+                        Button {
+                            var updated = draft
+                            if updated.move(from: installed.slot, to: target) {
+                                draft = updated
+                                chooseSlot(target)
+                                saveMessage = nil
+                            }
+                        } label: {
+                            Label(target.title.gameLocalized, systemImage: draft[target] == nil ? "arrow.right" : "arrow.left.arrow.right")
+                        }
+                    }
+                } label: {
+                    Label("Переставить", systemImage: "arrow.left.arrow.right")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .accessibilityValue(installed.displayName.gameLocalized)
+                .accessibilityIdentifier("workshopMoveWeapon")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(IskraStyle.cyan)
+        }
+    }
+
     private func installPreview(_ mount: EquippedWeapon) -> some View {
         let fit = draft.workshopFit(mount)
-        let source = draft[mount.weapon]
-        let moving = source.map { $0.slot != mount.slot } ?? false
-        let swaps = moving && draft[mount.slot] != nil && fit.displaced == nil
+        let source = draft[mount.slot]
+        let copying = source?.weapon != mount.weapon && draft[mount.weapon] != nil
         let title = if fit.displaced != nil { "Заменить орудие" }
-            else if swaps { "Поменять местами" }
-            else if moving { "Перенести сюда" }
+            else if copying { "Установить копию" }
             else { "Установить на крепление" }
         return VStack(alignment: .leading, spacing: 6) {
-            if let source, source.remounted(in: mount.slot) != mount {
+            if let source, source.weapon == mount.weapon, source != mount {
                 Text("\(moduleLabel(source)) → \(moduleLabel(mount))")
                     .font(.caption)
                     .foregroundStyle(IskraStyle.secondary)
             }
             if let displaced = fit.displaced {
-                Text("Будет снято орудие «\(displaced.displayName)».")
+                Text("Будет снято орудие «\(displaced.displayName.gameLocalized)».")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(IskraStyle.gold)
                     .accessibilityIdentifier("workshopDisplacedWeapon")
-            } else if swaps, let source, let other = draft[mount.slot] {
-                Text("\(other.displayName) → \(source.slot.displayName)")
-                    .font(.caption)
-                    .foregroundStyle(IskraStyle.secondary)
             }
-            Button(title) {
+            Button(title.gameLocalized) {
                 draft = fit.loadout
                 preview = nil
                 saveMessage = nil
             }
             .buttonStyle(PanelAction())
             .accessibilityIdentifier("installWeapon")
-            .accessibilityHint(fit.displaced.map { "Снимает \($0.displayName)" } ?? "")
+            .accessibilityHint(fit.displaced.map { String(localized: "Снимает \($0.displayName.gameLocalized)") } ?? "")
         }
     }
 
@@ -569,19 +647,22 @@ struct WorkshopView: View {
     private func options(from loadout: RobotLoadout, name: String, id: String, for slot: MountSlot) -> [DonorWeapon] {
         loadout.weapons.compactMap { original in
             guard let mount = original.remounted(in: slot), mount != draft[slot] else { return nil }
+            let repeated = loadout.singleMount(of: original.weapon) == nil
             let key = original.slot == slot ? id : "\(id)-\(mount.weapon.rawValue)"
-            return DonorWeapon(id: key, source: name, mount: mount)
+            let suffix = repeated ? "-" + original.slot.rawValue : ""
+            let label = repeated ? name + " · " + original.slot.title.gameLocalized : name
+            return DonorWeapon(id: key + suffix, source: label, mount: mount)
         }
     }
 
     private func moduleLabel(_ mount: EquippedWeapon) -> String {
-        let edition = mount.variantDefinition.map { " · \($0.name)" } ?? ""
-        return "\(mount.displayName) · ур. \(mount.level)\(edition)"
+        let edition = mount.variantDefinition.map { " · \($0.name.gameLocalized)" } ?? ""
+        return mount.displayName.gameLocalized + " · " + String(localized: "Уровень \(mount.level)") + edition
     }
 
     private func donorButton(_ option: DonorWeapon) -> some View {
         Button("\(option.source) · \(moduleLabel(option.mount))") {
-            preview = option.mount
+            tryOn(option.mount)
         }
         .accessibilityIdentifier(option.id)
     }
@@ -624,22 +705,22 @@ struct WorkshopView: View {
     }
 
     private func fitButton(_ id: WeaponID, slot: MountSlot) -> some View {
-        let existing = draft[id]
+        let existing = draft[slot]?.weapon == id ? draft[slot] : draft[id]
         let icon = existing?.workshopIconName ?? id.iconName(stage: 1)
         let fitted = preview?.weapon == id
-        let state = fitted ? "Примерка" : (existing?.slot == slot ? "Установлено" : existing?.slot.title)
+        let state = fitted ? "Примерка" : (existing?.slot == slot ? "Установлено" : existing == nil ? nil : "Копия")
         return Button {
-            preview = EquippedWeapon(weapon: id, slot: slot, level: existing?.level ?? 1,
-                                       evolution: existing?.evolution, variant: existing?.variant)
+            tryOn(EquippedWeapon(weapon: id, slot: slot, level: existing?.level ?? 1,
+                                 evolution: existing?.evolution, variant: existing?.variant))
         } label: {
             VStack(alignment: .leading, spacing: 3) {
                 WeaponThumbnail(name: icon, size: 35, rarity: existing?.variantDefinition?.rarity)
-                Text(id.displayName)
+                Text(id.displayName.gameLocalized)
                     .font(.caption.weight(.semibold))
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .multilineTextAlignment(.leading)
                 if let state {
-                    Text(state)
+                    Text(state.gameLocalized)
                         .font(.caption2)
                         .foregroundStyle(fitted ? IskraStyle.cyan : IskraStyle.secondary)
                         .lineLimit(1)
@@ -1038,10 +1119,10 @@ private enum ArsenalMountFilter: CaseIterable {
     var title: String {
         switch self {
         case .all: "Все крепления"
-        case .arms: "Манипуляторы"
+        case .arms: "Руки"
         case .shoulders: "Плечи"
-        case .back: "Спинная рама"
-        case .chest: "Грудной порт"
+        case .back: "Спина"
+        case .chest: "Грудь"
         }
     }
 
@@ -1241,7 +1322,7 @@ private struct WeaponStagePicker: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if selection.weapon == .trigon, selection.evolution == nil {
+            if selection.weapon == .volt, selection.evolution == nil {
                 Text(selection.summary)
                     .font(.subheadline)
                     .foregroundStyle(IskraStyle.secondary)
@@ -1344,7 +1425,7 @@ private struct WeaponStagePicker: View {
     }
 }
 
-private extension MountSlot {
+extension MountSlot {
     var title: String { displayName.prefix(1).uppercased() + String(displayName.dropFirst()) }
 }
 

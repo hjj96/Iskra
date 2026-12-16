@@ -431,6 +431,7 @@ async function run() {
     tab.on('pageerror', error => errors.push(error.message));
     await tab.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
     await tab.goto(origin, { waitUntil: 'load' });
+    await tab.addScriptTag({ path: path.join(__dirname, 'native-armory-mesh.js') });
     if (errors.length) throw new Error(errors.join('\n'));
     writeBatch(await tab.evaluate(() => window.armory.renderIcons()));
     if (process.argv.includes('--icons-only')) {

@@ -10,7 +10,7 @@ const path = require('node:path');
 function checkBlueprint() {
   const assets = [];
   const counts = { stages: 0, evolutions: 0, weaponVariants: 0, partVariants: 0,
-    branches: 0, forms: 0, builds: 0, frames: 0 };
+    branches: 0, forms: 0, builds: 0, batteries: 0, frames: 0 };
   const ready = Object.fromEntries(WORKSHOP_READY_BUILDS.map(build => [build.id, build.state]));
   const subtract = (a, b) => a.map((v, i) => v - b[i]);
   const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
@@ -60,7 +60,7 @@ function checkBlueprint() {
     const along = subtract(wrist, elbow).map(v => v / 9);
     const across = subtract(points['wristAcross' + side], seat);
     const up = subtract(points['wristUp' + side], seat);
-    const expected = !item ? 'empty' : ['saw', 'trigon'].includes(item.id) ? 'fork' : 'inline';
+    const expected = !item ? 'empty' : item.id === 'saw' ? 'fork' : 'inline';
     check(workshopWristProfile(item?.id) === expected, slot + ' attachment profile');
     near(distance(elbow, points['j' + side]), 9, slot + ' upper arm');
     near(distance(points['socket_' + slot], seat), 0, slot + ' receiver');
@@ -80,9 +80,18 @@ function checkBlueprint() {
     check(reachesSeat(mesh, slot, seat, [along, across, up]), slot + ' detached model');
     const profile = workshopWeaponForSlot(slot, item);
     let center = point('');
-    if (item.id === 'beltgun' && item.stage >= 3 && profile.id !== 'burstBelt') {
-      center = midpoint(point('Belt0'), point('Belt1'));
-      check(distance(point('Belt0'), point('Belt1')) > 1, slot + ' merged pair');
+    if (item.id === 'beltgun') {
+      // Ports sit on a moving drum. Its centre, not an individual barrel,
+      // lies on the wrist axis. Five barrels do not form diametrical pairs.
+      const burst = profile.id === 'burstBelt';
+      const radius = burst ? 1.65 : [0, 1.09, 1.26, 1.53, 1.76][item.stage];
+      near(distance(point('Belt0'), center), 0, slot + ' primary rotary port');
+      center = center.map((v, i) => v - up[i] * radius);
+      if (item.stage >= 3 && !burst) {
+        const second = subtract(point('Belt1'), seat);
+        near(Math.hypot(dot(second, across), dot(second, up)), radius, slot + ' secondary radius');
+        check(distance(point('Belt0'), point('Belt1')) > 1, slot + ' merged pair');
+      }
     } else if (profile.id === 'barrage') {
       center = midpoint(point('Grenade0'), point('Grenade1'));
     } else if (profile.id === 'cryofork') {
@@ -90,9 +99,14 @@ function checkBlueprint() {
     } else if (profile.id === 'supernova') {
       // These ports turn as a group around the central wrist.
       center = center.map((v, i) => (v + point('Jet1')[i] + point('Jet2')[i]) / 3);
-    } else if (item.id === 'trigon') {
-      // The active triangle can switch while the primary seat remains fixed.
-      center = point('Triangle0');
+    } else if (profile.id === 'triad') {
+      const wings = midpoint(point('VoltL'), point('VoltR'));
+      near(distance(point('VoltL'), point('VoltR')), 5.04, slot + ' storm width');
+      const peak = subtract(center, wings);
+      near(dot(peak, up), .60, slot + ' storm crown');
+      near(dot(peak, across), 0, slot + ' storm centred');
+      near(dot(peak, along), 1.76, slot + ' storm offset');
+      center = wings;
     }
     const local = subtract(center, seat);
     check(dot(local, along) > 0, slot + ' tip behind receiver');
@@ -215,6 +229,22 @@ function checkBlueprint() {
     }
   }
 
+  const forward = ['armL', 'armR', 'shL', 'shR'];
+  const families = WORKSHOP_ALLOWED.armL.filter(id => forward.every(slot => WORKSHOP_ALLOWED[slot].includes(id)));
+  check(families.length === 8, 'expected eight four-mount families');
+  for (const id of families) {
+    for (const tier of [1, 2, 3, ...weaponEvolutionIds(id)]) {
+      const seed = typeof tier === 'number' ? { id, stage: tier } : { id, stage: 4, evolution: tier };
+      const slots = Object.fromEntries(forward.map(slot => [slot, { ...seed }]));
+      // Keep the intended copies even if web loadout normalisation is stricter.
+      const mesh = poses({ ...ready.tank, slots }, 'battery/' + id + '/' + tier, 'slot:armL');
+      const tips = forward.map(slot => mesh.anchors[slot].p);
+      for (let i=0; i<tips.length; i++) for (let j=i+1; j<tips.length; j++)
+        check(distance(tips[i], tips[j]) > 2, 'coincident endpoints ' + forward[i] + '/' + forward[j]);
+      counts.batteries++;
+    }
+  }
+
   const full = { ...ready.tank.slots, ...ready.rocket.slots, ...ready.pulse.slots };
   check(SLOTS.every(slot => full[slot]), 'incomplete six-slot fixture');
   for (const robot of ROBOTS) poses({ base: robot.id, parts: {}, slots: {} }, robot.id + '/bare');
@@ -262,7 +292,7 @@ function checkBlueprint() {
     counts.forms++;
   }
   context = 'coverage';
-  for (const [key, count] of Object.entries({ stages: 123, evolutions: 78, weaponVariants: 54,
+  for (const [key, count] of Object.entries({ stages: 165, evolutions: 106, weaponVariants: 84, batteries: 40,
     partVariants: 30, branches: 32, forms: 10, builds: 6 })) near(counts[key], count, key);
   return { counts, assets };
 }
@@ -277,19 +307,22 @@ function checkAssets(items) {
     if (!part?.faces.length) throw new Error(name + ': no geometry for ' + key);
     const required = [slot];
     if (id === 'beltgun' && (stage === 3 || evolution === 'crossbelt')) required.push(slot + 'Belt0', slot + 'Belt1');
-    const kind = { missiles: 'rocket', saw: 'saw', trigon: 'triangle' }[id];
+    if (id === 'trigon' && evolution === 'triad') required.push(slot + 'VoltL', slot + 'VoltR');
+    if (model.visibilityGroups.some(g => g.kind === 'triangle')) throw new Error(name + ': retired triangle');
+    if (id === 'beltgun') {
+      const drum = model.visibilityGroups.find(g => g.slot === slot && g.kind === 'rotary');
+      if (!drum?.vertices.length || !drum.faces.length) throw new Error(name + ': no rotating block');
+      required.push(slot + 'Belt0', slot + 'DrumPivot', slot + 'DrumAxis');
+    }
+    const kind = { missiles: 'rocket', saw: 'saw' }[id];
     if (kind) {
       const count = id === 'missiles' ? (evolution === 'skyguard' ? 2 : [1, 2, 2, 3][stage - 1])
-        : evolution === 'triad' ? 2 : 1;
+        : 1;
       for (let port = 0; port < count; port++) {
         if (!model.visibilityGroups.some(g => g.kind === kind && g.slot === slot && g.port === port && g.faces.length)) {
           throw new Error(name + ': missing detachable ' + kind + ' ' + port);
         }
         if (kind === 'rocket' && port) required.push(slot + 'Rocket' + (port + 1));
-        if (kind === 'triangle') {
-          const seat = 'trigonSeat' + slot + port;
-          required.push(slot + 'Triangle' + port, seat, seat + 'Tip0', seat + 'Tip1', seat + 'Tip2');
-        }
       }
     }
     for (const socket of required) {

@@ -3,7 +3,7 @@ import XCTest
 
 final class TrigonCueTests: XCTestCase {
     func testCutCueIsCenteredOnARealHitAndThrottledPerFlight() throws {
-        let mount = try XCTUnwrap(EquippedWeapon(weapon: .trigon, slot: .armR))
+        let mount = try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armR))
         let battle = Battle(seed: 41)
         battle.units = [
             enemy(id: 1, x: 52, phasedUntil: 1),
@@ -36,7 +36,7 @@ final class TrigonCueTests: XCTestCase {
     }
 
     func testLongContourReturnEmitsItsWiderAuthenticCut() throws {
-        let mount = try XCTUnwrap(EquippedWeapon(weapon: .trigon, slot: .armR, level: 12, evolution: .longcurve))
+        let mount = try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armR, level: 12, evolution: .longcurve))
         var returning = flight(for: mount)
         let edge = returning.move(from: .zero, to: .zero, slot: .armR, playerSpeed: 150, age: 0.5, dt: 1)
         let corner = returning.move(from: edge, to: .zero, slot: .armR, playerSpeed: 150, age: 0.8, dt: 1)

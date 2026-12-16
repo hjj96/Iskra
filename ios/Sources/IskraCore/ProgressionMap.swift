@@ -200,8 +200,8 @@ public enum ProgressionMap {
     public static let techniques: [Technique] = WeaponTechnique.allCases.map { technique in
         switch technique {
         case .returnCut:
-            Technique(technique: technique, module: .branch(.back, .g), weapon: .trigon, auxiliaryModule: nil,
-                      summary: "Обратный пролёт рамки наносит на 35% больше урона обычным машинам в тормозном поле. Проведите рамку через зону на возврате.")
+            Technique(technique: technique, module: .branch(.back, .g), weapon: .volt, auxiliaryModule: nil,
+                      summary: "Скачки молнии «Вольта» наносят на 35% больше урона обычным наземным врагам в тормозном поле.")
         case .grenadeInterrupt:
             Technique(technique: technique, module: .branch(.legs, .f), weapon: .grenadeLauncher, auxiliaryModule: nil,
                       summary: "Взрыв гранатомёта наносит на 25% больше урона машине в течение 1,15 с после оглушения Прерывателем.")

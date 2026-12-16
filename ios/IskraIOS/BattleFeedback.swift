@@ -22,7 +22,8 @@ final class BattleFeedback {
     private var newestWebGlob = -1
     private var newestRailEffect = -1
     private var newestRocketPulse = -1
-    private var newestTrigonEffect = -1
+    private var newestBatteryEffect = -1
+    private var lastBatteryCue = [Cue: Double]()
     private var newestBossEvent = -1
     private var lastHiveCoreNodeBreak = -Double.infinity
     private var lastRocketCue = [Cue: Double]()
@@ -33,6 +34,7 @@ final class BattleFeedback {
     private var lastGem: Double = -.infinity
     private var newestReaction = -1
     private var lastReaction: Double = -.infinity
+    private var bossWindup = false
     private var effectsVolume = Float(GameSettings.defaultEffectsVolume)
     private let impact = UIImpactFeedbackGenerator(style: .light)
     private let notification = UINotificationFeedbackGenerator()
@@ -45,7 +47,7 @@ final class BattleFeedback {
             guard let asset = NSDataAsset(name: "sound-\(cue.assetName)") else { return nil }
             let voices = (0..<cue.voiceCount).compactMap { _ -> AVAudioPlayer? in
                 guard let audio = try? AVAudioPlayer(data: asset.data) else { return nil }
-                audio.volume = effectsVolume
+                audio.volume = gain(for: cue)
                 audio.prepareToPlay()
                 return audio
             }
@@ -57,7 +59,23 @@ final class BattleFeedback {
         let next = Float(value)
         guard effectsVolume != next else { return }
         effectsVolume = next
-        for audio in sounds.values.joined() { audio.volume = next }
+        for (cue, players) in sounds {
+            let gain = gain(for: cue)
+            for audio in players { audio.volume = gain }
+        }
+    }
+
+    private func gain(for cue: Cue) -> Float {
+        effectsVolume * (bossWindup && cue.isBattery ? 0.41 : 1)
+    }
+
+    private func protectWarning(_ protects: Bool) {
+        guard bossWindup != protects else { return }
+        bossWindup = protects
+        for (cue, players) in sounds where cue.isBattery {
+            let level = gain(for: cue)
+            for audio in players { audio.setVolume(level, fadeDuration: protects ? 0.04 : 0.15) }
+        }
     }
 
     func setSuspended(_ suspended: Bool) {
@@ -80,6 +98,7 @@ final class BattleFeedback {
 
     func observe(snapshot: BattleSnapshot) {
         let hud = snapshot.hud
+        protectWarning(hud.bossCue?.stage == .wind)
         let shot = snapshot.playerShot
         let transition = snapshot.overdriveTransitionElapsed
         let webGlob = snapshot.webGlobFlights.max(by: { $0.id < $1.id })?.id
@@ -93,7 +112,7 @@ final class BattleFeedback {
         defer {
             observeRail(in: snapshot, audible: playsCombatCues)
             observeRockets(in: snapshot, audible: playsCombatCues)
-            observeTrigon(in: snapshot, audible: playsCombatCues)
+            observeBatteries(in: snapshot, audible: playsCombatCues)
             observeBossEvents(in: snapshot, audible: playsCombatCues)
             previousHUD = hud
             phase = snapshot.phase
@@ -164,8 +183,12 @@ final class BattleFeedback {
             play(.warning)
             play(.corePhaseBoom)
         }
-        if let shot, shot.id > newestShot, shot.weapon != .missiles, shot.weapon != .trigon,
-           snapshot.visualTime - shot.time <= 0.12 { play(.shot) }
+        if let shot, shot.id > newestShot, shot.weapon != .missiles,
+           shot.weapon != .beltgun, shot.weapon != .volt,
+           snapshot.visualTime - shot.time <= 0.12 {
+            let upgraded = shot.slot.flatMap { snapshot.loadout?[$0]?.evolution }
+            if shot.weapon != .blaster || upgraded == nil { play(.shot) }
+        }
         let webVolleyStarted = (webGlob ?? -1) > newestWebGlob
         let flamerActive = transition == nil && snapshot.weaponCycles.contains { $0.mount.weapon == .flamer && $0.phase == .active }
         let twinFlameActive = hud.bossCue?.stage == .active && hud.bossCue?.twinWeapon == .flame
@@ -261,16 +284,47 @@ final class BattleFeedback {
         }
     }
 
-    private func observeTrigon(in snapshot: BattleSnapshot, audible: Bool) {
-        let before = newestTrigonEffect
-        for effect in snapshot.weaponEffects where effect.id > before && effect.weapon == .trigon {
-            newestTrigonEffect = max(newestTrigonEffect, effect.id)
-            guard audible, snapshot.visualTime - effect.time <= effect.duration else { continue }
-            switch effect.kind {
-            case .triangleLaunch: play(.trigonLaunch)
-            case .triangleLatch: play(.trigonLatch)
-            default: break
+    func observeInstallation(_ fitting: WeaponFitting, from previous: Double) {
+        guard !suspended else { return }
+        if fitting.replacesPayload && !fitting.quiet && previous < 0.18 && fitting.progress >= 0.18 {
+            play(.couplingOpen)
+            impact.prepare()
+        }
+        if !fitting.wakeSequence.isEmpty, previous < 0.65 && fitting.progress >= 0.65 {
+            play(.couplingPair)
+        }
+        let lock = fitting.quiet ? 0.24 : 0.57
+        if previous < lock && fitting.progress >= lock {
+            play(.couplingLock)
+            if !fitting.quiet {
+                impact.impactOccurred(intensity: fitting.mount.evolution != nil ? 0.79 : fitting.replacesPayload ? 0.58 : 0.28)
             }
+        }
+    }
+
+    private func observeBatteries(in snapshot: BattleSnapshot, audible: Bool) {
+        let before = newestBatteryEffect
+        for event in snapshot.weaponEffects where event.id > before {
+            newestBatteryEffect = max(newestBatteryEffect, event.id)
+            guard audible, snapshot.visualTime - event.time <= 0.12 else { continue }
+            let cue: Cue
+            let interval: Double
+            switch (event.weapon, event.kind) {
+            case (.blaster, .shot) where event.evolution == .annihilator:
+                (cue, interval) = (.plasmaVolley, 0.16)
+            case (.blaster, .blast) where event.evolution == .annihilator && !event.secondaryBurst:
+                (cue, interval) = (.plasmaCrack, 0.13)
+            case (.blaster, .shot) where event.evolution == .needleline:
+                (cue, interval) = (.pulseNeedle, 0.065)
+            case (.beltgun, .shot): (cue, interval) = (.rotaryTap, 0.045)
+            case (.volt, .shot): (cue, interval) = (.voltShot, 0.082)
+            case (.volt, .arc): (cue, interval) = (.voltArc, 0.085)
+            case (.missiles, .blast): (cue, interval) = (.rocketCrown, 0.39)
+            default: continue
+            }
+            guard event.time - lastBatteryCue[cue, default: -.infinity] >= interval - 1e-8 else { continue }
+            lastBatteryCue[cue] = event.time
+            play(cue)
         }
     }
 
@@ -361,10 +415,21 @@ private enum Cue: String, CaseIterable {
     case reactionThermo, reactionZap, reactionFlame, reactionFreeze
     case railCharge, railFire
     case rocketLaunch, rocketGroundImpact, rocketAirImpact
-    case trigonLaunch, trigonLatch
+    case trigonLaunch, rotaryTap, voltShot, voltArc, rocketCrown, couplingOpen, couplingLock, couplingPair
+    case plasmaVolley, pulseNeedle, plasmaCrack
+
+    var isBattery: Bool {
+        switch self {
+        case .shot, .rocketLaunch, .rocketGroundImpact, .rocketAirImpact,
+             .pulseNeedle, .plasmaVolley, .plasmaCrack, .rotaryTap, .voltArc,
+             .voltShot, .rocketCrown, .reactionFlame, .railFire: true
+        default: false
+        }
+    }
 
     var voiceCount: Int {
         switch self {
+        case .rotaryTap, .voltArc, .voltShot, .rocketCrown, .pulseNeedle, .plasmaVolley, .plasmaCrack, .reactionFlame: 2
         case .rocketLaunch: 3
         case .rocketGroundImpact: 6
         case .rocketAirImpact: 3
@@ -382,7 +447,6 @@ private enum Cue: String, CaseIterable {
         case .matriarchTakeoff, .reaperDash, .tunnelEaterLunge: Cue.dash.rawValue
         case .reaperSwing: Cue.trigonLaunch.rawValue
         case .rocketAirImpact: Cue.reactionZap.rawValue
-        case .trigonLatch: Cue.land.rawValue
         default: rawValue
         }
     }

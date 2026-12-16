@@ -29,9 +29,9 @@ public struct WorkshopReadyBuild: Identifiable, Sendable {
                modules: [(.head, 3, .c), (.core, 4, .c), (.arms, 4, .e), (.legs, 2, nil), (.back, 1, nil)],
                weapons: [(.shock, .chest, 8), (.mines, .back, 4)]),
         preset(.speed, number: 6, name: "Стриж", robot: .osa, map: .neon,
-               summary: "Лёгкое шасси срывает атаки рывком. Лазерный треугольник поражает врагов на пути туда и обратно.",
+               summary: "Лёгкое шасси срывает атаки рывком. Бластер «Вольт» проводит разряд по цепочке врагов.",
                modules: [(.head, 3, .a), (.core, 1, nil), (.arms, 2, nil), (.legs, 4, .f), (.back, 0, nil)],
-               weapons: [(.trigon, .armR, 8), (.blaster, .armL, 4)]),
+               weapons: [(.volt, .armR, 8), (.blaster, .armL, 4)]),
     ]
 
     /// Alternate fit in the Bastion card. Uses the Snake's complete leg module and its finish.

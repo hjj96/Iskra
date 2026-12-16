@@ -261,6 +261,10 @@ struct WorkshopTrialDirector {
     var benchmark: WorkshopBenchmarkRecorder?
     private var nextIndex = 0
     private var demonstratedAbility = false
+    private var provenSlots = Set<MountSlot>()
+    private var discharged = false
+    private var deployedAt = 0.0
+    private var nextAfterClear: Double?
     private var lastBarrageBlast: (id: Int, time: Double)?
     var movingTarget: Int?
 
@@ -278,8 +282,15 @@ struct WorkshopTrialDirector {
         self.abilityTrial = abilityTrial
         friendChallengeRules = nil
         seed = abilityTrial.seed
-        waves = abilityTrial == .projectileGuard ? WorkshopPracticeScenario.crossfire.waves
-            : [WorkshopWave(0, .abilityActors(abilityTrial.actors))]
+        if abilityTrial.isBattery {
+            waves = [0.0, 2.55, 5.2, 8.0, 11.0, 14.0, 17.1, 20.25].enumerated().map { index, at in
+                let enemies = index == 0 ? abilityTrial.actors : abilityTrial.batteryWave(index)
+                return WorkshopWave(at, .abilityActors(enemies))
+            }
+        } else {
+            waves = abilityTrial == .projectileGuard ? WorkshopPracticeScenario.crossfire.waves
+                : [WorkshopWave(0, .abilityActors(abilityTrial.actors))]
+        }
     }
 
     var deployedAllWaves: Bool { nextIndex == waves.count }
@@ -292,6 +303,21 @@ struct WorkshopTrialDirector {
         if abilityTrial == trial { demonstratedAbility = true }
     }
 
+    mutating func recordBattery(_ events: [WeaponEffectState]) {
+        guard !demonstratedAbility, let trial = abilityTrial, trial.isBattery else { return }
+        let tools = trial.blueprint.loadout
+        for event in events where tools[event.slot]?.weapon == event.weapon {
+            switch (trial, event.kind) {
+            case (.fireworks, .blast), (.pairedFlame, .beam), (.cyclone, .shot), (.twinVolt, .shot), (.prism, .shot):
+                provenSlots.insert(event.slot)
+            case (.twinVolt, .arc):
+                discharged = true
+            default: break
+            }
+        }
+        demonstratedAbility = provenSlots.count == tools.weapons.count && (trial != .twinVolt || discharged)
+    }
+
     mutating func recordBarrageBlast(id: Int, time: Double) {
         if let prior = lastBarrageBlast {
             guard id > prior.id else { return }
@@ -300,9 +326,18 @@ struct WorkshopTrialDirector {
         lastBarrageBlast = (id, time)
     }
 
-    fileprivate mutating func dueWave(at time: Double) -> (formation: WorkshopWave.Formation, seed: UInt64)? {
-        guard waves.indices.contains(nextIndex), time + 1e-8 >= waves[nextIndex].at else { return nil }
+    fileprivate mutating func dueWave(at time: Double, clear: Bool) -> (formation: WorkshopWave.Formation, seed: UInt64)? {
+        guard waves.indices.contains(nextIndex) else { return nil }
         let wave = waves[nextIndex]
+        if abilityTrial?.isBattery == true, nextIndex > 0 {
+            // Reserve a short beat for the last impact. Slower clears must
+            // still see every flank, hence a deadline for the next arrival.
+            if clear, nextAfterClear == nil { nextAfterClear = time + 0.54 }
+            let deadline = deployedAt + wave.at - waves[nextIndex - 1].at
+            guard time + 1e-8 >= min(deadline, nextAfterClear ?? .infinity) else { return nil }
+        } else if time + 1e-8 < wave.at { return nil }
+        nextAfterClear = nil
+        deployedAt = time
         nextIndex += 1
         let salt = UInt32(truncatingIfNeeded: nextIndex) &* 0x9e3779b9
         return (wave.formation, UInt64(UInt32(truncatingIfNeeded: seed) ^ salt))
@@ -312,16 +347,18 @@ struct WorkshopTrialDirector {
 extension Battle {
     func configureWorkshopAbility(_ trial: WorkshopAbilityTrial) {
         workshopTrial = WorkshopTrialDirector(abilityTrial: trial)
-        for mount in trial.blueprint.loadout.weapons {
+        for (index, mount) in trial.blueprint.loadout.weapons.enumerated() {
             var state = MountedWeaponRuntime(evolution: mount.evolution)
-            state.cooldown = 0.2
-            armory.weapons[mount.weapon] = state
+            state.cooldown = 0.2 + Double(index) * 0.095
+            armory.weapons[mount.slot] = state
         }
         deployWorkshopWaves()
     }
 
     func observeWorkshopAbilityEffects() {
         switch workshopTrial?.abilityTrial {
+        case .pairedFlame, .cyclone, .fireworks, .prism, .twinVolt:
+            workshopTrial?.recordBattery(armory.effects)
         case .grenade:
             for effect in armory.effects where effect.weapon == .grenadeLauncher && effect.evolution == .barrage && effect.kind == .blast {
                 workshopTrial?.recordBarrageBlast(id: effect.id, time: time)
@@ -339,7 +376,7 @@ extension Battle {
     }
 
     func deployWorkshopWaves() {
-        while let wave = workshopTrial?.dueWave(at: time) {
+        while let wave = workshopTrial?.dueWave(at: time, clear: units.isEmpty) {
             let prior = random
             random = BattleRandom(seed: wave.seed)
             switch wave.formation {
@@ -381,7 +418,16 @@ extension Battle {
             case .abilityActors(let actors):
                 for actor in actors {
                     let cooldown = actor.kind == .gunner ? random.between(1, 2.5) : 1
-                    deployWorkshopEnemy(actor.kind, at: actor.position, health: actor.kind.data.maxHealth, shotCooldown: cooldown)
+                    var point = actor.position
+                    if workshopTrial?.abilityTrial?.isBattery == true {
+                        let edge = Battle.halfArena - actor.kind.data.radius - 6
+                        // A player can dash far from the origin. Turn a flank
+                        // inward at a wall, preserving distance to the player.
+                        if abs(position.x + point.x) > edge { point.x = -point.x }
+                        if abs(position.y + point.y) > edge { point.y = -point.y }
+                        point = position + point
+                    }
+                    deployWorkshopEnemy(actor.kind, at: point, health: actor.kind.data.maxHealth, shotCooldown: cooldown)
                     if actor.beginsCharging, let index = units.indices.last {
                         let heading = (position - actor.position).direction
                         units[index].heading = heading

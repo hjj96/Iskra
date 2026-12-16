@@ -293,7 +293,7 @@ final class ChassisCombatTests: XCTestCase {
         XCTAssertTrue(loadout.equip(.cannon, in: .armR))
         XCTAssertTrue(loadout.equip(.beltgun, in: .armL))
         let battle = Battle(seed: 611, startingLoadout: loadout, startingChassis: build)
-        XCTAssertFalse(battle.repositionChassisWeapon(.cannon, to: .shR))
+        XCTAssertFalse(battle.repositionChassisWeapon(.cannon, to: .chest))
         XCTAssertEqual(battle.chassisWeaponMovesRemaining, 1)
         XCTAssertTrue(battle.repositionChassisWeapon(.cannon, to: .armL))
         XCTAssertEqual(battle.chassisWeaponMovesRemaining, 0)

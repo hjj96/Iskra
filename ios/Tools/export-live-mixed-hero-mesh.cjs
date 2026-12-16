@@ -53,7 +53,7 @@ function exportMixedModels({ mode, carrier }) {
     const anchor = Mesh.prototype.anchor;
     const decal = Mesh.prototype.dec;
     const sawRotor = workshopSawRotor;
-    const triangleFrame = workshopTrigonFrame;
+    const rotaryDrum = workshopRotaryDrum;
     const rocketRound = workshopRocketRound;
     function recordSocket(mesh, name) {
       const owners = mesh.mixedSocketOwners ||= {};
@@ -74,7 +74,14 @@ function exportMixedModels({ mode, carrier }) {
       const slot = mesh.slot;
       const port = groups.filter(group => group.kind === kind && group.slot === slot).length;
       const group = { kind, slot, port, firstVertex: mesh.V.length, firstFace: mesh.F.length };
-      if (kind === 'saw') {
+      if (kind === 'rotary') {
+        group.pivotSocket = slot + 'DrumPivot';
+        group.axisSocket = slot + 'DrumAxis';
+        recordSocket(mesh, group.pivotSocket);
+        recordSocket(mesh, group.axisSocket);
+        mark.call(mesh, group.pivotSocket, 0, 4.8, 0);
+        mark.call(mesh, group.axisSocket, 0, 5.8, 0);
+      } else if (kind === 'saw') {
         group.pivotSocket = `${slot}SawPivot`;
         group.axisSocket = `${slot}SawAxis`;
         recordSocket(mesh, group.pivotSocket);
@@ -108,7 +115,7 @@ function exportMixedModels({ mode, carrier }) {
     };
     workshopSawRotor = (mesh, stage, radius, phase, relay) =>
       record(mesh, 'saw', () => sawRotor(mesh, stage, radius, 0, relay));
-    workshopTrigonFrame = (mesh, ...args) => record(mesh, 'triangle', () => triangleFrame(mesh, ...args));
+    workshopRotaryDrum = (mesh, ...args) => record(mesh, 'rotary', () => rotaryDrum(mesh, ...args));
     workshopRocketRound = (mesh, ...args) => record(mesh, 'rocket', () => rocketRound(mesh, ...args));
     try {
       return operation();
@@ -117,7 +124,7 @@ function exportMixedModels({ mode, carrier }) {
       Mesh.prototype.anchor = anchor;
       Mesh.prototype.dec = decal;
       workshopSawRotor = sawRotor;
-      workshopTrigonFrame = triangleFrame;
+      workshopRotaryDrum = rotaryDrum;
       workshopRocketRound = rocketRound;
     }
   }
@@ -286,7 +293,7 @@ function exportMixedModels({ mode, carrier }) {
     const visibilityGroups = (neutral.mixedVisibility || []).map(group => {
       const { kind, slot, port, pivotSocket, axisSocket } = group;
       const own = members(group.firstFace, group.lastFace, group.free);
-      return { kind, slot, port, ...own, ...(kind === 'saw' ? {
+      return { kind, slot, port, ...own, ...(kind === 'saw' || kind === 'rotary' ? {
         vertices: pointsFor(group.firstVertex, group.lastVertex, own.decals), pivotSocket, axisSocket,
       } : {}) };
     });

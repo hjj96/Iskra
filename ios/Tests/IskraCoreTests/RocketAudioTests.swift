@@ -4,6 +4,20 @@ import XCTest
 final class RocketAudioTests: XCTestCase {
     private let tick = 1.0 / 60
 
+    func testNearbySalvoHasOneFullFlashWithoutDroppingAnyImpacts() throws {
+        let mount = try XCTUnwrap(EquippedWeapon(weapon: .missiles, slot: .shR, level: 8))
+        let battle = try fixture([mount])
+        for x in [80.0, 88, 123, 173] {
+            battle.emitWeapon(.blast, mount, from: .init(x: x, y: 11), radius: 52, duration: 0.54)
+        }
+        let blasts = battle.snapshot.weaponEffects.filter { $0.kind == .blast }
+        XCTAssertEqual(blasts.map(\.secondaryBurst), [false, true, true, false])
+        XCTAssertTrue(blasts.allSatisfy { $0.radius == 52 })
+        for _ in 0..<18 { battle.step(seconds: tick, movement: .zero) }
+        battle.emitWeapon(.blast, mount, from: .init(x: 80, y: 11), radius: 52, duration: 0.54)
+        XCTAssertEqual(battle.snapshot.weaponEffects.last?.secondaryBurst, false)
+    }
+
     func testMainSalvoSoundsOnceWhileMultipleTubesFire() throws {
         let mount = try XCTUnwrap(EquippedWeapon(weapon: .missiles, slot: .shR, level: 8))
         let battle = try fixture([mount])
@@ -47,7 +61,7 @@ final class RocketAudioTests: XCTestCase {
         let battle = try fixture([mount])
         let target = enemy()
         battle.units = [target]
-        battle.armory.weapons[.missiles] = MountedWeaponRuntime(cooldown: 30)
+        battle.armory.weapons[mount.slot] = MountedWeaponRuntime(cooldown: 30)
 
         var firstRocket = rocket(mount, at: target.position, salvo: 44)
         _ = battle.resolveWeaponImpact(&firstRocket, at: target.position, enemy: 0)

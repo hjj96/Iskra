@@ -24,9 +24,14 @@ extension Battle {
         }
     }
 
-    var siegeAimCue: SiegeAimCue? {
-        guard let mount = armoryLoadout?[.cannon], mount.evolution == .siegeSlug,
-              let state = armory.weapons[.cannon], state.shots > 0, state.fired == 0, state.pulse > 0 else { return nil }
+    var siegeAimCues: [SiegeAimCue] {
+        guard let mounts = armoryLoadout?.weapons, mounts.contains(where: { $0.evolution == .siegeSlug }) else { return [] }
+        return mounts.compactMap(siegeAimCue)
+    }
+
+    private func siegeAimCue(_ mount: EquippedWeapon) -> SiegeAimCue? {
+        guard mount.evolution == .siegeSlug,
+              let state = armory.weapons[mount.slot], state.shots > 0, state.fired == 0, state.pulse > 0 else { return nil }
         let stats = mount.stats
         let origin = muzzle(for: mount, direction: state.aim)
         let reach = stats.number("range")
@@ -73,6 +78,7 @@ extension Battle {
            let tracked = units.first(where: { $0.id == target && $0.health > 0 }) {
             state.aim = (tracked.position - position).normalized(or: state.aim)
         }
+        if mount.weapon == .cannon { state.swivel.track(state.aim) }
         guard state.pulse <= 0 else { return }
         if state.fired > 0 && rail, let next = heavyTarget(mount, range: range) { state.aim = armoryAim(at: units[next].position) }
         let origin = muzzle(for: mount, direction: state.aim)

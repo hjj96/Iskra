@@ -12,7 +12,7 @@ final class SupplementalArenaTests: XCTestCase {
                             permanentUpgrades: PermanentBonuses(upgrades: [.hp: 2]), startingChassis: chassis,
                             startingPracticeScenario: .target, startingOperation: .distributor,
                             startingCampaignProtocol: .reserve, unlockedCampaignProtocols: [.reserve],
-                            startingAbilityTrial: .boomerang, startingSupplementalArena: .dock)
+                            startingAbilityTrial: .twinVolt, startingSupplementalArena: .dock)
         let snapshot = battle.snapshot
         let arena = try XCTUnwrap(snapshot.supplementalArena)
         XCTAssertTrue(snapshot.isPractice)

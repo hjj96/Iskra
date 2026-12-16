@@ -6,7 +6,7 @@ final class ArmoryTests: XCTestCase {
     func testV34CatalogCoversEveryFamilyAndEvolution() {
         XCTAssertEqual(WeaponID.allCases, [
             .blaster, .drones, .arc, .missiles, .flamer, .mines, .gravity, .cryo, .rail,
-            .saw, .nanites, .shock, .magnet, .trigon, .beltgun, .cannon, .grenadeLauncher, .deflector,
+            .saw, .nanites, .shock, .magnet, .volt, .beltgun, .cannon, .grenadeLauncher, .deflector,
         ])
         XCTAssertEqual(MountSlot.allCases, [.armR, .armL, .shR, .shL, .back, .chest])
         let evolutions = WeaponID.allCases.flatMap(\.evolutions)
@@ -26,7 +26,7 @@ final class ArmoryTests: XCTestCase {
         XCTAssertEqual(WeaponID.deflector.preferredSlots, [.chest, .shL, .shR, .back])
         XCTAssertEqual(WeaponID.missiles.variants.first { $0.id == "second" }?.unlock?.boss, "hive")
         XCTAssertEqual(WeaponID.cryo.catalysts(campaign: true), [.arms, .back])
-        XCTAssertEqual(WeaponID.trigon.catalysts(campaign: true), [.legs, .head])
+        XCTAssertEqual(WeaponID.volt.catalysts(campaign: true), [.legs, .head])
         XCTAssertEqual(WeaponID.grenadeLauncher.catalysts(campaign: true), [.arms, .legs])
     }
 
@@ -146,7 +146,10 @@ final class ArmoryTests: XCTestCase {
         let duplicateMount = #"{"weapons":[{"weapon":"cryo","slot":"armL","level":1},{"weapon":"blaster","slot":"armL","level":2}]}"#
         let badMount = #"{"weapons":[{"weapon":"cryo","slot":"back","level":1}]}"#
         let badEvolution = #"{"weapons":[{"weapon":"cryo","slot":"armL","level":12,"evolution":"twinchamber"}]}"#
-        for invalid in [duplicateFamily, duplicateMount, badMount, badEvolution] {
+        let pair = try decoder.decode(RobotLoadout.self, from: Data(duplicateFamily.utf8))
+        XCTAssertEqual(pair[.armL]?.level, 1)
+        XCTAssertEqual(pair[.armR]?.level, 2)
+        for invalid in [duplicateMount, badMount, badEvolution] {
             XCTAssertThrowsError(try decoder.decode(RobotLoadout.self, from: Data(invalid.utf8)))
         }
     }

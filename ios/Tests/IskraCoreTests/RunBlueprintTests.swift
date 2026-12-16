@@ -20,7 +20,12 @@ final class RunBlueprintTests: XCTestCase {
         XCTAssertEqual(blaster.link, .support)
         XCTAssertTrue(blaster.linkActive)
         XCTAssertFalse(map.weapons.contains { $0.mount == nil && $0.linkActive })
-        let blocked = try XCTUnwrap(map.weapons.first { $0.id == .cryo })
+        // Both wrists are busy. The spare left shoulder can take a lens but not a saw fork.
+        let open = try XCTUnwrap(map.weapons.first { $0.id == .cryo })
+        XCTAssertEqual(open.progress.status, .active)
+        XCTAssertTrue(try XCTUnwrap(open.nextStep).contains(WeaponID.cryo.displayName))
+        XCTAssertEqual(loadout.firstAvailableSlot(for: .cryo), .shL)
+        let blocked = try XCTUnwrap(map.weapons.first { $0.id == .saw })
         XCTAssertEqual(blocked.progress.status, .unavailable)
         XCTAssertEqual(blocked.nextStep, blocked.progress.reason)
         XCTAssertFalse(blocked.canPlan)

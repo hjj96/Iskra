@@ -73,7 +73,7 @@ final class SkyguardTargetLockTests: XCTestCase {
         let target = enemy(.wingdrone, id: 1_001, at: BattlePoint(x: 180, y: 0))
         followup.units = [target]
         let mount = try XCTUnwrap(followup.armoryLoadout?[.missiles])
-        followup.armory.weapons[.missiles] = MountedWeaponRuntime(evolution: .skyguard, cooldown: 30)
+        followup.armory.weapons[mount.slot] = MountedWeaponRuntime(evolution: .skyguard, cooldown: 30)
         followup.armory.pendingRockets = [RocketFollowup(mount: mount, salvo: 1, center: target.position,
                                                         radius: 60, blast: 20, damage: 20, due: 0)]
         runArmory(followup)

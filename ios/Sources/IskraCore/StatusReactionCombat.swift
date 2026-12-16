@@ -91,7 +91,7 @@ extension Battle {
         guard units[index].frost >= 100 else { return false }
         units[index].frost = 0
         units[index].freezeUntil = max(units[index].freezeUntil, time + freezeDuration)
-        units[index].brittle = armoryLoadout?[.cryo]?.evolution == .zero
+        units[index].brittle = armoryLoadout?.weapons.contains(where: { $0.evolution == .zero }) == true
         return true
     }
 

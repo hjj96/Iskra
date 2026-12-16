@@ -16,6 +16,8 @@ struct RunView: View {
     let onSaveWorkshopRunBuild: (WorkshopBlueprint) -> Bool
     let onStartFriendBenchmark: (WorkshopBlueprint) -> Void
     let onPracticeBuild: (LastCombatBuild) -> Void
+    let replacesWorkshopDraft: Bool
+    let onEditTrial: () -> Void
     let onNextMap: (MapID) -> Void
     let onRetry: (BuildGoal?) -> Void
     let onReturn: () -> Void
@@ -23,6 +25,12 @@ struct RunView: View {
     @StateObject private var presentation: RunPresentation
     @State private var confirmWithdrawal = false
     @State private var isChoosingBanish = false
+    private enum MountSelection {
+        case add
+        case rank(ArmoryChoice)
+    }
+
+    @State private var mountSelection: MountSelection?
     @State private var showsBuildGoalPicker = false
     @State private var showsDevelopment = false
     @State private var inspection: Inspection?
@@ -58,6 +66,8 @@ struct RunView: View {
         onSaveWorkshopRunBuild: @escaping (WorkshopBlueprint) -> Bool,
         onStartFriendBenchmark: @escaping (WorkshopBlueprint) -> Void = { _ in },
         onPracticeBuild: @escaping (LastCombatBuild) -> Void,
+        replacesWorkshopDraft: Bool,
+        onEditTrial: @escaping () -> Void,
         onNextMap: @escaping (MapID) -> Void,
         onRetry: @escaping (BuildGoal?) -> Void,
         onReturn: @escaping () -> Void
@@ -71,6 +81,8 @@ struct RunView: View {
         self.onSaveWorkshopRunBuild = onSaveWorkshopRunBuild
         self.onStartFriendBenchmark = onStartFriendBenchmark
         self.onPracticeBuild = onPracticeBuild
+        self.replacesWorkshopDraft = replacesWorkshopDraft
+        self.onEditTrial = onEditTrial
         self.onNextMap = onNextMap
         self.onRetry = onRetry
         self.onReturn = onReturn
@@ -109,7 +121,7 @@ struct RunView: View {
                                  hud: inspection.hud, map: inspection.map, returnTitle: inspection.origin.title,
                                  choosingPart: presentation.choosingChassisPart,
                                  selectGoal: { refreshBlueprint(after: setDevelopmentGoal($0)) },
-                                 selectPlan: { refreshBlueprint(after: presentation.setEvolutionPlan($0)) },
+                                 selectPlan: { refreshBlueprint(after: presentation.setEvolutionPlan($0, at: $1)) },
                                  clearGoal: {
                                      guard refreshBlueprint(after: presentation.setBuildGoal(nil)) else { return false }
                                      onBuildGoalChange(nil)
@@ -162,7 +174,10 @@ struct RunView: View {
         .onChange(of: isOverlayOpen) { _, isOpen in
             if !isOpen { focus = .pauseButton }
         }
-        .onChange(of: presentation.armoryChoices) { _, _ in isChoosingBanish = false }
+        .onChange(of: presentation.armoryChoices) { _, _ in
+            isChoosingBanish = false
+            mountSelection = nil
+        }
         .onChange(of: presentation.hud.boss != nil, initial: true) { _, isBossFight in
             if presentation.result == nil { music.select(isBossFight ? .boss : .battle) }
         }
@@ -206,7 +221,7 @@ struct RunView: View {
                                 selectGoal: request.isCampaign ? setDevelopmentGoal : nil,
                                 canSelectGoal: request.isCampaign ? canSelectDevelopmentGoal : nil,
                                 evolutionPlans: snapshot.evolutionPlans,
-                                selectEvolution: request.isCampaign ? presentation.setEvolutionPlan : nil)
+                                selectEvolution: request.isCampaign ? { presentation.setEvolutionPlan($0) } : nil)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -592,13 +607,22 @@ struct RunView: View {
 
     private func fittingNotice(_ mount: EquippedWeapon) -> some View {
         let before = presentation.scene.fittingBeforeMount
+        let count = presentation.scene.currentSnapshot.loadout?.weapons.filter { $0.weapon == mount.weapon }.count ?? 1
         let isEvolution = mount.evolution != nil && mount.evolution != before?.evolution
         let accent = isEvolution ? IskraStyle.gold : IskraStyle.cyan
         return HStack(spacing: 10) {
             gunIcon(mount, size: 44).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(mount.displayName.gameLocalized)
-                    .font(.subheadline.weight(.bold))
+                HStack(spacing: 5) {
+                    Text(mount.displayName.gameLocalized)
+                        .font(.subheadline.weight(.bold))
+                    if before == nil && count > 1 {
+                        Text(verbatim: "×\(count)")
+                            .font(.subheadline.monospacedDigit().weight(.heavy))
+                            .foregroundStyle(IskraStyle.cyan)
+                            .fixedSize()
+                    }
+                }
                 HStack(spacing: 5) {
                     if isEvolution {
                         Label("Эволюция", systemImage: "sparkles")
@@ -1211,13 +1235,13 @@ struct RunView: View {
                 battleFormPicker(chassis)
             }
             if request.friendAttempt == nil, presentation.scene.chassisWeaponMovesRemaining > 0, let loadout = presentation.loadout {
-                let movable = loadout.weapons.filter { !loadout.compatibleMoves(for: $0.weapon).isEmpty }
+                let movable = loadout.weapons.filter { !loadout.compatibleMoves(from: $0.slot).isEmpty }
                 if !movable.isEmpty {
                     Menu("Переставить орудие") {
                         ForEach(movable) { weapon in
-                            Menu(weapon.displayName.gameLocalized) {
-                                ForEach(loadout.compatibleMoves(for: weapon.weapon), id: \.self) { slot in
-                                    Button(slotLabel(slot).gameLocalized) { presentation.repositionChassisWeapon(weapon.weapon, to: slot) }
+                            Menu(weapon.displayName.gameLocalized + " · " + slotLabel(weapon.slot).gameLocalized) {
+                                ForEach(loadout.compatibleMoves(from: weapon.slot), id: \.self) { slot in
+                                    Button(slotLabel(slot).gameLocalized) { presentation.repositionChassisWeapon(from: weapon.slot, to: slot) }
                                 }
                             }
                         }
@@ -1447,7 +1471,103 @@ struct RunView: View {
         }
     }
 
+    @ViewBuilder
     private var upgradePanel: some View {
+        let copies = presentation.scene.additionalMountChoices
+        switch mountSelection {
+        case .add where !copies.isEmpty:
+            copyWeaponPanel(copies)
+        case .rank(let choice) where presentation.armoryChoices.contains(choice):
+            rankMountPanel(presentation.scene.rankOptions(for: choice))
+        default:
+            standardUpgradePanel(copies)
+        }
+    }
+
+    private func rankMountPanel(_ choices: [ArmoryChoice]) -> some View {
+        let offers = choices.map {
+            ArmoryChoicePreview(choice: $0, loadout: presentation.loadout, chassis: presentation.chassis)
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            Button { mountSelection = nil } label: {
+                Label("К улучшениям", systemImage: "chevron.left")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+            }
+            .accessibilityIdentifier("cancelMountRank")
+            Text("Что улучшить?").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            ForEach(offers, id: \.choice.id) { offer in
+                Button {
+                    mountSelection = nil
+                    presentation.choose(offer.choice)
+                } label: {
+                    armoryChoiceCard(offer, tint: IskraStyle.cyan)
+                }
+                .buttonStyle(PanelAction())
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("rank-\(offer.choice.id)")
+            }
+            upgradeDetails(offers)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .blueprintPanel(radius: 16)
+        .accessibilityAction(.escape) { mountSelection = nil }
+    }
+
+    private func copyWeaponPanel(_ choices: [ArmoryChoice]) -> some View {
+        let families = WeaponID.allCases.filter { id in choices.contains { $0.weapon == id } }
+        return VStack(alignment: .leading, spacing: 12) {
+            Button { mountSelection = nil } label: {
+                Label("К улучшениям", systemImage: "chevron.left")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+            }
+            .accessibilityIdentifier("cancelWeaponCopy")
+            Text("Ещё одно орудие").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text("Вместо улучшения поставьте такое же орудие 1-го уровня. Каждое развивается отдельно.")
+                .font(.subheadline).foregroundStyle(IskraStyle.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(families) { family in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        WeaponThumbnail(name: family.iconName(stage: 1), size: 46).accessibilityHidden(true)
+                        Text(family.displayName.gameLocalized)
+                            .font(.headline).fixedSize(horizontal: false, vertical: true)
+                    }
+                    let sockets = choices.filter { $0.weapon == family }
+                    let count = sockets.count > 1 && dynamicTypeSize < .xxLarge ? 2 : 1
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: count), spacing: 7) {
+                        ForEach(sockets) { choice in
+                            if let slot = choice.slot {
+                                Button {
+                                    mountSelection = nil
+                                    presentation.choose(choice)
+                                } label: {
+                                    Label(slotLabel(slot).gameLocalized, systemImage: "plus")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(IskraStyle.cyan)
+                                        .multilineTextAlignment(.center)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
+                                        .background(IskraStyle.cyan.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(family.displayName.gameLocalized + " · " + slotLabel(slot).gameLocalized)
+                                .accessibilityIdentifier("copy-\(family.rawValue)-\(slot.rawValue)")
+                            }
+                        }
+                    }
+                }
+                .padding(10)
+                .background(IskraStyle.panel, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .padding(14)
+        .blueprintPanel(radius: 16)
+        .accessibilityAction(.escape) { mountSelection = nil }
+    }
+
+    private func standardUpgradePanel(_ copies: [ArmoryChoice]) -> some View {
         let offers = presentation.armoryChoices.map {
             ArmoryChoicePreview(choice: $0, loadout: presentation.loadout, chassis: presentation.chassis)
         }
@@ -1459,11 +1579,17 @@ struct RunView: View {
                 .id(part)
             ForEach(offers, id: \.choice.id) { offer in
                 let unavailable = isChoosingBanish && !presentation.banishableArmoryChoices.contains(offer.choice)
+                let sockets = presentation.scene.rankOptions(for: offer.choice)
                 Button {
                     if isChoosingBanish { presentation.banish(offer.choice) }
+                    else if sockets.count > 1 { mountSelection = .rank(offer.choice) }
                     else { presentation.choose(offer.choice) }
                 } label: {
-                    armoryChoiceCard(offer, tint: accent)
+                    if sockets.count > 1, let family = offer.choice.weapon {
+                        rankGroup(family, count: sockets.count, tint: accent)
+                    } else {
+                        armoryChoiceCard(offer, tint: accent)
+                    }
                 }
                 .buttonStyle(PanelAction())
                 .disabled(unavailable)
@@ -1493,13 +1619,57 @@ struct RunView: View {
                     .buttonStyle(PanelAction())
                     .accessibilityIdentifier("cancelChassisBranch")
             } else if !evolution {
+                if !copies.isEmpty && !isChoosingBanish {
+                    Button { mountSelection = .add } label: {
+                        HStack(spacing: 9) {
+                            Image(systemName: "plus.square.on.square")
+                            Text("Ещё одно орудие")
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                        }
+                        .foregroundStyle(IskraStyle.cyan)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Выбрать орудие для свободного крепления")
+                    .accessibilityIdentifier("openWeaponCopy")
+                }
                 upgradeControls
             }
-            if !offers.isEmpty && !isChoosingBanish { upgradeDetails(offers) }
+            if !offers.isEmpty && !isChoosingBanish {
+                upgradeDetails(offers.filter { presentation.scene.rankOptions(for: $0.choice).count < 2 })
+            }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .blueprintPanel(tint: accent, radius: 16)
+    }
+
+    private func rankGroup(_ family: WeaponID, count: Int, tint: Color) -> some View {
+        upgradeRow {
+            upgradePortrait(tint: tint) {
+                WeaponThumbnail(name: family.iconName(stage: 1), size: 66)
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text(family.displayName.gameLocalized + " ×\(count)").font(.headline.weight(.semibold))
+                if isChoosingBanish {
+                    Text("Скрыть улучшения всех копий до конца боя").font(.subheadline).foregroundStyle(tint)
+                } else {
+                    HStack(spacing: 5) {
+                        Text("Выбрать крепление")
+                        Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                    }
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(tint)
+                    if presentation.buildGoal?.goal == .weapon(family) {
+                        Label("Цель", systemImage: "scope").font(.caption.weight(.semibold))
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func upgradeHeading(part: ChassisPart?, evolution: Bool, tint: Color) -> some View {
@@ -1566,6 +1736,9 @@ struct RunView: View {
                     if let goal = presentation.buildGoal { BuildGoalProgressLine(progress: goal) }
                     ForEach(detailed, id: \.choice.id) { offer in
                         VStack(alignment: .leading, spacing: 4) {
+                            if let slot = offer.choice.addressedSlot {
+                                Text(slotLabel(slot).gameLocalized).font(.caption.bold()).foregroundStyle(IskraStyle.cyan)
+                            }
                             Text(offer.title.gameLocalized).font(.subheadline.weight(.semibold))
                             if offer.showsComparison {
                                 HStack(spacing: 10) {
@@ -1638,7 +1811,7 @@ struct RunView: View {
         if let weapon = offer.weapon {
             let slot = slotLabel(weapon.slot).gameLocalized
             guard let prior = offer.previousWeapon else { return String(localized: "Новое · \(slot)") }
-            if offer.choice.isEvolution { return prior.displayName.gameLocalized }
+            if offer.choice.isEvolution { return slot + " · " + prior.displayName.gameLocalized }
             let nextMark = String(localized: "МК-\(stageLabel(weapon.stage))")
             let change = prior.stage == weapon.stage
                 ? String(localized: "Уровень \(prior.level) → \(weapon.level)")
@@ -1749,16 +1922,7 @@ struct RunView: View {
         ["I", "II", "III", "IV", "V"][max(0, min(4, stage - 1))]
     }
 
-    private func slotLabel(_ slot: MountSlot) -> String {
-        switch slot {
-        case .armR: "Правый манипулятор"
-        case .armL: "Левый манипулятор"
-        case .shR: "Правое плечо"
-        case .shL: "Левое плечо"
-        case .back: "Спинная рама"
-        case .chest: "Грудной порт"
-        }
-    }
+    private func slotLabel(_ slot: MountSlot) -> String { slot.title }
 
     private func resultPanel(_ result: BattleResult) -> some View {
         let nextMap = continuationMap(for: result)
@@ -1835,6 +1999,9 @@ struct RunView: View {
                         .font(.footnote)
                         .foregroundStyle(IskraStyle.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                if trial.trial.isBattery {
+                    TrialBuildAction(replacesDraft: replacesWorkshopDraft, edit: onEditTrial)
                 }
             }
             if let operation = result.operation {
@@ -2161,7 +2328,7 @@ private struct FinalTrophyCard: View {
 
     @ViewBuilder
     private func changes(in build: LastCombatBuild, comparedTo other: LastCombatBuild) -> some View {
-        ForEach(build.loadout.weapons.filter { $0 != other.loadout[$0.weapon] }) { mount in
+        ForEach(build.loadout.weapons.filter { $0 != other.loadout[$0.slot] }) { mount in
             let item = mount.evolution.map { BattleTrophyItem.evolution(weapon: mount.weapon, evolution: $0) }
                 ?? .weaponRank(weapon: mount.weapon, level: mount.level)
             reward(item, edition: mount.variantDefinition?.name)
@@ -2641,7 +2808,7 @@ private final class RunPresentation: ObservableObject {
     }
 
     func choose(_ choice: ArmoryChoice) {
-        guard !isPaused, armoryChoices.contains(where: { $0.id == choice.id }) else { return }
+        guard !isPaused, scene.accepts(choice) else { return }
         scene.chooseArmory(choice)
     }
 
@@ -2660,9 +2827,9 @@ private final class RunPresentation: ObservableObject {
         scene.installEditionReserve()
     }
 
-    func repositionChassisWeapon(_ weapon: WeaponID, to slot: MountSlot) {
+    func repositionChassisWeapon(from origin: MountSlot, to slot: MountSlot) {
         guard isPaused else { return }
-        scene.repositionChassisWeapon(weapon, to: slot)
+        scene.repositionChassisWeapon(from: origin, to: slot)
     }
 
     func buildGoalProgress(for goal: BuildGoal) -> BuildGoalProgress? { scene.buildGoalProgress(for: goal) }
@@ -2671,8 +2838,8 @@ private final class RunPresentation: ObservableObject {
         isPaused && scene.setBuildGoal(goal)
     }
 
-    func setEvolutionPlan(_ evolution: EvolutionID) -> Bool {
-        isPaused && scene.setEvolutionPlan(evolution)
+    func setEvolutionPlan(_ evolution: EvolutionID, at slot: MountSlot? = nil) -> Bool {
+        isPaused && scene.setEvolutionPlan(evolution, at: slot)
     }
 
     func banish(_ choice: ArmoryChoice) {
@@ -2997,5 +3164,29 @@ private struct CombatAction: View {
         .accessibilityLabel(name.gameLocalized)
         .accessibilityValue(state.status.gameLocalized)
         .accessibilityIdentifier(accessibilityID)
+    }
+}
+
+/// A trial leaves the current draft alone. Importing it is a separate
+/// player action and never writes to the saved blueprint.
+private struct TrialBuildAction: View {
+    let replacesDraft: Bool
+    let edit: () -> Void
+    @State private var confirmsReplacement = false
+
+    var body: some View {
+        Button {
+            if replacesDraft { confirmsReplacement = true }
+            else { edit() }
+        } label: {
+            Label("Изменить в конструкторе", systemImage: "slider.horizontal.3")
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(PanelAction())
+        .accessibilityIdentifier("editTrialBuild")
+        .confirmationDialog("Заменить текущий черновик?", isPresented: $confirmsReplacement, titleVisibility: .visible) {
+            Button("Открыть сборку", role: .destructive, action: edit)
+            Button("Отмена", role: .cancel) {}
+        }
     }
 }

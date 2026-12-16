@@ -87,7 +87,7 @@ final class HiveCampaignTests: XCTestCase {
         let nodes = battle.units.filter { $0.kind == .coreNode }
         XCTAssertEqual(nodes.count, 4)
         XCTAssertTrue(nodes.allSatisfy { abs(($0.position - core.position).length - 120) < 3 })
-        XCTAssertEqual(battle.armory.weapons[.magnet]?.held, [2])
+        XCTAssertEqual(battle.armory.weapons[.armR]?.held, [2])
 
         let target = try XCTUnwrap(battle.targets(from: battle.position, within: 140).first { battle.units[$0].kind == .coreNode })
         let before = battle.units[target].health

@@ -207,6 +207,7 @@ async function withLiveHeroExportPage(operation) {
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => route.abort());
     for (const script of scripts) await page.addScriptTag({ path: path.join(web, script) });
+    await page.addScriptTag({ path: path.join(__dirname, 'native-armory-mesh.js') });
     if (errors.length) throw new Error(errors.join('\n'));
     await page.addScriptTag({ content: collectLiveHeroGeometry.toString() });
     return await operation(page);

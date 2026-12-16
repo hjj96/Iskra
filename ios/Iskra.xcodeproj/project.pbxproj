@@ -49,7 +49,6 @@
 		10FC25000000000000000291 /* WorkshopFriendChallengeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000292 /* WorkshopFriendChallengeView.swift */; };
 		10FC25000000000000000079 /* OperationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000089 /* OperationsView.swift */; };
 		10FC2500000000000000007A /* AbilityIndexView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000008A /* AbilityIndexView.swift */; };
-		10FC2500000000000000007B /* BattleTrigonPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000008B /* BattleTrigonPresentation.swift */; };
 		10FC2500000000000000007C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000008C /* SettingsView.swift */; };
 		10FC2500000000000000007E /* CombatEquipmentHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000008E /* CombatEquipmentHUD.swift */; };
 		10FC2500000000000000007D /* BuildGoalPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC2500000000000000008D /* BuildGoalPicker.swift */; };
@@ -129,7 +128,6 @@
 		10FC25000000000000000292 /* WorkshopFriendChallengeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopFriendChallengeView.swift; sourceTree = "<group>"; };
 		10FC25000000000000000089 /* OperationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperationsView.swift; sourceTree = "<group>"; };
 		10FC2500000000000000008A /* AbilityIndexView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AbilityIndexView.swift; sourceTree = "<group>"; };
-		10FC2500000000000000008B /* BattleTrigonPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleTrigonPresentation.swift; sourceTree = "<group>"; };
 		10FC2500000000000000008C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		10FC2500000000000000008E /* CombatEquipmentHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CombatEquipmentHUD.swift; sourceTree = "<group>"; };
 		10FC2500000000000000008D /* BuildGoalPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildGoalPicker.swift; sourceTree = "<group>"; };
@@ -215,7 +213,6 @@
 				10FC25000000000000000352 /* IskraGalleryView.swift */,
 				10FC25000000000000000089 /* OperationsView.swift */,
 				10FC2500000000000000008A /* AbilityIndexView.swift */,
-				10FC2500000000000000008B /* BattleTrigonPresentation.swift */,
 				10FC2500000000000000008C /* SettingsView.swift */,
 				10FC2500000000000000008E /* CombatEquipmentHUD.swift */,
 				10FC2500000000000000008D /* BuildGoalPicker.swift */,
@@ -372,7 +369,6 @@
 				10FC25000000000000000351 /* IskraGalleryView.swift in Sources */,
 				10FC25000000000000000079 /* OperationsView.swift in Sources */,
 				10FC2500000000000000007A /* AbilityIndexView.swift in Sources */,
-				10FC2500000000000000007B /* BattleTrigonPresentation.swift in Sources */,
 				10FC2500000000000000007C /* SettingsView.swift in Sources */,
 				10FC2500000000000000007E /* CombatEquipmentHUD.swift in Sources */,
 				10FC2500000000000000007D /* BuildGoalPicker.swift in Sources */,
@@ -430,12 +426,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 109;
+				CURRENT_PROJECT_VERSION = 110;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = IskraIOS/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
-				MARKETING_VERSION = 0.77.0;
+				MARKETING_VERSION = 0.78.0;
 				ISKRA_GALLERY_URL = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.verbario.iskra;
 				PRODUCT_NAME = Iskra;
@@ -452,12 +448,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 109;
+				CURRENT_PROJECT_VERSION = 110;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = IskraIOS/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
-				MARKETING_VERSION = 0.77.0;
+				MARKETING_VERSION = 0.78.0;
 				ISKRA_GALLERY_URL = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.verbario.iskra;
 				PRODUCT_NAME = Iskra;

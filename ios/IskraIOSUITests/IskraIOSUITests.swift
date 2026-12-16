@@ -171,7 +171,7 @@ final class IskraIOSUITests: XCTestCase {
         app.buttons["showMounts"].tap()
         let otherArm = app.buttons["slot-armR"]
         XCTAssertTrue(otherArm.waitForExistence(timeout: 5))
-        XCTAssertTrue(otherArm.label.contains("Ленточный пулемёт"))
+        XCTAssertTrue(otherArm.label.contains("Миниган"))
         practice.tap()
         XCTAssertTrue(app.buttons["pauseRun"].waitForExistence(timeout: 5))
     }
@@ -344,6 +344,54 @@ final class IskraIOSUITests: XCTestCase {
         XCTAssertTrue(resume.waitForExistence(timeout: 4))
         resume.tap()
         XCTAssertTrue(robot.waitForExistence(timeout: 4))
+    }
+
+    /// Play the actual first upgrade. No test-only inventory or direct simulation commands.
+    func testQuickSortieCanInspectCancelAndInstallASecondWeapon() {
+        let app = isolatedApp()
+        app.launch()
+        let launch = app.buttons["launchQuickSortie"]
+        XCTAssertTrue(launch.waitForExistence(timeout: 10))
+        for _ in 0..<2 where !launch.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        launch.tap()
+
+        // Idle play reaches the first regular choice at 22 s of simulation time.
+        let open = app.buttons["openWeaponCopy"]
+        XCTAssertTrue(open.waitForExistence(timeout: 65))
+        let left = app.buttons["copy-blaster-armL"]
+        for install in [false, true] {
+            XCTAssertTrue(open.waitForExistence(timeout: 5))
+            for _ in 0..<3 where !open.isHittable { app.swipeUp() }
+            open.tap()
+            XCTAssertTrue(left.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["copy-blaster-shL"].exists)
+            XCTAssertTrue(app.buttons["copy-blaster-shR"].exists)
+            XCTAssertFalse(app.buttons["copy-blaster-armR"].exists)
+            if install {
+                for _ in 0..<2 where !left.isHittable { app.swipeUp() }
+                left.tap()
+            } else {
+                recordScreen(app, "run-choose-second-blaster-ru")
+                let cancel = app.buttons["cancelWeaponCopy"]
+                for _ in 0..<2 where !cancel.isHittable { app.swipeDown() }
+                cancel.tap()
+            }
+        }
+
+        // The equipment dock comes back after the mechanical fitting finishes.
+        let robot = app.buttons["runRobotCard"]
+        XCTAssertTrue(robot.waitForExistence(timeout: 10))
+        XCTAssertFalse(open.exists)
+        robot.tap()
+        let right = app.buttons["runBlueprintSlot-armR"]
+        XCTAssertTrue(right.waitForExistence(timeout: 5))
+        for slot in ["armL", "armR"] {
+            let item = app.buttons["runBlueprintSlot-\(slot)"]
+            XCTAssertTrue(item.label.localizedCaseInsensitiveContains("бластер"), item.label)
+        }
+        recordScreen(app, "run-paired-blasters-ru")
+        app.buttons["closeRunBlueprint"].tap()
+        XCTAssertTrue(robot.waitForExistence(timeout: 5))
     }
 
     func testQuickSortieCountdownAndCampaignAreSeparate() {
@@ -781,7 +829,7 @@ final class IskraIOSUITests: XCTestCase {
 
         let stunTrial = app.buttons["launchAbilityTrial-stun"]
         XCTAssertTrue(stunTrial.waitForExistence(timeout: 5))
-        if !stunTrial.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        for _ in 0..<6 where !stunTrial.isHittable { app.scrollViews.firstMatch.swipeUp() }
         stunTrial.tap()
 
         let pause = app.buttons["pauseRun"]
@@ -803,6 +851,113 @@ final class IskraIOSUITests: XCTestCase {
         XCTAssertTrue(stunTrial.waitForExistence(timeout: 5))
     }
 
+    func testWorkshopCopyKeepsOriginalAndCanBeCancelledBeforeFitting() {
+        let app = isolatedApp()
+        app.launch()
+        let editor = app.buttons["home-workshop"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        editor.tap()
+        let initial = app.buttons["slot-armR"]
+        XCTAssertTrue(initial.waitForExistence(timeout: 5))
+        let original = initial.label
+        XCTAssertTrue(original.localizedCaseInsensitiveContains("бластер"))
+        for commit in [false, true] {
+            initial.tap()
+            let copy = app.buttons["workshopCopyWeapon"]
+            XCTAssertTrue(copy.waitForExistence(timeout: 5))
+            copy.tap()
+            let target = app.buttons["workshopCopyTo-armL"]
+            XCTAssertTrue(target.waitForExistence(timeout: 5))
+            target.tap()
+            let install = app.buttons["installWeapon"]
+            XCTAssertTrue(install.waitForExistence(timeout: 5))
+            XCTAssertEqual(install.label, "Установить копию")
+            XCTAssertEqual(app.buttons["launchPractice"].label, "Испытать примерку")
+            if commit {
+                for _ in 0..<3 where !install.isHittable { app.scrollViews.firstMatch.swipeUp() }
+                install.tap()
+                XCTAssertEqual(app.buttons["launchPractice"].label, "Испытать сборку")
+            }
+            let back = app.buttons["showMounts"]
+            for _ in 0..<3 where !back.isHittable { app.scrollViews.firstMatch.swipeDown() }
+            back.tap()
+            XCTAssertTrue(initial.waitForExistence(timeout: 5))
+            XCTAssertEqual(initial.label, original)
+            XCTAssertTrue(app.buttons["slot-armL"].label.localizedCaseInsensitiveContains(commit ? "бластер" : "Свободно"))
+        }
+        recordScreen(app, "workshop-twin-wrists")
+    }
+
+    func testPairedTrialCanOpenAllFourWeaponsForEditing() {
+        let app = isolatedApp()
+        app.launch()
+        let editor = app.buttons["home-workshop"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        editor.tap()
+        app.buttons["openAbilityTrials"].tap()
+        let four = app.buttons["launchAbilityTrial-cyclone"]
+        XCTAssertTrue(four.waitForExistence(timeout: 5))
+        four.tap()
+        let pause = app.buttons["pauseRun"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 8))
+        pause.tap()
+        let quit = app.buttons["quitRun"]
+        for _ in 0..<3 where !quit.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        quit.tap()
+        let finish = app.alerts.firstMatch.buttons["Закончить"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 4))
+        finish.tap()
+        let edit = app.buttons["editTrialBuild"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 6))
+        for _ in 0..<3 where !edit.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        edit.tap()
+        let back = app.buttons["showMounts"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        for key in ["armL", "armR", "shL", "shR"] {
+            let mount = app.buttons["slot-\(key)"]
+            XCTAssertTrue(mount.waitForExistence(timeout: 5))
+            XCTAssertTrue(mount.label.contains("Ураган"))
+        }
+        XCTAssertTrue(app.buttons["saveBlueprint"].isEnabled)
+        recordScreen(app, "workshop-four-miniguns")
+    }
+
+    func testPairedLoadoutsCanBePlayedWithoutChangingWorkshop() {
+        let app = isolatedApp()
+        app.launch()
+        let workshop = app.buttons["home-workshop"]
+        XCTAssertTrue(workshop.waitForExistence(timeout: 10))
+        workshop.tap()
+        let trials = app.buttons["openAbilityTrials"]
+        XCTAssertTrue(trials.waitForExistence(timeout: 5))
+        trials.tap()
+        let scenarios = [("pairedFlame", "Двойное пламя"), ("cyclone", "Четыре минигана"),
+                         ("fireworks", "Фейерверк"), ("boomerang", "Электрический шторм"), ("prism", "Два бластера")]
+        for (scenario, title) in scenarios {
+            let card = app.buttons["launchAbilityTrial-\(scenario)"]
+            XCTAssertTrue(card.waitForExistence(timeout: 5))
+            XCTAssertTrue(card.label.contains(title))
+            for _ in 0..<5 where !card.isHittable { app.scrollViews.firstMatch.swipeUp() }
+            XCTAssertTrue(card.isHittable)
+            recordScreen(app, "trial-card-\(scenario)")
+            card.tap()
+            let pause = app.buttons["pauseRun"]
+            XCTAssertTrue(pause.waitForExistence(timeout: 8))
+            recordScreen(app, "trial-\(scenario)")
+            pause.tap()
+            let quit = app.buttons["quitRun"]
+            for _ in 0..<3 where !quit.isHittable { app.scrollViews.firstMatch.swipeUp() }
+            quit.tap()
+            let finish = app.alerts.firstMatch.buttons["Закончить"]
+            XCTAssertTrue(finish.waitForExistence(timeout: 4))
+            finish.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["abilityTrialResult"].waitForExistence(timeout: 5))
+            app.buttons["returnHangar"].tap()
+            XCTAssertTrue(card.waitForExistence(timeout: 5))
+        }
+    }
+
     func testBossDuelsOpenFromWorkshopAndReturnToThePicker() {
         let app = isolatedApp()
         app.launch()
@@ -815,6 +970,7 @@ final class IskraIOSUITests: XCTestCase {
         for (scenario, title) in [("twins", "Близнецы"), ("breaker", "Раскол")] {
             let launch = app.buttons["launchBossDuel-\(scenario)"]
             XCTAssertTrue(launch.waitForExistence(timeout: 5))
+            for _ in 0..<6 where !launch.isHittable { app.scrollViews.firstMatch.swipeUp() }
             launch.tap()
             let status = app.descendants(matching: .any)["battleBossStatus"]
             XCTAssertTrue(status.waitForExistence(timeout: 5))

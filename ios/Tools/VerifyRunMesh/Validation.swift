@@ -88,8 +88,7 @@ func checkGeometry(_ model: Geometry, sample: Sample, required: Set<String>) thr
         let slot = item.slot.rawValue
         switch item.weapon {
         case .saw: expected.insert(.saw(slot: slot))
-        case .trigon:
-            for i in 0..<(item.evolution == .triad ? 2 : 1) { expected.insert(.triangle(slot: slot, port: i)) }
+        case .beltgun: expected.insert(.rotary(slot: slot))
         case .missiles:
             let count = item.evolution == .skyguard ? 2 : [1, 2, 2, 3][item.stage - 1]
             for i in 0..<count { expected.insert(.rocket(slot: slot, port: i)) }
@@ -150,7 +149,86 @@ func checkMotion(_ sample: Sample, model: Geometry, mesh: Hero.Mesh, required: S
     }
     if sample.loadout[.saw] != nil { pose.mixedSawAngle = 0.7 }
     let gait = try project(pose)
+    let ordinaryPose = pose
+    pose.assemblyStroke = .showcase(0.43)
+    let opened = try project(pose)
+    try require(opened.vertices != gait.vertices, "missing mechanical opening")
+    pose.assemblyStroke = .showcase(1.0)
+    let closed = try project(pose)
+    try require(closed.vertices == gait.vertices && closed.sockets == gait.sockets, "assembly drift after closing")
+    pose = ordinaryPose
+    // Exercise both halves of a duplicate including the carried emitter.
+    for mount in sample.loadout.weapons where model.components?["tool_" + mount.slot.rawValue] != nil {
+        let side = String(mount.slot.rawValue.suffix(1))
+        var fit = WeaponFitting(before: .init(), after: sample.loadout, weapon: mount.weapon, slot: mount.slot, quiet: false)!
+        fit.advance(seconds: 0.415 * fit.duration)
+        HeroAttachmentMotion.install(fit, on: &pose, scale: mesh.scale, heavyArms: sample.chassis.hasBranch(.arms, .a))
+        let firing = try project(pose)
+        let slot = mount.slot.rawValue
+        try require(firing.sockets["j"+side] == gait.sockets["j"+side], "lost shoulder pivot " + slot)
+        try require(firing.sockets["docking_" + slot] != nil && firing.sockets["docking_" + slot] != firing.sockets["socket_" + slot],
+                    "missing open joint " + slot)
+        try require(firing.sockets[slot] != gait.sockets[slot], "stationary carried emitter " + slot)
+        pose = ordinaryPose
+    }
+    for mount in sample.loadout.weapons {
+        var before = sample.loadout
+        let slot = mount.slot
+        guard before.remove(at: slot), var fit = WeaponFitting.preview(before: before, after: sample.loadout, at: slot)
+        else { throw Failure("cannot preview socket " + slot.rawValue) }
+        fit.advance(seconds: 0.44 * fit.duration)
+        HeroAttachmentMotion.install(fit, on: &pose, scale: mesh.scale, heavyArms: sample.chassis.hasBranch(.arms, .a))
+        let extended = try project(pose)
+        if let component = model.components?[fit.attachmentKey], !component.faces.isEmpty {
+            let casting = Set(extended.faces.indices.filter { extended.faces[$0].casting })
+            try require(!casting.isEmpty && casting.isSubset(of: component.faces),
+                        "casting bled into adjacent mount " + slot.rawValue)
+            try require(casting.contains { extended.faces[$0].opacity < extended.faces[$0].edgeAlpha },
+                        "outline should form first " + slot.rawValue)
+        }
+        try require(extended.vertices != gait.vertices, "missing workshop installation for " + slot.rawValue)
+        try require(extended.sockets["socket_" + slot.rawValue] != nil, "lost seat in preview " + slot.rawValue)
+        pose = ordinaryPose
+        fit.advance(seconds: fit.duration)
+        HeroAttachmentMotion.install(fit, on: &pose, scale: mesh.scale, heavyArms: sample.chassis.hasBranch(.arms, .a))
+        let seated = try project(pose)
+        try require(seated.faces.allSatisfy { !$0.casting && $0.opacity == 1 }, "faded after lock " + slot.rawValue)
+        try require(seated.vertices == gait.vertices && seated.sockets == gait.sockets,
+                    "workshop preview did not settle on " + slot.rawValue)
+        pose = ordinaryPose
+    }
     try require(gait.vertices != turn.vertices, "stationary gait")
+    for item in sample.loadout.weapons where [.beltgun, .flamer, .volt, .blaster].contains(item.weapon) {
+        let slot = item.slot.rawValue, side = String(slot.suffix(1))
+        let pivot = slot.hasPrefix("arm") ? "e" + side : "socket_" + slot
+        pose.mountSwivels = [slot: side == "L" ? 0.23 : -0.23]
+        let tracking = try project(pose)
+        try require(tracking.sockets[pivot] != nil && tracking.sockets[pivot] == gait.sockets[pivot],
+                    "lost mount pivot " + slot)
+        try require(tracking.sockets[slot] != gait.sockets[slot] && tracking.vertices != gait.vertices,
+                    "stationary swivel " + slot)
+        for other in sample.loadout.weapons where other.slot != item.slot {
+            let key = other.slot.rawValue
+            try require(tracking.sockets[key] == gait.sockets[key], "swivel affected another socket " + slot + "/" + key)
+        }
+        pose = ordinaryPose
+    }
+    for item in sample.loadout.weapons where item.weapon == .beltgun {
+        let slot = item.slot.rawValue
+        pose.drumAngles = [slot: 1.17]
+        let spin = try project(pose)
+        try require(spin.sockets[slot] != gait.sockets[slot] && spin.vertices != gait.vertices,
+                    "stationary drum at " + slot)
+        for key in ["DrumPivot", "DrumAxis"] {
+            try require(spin.sockets[slot + key] != nil && spin.sockets[slot + key] == gait.sockets[slot + key],
+                        "moving axle at " + slot)
+        }
+        for other in sample.loadout.weapons where other.slot != item.slot {
+            let otherPort = other.slot.rawValue
+            try require(gait.sockets[otherPort] == spin.sockets[otherPort], "drum moved its neighbour " + otherPort)
+        }
+        pose.drumAngles = [:]
+    }
     for channel in mesh.motionKeys.sorted() {
         pose.weaponRecoil = [channel: 0.8]
         _ = try project(pose)
@@ -173,7 +251,7 @@ func checkMotion(_ sample: Sample, model: Geometry, mesh: Hero.Mesh, required: S
         if slot == sample.isolate { try require(!payload.isEmpty, "no detachable tool for " + slot.rawValue) }
         guard !payload.isEmpty else { continue }
         guard let item = sample.loadout[slot],
-              var stage = WeaponFitting(before: .init(), after: sample.loadout, weapon: item.weapon, quiet: false) else {
+              var stage = WeaponFitting(before: .init(), after: sample.loadout, weapon: item.weapon, slot: slot, quiet: false) else {
             throw Failure("unexpected wrist payload")
         }
         stage.advance(seconds: stage.duration * 0.42)
@@ -257,4 +335,35 @@ private func checkAttachments(_ model: Geometry, from start: Hero.ProjectedFrame
         }
     }
     try require(seen == Set(start.vertices.indices), "unassigned attachment vertices")
+}
+
+/// Compare both sides of the actual rig replacement. The hand can change
+/// shape, but the shoulder, elbow, wrist and docking point must stay put.
+func checkWristHandoff(_ sample: Sample, slot: MountSlot, bare: RobotLoadout, before: Hero.Mesh, after: Hero.Mesh) throws {
+    let side = String(slot.rawValue.suffix(1))
+    let joints = ["j" + side, "e" + side, "wr" + side, "socket_" + slot.rawValue]
+    guard let fitting = WeaponFitting.preview(before: bare, after: sample.loadout, at: slot) else {
+        throw Failure("missing wrist preview")
+    }
+    for heading in [-1.94, 0.1] {
+        func project(_ mesh: Hero.Mesh, phase: Double) -> Hero.ProjectedFrame {
+            var stage = fitting
+            stage.advance(seconds: phase * stage.duration)
+            var pose = Hero.Pose(torsoHeading: heading, legsHeading: heading, headHeading: heading,
+                                 stridePhase: 0, strideWeight: 0, recoil: 0, blueprint: true)
+            HeroAttachmentMotion.install(stage, on: &pose, scale: mesh.scale,
+                                         heavyArms: sample.chassis.hasBranch(.arms, .a))
+            return mesh.project(pose)
+        }
+        let resting = project(before, phase: 0), lifted = project(before, phase: 0.3899)
+        let attached = project(after, phase: 0.3901)
+        try require(resting.sockets["wr" + side] != lifted.sockets["wr" + side], "empty wrist never lifted")
+        for joint in joints {
+            guard let a = lifted.sockets[joint], let b = attached.sockets[joint] else {
+                throw Failure("missing wrist marker " + joint)
+            }
+            let drift = hypot(a.x-b.x, a.y-b.y)
+            try require(drift < 0.035, "\(joint) shifted by \(drift) at insertion")
+        }
+    }
 }

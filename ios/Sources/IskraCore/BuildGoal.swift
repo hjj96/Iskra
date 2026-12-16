@@ -177,11 +177,16 @@ struct BuildGoalDirector {
     }
 
     func progress(for goal: BuildGoal, loadout: RobotLoadout, chassis: ChassisBuild, achievements: Set<String>,
-                  banished: Set<String>, showingChoices: Bool, displayedChoices: [ArmoryChoice] = []) -> BuildGoalProgress {
+                  banished: Set<String>, showingChoices: Bool, displayedChoices: [ArmoryChoice] = [],
+                  at slot: MountSlot? = nil) -> BuildGoalProgress {
+        func focus(_ weapon: WeaponID) -> EquippedWeapon? {
+            if let slot { return loadout.resolved(weapon, at: slot) }
+            return loadout.nextMount(for: weapon) ?? loadout.strongest(weapon)
+        }
         let rank: Int
         switch goal {
         case .family: rank = min(chassis.totalRanks, goal.targetRank)
-        case .weapon(let weapon): rank = loadout[weapon]?.level ?? 0
+        case .weapon(let weapon): rank = focus(weapon)?.level ?? 0
         case .part(let part, _): rank = chassis[part].rank
         }
         let isSelected = self.goal == goal
@@ -211,7 +216,7 @@ struct BuildGoalDirector {
             }
             if banished.contains("module/\(part.rawValue)") { return state(.unavailable, reason: banishedReason) }
         case .weapon(let weapon):
-            let mount = loadout[weapon]
+            let mount = focus(weapon)
             let banishKey = mount == nil ? "equip/\(weapon.rawValue)" : "rank/\(weapon.rawValue)"
             if rank < goal.targetRank, banished.contains(banishKey) { return state(.unavailable, reason: banishedReason) }
             if let mount, mount.evolution == nil, rank >= Self.catalystGuidanceRank {

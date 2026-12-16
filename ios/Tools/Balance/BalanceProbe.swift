@@ -24,7 +24,15 @@ private enum Pacing: String, CaseIterable {
 }
 
 private enum Strategy: String {
-    case stock, focus, adaptive
+    case stock, focus, adaptive, pair, battery
+
+    var starterLimit: Int {
+        switch self {
+        case .pair: 2
+        case .battery: 4
+        default: 1
+        }
+    }
 
     var prioritizesGoal: Bool { self != .stock }
 }
@@ -146,6 +154,13 @@ private struct Run: Encodable {
     var bossesDefeated = 0
     var kills = 0
     var healthLossWindows = 0
+    var firstPairAt: Double?
+    var firstQuartetAt: Double?
+    var peakStarterCopies = 0
+    var ordinaryOffers = 0
+    var repeatedRankOffers = 0
+    var peakProjectiles = 0
+    var peakWeaponEffects = 0
     var peakEnemies = 0
 }
 
@@ -312,7 +327,7 @@ private struct Options {
 
 private struct InvalidArguments: LocalizedError {
     var errorDescription: String? {
-        "Usage: run.sh [--mode quick,campaign] [--pacing legacy,release] [--prototypes iskra,razryad,goliath,osa,pepel,omega] [--seeds 7,28,74] [--goals stock,none,starter,<goal-id>] [--strategy stock|focus|adaptive]"
+        "Usage: run.sh [--mode quick,campaign] [--pacing legacy,release] [--prototypes iskra,razryad,goliath,osa,pepel,omega] [--seeds 7,28,74] [--goals stock,none,starter,<goal-id>] [--strategy stock|focus|adaptive|pair|battery]"
     }
 }
 
@@ -364,6 +379,12 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
         }
         // Boss samples and goal completion always track the original goal.
         let progress = goal == initialGoal ? state.buildGoal : initialGoal.flatMap { battle.buildGoalProgress(for: $0) }
+        let copies = state.loadout?.weapons.reduce(0) { $0 + ($1.weapon == startingWeapon ? 1 : 0) } ?? 0
+        if copies >= 2, run.firstPairAt == nil { run.firstPairAt = state.hud.elapsed }
+        if copies >= 4, run.firstQuartetAt == nil { run.firstQuartetAt = state.hud.elapsed }
+        run.peakStarterCopies = max(run.peakStarterCopies, copies)
+        run.peakProjectiles = max(run.peakProjectiles, state.projectiles.count)
+        run.peakWeaponEffects = max(run.peakWeaponEffects, state.weaponEffects.count)
         run.peakEnemies = max(run.peakEnemies, state.enemies.count)
         if let boss = state.hud.boss, observedBosses.insert(boss).inserted {
             run.bosses.append(BossSample(id: boss.rawValue, arrivedAt: state.hud.elapsed))
@@ -376,7 +397,7 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
             run.bossesDefeated = state.hud.bossesDefeated
         }
         if progress?.status == .complete, run.goalReachedAt == nil { run.goalReachedAt = state.hud.elapsed }
-        if let plan, state.loadout?[plan.starter]?.evolution != nil {
+        if let startingWeapon, state.loadout?.strongest(startingWeapon)?.evolution != nil {
             if run.firstStarterEvolutionAt == nil { run.firstStarterEvolutionAt = state.hud.elapsed }
             if run.firstFamilyAndStarterAt == nil, state.chassis?.resolvedFormAppearance.family != nil {
                 run.firstFamilyAndStarterAt = state.hud.elapsed
@@ -450,7 +471,21 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
             command = "storeSpiderDrive"
             accepted = battle.storeSpiderDrive()
         } else if state.phase == .choosingUpgrade {
-            if let choice = bestChoice(in: state, robot: robot, strategy: strategy) {
+            let ranks = state.armoryChoices.compactMap { choice -> WeaponID? in
+                if case .rankUp(let id) = choice.kind { return id }
+                return nil
+            }
+            if state.choosingChassisPart == nil, !state.armoryChoices.contains(where: \.isEvolution) {
+                run.ordinaryOffers += 1
+                if Set(ranks).count != ranks.count { run.repeatedRankOffers += 1 }
+            }
+            if copies < strategy.starterLimit, let choice = battle.additionalMountChoices.first(where: { offer in
+                if case .equip(let id, _) = offer.kind { return id == startingWeapon }
+                return false
+            }) {
+                command = "copy(\(choice.id))"
+                battle.choose(choice)
+            } else if let choice = bestChoice(in: state, robot: robot, strategy: strategy) {
                 command = "choose(\(choice.id))"
                 battle.choose(choice)
             } else if let choice = state.upgradeChoices.first {
@@ -529,10 +564,10 @@ private func bestChoice(in state: BattleSnapshot, robot: RobotID, strategy: Stra
     let lowHealth = state.hud.health < state.hud.maxHealth * 0.58
     let weapons = state.loadout?.weapons ?? []
     let priority: [WeaponID] = switch robot {
-    case .iskra: [.missiles, .rail, .trigon, .cryo]
+    case .iskra: [.missiles, .rail, .volt, .cryo]
     case .razryad: [.blaster, .cryo, .rail, .arc]
     case .goliath: [.cannon, .beltgun, .shock, .missiles]
-    case .osa: [.blaster, .drones, .trigon, .missiles]
+    case .osa: [.blaster, .drones, .volt, .missiles]
     case .pepel: [.flamer, .gravity, .magnet, .missiles]
     case .omega: [.rail, .mines, .arc, .cannon]
     }

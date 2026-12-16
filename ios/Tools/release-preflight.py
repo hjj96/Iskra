@@ -112,7 +112,8 @@ def check_workshop_receivers(catalog):
                     point = sockets.get(f"{pose}#{slot}", [])
                     require(len(point) == 2 and all(map(math.isfinite, point)), f"{pose}: missing {slot}")
 
-    shoulder = ("missiles", "drones", "arc", "rail", "grenadeLauncher", "deflector")
+    forward = ("blaster", "flamer", "trigon", "beltgun", "cannon", "magnet", "cryo")
+    shoulder = ("missiles", "drones", "arc", "rail", "grenadeLauncher", "deflector", *forward)
     front = ("shock", "mines", "nanites", "deflector", "gravity")
     for slot, fixed, weapons in (("shR", "bearing_shR", shoulder), ("shL", "bearing_shL", shoulder),
                                  ("chest", "chestSeat", front), ("back", "waist", ("mines", "nanites", "rail"))):
@@ -169,6 +170,36 @@ def check_blueprint_modules(catalog):
         return [model["idle"], *model["walk"], model["fire"],
                 *(track["frame"] for track in model["weaponRecoil"])]
 
+    def shoulder_contacts(key, model):
+        # The shoulder bake starts with four independent solids in this
+        # order: hinge, shoe, saddle, receiver. A valid muzzle marker alone
+        # doesn't catch an air gap between the saddle and a slim receiver.
+        roots = list(range(len(model["idle"]["vertices"])))
+
+        def root(i):
+            while roots[i] != i:
+                roots[i] = roots[roots[i]]
+                i = roots[i]
+            return i
+
+        for face in model["faces"]:
+            base, *others = face["indices"]
+            for i in others:
+                roots[root(i)] = root(base)
+        solids = {}
+        for i in range(len(roots)):
+            solids.setdefault(root(i), []).append(i)
+        joints = [ids for ids in solids.values() if len(ids) >= 4][:4]
+        require(len(joints) == 4, f"{key}: incomplete shoulder joint")
+        for frame in samples(model):
+            boxes = []
+            for joint in joints:
+                axes = zip(*(frame["vertices"][i] for i in joint))
+                boxes.append([(min(xs), max(xs)) for xs in axes])
+            for i, (a, b) in enumerate(zip(boxes, boxes[1:])):
+                overlap = min(min(u[1], v[1]) - max(u[0], v[0]) for u, v in zip(a, b))
+                require(overlap > .02, f"{key}: shoulder gap at connection {i + 1}")
+
     tools = set()
     prefix = "LiveMixedHeroMesh-tool-armL-"
     for path in catalog.glob(prefix + "*.dataset"):
@@ -199,13 +230,27 @@ def check_blueprint_modules(catalog):
                 require(all(len(p) == 3 and all(map(math.isfinite, p)) for p in
                             [*frame["vertices"], *(frame["sockets"][s] for s in part["sockets"])]),
                         f"{name}: missing geometry or effect position")
-            if item.startswith(("trigon-", "saw-")):
-                kind = "triangle" if item.startswith("trigon-") else "saw"
-                groups = [g for g in model["visibilityGroups"] if g["slot"] == slot and g["kind"] == kind]
-                ports = {0, 1} if item.startswith("trigon-triad") else {0}
-                require({g["port"] for g in groups} == ports and all(g["faces"] for g in groups)
-                        and set(part["faces"]).difference(*(g["faces"] for g in groups)),
+            if item.startswith("saw-"):
+                groups = [g for g in model["visibilityGroups"] if g["slot"] == slot and g["kind"] == "saw"]
+                require(len(groups) == 1 and groups[0]["faces"]
+                        and set(part["faces"]).difference(groups[0]["faces"]),
                         f"{name}: missing detachable part or fixed fork")
+            if item.startswith(("trigon-", "beltgun-", "blaster-", "flamer-", "cryo-", "cannon-", "magnet-")):
+                for socket, rig in ((slot, model), ("sh"+side, mesh(f"mount-sh{side}-{item}"))):
+                    if socket.startswith("sh"):
+                        shoulder_contacts(f"{socket}-{item}", rig)
+                    ports = rig["idle"]["sockets"]
+                    require(socket in ports, f"{socket}-{item}: no muzzle")
+                    groups = rig.get("visibilityGroups", [])
+                    require(all(g["kind"] != "triangle" for g in groups), f"{socket}-{item}: retired triangle")
+                    if item.startswith("trigon-triad"):
+                        require(all(socket+"Volt"+direction in ports for direction in ("L", "R")),
+                                f"{socket}-{item}: missing side emitter")
+                    if item.startswith("beltgun-"):
+                        require(len(groups) == 1 and groups[0]["kind"] == "rotary"
+                                and len(groups[0]["vertices"]) > 0
+                                and math.dist(ports[socket+"DrumPivot"], ports[socket+"DrumAxis"]) > 0.8,
+                                f"{socket}-{item}: invalid rotor")
 
 
 def check_wrist_alignment(model, key, side, weapon, stage):
@@ -224,8 +269,18 @@ def check_wrist_alignment(model, key, side, weapon, stage):
         seat = sockets["socket_" + slot]
         require(seat == sockets["dock" + side] and sockets[slot] == sockets[tips[0]],
                 f"{key}: inconsistent module or effect anchor for {slot}")
-        # The two animated tips on tier III straddle the axis symmetrically.
-        center = [sum(axis) / len(tips) for axis in zip(*(sockets[name] for name in tips))]
+        # A rotary muzzle travels around the forearm axis. Check its
+        # actual rotating axle, not the midpoint of two moving emitters.
+        center = sockets[slot+"DrumAxis"] if weapon == "beltgun" else sockets[tips[0]]
+        if weapon == "beltgun":
+            axle = sockets[slot+"DrumPivot"]
+            direction = [b-a for a,b in zip(axle, center)]
+            require(abs(math.dist(axle, center)-1) < .001, f"{key}: bad drum axis")
+            for tip in tips:
+                radial = [p-a for p,a in zip(sockets[tip], axle)]
+                along = sum(x*y for x,y in zip(radial,direction))
+                radius = math.dist(radial,[along*d for d in direction])
+                require(along>3 and .95<radius<1.9, f"{key}: {tip} disconnected from drum")
         length = math.dist(elbow, wrist)
         require(length > 0, f"{key}: collapsed forearm on {slot}")
         axis = [(w - e) / length for e, w in zip(elbow, wrist)]

@@ -9,7 +9,7 @@ public struct ArmoryChoicePreview: Equatable, Sendable {
 
     public init(choice: ArmoryChoice, loadout: RobotLoadout?, chassis: ChassisBuild?) {
         self.choice = choice
-        let current = choice.weapon.flatMap { loadout?[$0] }
+        let current = choice.weapon.flatMap { loadout?.resolved($0, at: choice.slot) }
         previousWeapon = current
         switch choice.kind {
         case .equip(let weaponID, let slot):
@@ -86,9 +86,9 @@ public struct ArmoryChoicePreview: Equatable, Sendable {
         case .relaySaw: "Диски ускоряются с каждым попаданием"
         case .goo: "Каждый враг, погибший в облаке, создаёт ещё одно"
         case .repairSwarm: "Рой чинит корпус до 6,6 ед. в секунду"
-        case .triad: "Второй треугольник бьёт с другой стороны"
-        case .longcurve: "На обратной дуге урон ×1,65"
-        case .crossbelt: "11 выстрелов поочерёдно из двух стволов"
+        case .triad: "Три заряда веером, по два скачка молнии"
+        case .longcurve: "Четыре пробития, по три разряда"
+        case .crossbelt: "Шесть стволов, 11 выстрелов за очередь"
         case .burstBelt: "3 короткие очереди по 3 выстрела"
         case .twinchamber: "Дополнительный выстрел с 60% урона"
         case .siegeSlug: "В приоритете открытый привод босса"

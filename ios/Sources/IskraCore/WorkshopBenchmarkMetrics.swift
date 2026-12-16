@@ -95,7 +95,7 @@ extension Unit {
 extension Battle {
     func workshopHasControlledTarget(fieldFrozen: Bool) -> Bool {
         if hasActiveHackedUnit { return true }
-        let magnetized = airliftedMagnetUnits.union(armory.weapons[.magnet]?.held ?? [])
+        let magnetized = magnetizedRaidUnits
         let slowsTime = prototypeEnemyMovementMultiplier < 1
         let slowFields = chassisCombat.fields.filter { $0.behavior == .slow && $0.slow > 0 && $0.age < $0.duration }
         return units.contains { unit in

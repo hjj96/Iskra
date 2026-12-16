@@ -17,33 +17,36 @@ struct CombatEquipmentHUD: View {
     let weapons: [WeaponCycleReadout]
 
     var body: some View {
-        if !weapons.isEmpty {
+        let groups = WeaponCycleGroup.grouped(weapons)
+        if !groups.isEmpty {
             ViewThatFits(in: .horizontal) {
-                row(width: 25)
-                row(width: 21)
-                row(width: 21, limit: 4)
-                row(width: 21, limit: 3)
-                row(width: 21, limit: 2)
-                row(width: 21, limit: 1)
+                row(groups, width: 25)
+                row(groups, width: 21)
+                row(groups, width: 21, limit: 5)
+                row(groups, width: 21, limit: 4)
+                row(groups, width: 21, limit: 3)
+                row(groups, width: 21, limit: 2)
+                row(groups, width: 21, limit: 1)
             }
             .allowsHitTesting(false)
             .accessibilityIdentifier("combatEquipment")
         }
     }
 
-    private func row(width: CGFloat, limit: Int = 6) -> some View {
-        let visible = weapons.count > limit ? limit - 1 : weapons.count
+    private func row(_ groups: [WeaponCycleGroup], width: CGFloat, limit: Int = 6) -> some View {
+        let visible = groups.count > limit ? limit - 1 : groups.count
+        let hidden = groups.dropFirst(visible).flatMap(\.members)
         return HStack(spacing: 2) {
-            ForEach(weapons.prefix(visible)) { weapon in
-                weaponBadge(weapon, width: width)
+            ForEach(groups.prefix(visible)) { group in
+                weaponBadge(group, width: width)
             }
-            if visible < weapons.count {
-                Text("+\(weapons.count - visible)")
+            if !hidden.isEmpty {
+                Text("+\(hidden.count)")
                     .font(.caption2.monospacedDigit().weight(.bold))
                     .foregroundStyle(IskraStyle.cyan)
                     .frame(minWidth: width, minHeight: width + 4)
                     .accessibilityLabel("Другие модули")
-                    .accessibilityValue(weapons.dropFirst(visible).map { $0.mount.displayName.gameLocalized }.joined(separator: ", "))
+                    .accessibilityValue(hidden.map { description(for: $0) }.joined(separator: ". "))
             }
         }
         .padding(4)
@@ -51,31 +54,54 @@ struct CombatEquipmentHUD: View {
         .fixedSize(horizontal: true, vertical: true)
     }
 
-    private func weaponBadge(_ readout: WeaponCycleReadout, width: CGFloat) -> some View {
-        let mount = readout.mount
+    private func weaponBadge(_ group: WeaponCycleGroup, width: CGFloat) -> some View {
+        let mount = group.mount
         let rarity = mount.variantDefinition?.rarity
         let tint = rarity.map { Color(hex: $0.colorHex) } ?? IskraStyle.cyan
-        let status: String = switch readout.phase {
-        case .passive: "Установлено"
-        case .ready: "Готово"
-        case .charging: "Заряжается"
-        case .active: "В работе"
-        case .cooldown: "Перезарядка, готовность \(readout.chargeTenths * 10) процентов"
-        }
+        let repeated = group.members.count > 1
         return VStack(spacing: 2) {
-            EquipmentBadge(icon: mount.iconName, fallback: "scope", rank: mount.evolution == nil ? String(mount.level) : nil,
-                           symbol: mount.evolution == nil ? nil : "star.fill", tint: tint, width: width,
-                           rarity: rarity, evolutionReady: readout.canEvolve)
-            InterfaceMeter(progress: Double(readout.chargeTenths) / 10,
-                           color: readout.phase == .charging ? IskraStyle.gold : tint, thickness: 2)
-                .opacity(readout.phase == .passive ? 0 : 1)
+            HStack(spacing: 1) {
+                EquipmentBadge(icon: mount.iconName, fallback: "scope", rank: mount.evolution == nil ? String(mount.level) : nil,
+                               symbol: mount.evolution == nil ? nil : "star.fill", tint: tint, width: width,
+                               rarity: rarity, evolutionReady: group.canEvolve)
+                if repeated {
+                    Text(verbatim: "×\(group.members.count)")
+                        .font(.system(size: 12, weight: .heavy, design: .monospaced))
+                        .foregroundStyle(tint)
+                        .frame(width: 20, height: width)
+                        .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 4))
+                }
+            }
+            HStack(spacing: 2) {
+                ForEach(group.members) { readout in
+                    InterfaceMeter(progress: Double(readout.chargeTenths) / 10,
+                                   color: readout.phase == .charging ? IskraStyle.gold : tint, thickness: 2)
+                        .opacity(readout.phase == .passive ? 0 : 1)
+                }
+            }
         }
-        .frame(width: width)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(mount.displayName)
-        .accessibilityValue([mount.evolution == nil ? "Уровень \(mount.level)" : "Эволюция",
-                             rarity?.displayName, status, readout.canEvolve ? "Доступна эволюция" : nil]
-            .compactMap { $0 }.joined(separator: ", "))
+        .frame(width: width + (repeated ? 21 : 0))
+        .accessibilityRepresentation {
+            ForEach(group.members) { readout in
+                Text(verbatim: description(for: readout))
+            }
+        }
+    }
+
+    private func description(for readout: WeaponCycleReadout) -> String {
+        let mount = readout.mount
+        let status: String = switch readout.phase {
+        case .passive: String(localized: "Установлено")
+        case .ready: String(localized: "Готово")
+        case .charging: String(localized: "Заряжается")
+        case .active: String(localized: "В работе")
+        case .cooldown: String(localized: "Перезарядка, готовность \(readout.chargeTenths * 10) процентов")
+        }
+        let rank = mount.evolution == nil ? String(localized: "Уровень \(mount.level)") : String(localized: "Эволюция")
+        return [mount.displayName.gameLocalized, mount.slot.displayName.gameLocalized, rank,
+                mount.variantDefinition?.rarity.displayName.gameLocalized, status,
+                readout.canEvolve ? String(localized: "Доступна эволюция") : nil]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 }
 

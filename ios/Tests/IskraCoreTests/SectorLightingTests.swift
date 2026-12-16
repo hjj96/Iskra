@@ -36,7 +36,7 @@ final class SectorLightingTests: XCTestCase {
     func testBoltAndTracerKeepColoredFalloffAndTipAtPivot() throws {
         let w = ProjectileLight.width, h = ProjectileLight.height
         var keys = Set<UInt64>()
-        for style in [ProjectileLight.Style.bolt, .tracer] {
+        for style in [ProjectileLight.Style.bolt, .tracer, .needle, .plasma] {
             for ratio in [0.025, 0.09, 0.15, 0.22, 0.40] {
                 let shot = ProjectileLight(style, tint: 0x46E3FF, headFraction: ratio)
                 XCTAssertTrue(keys.insert(shot.cacheKey).inserted)

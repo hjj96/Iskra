@@ -49,6 +49,30 @@ func cases() -> [Sample] {
     precondition(wrists.loadout.equip(.cannon, in: .armR, level: 4))
     precondition(wrists.loadout.equip(.beltgun, in: .armL, level: 8))
     samples.append(wrists)
+    for weapon in WeaponID.allCases {
+        var pair = Sample("pair-" + weapon.rawValue, ready[.tank]!)
+        pair.loadout = RobotLoadout()
+        for (index, slot) in weapon.preferredSlots.prefix(2).enumerated() {
+            precondition(pair.loadout.equip(weapon, in: slot, level: index == 0 ? 1 : 7))
+        }
+        precondition(pair.loadout.weapons.count == 2)
+        samples.append(pair)
+    }
+    for weapon in WeaponID.allCases where weapon.wristProfile == .inline {
+        var full = Sample("quad-" + weapon.rawValue, ready[.tank]!)
+        var tools = [EquippedWeapon]()
+        for (index, slot) in [MountSlot.armL, .armR, .shL, .shR].enumerated() {
+            tools.append(EquippedWeapon(weapon: weapon, slot: slot, level: 12,
+                                        evolution: weapon.evolutions[index % weapon.evolutions.count])!)
+        }
+        tools.append(EquippedWeapon(weapon: .nanites, slot: .chest, level: 7)!)
+        tools.append(EquippedWeapon(weapon: .mines, slot: .back, level: 7)!)
+        full.loadout = RobotLoadout(weapons: tools)!
+        samples.append(full)
+    }
+    for trial in WorkshopAbilityTrial.allCases {
+        samples.append(Sample("trial-" + trial.rawValue, trial.blueprint))
+    }
     for original in samples {
         for slot in [MountSlot.armL, .armR] where original.loadout[slot] != nil {
             var fitting = original
@@ -86,6 +110,24 @@ func cases() -> [Sample] {
     for part in spider.chassis.modules { spider.chassis.fit(part.withFinish(nil)) }
     spider.chassis.fit(ChassisModule(part: .legs, rank: 5, branch: .c)!)
     samples.append(spider)
+    for robot in RobotID.allCases {
+        for slot in [MountSlot.armL, .armR] {
+            var fit = Sample(robot)
+            fit.loadout = RobotLoadout()
+            fit.isolate = slot
+            fit.name += "-receiving-" + slot.rawValue
+            precondition(fit.loadout.equip(.blaster, in: slot))
+            samples.append(fit)
+        }
+    }
+    for slot in [MountSlot.armL, .armR] {
+        var fit = spider
+        fit.loadout = RobotLoadout()
+        fit.isolate = slot
+        fit.name += "-receiving-" + slot.rawValue
+        precondition(fit.loadout.equip(.flamer, in: slot))
+        samples.append(fit)
+    }
     return samples
 }
 
@@ -98,7 +140,7 @@ func require(_ condition: Bool, _ reason: @autoclosure () -> String) throws {
     if !condition { throw Failure(reason()) }
 }
 
-func run(_ sample: Sample, cache: inout [String: Asset]) throws {
+func compose(_ sample: Sample, cache: inout [String: Asset]) throws -> (LiveMixedHeroFit, Asset, Geometry) {
     let snapshot = Battle(robot: sample.robot, seed: 72, startingLoadout: sample.loadout,
                           startingChassis: sample.chassis).snapshot
     guard let fit = LiveMixedHeroFit.match(robot: sample.robot, chassis: snapshot.chassis, loadout: snapshot.loadout,
@@ -115,20 +157,37 @@ func run(_ sample: Sample, cache: inout [String: Asset]) throws {
         }
         assets[name] = cache[name]
     }
-    guard let base = assets[fit.baseModel], let light = Hero.Mesh.point(base.light),
+    guard let base = assets[fit.baseModel],
           let model = Geometry.compose(fit: fit, assets: assets) else {
         throw Failure("composition failed for \(fit.renderKey)")
     }
+    return (fit, base, model)
+}
+
+func renderMesh(_ model: Geometry, base: Asset, label: String) throws -> Hero.Mesh {
+    guard let light = Hero.Mesh.point(base.light),
+          let mesh = Hero.Mesh(model, pitch: base.pitch, light: light, family: .mixedHero,
+                               referenceRadius: nil, framePeriod: nil, projectionCenter: base.projectionCenter,
+                               canvas: base.canvas) else { throw Failure("renderer rejected " + label) }
+    return mesh
+}
+
+func run(_ sample: Sample, cache: inout [String: Asset]) throws {
+    let (fit, base, model) = try compose(sample, cache: &cache)
     func renderer(_ geometry: Geometry) throws -> Hero.Mesh {
-        guard let mesh = Hero.Mesh(geometry, pitch: base.pitch, light: light, family: .mixedHero,
-                                   referenceRadius: nil, framePeriod: nil, projectionCenter: base.projectionCenter,
-                                   canvas: base.canvas) else { throw Failure("renderer rejected \(fit.renderKey)") }
-        return mesh
+        try renderMesh(geometry, base: base, label: fit.renderKey)
     }
     let required = requiredMarkers(sample)
     let mesh = try renderer(model)
     try checkGeometry(model, sample: sample, required: required)
     let frame = try checkMotion(sample, model: model, mesh: mesh, required: required)
+    if let slot = sample.isolate, slot == .armR || slot == .armL {
+        var bare = sample
+        guard bare.loadout.remove(at: slot) else { throw Failure("missing tool for fitting") }
+        let (unarmedFit, unarmedBase, unarmed) = try compose(bare, cache: &cache)
+        let before = try renderMesh(unarmed, base: unarmedBase, label: unarmedFit.renderKey)
+        try checkWristHandoff(sample, slot: slot, bare: bare.loadout, before: before, after: mesh)
+    }
     if fit.replacements.isEmpty {
         // Presets bypass composition in the app. Check both paths agree.
         let direct = try checkMotion(sample, model: base.model, mesh: renderer(base.model), required: required)

@@ -411,8 +411,7 @@ struct DevelopmentTreeView: View {
         let choice = chosenPlans[weapon] == evolution
         let state = progress.status(for: .evolution(evolution))
         let live = progress.status(for: .weapon(weapon))
-        let hasEvolved = weapon.evolutions.contains { progress.status(for: .evolution($0)).state == .installed }
-        let canPlan = (live.currentRank ?? 0) > 0 && !hasEvolved
+        let canPlan = progress.canPlan(weapon)
         return VStack(alignment: .leading, spacing: 8) {
             subject(evolution.displayName, subtitle: evolution.definition.summary,
                     image: weapon.iconName(stage: 4, evolution: evolution), color: tint)

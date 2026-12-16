@@ -4,11 +4,11 @@ import XCTest
 
 final class BattleCheckpointTests: XCTestCase {
     func testCampaignRoundTripRetainsInitialRulesAndContinuesDeterministically() throws {
-        let trigon = try XCTUnwrap(EquippedWeapon(weapon: .trigon, slot: .armR, level: 7))
+        let trigon = try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armR, level: 7))
         let loadout = try XCTUnwrap(RobotLoadout(weapons: [trigon]))
         let setup = BattleCheckpoint.Setup(map: .cryo, robot: .iskra, seed: UInt64.max - 6, startingLoadout: loadout,
                                            permanentUpgrades: .init(upgrades: [.hp: 2, .od: 1]),
-                                           startingBuildGoal: .weapon(.trigon), startingCampaignProtocol: .reserve,
+                                           startingBuildGoal: .weapon(.volt), startingCampaignProtocol: .reserve,
                                            unlockedCampaignProtocols: [.reserve])
         let runID = UUID()
         let battle = setup.makeBattle(runID: runID)
@@ -176,6 +176,39 @@ final class BattleCheckpointTests: XCTestCase {
                 XCTAssertEqual(error as? BattleCheckpoint.RestoreError, expected, key)
             }
         }
+    }
+
+    func testOldInFlightUpgradeReopensEvenIfSuspendedBeforeTheFirstNewFrame() throws {
+        let mount = try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armR, level: 12, evolution: .longcurve, variant: "return-bus"))
+        let setup = BattleCheckpoint.Setup(map: .rust, robot: .iskra, seed: 261,
+            configuration: .init(bossTimeScale: 100, waveIntervalScale: 0.42),
+            startingLoadout: try XCTUnwrap(RobotLoadout(weapons: [mount])))
+        let old = setup.makeBattle(runID: UUID())
+        old.replaysPreviousArmory = true
+        for _ in 0..<540 {
+            old.step(seconds: 1.0 / 60, movement: .zero)
+            if old.snapshot.projectiles.contains(where: { $0.style == .triangle }) { break }
+        }
+        XCTAssertTrue(old.snapshot.projectiles.contains { $0.style == .triangle })
+        old.setTriangleDockOffsets(.init(primary: .init(x: 10, y: -2)), for: .armR)
+        let data = try JSONEncoder().encode(roundTrip(old))
+        var archive = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        // All of the identical idle ticks are stored as a single packet.
+        var bytes = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(archive["timeline"] as? String)))
+        XCTAssertEqual(bytes.first, 9)
+        bytes[0] = 7
+        archive["timeline"] = bytes.base64EncodedString()
+        let save = try JSONDecoder().decode(BattleCheckpoint.self, from: JSONSerialization.data(withJSONObject: archive))
+        let resumed = try save.restore()
+        XCTAssertTrue(resumed.armory.triangleDockOffsets.isEmpty)
+        XCTAssertFalse(resumed.snapshot.projectiles.contains { $0.style == .triangle })
+        let immediate = try roundTrip(resumed).restore()
+        XCTAssertEqual(immediate.snapshot.loadout?[.armR], mount)
+        assertSameState(resumed, immediate)
+        for run in [immediate, resumed] {
+            for _ in 0..<150 { run.step(seconds: 1.0 / 60, movement: .init(x: 0.5, y: 1)) }
+        }
+        assertSameState(resumed, try roundTrip(immediate).restore())
     }
 
     func testEditedUnusedDockOffsetIsRejected() throws {

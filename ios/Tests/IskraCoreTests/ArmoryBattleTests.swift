@@ -115,7 +115,7 @@ final class ArmoryBattleTests: XCTestCase {
         let blastRadius = 60.0
         let damage = 34.0
         let count = 5
-        battle.armory.weapons[.mines] = MountedWeaponRuntime(cooldown: 30)
+        battle.armory.weapons[mount.slot] = MountedWeaponRuntime(cooldown: 30)
         battle.units = [origin, origin + BattlePoint(x: 77, y: 0)].enumerated().map { index, point in
             Unit(id: 1_000 + index, kind: .skitter, boss: nil, maxHealth: 100, speed: 0, radius: 10,
                  damage: 0, position: point, health: 100, shotCooldown: 60)

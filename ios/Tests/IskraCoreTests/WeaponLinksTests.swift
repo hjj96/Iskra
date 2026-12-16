@@ -130,8 +130,8 @@ final class WeaponLinksTests: XCTestCase {
         let mines = try XCTUnwrap(battle.armoryLoadout?[.mines])
         let shock = try XCTUnwrap(battle.armoryLoadout?[.shock])
         battle.units = [enemy(601, x: 60)]
-        battle.armory.weapons[.mines] = MountedWeaponRuntime(cooldown: 30)
-        battle.armory.weapons[.shock] = MountedWeaponRuntime(cooldown: 30)
+        battle.armory.weapons[mines.slot] = MountedWeaponRuntime(cooldown: 30)
+        battle.armory.weapons[shock.slot] = MountedWeaponRuntime(cooldown: 30)
         battle.addField(WeaponField(id: 192, mount: mines, behavior: .mine, center: BattlePoint(x: 28, y: 0),
                                     duration: 3, radius: 20, damage: 20, delay: 2, trigger: 3))
         battle.addField(WeaponField(id: 193, mount: shock, behavior: .shock, center: .zero,

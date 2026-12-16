@@ -41,7 +41,6 @@ def portable_renderer():
         section(assembly, "enum HeroAttachmentMotion {", "@MainActor"),
         "enum BattleArmoryPresentation {",
         section(battle, "    static func requiredLiveSockets(", "    @discardableResult"),
-        section(battle, "    private static func trigonSeat(", "    static func mechanismFrame("),
         "}",
         section(mesh, "struct LiveMeshPieceAnimation {", "@MainActor"),
         "enum LiveHeroMeshPresentation {",

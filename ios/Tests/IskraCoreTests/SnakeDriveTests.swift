@@ -94,7 +94,7 @@ final class SnakeDriveTests: XCTestCase {
         let battle = Battle(seed: 55, configuration: .init(bossTimeScale: 1000, waveIntervalScale: 1000,
                                                             hybridTechniques: true),
                             startingLoadout: loadout, sandbox: true, startingChassis: chassis)
-        battle.armory.weapons[.flamer] = MountedWeaponRuntime(cooldown: 30)
+        battle.armory.weapons[.armL] = MountedWeaponRuntime(cooldown: 30)
         battle.step(seconds: 0.26, movement: Vector2(x: 1), dash: true)
         let strike = try XCTUnwrap(battle.snapshot.snakeDriveStrike)
         XCTAssertTrue(strike.ignited)

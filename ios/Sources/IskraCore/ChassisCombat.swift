@@ -171,9 +171,23 @@ extension Battle {
     /// Commits a single compatible open-frame weapon move or swap.
     @discardableResult
     public func repositionChassisWeapon(_ weapon: WeaponID, to slot: MountSlot) -> Bool {
+        guard let origin = armoryLoadout?.singleMount(of: weapon)?.slot else { return false }
+        return repositionChassisWeapon(from: origin, to: slot)
+    }
+
+    @discardableResult
+    public func repositionChassisWeapon(from origin: MountSlot, to slot: MountSlot) -> Bool {
         guard chassisWeaponMovesRemaining > 0, snapshot.phase == .playing, var loadout = armoryLoadout,
-              loadout.move(weapon, to: slot) else { return false }
-        recordCheckpointCommand(.moveWeapon(weapon, slot))
+              loadout.move(from: origin, to: slot) else { return false }
+        recordCheckpointCommand(.moveMount(origin, slot))
+        let plan = mountEvolutionPlans[origin]
+        mountEvolutionPlans[origin] = mountEvolutionPlans[slot]
+        mountEvolutionPlans[slot] = plan
+        let moved = armory.weapons[origin]
+        armory.weapons[origin] = armory.weapons[slot]
+        armory.weapons[slot] = moved
+        armory.mountSignals.removeAll { $0.slot == origin || $0.slot == slot }
+        if !replaysPreviousArmory { transferActiveMounts(from: origin, to: slot, after: loadout) }
         armoryLoadout = loadout
         chassisCombat.weaponRepositionsUsed += 1
         return true

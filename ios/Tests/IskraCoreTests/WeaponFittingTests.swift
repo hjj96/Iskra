@@ -7,6 +7,119 @@ final class WeaponFittingTests: XCTestCase {
         return try XCTUnwrap(RobotLoadout(weapons: [item]))
     }
 
+    func testNewCopyWakesEveryMatchingSocketOnceAfterLockAndBeforeZoomOut() throws {
+        for weapon in WeaponID.allCases {
+            var loadout = RobotLoadout()
+            for slot in weapon.preferredSlots {
+                let previous = loadout
+                let oldCount = previous.weapons.count
+                XCTAssertTrue(loadout.equip(weapon, in: slot, level: oldCount == 0 ? 7 : 1))
+                var fit = try XCTUnwrap(WeaponFitting(before: previous, after: loadout, weapon: weapon, slot: slot, quiet: false))
+                let quiet = try XCTUnwrap(WeaponFitting(before: previous, after: loadout, weapon: weapon, slot: slot, quiet: true))
+                XCTAssertTrue(quiet.wakeSequence.isEmpty)
+                if oldCount == 0 {
+                    XCTAssertTrue(fit.wakeSequence.isEmpty)
+                    continue
+                }
+                XCTAssertEqual(fit.wakeSequence.first, slot)
+                XCTAssertEqual(Set(fit.wakeSequence), Set(loadout.weapons.map(\.slot)))
+                var order: [MountSlot] = []
+                for _ in 0..<120 {
+                    fit.advance(seconds: fit.duration / 120)
+                    for key in MountSlot.allCases {
+                        if let pulse = fit.wake(at: key) {
+                            XCTAssertEqual(fit.lockProgress, 1, accuracy: 1e-8)
+                            XCTAssertEqual(fit.focus, 1, accuracy: 1e-8)
+                            XCTAssertTrue((0...1).contains(pulse.brightness))
+                            XCTAssertTrue((0...(2 * Double.pi)).contains(pulse.turn))
+                            if !order.contains(key) { order.append(key) }
+                        }
+                    }
+                }
+                XCTAssertEqual(order, fit.wakeSequence)
+                XCTAssertTrue(fit.wakeSequence.allSatisfy { fit.wake(at: $0) == nil })
+                XCTAssertEqual(fit.loadout, loadout)
+            }
+        }
+    }
+
+    func testRankDoesNotWakeTheOtherGunsOrSuggestAPairOfDifferentWeapons() throws {
+        var before = try loadout(.flamer, .armL)
+        var after = before
+        XCTAssertTrue(after.equip(.cannon, in: .shR))
+        let other = try XCTUnwrap(WeaponFitting.preview(before: before, after: after, at: .shR))
+        XCTAssertTrue(other.wakeSequence.isEmpty)
+        before = after
+        XCTAssertTrue(after.equip(.flamer, in: .armR))
+        let pair = try XCTUnwrap(WeaponFitting.preview(before: before, after: after, at: .armR))
+        XCTAssertEqual(pair.wakeSequence, [.armR, .armL])
+        before = after
+        XCTAssertTrue(after.rankUp(.flamer, at: .armL, progression: .campaign))
+        let rank = try XCTUnwrap(WeaponFitting(before: before, after: after, weapon: .flamer, slot: .armL, quiet: false))
+        XCTAssertTrue(rank.wakeSequence.isEmpty)
+    }
+
+    func testCastingIsLocalToAChangedMeshAndNeverPopsAtTheExchange() throws {
+        let start = try loadout(.blaster, .armL)
+        let end = try loadout(.blaster, .armL, level: 7)
+        var swap = try XCTUnwrap(WeaponFitting.preview(before: start, after: end, at: .armL))
+        XCTAssertEqual(swap.materialProgress, 1)
+        swap.advance(seconds: swap.duration * 0.34)
+        XCTAssertGreaterThan(swap.materialProgress, 0)
+        XCTAssertLessThan(swap.materialProgress, 1)
+        swap.advance(seconds: swap.duration * 0.05)
+        XCTAssertEqual(swap.materialProgress, 0, accuracy: 1e-8)
+        swap.advance(seconds: swap.duration * 0.06)
+        XCTAssertGreaterThan(swap.materialProgress, 0)
+        XCTAssertLessThan(swap.materialProgress, 1)
+        swap.advance(seconds: swap.duration * 0.09)
+        XCTAssertEqual(swap.materialProgress, 1)
+        let next = try loadout(.blaster, .armL, level: 2)
+        var stat = try XCTUnwrap(WeaponFitting.preview(before: start, after: next, at: .armL))
+        stat.advance(seconds: stat.duration * 0.39)
+        XCTAssertEqual(stat.materialProgress, 1)
+        var quiet = try XCTUnwrap(WeaponFitting(before: start, after: end, weapon: .blaster, quiet: true))
+        quiet.advance(seconds: quiet.duration * 0.39)
+        XCTAssertEqual(quiet.materialProgress, 1)
+    }
+
+    func testWorkshopCopyAndReplacementHaveOneSeatAndShareTheBattleStroke() throws {
+        for weapon in WeaponID.allCases {
+            let from = try XCTUnwrap(weapon.preferredSlots.first)
+            let to = try XCTUnwrap(weapon.preferredSlots.last)
+            var base = RobotLoadout()
+            XCTAssertTrue(base.equip(weapon, in: from, level: 7))
+            let twin = try XCTUnwrap(base[from]?.remounted(in: to))
+            let paired = base.workshopFit(twin).loadout
+            var preview = try XCTUnwrap(WeaponFitting.preview(before: base, after: paired, at: to))
+            XCTAssertEqual(preview.loadout, base)
+            XCTAssertLessThan(preview.duration, 1)
+            let first = preview
+            var regular = try XCTUnwrap(WeaponFitting(before: base, after: paired, weapon: weapon, slot: to, quiet: false))
+            for phase in [0.0, 0.3, 0.4, 0.57, 0.75, 1.0] {
+                preview = first
+                preview.advance(seconds: phase * preview.duration)
+                regular.advance(seconds: max(0, phase - regular.progress) * regular.duration)
+                XCTAssertEqual(preview.loadout[from], base[from])
+                XCTAssertEqual(preview.extensionAmount, regular.extensionAmount, accuracy: 1e-8)
+                XCTAssertEqual(preview.lockProgress, regular.lockProgress, accuracy: 1e-8)
+                XCTAssertTrue((0.78...1).contains(preview.previewFraming))
+                if phase == 0.4 { XCTAssertLessThan(preview.previewFraming, 0.9) }
+            }
+            XCTAssertEqual(preview.loadout, paired)
+            XCTAssertEqual(preview.previewFraming, 1)
+            XCTAssertNil(WeaponFitting.preview(before: base, after: paired, at: from))
+            XCTAssertNil(WeaponFitting.preview(before: paired, after: paired, at: to))
+            XCTAssertNil(WeaponFitting.preview(before: .init(), after: paired, at: to))
+        }
+        var rig = RobotLoadout()
+        XCTAssertTrue(rig.equip(.blaster, in: .armR))
+        let updated = rig.workshopFit(try XCTUnwrap(EquippedWeapon(weapon: .volt, slot: .armR))).loadout
+        let swap = try XCTUnwrap(WeaponFitting.preview(before: rig, after: updated, at: .armR))
+        XCTAssertTrue(swap.replacesPayload)
+        XCTAssertNil(WeaponFitting(before: rig, after: updated, weapon: .volt, slot: .armR, quiet: false))
+    }
+
     func testEveryCompatibleSocketSwapsAtFullExtensionAndLocksBeforeZoomOut() throws {
         var seen = Set<MountSlot>()
         for weapon in WeaponID.allCases {

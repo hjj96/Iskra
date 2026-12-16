@@ -75,7 +75,7 @@ public struct WorkshopFriendChallenge: Equatable, Sendable {
         guard let original = build.loadout[slot] else { return [] }
         let rarity = original.variantDefinition?.rarity ?? .standard
         return WeaponID.allCases.filter { weapon in
-            weapon.canMount(in: slot) && (weapon == original.weapon || build.loadout[weapon] == nil)
+            weapon.canMount(in: slot)
         }.flatMap { weapon -> [EquippedWeapon] in
             let evolutions: [EvolutionID?] = original.evolution == nil ? [nil] : weapon.evolutions.map(Optional.some)
             let variants: [String?] = rarity == .standard ? [nil] : weapon.variants.filter { $0.rarity == rarity }.map { $0.id }

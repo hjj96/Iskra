@@ -7,6 +7,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
+const levels = require('./audio-levels.cjs');
 
 const sampleRate = 44_100;
 const cues = {
@@ -75,7 +76,7 @@ const cueGroups = [
 const sourcePath = path.resolve(__dirname, '../../iskra/js/audio.js');
 const assets = process.env.ISKRA_AUDIO_OUTPUT || path.resolve(__dirname, '../IskraIOS/Assets.xcassets');
 
-function renderAudio({ source, cues, music, extraCues, extraCueSeed, sampleRate }) {
+function renderAudio({ source, cues, music, extraCues, extraCueSeed, sampleRate, levels }) {
   // Add a small authoring bridge at the closure boundary. All synthesis,
   // instrumentation, harmony, filters, and mix gains remain the web source's.
   const end = /  return \{ init, sfx, setVol, vol, music, muffle, suspend, get ready\(\) \{[^\n]*\} \};\n\}\)\(\);\s*$/;
@@ -180,6 +181,14 @@ function renderAudio({ source, cues, music, extraCues, extraCueSeed, sampleRate 
         const context = new OfflineAudioContext(1, frames, sampleRate);
         graph(context, cueSeed++).renderCue(recipe, options);
         const samples = (await context.startRendering()).getChannelData(0);
+        // Apply export gain before conversion to PCM16 so quiet web
+        // samples never magnify quantization noise. Music is unchanged.
+        let sum = 0, peak = 0;
+        for (const value of samples) { sum += value * value; peak = Math.max(peak, Math.abs(value)); }
+        const target = levels[cue];
+        if (!target || peak >= 1 || peak < 1 / 4096) throw Error('Invalid source level for ' + cue);
+        const gain = Math.min(0.38 / peak, target / Math.sqrt(sum / samples.length));
+        for (let i=0; i<samples.length; i++) samples[i] *= gain;
         renders[`sound-${cue}`] = encoded(samples);
       }
       return cueSeed;
@@ -238,7 +247,7 @@ async function run() {
   let results;
   try {
     const tab = await browser.newPage({ offline: true });
-    results = await tab.evaluate(renderAudio, { source, cues: selectedCues, music: selectedMusic, extraCues, extraCueSeed, sampleRate });
+    results = await tab.evaluate(renderAudio, { source, cues: selectedCues, music: selectedMusic, extraCues, extraCueSeed, sampleRate, levels: levels.targets });
   } finally {
     await browser.close();
   }
