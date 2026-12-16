@@ -245,7 +245,30 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
         return depthPoint === undefined ? points : [...points, depthPoint];
       })];
     }
-    const faceOwners = neutral.F.filter(face => !face.hid).map(face => ownerOf(neutral.prims[face.pi]));
+    const solids = neutral.F.filter(face => !face.hid).map(face => neutral.prims[face.pi]);
+    const faceOwners = solids.map(ownerOf);
+    // A solid belongs to one hinge. Store its first face *within the
+    // component*, so compact donors and assembled slices keep identical IDs.
+    function armJoints(key, faces) {
+      if (key !== 'slot_armL' && key !== 'slot_armR') return undefined;
+      const side = key.endsWith('L') ? -1 : 1;
+      const start = neutral.forearmStarts?.[side];
+      if (start === undefined) throw new Error('Missing elbow boundary on ' + key);
+      const joints = {};
+      let last;
+      for (let i=0; i<faces.length; i++) {
+        const solid = solids[faces[i]];
+        if (solid === last) continue;
+        last = solid;
+        if (solid.armSeatSide || (solid.auxArm && solid.auxPivot === undefined)) continue;
+        const joint = solid.feedRotor ? 'feed' + key.slice(-1)
+          : solid.shoveSlide ? 'shovePad' + key.slice(-1)
+          : solid.auxArm ? 'auxShoulder' + solid.auxPivot
+          : (solid.i < start ? 'j' : 'e') + key.slice(-1);
+        (joints[joint] ||= []).push(i);
+      }
+      return joints;
+    }
     const components = Object.fromEntries([
       // The optic on the chest moves with the shell. The waist stays on the
       // centreline of the undercarriage when the entire torso is exchanged.
@@ -277,7 +300,8 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
       if (!frames.every(frame => frame.sockets[anchor]?.length === 3)) {
         throw new Error(`Missing component anchor ${anchor} in ${id}`);
       }
-      return [key, { anchor, faces, decals, vertices: [...vertices].sort((a, b) => a - b), sockets }];
+      return [key, { anchor, faces, decals, vertices: [...vertices].sort((a, b) => a - b), sockets,
+        armJoints: armJoints(key, faces) }];
     }));
     // Distinguish the low, flush blank from a module projecting off the belt.
     // The painter sorts it against the front casting only on the near side.
@@ -463,7 +487,8 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
       if (part === 'arms') {
         for (const slot of ['armL', 'armR']) {
           const key = 'run-' + slot + '-' + name;
-          if (rank > 0) models[key + '-empty'] = compact(buildModel(key, fit), 'slot_' + slot);
+          // The cards use a bare left arm, including the starting rank.
+          if (rank > 0 || slot === 'armL') models[key + '-empty'] = compact(buildModel(key, fit), 'slot_' + slot);
           wrist = slot;
           const armed = { ...fit, slots: { [slot]: { id: 'blaster', stage: 1 } } };
           models[key] = compact(buildModel(key, armed), 'slot_' + slot);

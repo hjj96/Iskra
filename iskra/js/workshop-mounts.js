@@ -78,7 +78,7 @@ function workshopShoulderShell(m, root, pad, roof, depth, variant, reveal) {
 
 // Installed weapons share one local interface. Its forward axis is +Y and its
 // sole reaches -1.9 on Z. The carrier stays with its host during disassembly.
-function workshopMounts(m, L, ly, ps) {
+function workshopMounts(m, L, ly, ps, casting = null) {
   const weapons = ps.mounts || [];
   const weapon = slot => weapons.find(item => item.slot === slot);
   // Empty and loaded supports must have the same location. Their baked
@@ -122,15 +122,16 @@ function workshopMounts(m, L, ly, ps) {
     // The saddle reaches both cheeks wherever the bearing is seated.
     const variant = w?.variant && !w.hidden && baseOf(w)==='missiles' && moduleVariant('rockets', w.variant);
     const fitted = m.fittedShell;
-    if (fitted) workshopFittedShoulder(m, ly.tw*.73, pad, roof, depth, variant, w?.reveal);
+    if (casting) casting.deck(m, ly.tw, pad, roof, depth, variant, w?.reveal);
+    else if (fitted) workshopFittedShoulder(m, ly.tw*.73, pad, roof, depth, variant, w?.reveal);
     else workshopShoulderShell(m, ly.tw*.73, pad, roof, depth, variant, w?.reveal);
     m.pop();
-    // The two cheeks leave the empty seat visibly open. The removable axle
-    // travels with the weapon during assembly and rotates in the fixed fork.
+    // Native decks use a flush insert here. The original browser fork
+    // keeps its two cheeks. In either case the axle leaves with the module.
     m.push();
     m.t(x, shoulderY, roof+2.62);
     m.mark('bearing_'+slot,side*3.05,0,0);
-    if (!fitted) for (const sign of [-1,1]) {
+    if (!fitted && !casting) for (const sign of [-1,1]) {
       const centre=sign*2.47;
       m.prism([[-1.95,-2.45],[1.95,-2.45],[1.95,.7],[1.28,1.8],
         [0,2.14],[-1.28,1.8],[-1.95,.7]],centre-.72,centre+.72,'x',m.fittedShell ? 'd' : 'm');
@@ -139,6 +140,10 @@ function workshopMounts(m, L, ly, ps) {
       m.hostSlot=null; m.slot=slot; m.rv=w.reveal;
       m.strut([-3.12,0,0],[3.12,0,0],2.02,2.02,8,'d');
       m.slot=null; m.rv=undefined;
+    } else if (casting && !w) {
+      m.hostSlot=null; m.slot=slot;
+      casting.cover(m);
+      m.slot=null;
     } else if (fitted && !w) {
       // Short guide between the two bearing cheeks. It leaves with the cap,
       // so the axle can occupy the same channel when a module is fitted.

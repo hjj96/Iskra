@@ -51,7 +51,7 @@ def portable_renderer():
         "    enum MeshCatalog {",
         section(mesh, "        struct Asset: Decodable", "        private static var fittedMeshes"),
         "    }",
-        section(mesh, "    final class Mesh:", "        var geometryBounds:"),
+        section(mesh, "    final class Mesh:", "        func wreckFragments(limit:"),
         section(mesh, "        struct Occlusion {", "        private func exclude("),
         "    }\n}",
         mesh[mesh.index("private extension LiveHeroMeshPresentation.Geometry {"):],

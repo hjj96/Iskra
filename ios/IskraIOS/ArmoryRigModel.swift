@@ -305,6 +305,7 @@ struct ArmoryRigModel: View {
 
 struct WorkshopModuleDemoButton: View {
     var identifier = "workshopModuleDemo"
+    var compact = false
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -312,7 +313,7 @@ struct WorkshopModuleDemoButton: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Image(systemName: "play.fill")
-                if !dynamicTypeSize.isAccessibilitySize {
+                if !compact && !dynamicTypeSize.isAccessibilitySize {
                     Text("Показать работу узла")
                 }
             }
@@ -330,14 +331,21 @@ struct WorkshopModuleDemoButton: View {
 }
 
 struct WorkshopModuleSample: Equatable {
-    enum Subject: Equatable { case tactical, radar(pulses: Bool), visor, hacker, rocket(EquippedWeapon) }
+    enum Subject: Equatable {
+        case tactical, radar(pulses: Bool), visor, hacker, rocket(EquippedWeapon)
+        case arms(ChassisModule)
+    }
 
     let subject: Subject
     let time: Double
     let reduceMotion: Bool
     static let onset = 0.18
 
-    func applyHelmet(to pose: inout LiveHeroMeshPresentation.Pose) {
+    static func deployedArms(_ module: ChassisModule) -> Self {
+        Self(subject: .arms(module), time: onset, reduceMotion: true)
+    }
+
+    func apply(to pose: inout LiveHeroMeshPresentation.Pose) {
         let age = time - Self.onset
         guard age >= 0 else { return }
         // A reduced-motion demo holds the lit pose until dismissed.
@@ -352,6 +360,19 @@ struct WorkshopModuleSample: Equatable {
         case .hacker: pose.helmetSignal = flash(0.59)
         case .tactical: pose.helmetSignal = flash(0.42)
         case .visor: pose.helmetSignal = flash(0.44)
+        case .arms(let arm):
+            // The same rigid links and pivot points as the combat mesh.
+            // End on the original pose, including the feed vanes.
+            let phase = reduceMotion ? 0.45 : min(1, age / 1.40)
+            guard phase > 0, phase < 1 else { return }
+            pose.assemblyStroke = AssemblyStroke(target: .module(.arms), phase: phase,
+                                                 swap: 0.43, lock: 0.74, size: arm.branch == .c ? 1 : 0.80)
+            if arm.branch == .b {
+                let turn = phase * phase * (3 - 2*phase)
+                pose.feedAngle = 2 * .pi * turn
+            } else if arm.branch == .e {
+                pose.extendPad(rank: arm.rank, phase: (phase - 0.31) / 0.44)
+            }
         case .rocket: break
         }
     }
@@ -360,6 +381,16 @@ struct WorkshopModuleSample: Equatable {
         guard !reduceMotion, case .radar = subject, time >= Self.onset else { return 0 }
         let sweep = rank >= 5 ? 0.40 : rank == 4 ? 0.28 : 0.12
         return sweep * sin(.pi * min(1, time - Self.onset))
+    }
+}
+
+enum WorkshopArmFraming {
+    // A 44 pt hit area, 7 pt outside padding and 8 pt of breathing room.
+    static let inset: CGFloat = 59
+
+    static func scale(for bounds: CGRect, unit: CGFloat, canvas: CGSize) -> CGFloat {
+        min(max(1, canvas.width - 2 * inset) / max(12 * unit, bounds.width),
+            canvas.height * 0.81 / max(27 * unit, bounds.height))
     }
 }
 
@@ -428,6 +459,7 @@ struct WorkshopAssemblySurface<Overlay: View>: View {
     var onlySerpentine = false
     var fitsAllHeadings = false
     var moduleSample: WorkshopModuleSample? = nil
+    var inspectingArms = false
     var stage: HangarStagePose? = nil
     var installation: WeaponFitting? = nil
     @ViewBuilder let overlay: (CGSize, WorkshopAssemblyProjection) -> Overlay
@@ -455,7 +487,7 @@ struct WorkshopAssemblySurface<Overlay: View>: View {
                                                     locomotion: locomotion, spiderMotion: spiderMotion,
                                                     serpentinePreviewTime: serpentinePreviewTime, onlySerpentine: onlySerpentine,
                                                     fitsAllHeadings: fitsAllHeadings, moduleSample: moduleSample,
-                                                    stage: stage, installation: installation)
+                                                    inspectingArms: inspectingArms, stage: stage, installation: installation)
             ZStack {
                 BlueprintGrid()
                 if let projection {
@@ -536,6 +568,7 @@ private final class WorkshopAssemblyScene: SKScene {
         var onlySerpentine = false
         var fitsAllHeadings = false
         var moduleSample: WorkshopModuleSample? = nil
+        var inspectingArms = false
         var stage: HangarStagePose? = nil
         var installation: WeaponFitting? = nil
 
@@ -598,7 +631,9 @@ private final class WorkshopAssemblyScene: SKScene {
         guard let bounds = artworkBounds else { return nil }
         self.size = size
         let centerX = size.width / 2
-        let horizontal = (centerX - 12) / max(1, -bounds.minX, bounds.maxX)
+        // The arm inspector reserves a column for the controls on each side.
+        let inset = input.inspectingArms ? WorkshopArmFraming.inset : 12
+        let horizontal = max(1, centerX - inset) / max(1, -bounds.minX, bounds.maxX)
         var scale: CGFloat
         var originY: CGFloat
         if input.fitsAllHeadings {
@@ -670,7 +705,8 @@ private final class WorkshopAssemblyScene: SKScene {
 
     private func assemble(_ input: Input) {
         let sameFitting = rendered?.fitting == input.fitting
-        if !sameFitting || rendered?.heading != input.heading || rendered?.fitsAllHeadings != input.fitsAllHeadings {
+        if !sameFitting || rendered?.heading != input.heading || rendered?.fitsAllHeadings != input.fitsAllHeadings
+            || rendered?.inspectingArms != input.inspectingArms {
             artworkBounds = nil
         }
         if !sameFitting {
@@ -723,7 +759,7 @@ private final class WorkshopAssemblyScene: SKScene {
             case .rocket(let mount): requiredSockets.insert(mount.slot.rawValue)
             case .hacker: requiredSockets.insert("hackEmitter")
             case .visor: requiredSockets.formUnion(["eyeL", "eyeR"])
-            case .radar, .tactical: break
+            case .radar, .tactical, .arms: break
             }
         }
         // Measure the first frame of a fitting once. As the hangar moves,
@@ -739,7 +775,9 @@ private final class WorkshopAssemblyScene: SKScene {
                 artworkBounds = bounds.union(renderDrives(rest, heading: heading, sockets: mixedRenderer.sockets()))
             }
         }
-        let stream = (input.stage?.moving == true && sameFitting || input.installation != nil) && artworkBounds != nil
+        let movingArms = input.inspectingArms && input.moduleSample?.reduceMotion == false
+        let stream = (input.stage?.moving == true && sameFitting || input.installation != nil || movingArms)
+            && artworkBounds != nil
         let ready = stream
             ? mixedRenderer.render(fit: fit, pose: pose, at: origin, depth: 0, requiredSockets: requiredSockets)
             : mixedRenderer.renderPreview(fit: fit, pose: pose, at: origin, depth: 0, requiredSockets: requiredSockets)
@@ -763,7 +801,14 @@ private final class WorkshopAssemblyScene: SKScene {
             artworkBounds = turntable
         } else if artworkBounds == nil {
             guard let bounds = mixedRenderer.previewBounds, !bounds.isEmpty else { return }
-            let current = bounds.union(drives)
+            var current = bounds.union(drives)
+            if input.inspectingArms {
+                var open = input.fitting
+                open.moduleSample = .deployedArms(input.chassis[.arms])
+                if let reach = mixedRenderer.projectedBounds(for: previewPose(open, heading: heading)) {
+                    current = current.union(reach)
+                }
+            }
             artworkBounds = turntable?.union(current) ?? current
         }
         weaponPoints = Dictionary(uniqueKeysWithValues: Self.liveMountKeys.compactMap { slot, key in
@@ -802,7 +847,8 @@ private final class WorkshopAssemblyScene: SKScene {
         if let stage = input.stage {
             stage.apply(to: &pose, scale: ChassisGait.modelScale(robot: input.robot, formScale: input.chassis.form.scale))
         }
-        input.moduleSample?.applyHelmet(to: &pose)
+        input.moduleSample?.apply(to: &pose)
+        if input.inspectingArms && input.moduleSample != nil { pose.isFitting = true }
         if input.robot == .goliath { pose.mixedHeadLift = 0.65 * min(2 * abs(scan), 1) }
         if let installation = input.installation {
             HeroAttachmentMotion.install(installation, on: &pose,
@@ -885,7 +931,7 @@ private final class WorkshopAssemblyScene: SKScene {
                                                  position: .zero, target: target, heading: heading, radius: 2,
                                                  time: onset, duration: sample.reduceMotion ? 0.5 : 0.23, colorHex: tint)]
                 }
-            case .tactical: break
+            case .tactical, .arms: break
             case .visor:
                 for (id, name) in ["eyeL", "eyeR"].enumerated() {
                     guard let emitter = sockets[name] else { continue }

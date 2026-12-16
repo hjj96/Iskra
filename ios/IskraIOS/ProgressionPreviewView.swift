@@ -91,7 +91,7 @@ struct ProgressionPreviewView: View {
             formControls(for: target)
             if let stages = ModuleStages(target) { moduleControls(stages, heading: heading) }
             if comparison == nil || !assembly.hasModel, let detail = assembly.detail {
-                Text(detail).font(.subheadline).foregroundStyle(IskraStyle.secondary)
+                Text(detail.gameLocalized).font(.subheadline).foregroundStyle(IskraStyle.secondary)
             }
             if let note = assembly.note {
                 Text(note).font(.footnote.weight(.semibold)).foregroundStyle(IskraStyle.gold)

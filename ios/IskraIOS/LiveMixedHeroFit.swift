@@ -152,6 +152,18 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
         return "run-head-" + casting(robot, module)
     }
 
+    /// One exposed side shows the hinge and every auxiliary link. The
+    /// repulsor first appears on the right, the grenade carrier on the left.
+    static func portrait(robot: RobotID, module: ChassisModule) -> String? {
+        switch module.part {
+        case .head: return helmet(robot: robot, module: module)
+        case .arms:
+            let side = module.branch == .e ? "R" : "L"
+            return "run-arm\(side)-" + casting(robot, module) + "-empty"
+        default: return nil
+        }
+    }
+
     private static func payload(_ item: EquippedWeapon?) -> String {
         guard let item else { return "empty" }
         return [item.weapon.rawValue, item.evolution?.rawValue ?? String(item.stage), item.variant]

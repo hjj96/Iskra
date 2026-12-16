@@ -186,6 +186,27 @@ final class LiveHeroMeshPresentation: SKNode {
         var fittingPart: String? = nil
         var fittingMaterial = 1.0
         var mixedSawAngle = 0.0
+        var feedAngle = 0.0
+        var shoveTravel = 0.0
+
+        mutating func sampleArms(_ module: ChassisModule, effects: [ChassisEffectState], at time: Double) {
+            feedAngle = module.branch == .b ? time * 2.45 : 0
+            shoveTravel = 0
+            guard module.branch == .e else { return }
+            for effect in effects.reversed() where effect.mechanic == .shove && effect.kind == .swing {
+                let age = time - effect.time
+                guard age >= 0, age < effect.duration else { continue }
+                extendPad(rank: module.rank, phase: age / effect.duration)
+                break
+            }
+        }
+
+        mutating func extendPad(rank: Int, phase: Double) {
+            let travel = max(0, min(1, phase / 0.24, (1-phase) / 0.56))
+            let reach = rank == 5 ? 1.77 : rank == 4 ? 1.30 : 0.95
+            shoveTravel = reach * travel * travel * (3 - 2*travel)
+        }
+
         var drumAngles: [String: Double] = [:]
         var mountSwivels: [String: Double] = [:]
         // Displacements use scene x/y/depth. Rotations use a world-space
@@ -398,21 +419,21 @@ final class LiveHeroMeshPresentation: SKNode {
 
     // Expose an immutable portrait to SwiftUI without leaking the private
     // mesh catalog, geometry types or SpriteKit texture lifecycle to views.
-    struct HelmetPortrait: Sendable {
+    struct PartPortrait: Sendable {
         let bounds: CGRect
         let unit: CGFloat
         let draw: @Sendable (CGContext) -> Void
     }
 
-    static func hasHelmet(_ donor: String) -> Bool {
+    static func hasPortrait(_ donor: String) -> Bool {
         MeshCatalog.mesh(for: donor, family: .mixedHero, allowPending: true) != nil
     }
 
-    static func helmetPortrait(_ donor: String, pose: Pose) -> HelmetPortrait? {
+    static func partPortrait(_ donor: String, pose: Pose) -> PartPortrait? {
         guard let mesh = MeshCatalog.mesh(for: donor, family: .mixedHero, allowPending: true) else { return nil }
         let frame = mesh.project(pose)
         guard let bounds = frame.geometryBounds, !bounds.isEmpty else { return nil }
-        return HelmetPortrait(bounds: bounds, unit: CGFloat(mesh.scale)) { context in frame.draw(in: context) }
+        return PartPortrait(bounds: bounds, unit: CGFloat(mesh.scale)) { context in frame.draw(in: context) }
     }
 
     func render(model key: String, pose: Pose, at origin: CGPoint, depth: CGFloat, scale: CGFloat = 1,
@@ -593,6 +614,14 @@ final class LiveHeroMeshPresentation: SKNode {
     }
 
     private var paintedFrame: PaintedFrame? { immediateFrame ?? displayedSurface?.paintedFrame }
+
+    /// Measure a second pose without touching the displayed texture.
+    func projectedBounds(for requestedPose: Pose) -> CGRect? {
+        var pose = requestedPose
+        pose.blueprint = family == .mixedHero || family == .hero
+        guard let bounds = mesh?.project(pose).geometryBounds else { return nil }
+        return CGRect(origin: sceneSocket(bounds.origin), size: CGSize(width: bounds.width * xScale, height: bounds.height * yScale))
+    }
 
     var previewBounds: CGRect? {
         guard !isHidden, let bounds = immediateFrame?.geometryBounds else { return nil }
@@ -863,6 +892,9 @@ private extension LiveHeroMeshPresentation {
             let decals: [Int]
             let sockets: [String]
             let anchor: String
+            // Each entry identifies whole solids by the offset of their first
+            // face in this component. Joint indices survive donor remapping.
+            let armJoints: [String: [Int]]?
         }
 
         let visibilityGroups: [VisibilityGroup]?
@@ -1156,11 +1188,19 @@ private extension LiveHeroMeshPresentation {
             struct Arm {
                 var upper = [Int]()
                 var lower = [Int]()
+                var feed = [Int]()
+                var piston = [Int]()
                 var upperSockets = [String]()
                 var lowerSockets = [String]()
             }
+            struct Auxiliary {
+                let pivot: String
+                let vertices: [Int]
+                let sockets: [String]
+            }
             var halves = [String: Panels]()
             var arms = [String: Arm]()
+            var auxiliaries = [String: [Auxiliary]]()
 
             init(_ geometry: Geometry, rest: Frame) {
                 guard let parts = geometry.components, !parts.isEmpty else { return }
@@ -1209,21 +1249,61 @@ private extension LiveHeroMeshPresentation {
                     let side = String(key.suffix(1))
                     if isArm || isHand {
                         guard let elbow = rest.sockets["e" + side], let cuff = rest.sockets["wr" + side] else { continue }
-                        let direction = (cuff-elbow) / 9
                         var arm = arms[side] ?? Arm()
-                        for i in vertices {
-                            let delta = totals[parent[i]] - elbow
-                            let axial = delta.x * direction.x + delta.y * direction.y + delta.z * direction.z
-                            if isHand || axial > 0.6 { arm.lower.append(i) } else { arm.upper.append(i) }
+                        if let joints = part.armJoints, isArm {
+                            // The fixed axles are deliberately absent. A hand
+                            // swivel must never drag a second elbow or its ports.
+                            var solidJoint = [Int: String]()
+                            for (name, offsets) in joints {
+                                for offset in offsets where part.faces.indices.contains(offset) {
+                                    let index = part.faces[offset]
+                                    guard geometry.faces.indices.contains(index),
+                                          let first = geometry.faces[index].indices.first else { continue }
+                                    solidJoint[parent[first]] = name
+                                }
+                            }
+                            var extra = [String: [Int]]()
+                            for i in vertices {
+                                guard let name = solidJoint[parent[i]] else { continue }
+                                if name == "j" + side { arm.upper.append(i) }
+                                else if name == "e" + side { arm.lower.append(i) }
+                                else if name == "feed" + side {
+                                    arm.lower.append(i)
+                                    arm.feed.append(i)
+                                } else if name == "shovePad" + side {
+                                    arm.lower.append(i)
+                                    arm.piston.append(i)
+                                } else { extra[name, default: []].append(i) }
+                            }
+                            for (name, group) in extra {
+                                guard let id = Int(name.dropFirst("auxShoulder".count)) else { continue }
+                                var sockets = ["auxElbow\(id)", "auxWrist\(id)", "mg\(id)"]
+                                if id < 2 { sockets.append("mg\(id+4)") }
+                                auxiliaries[side, default: []].append(
+                                    Auxiliary(pivot: name, vertices: group, sockets: sockets))
+                            }
+                        } else if isHand {
+                            arm.lower += vertices
+                        } else {
+                            // Older unpartitioned workshop assets.
+                            let direction = (cuff-elbow) / 9
+                            for i in vertices {
+                                let delta = totals[parent[i]] - elbow
+                                let axial = delta.x * direction.x + delta.y * direction.y + delta.z * direction.z
+                                if axial > 0.6 { arm.lower.append(i) } else { arm.upper.append(i) }
+                            }
                         }
                         for port in part.sockets {
+                            if port.hasPrefix("aux") || port.hasPrefix("mg") { continue }
                             if port == "j" + side || port == "e" + side || port == "armSeat" + side {
                                 arm.upperSockets.append(port)
                             } else { arm.lowerSockets.append(port) }
                         }
                         arms[side] = arm
+                        // A casting swings as a link. Splitting it down its
+                        // bounding-box centre would separate fitted knuckles.
+                        if part.armJoints != nil { continue }
                     }
-                    guard key != "part_trim" else { continue }
                     var lo = points[vertices[0]], hi = lo
                     for i in vertices {
                         let p = points[i]
@@ -1329,6 +1409,19 @@ private extension LiveHeroMeshPresentation {
                 for (side, arm) in arms {
                     guard let joint = ports["j" + side], let original = ports["e" + side] else { continue }
                     let left = side == "L"
+                    if motion.panels > 0, motion.opens("slot_arm" + side), let pairs = auxiliaries[side] {
+                        // Fold each pair back on its own axle. The strut and
+                        // shoulder centre stay on the chassis during deployment.
+                        for link in pairs {
+                            guard let pin = ports[link.pivot] else { continue }
+                            let turn = Turn(center: pin, offset: .zero, axis: up,
+                                            angle: (left ? 1 : -1) * 1.12 * motion.panels)
+                            for i in link.vertices { world[i] = turn.apply(world[i]) }
+                            for key in link.sockets {
+                                if let point = ports[key] { ports[key] = turn.apply(point) }
+                            }
+                        }
+                    }
                     if let pitch = receivingPitch, let wrist = ports["wr" + side],
                        case .tool(let slot) = motion.target, slot == (left ? .armL : .armR) {
                         receive(arm, side: side, shoulder: joint, elbow: original, wrist: wrist,
@@ -1408,6 +1501,7 @@ private extension LiveHeroMeshPresentation {
                         && ($0.w == 0 || hypot(hypot($0.x, $0.y), $0.z) > 1e-6)
                 }
                 && pose.mixedTreadPhase?.isFinite != false && pose.mixedHeadLift.isFinite && pose.mixedSawAngle.isFinite
+                && pose.feedAngle.isFinite && pose.shoveTravel.isFinite
                 && pose.drumAngles.values.allSatisfy(\.isFinite)
                 && pose.mountSwivels.values.allSatisfy { $0.isFinite && abs($0) <= 0.41 }
                 && (pose.mixedTailJoints.isEmpty || (!tailLinks.isEmpty && pose.mixedTailJoints.count == tailLinks.count + 1
@@ -1944,6 +2038,29 @@ private extension LiveHeroMeshPresentation {
                         if let rest = idle.sockets[key] { movingSockets[key] = transform.apply(animatedSocket(key, rest)) }
                     }
                     cursor += SIMD2(cos(direction), sin(direction)) * link.length
+                }
+            }
+            // Work in the articulated forearm frame before aim and fitting.
+            // Neither the magazine nor the tool on the wrist spins with it.
+            if let mechanics, pose.feedAngle != 0 || pose.shoveTravel > 0 {
+                for (side, arm) in mechanics.arms where !arm.feed.isEmpty || !arm.piston.isEmpty {
+                    let elbow = "e" + side, wrist = "wr" + side
+                    guard let a = idle.sockets[elbow], let b = idle.sockets[wrist] else { continue }
+                    let pin = animatedSocket(elbow, a)
+                    let axis = animatedSocket(wrist, b) - pin
+                    if !arm.feed.isEmpty, pose.feedAngle != 0 {
+                        let turn = LiveMeshPieceAnimation.Transform(center: pin, offset: .zero, axis: axis,
+                                                                   angle: side == "R" ? pose.feedAngle : -pose.feedAngle)
+                        for i in arm.feed {
+                            world[i] = rotate(turn.apply(animatedVertex(i)), vertexGroups[i])
+                        }
+                    }
+                    let pad = "shovePad" + side
+                    if pose.shoveTravel > 0, !arm.piston.isEmpty, let tip = idle.sockets[pad] {
+                        let slide = axis * (pose.shoveTravel / 9)
+                        for i in arm.piston { world[i] = rotate(animatedVertex(i) + slide, vertexGroups[i]) }
+                        movingSockets[pad] = rotate(animatedSocket(pad, tip) + slide, .upper)
+                    }
                 }
             }
             // Spin every independent axle, including a pair of discs. Muzzle
@@ -3356,7 +3473,8 @@ private extension LiveHeroMeshPresentation.Geometry {
             assembled[key] = Component(vertices: part.vertices?.compactMap { slice.vertexMap[$0] },
                                        faces: part.faces.compactMap { slice.faceMap[$0] },
                                        decals: part.decals.compactMap { slice.decalMap[$0] },
-                                       sockets: part.sockets.filter(slice.socketNames.contains), anchor: part.anchor)
+                                       sockets: part.sockets.filter(slice.socketNames.contains), anchor: part.anchor,
+                                       armJoints: part.armJoints)
         }
         for (key, part) in components where placements[key] == nil { register(key, part, slices[0]) }
         for ((key, _), slice) in zip(replacements.filter({ !$0.value.isEmpty }), slices.dropFirst()) {

@@ -208,6 +208,15 @@ struct WorkshopView: View {
                 if mode == .weapons {
                     Text("\(loadout.weapons.count)/\(MountSlot.allCases.count) орудий")
                         .foregroundStyle(IskraStyle.secondary)
+                } else if chassisEditor == .part(.arms) {
+                    let arms = fitted[.arms]
+                    let name = (arms.chassisBranch?.name ?? ChassisPart.arms.displayName).gameLocalized
+                    Spacer(minLength: 4)
+                    Text("\(name) · MK-\(ProgressionPreviewAssembly.rankCode(arms.rank))")
+                        .foregroundStyle(IskraStyle.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.83)
+                        .accessibilityHidden(true)
                 }
             }
             .font(.caption.weight(.semibold))

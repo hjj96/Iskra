@@ -1572,6 +1572,9 @@ final class BattleScene: SKScene {
                       (old.y + (new.y - old.y) * blend) * Double(Self.groundScale))
             }
         }
+        if !reduceMotion {
+            pose.sampleArms(build[.arms], effects: latest.chassisEffects, at: time)
+        }
         if !reduceMotion, assembly == nil, weaponFitting == nil {
             pose.sampleHelmet(build[.head].branch, effects: latest.chassisEffects, at: time)
         }

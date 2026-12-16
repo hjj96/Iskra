@@ -240,6 +240,26 @@ final class IskraIOSUITests: XCTestCase {
         app.buttons["chassis-ready-part-tank"].tap()
         XCTAssertEqual(status.label, "Примерка")
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isLive, object: fitted)], timeout: 5), .completed)
+        let armDemo = app.buttons["workshopModuleDemo"]
+        XCTAssertTrue(armDemo.waitForExistence(timeout: 5))
+        armDemo.tap()
+        recordScreen(app, "Arms-heavy-mounted")
+        closeUp.tap()
+        let arm = app.descendants(matching: .any)["isolatedChassisPart"]
+        XCTAssertTrue(arm.waitForExistence(timeout: 5))
+        let armName = arm.label
+        XCTAssertTrue(armDemo.isHittable)
+        armDemo.tap()
+        recordScreen(app, "Arms-heavy-isolated")
+        let rotateArm = app.buttons["rotateChassisPreview"]
+        XCTAssertTrue(rotateArm.waitForExistence(timeout: 5))
+        rotateArm.tap()
+        XCTAssertTrue(arm.waitForExistence(timeout: 5))
+        XCTAssertEqual(arm.label, armName)
+        recordScreen(app, "Arms-heavy-reverse")
+        closeUp.tap()
+        XCTAssertTrue(fitted.waitForExistence(timeout: 5))
+        XCTAssertEqual(status.label, "Примерка")
         for _ in 0..<2 where !install.isHittable { inspector.swipeUp() }
         install.tap()
         XCTAssertEqual(status.label, "Установлено")

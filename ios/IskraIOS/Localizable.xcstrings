@@ -17512,6 +17512,589 @@
           }
         }
       }
+    },
+    "Два шарнира и короткая кисть. Орудие занимает её место на оси предплечья.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two joints and a compact hand. An equipped module replaces the hand in line with the forearm."
+          }
+        }
+      }
+    },
+    "Броня становится шире. У каждого шасси свой профиль предплечья.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The armor grows wider. Each chassis has its own forearm profile."
+          }
+        }
+      }
+    },
+    "Локоть крупнее, наружные грани выступают дальше. Разъём остаётся по центру.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The larger elbow and more pronounced outer edges keep the socket centered."
+          }
+        }
+      }
+    },
+    "Усиленное плечо и широкий локоть держат тяжёлое предплечье.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A reinforced shoulder and wide elbow support the heavy forearm."
+          }
+        }
+      }
+    },
+    "Гранёный кожух расширяется к запястью.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The faceted shell widens toward the wrist."
+          }
+        }
+      }
+    },
+    "Широкий скос начинается у локтя и сужается перед кистью.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A broad bevel starts at the elbow and tapers toward the hand."
+          }
+        }
+      }
+    },
+    "Между скосами появляется широкая плоская секция брони.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wide, flat armor plate now sits between the bevels."
+          }
+        }
+      }
+    },
+    "Вокруг предплечья вращается барабан. Орудие закреплено на его оси.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A drum spins around the forearm. The module stays centered on the axis."
+          }
+        }
+      }
+    },
+    "Три секции вращаются под локтем.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three sections spin below the elbow."
+          }
+        }
+      }
+    },
+    "Снаружи появляется неподвижный магазин.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fixed magazine sits on the outside of the arm."
+          }
+        }
+      }
+    },
+    "Четыре секции и длинный магазин доходят до запястья.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four sections and a longer magazine extend to the wrist."
+          }
+        }
+      }
+    },
+    "Дополнительные руки раскрываются за основными. У каждой свой плечевой шарнир и локоть.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra arms unfold behind the main pair. Each has its own shoulder joint and elbow."
+          }
+        }
+      }
+    },
+    "За плечами поднимается вторая пара рук. Всего четыре руки.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A second pair unfolds behind the shoulders, bringing the total to four arms."
+          }
+        }
+      }
+    },
+    "Третья пара раскрывается на уровне пояса. Всего шесть рук.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A third pair unfolds at the waist, bringing the total to six arms."
+          }
+        }
+      }
+    },
+    "На каждой верхней руке теперь две мини-пушки.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each upper arm now carries twin mini-cannons."
+          }
+        }
+      }
+    },
+    "Привод встроен в предплечье. При ударе площадка выдвигается вдоль руки.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An actuator in the forearm pushes the pad forward on impact."
+          }
+        }
+      }
+    },
+    "На правой руке появляется короткий толкатель.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The right forearm gains a short pusher."
+          }
+        }
+      }
+    },
+    "Площадки становятся шире и работают на обеих руках.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wider pads deploy on both arms."
+          }
+        }
+      }
+    },
+    "Две широкие площадки с центральной прорезью выдвигаются дальше.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twin pads with a gap in the middle extend farther."
+          }
+        }
+      }
+    },
+    "Показать работу узла": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in action"
+          }
+        }
+      }
+    },
+    "Показать позу движения": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show walking pose"
+          }
+        }
+      }
+    },
+    "Показать цикл движения": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show walk cycle"
+          }
+        }
+      }
+    },
+    "Повернуть модель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotate model"
+          }
+        }
+      }
+    },
+    "Посадка узла": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it fits"
+          }
+        }
+      }
+    },
+    "Установить узел": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install part"
+          }
+        }
+      }
+    },
+    "Огневая мощь": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firepower"
+          }
+        }
+      }
+    },
+    "Калибр": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caliber"
+          }
+        }
+      }
+    },
+    "Темп": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fire rate"
+          }
+        }
+      }
+    },
+    "Мини-пушки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mini-cannons"
+          }
+        }
+      }
+    },
+    "Расчистка прохода": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears a path"
+          }
+        }
+      }
+    },
+    "Архивные ветки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archived branches"
+          }
+        }
+      }
+    },
+    "Штатное исполнение": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard variant"
+          }
+        }
+      }
+    },
+    "ранг": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rank"
+          }
+        }
+      }
+    },
+    "Ранг %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rank %lld"
+          }
+        }
+      }
+    },
+    "Узлы корпуса": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chassis parts"
+          }
+        }
+      }
+    },
+    "Силовая вилка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power Yoke"
+          }
+        }
+      }
+    },
+    "Широкий калибр": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide Bore"
+          }
+        }
+      }
+    },
+    "Осадный затвор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siege Breech"
+          }
+        }
+      }
+    },
+    "Бонус к отбрасыванию выше на 28 п.п.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knockback bonus increases by 28 percentage points."
+          }
+        }
+      }
+    },
+    "Перезарядка дольше на 6% базового времени.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloads take an extra 6% of the base time."
+          }
+        }
+      }
+    },
+    "Бонус к площади выше на 15 п.п.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Area bonus increases by 15 percentage points."
+          }
+        }
+      }
+    },
+    "Бонус к скорости движения ниже на 6 п.п.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movement speed bonus drops by 6 percentage points."
+          }
+        }
+      }
+    },
+    "Бонус к урону выше на 26 п.п.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage bonus increases by 26 percentage points."
+          }
+        }
+      }
+    },
+    "Перезарядка дольше на 10% базового времени.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloads take an extra 10% of the base time."
+          }
+        }
+      }
+    },
+    "Дальний строй": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long Reach"
+          }
+        }
+      }
+    },
+    "Бегущая очередь": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rolling Burst"
+          }
+        }
+      }
+    },
+    "Сквозной залп": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piercing Volley"
+          }
+        }
+      }
+    },
+    "Дальность и скорость зарядов мини-пушек на 20% выше.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mini-cannon shots travel 20% farther and faster."
+          }
+        }
+      }
+    },
+    "Они перезаряжаются на 14% дольше.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mini-cannons take 14% longer to reload."
+          }
+        }
+      }
+    },
+    "Мини-пушки перезаряжаются на 22% быстрее.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mini-cannons reload 22% faster."
+          }
+        }
+      }
+    },
+    "Каждый заряд наносит на 10% меньше урона.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each shot deals 10% less damage."
+          }
+        }
+      }
+    },
+    "Каждый заряд проходит сквозь ещё две цели.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each shot pierces two more targets."
+          }
+        }
+      }
+    },
+    "Мини-пушки перезаряжаются на 18% дольше.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mini-cannons take 18% longer to reload."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

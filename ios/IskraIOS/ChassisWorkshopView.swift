@@ -27,30 +27,48 @@ enum ChassisArt {
 
     // The rotating evolution cards use the same donor, projection, edge hierarchy
     // and occlusion as the hero. Cache only the small, finished portraits here.
-    private static let helmetImages: NSCache<NSString, UIImage> = {
+    private static let portraitImages: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
         cache.countLimit = 64
         cache.totalCostLimit = 5 * 1024 * 1024
         return cache
     }()
 
-    static func helmetFrame(donor: String, heading: Int,
-                            sample: WorkshopModuleSample? = nil, rank: Int = 0) -> LiveHeroMeshPresentation.HelmetPortrait? {
+    static func portraitFrame(donor: String, heading: Int,
+                            sample: WorkshopModuleSample? = nil, rank: Int = 0) -> LiveHeroMeshPresentation.PartPortrait? {
         typealias Hero = LiveHeroMeshPresentation
-        let angle = Double(heading) * .pi / 4
+        // The default three-quarter view exposes the right shoulder.
+        // Look from the other side for a left-arm portrait.
+        let view = donor.hasPrefix("run-armL-") ? 4 - heading : heading
+        let angle = Double(view) * .pi / 4
         var pose = Hero.Pose(torsoHeading: angle, legsHeading: angle,
                              headHeading: angle + (sample?.scanAngle(rank: rank) ?? 0),
                              stridePhase: 0, strideWeight: 0, recoil: 0, blueprint: true)
-        sample?.applyHelmet(to: &pose)
-        return Hero.helmetPortrait(donor, pose: pose)
+        sample?.apply(to: &pose)
+        return Hero.partPortrait(donor, pose: pose)
     }
 
-    static func helmetImage(robot: RobotID, module: ChassisModule, heading: Int) -> UIImage? {
-        let donor = LiveMixedHeroFit.helmet(robot: robot, module: module)
+    // Cache only the envelope for each finite donor/view pair. Do not retain
+    // textures or recompute the deployed pose on every animation frame.
+    private static var armEnvelopes: [String: CGRect] = [:]
+
+    static func armEnvelope(donor: String, heading: Int, module: ChassisModule, rest: CGRect?) -> CGRect? {
+        let key = "\(donor)-\(heading)"
+        if let bounds = armEnvelopes[key] { return bounds }
+        guard let rest = rest ?? portraitFrame(donor: donor, heading: heading)?.bounds else { return nil }
+        guard let open = portraitFrame(donor: donor, heading: heading,
+                                       sample: .deployedArms(module), rank: module.rank) else { return rest }
+        let bounds = rest.union(open.bounds)
+        armEnvelopes[key] = bounds
+        return bounds
+    }
+
+    static func portraitImage(robot: RobotID, module: ChassisModule, heading: Int) -> UIImage? {
+        guard let donor = LiveMixedHeroFit.portrait(robot: robot, module: module) else { return nil }
         let view = ((heading % 8) + 8) % 8
         let key = "\(donor)-\(view)" as NSString
-        if let hit = helmetImages.object(forKey: key) { return hit }
-        guard let frame = helmetFrame(donor: donor, heading: view) else { return nil }
+        if let hit = portraitImages.object(forKey: key) { return hit }
+        guard let frame = portraitFrame(donor: donor, heading: view) else { return nil }
         let bounds = frame.bounds
         let scale = 192 / max(bounds.width, bounds.height)
         let size = CGSize(width: ceil(bounds.width * scale), height: ceil(bounds.height * scale))
@@ -63,7 +81,7 @@ enum ChassisArt {
             context.translateBy(x: -bounds.midX, y: -bounds.midY)
             frame.draw(context)
         }
-        helmetImages.setObject(image, forKey: key, cost: Int(size.width * size.height) * 4)
+        portraitImages.setObject(image, forKey: key, cost: Int(size.width * size.height) * 4)
         return image
     }
 
@@ -85,7 +103,7 @@ enum ChassisArt {
     }
 
     static func partImage(robot: RobotID, module: ChassisModule, heading: Int = 7) -> UIImage? {
-        if module.part == .head, let image = helmetImage(robot: robot, module: module, heading: heading) { return image }
+        if let image = portraitImage(robot: robot, module: module, heading: heading) { return image }
         return partImage(named: previewPartKey(robot: robot, module: module, heading: heading), module: module, robot: robot)
     }
 
@@ -103,9 +121,8 @@ enum ChassisArt {
     }
 
     static func canPreview(robot: RobotID, module: ChassisModule) -> Bool {
-        if module.part == .head {
-            let donor = LiveMixedHeroFit.helmet(robot: robot, module: module)
-            return LiveHeroMeshPresentation.hasHelmet(donor)
+        if let donor = LiveMixedHeroFit.portrait(robot: robot, module: module) {
+            return LiveHeroMeshPresentation.hasPortrait(donor)
         }
         return [7, 3].allSatisfy { BattleChassisPresentation.frame(named: previewPartKey(robot: robot, module: module, heading: $0)) != nil }
     }
@@ -136,19 +153,19 @@ struct ChassisWorkshopModel: View {
     @State private var reverse = false
     @State private var showsIsolatedPart = false
     @State private var previewTime: Double?
-    @State private var playingHead = false
+    @State private var playingModule = false
     @State private var playback: Task<Void, Never>?
 
     private var reduceMotion: Bool { motion.reducesMotion(system: systemReducesMotion) }
 
     private var motionPose: ChassisGait.Pose? {
-        guard !playingHead, let previewTime else { return nil }
+        guard !playingModule, let previewTime else { return nil }
         return reduceMotion ? ChassisGait.previewStep(build: build, frame: 3)
             : ChassisGait.preview(build: build, time: previewTime, reduceMotion: false)
     }
 
     private var spiderMotion: SpiderGaitPose? {
-        guard !playingHead, let previewTime, usesSpider else { return nil }
+        guard !playingModule, let previewTime, usesSpider else { return nil }
         if reduceMotion {
             return SpiderGaitPose(travel: 15, weight: 1, lateral: 0, forward: 1, bodyBob: 0)
         }
@@ -158,7 +175,8 @@ struct ChassisWorkshopModel: View {
 
     private var usesSpider: Bool { build.hasBranch(.legs, .c) }
 
-    private var headDemo: WorkshopModuleSample.Subject? {
+    private var moduleDemo: WorkshopModuleSample.Subject? {
+        if page == .part(.arms) { return .arms(build[.arms]) }
         guard page == .parts || page == .part(.head) else { return nil }
         if build.hasBranch(.head, .a) { return .tactical }
         if build.hasBranch(.head, .c) { return .visor }
@@ -168,8 +186,8 @@ struct ChassisWorkshopModel: View {
     }
 
     private var moduleSample: WorkshopModuleSample? {
-        guard playingHead, let previewTime, let headDemo else { return nil }
-        return WorkshopModuleSample(subject: headDemo, time: previewTime, reduceMotion: reduceMotion)
+        guard playingModule, let previewTime, let moduleDemo else { return nil }
+        return WorkshopModuleSample(subject: moduleDemo, time: previewTime, reduceMotion: reduceMotion)
     }
 
     private var heading: Int {
@@ -181,8 +199,8 @@ struct ChassisWorkshopModel: View {
         switch page {
         case .parts, .forms: nil
         case .part(let part):
-            if part == .head {
-                ChassisArt.partImage(robot: robot, module: build[.head], heading: heading)
+            if part == .head || part == .arms {
+                ChassisArt.partImage(robot: robot, module: build[part], heading: heading)
             } else {
                 ChassisArt.partImage(named: partKey(part, heading: heading, sample: sample), module: build[part], robot: robot)
             }
@@ -198,8 +216,9 @@ struct ChassisWorkshopModel: View {
         switch page {
         case .parts: return "\(robot.data.name) · \(build.form.displayName)"
         case .part(let part):
-            let name = build[part].chassisBranch.map { "\(part.displayName) · \($0.name)" } ?? part.displayName
-            return "\(name) · ранг \(build[part].rank)"
+            let title = part.displayName.gameLocalized
+            let name = build[part].chassisBranch.map { "\(title) · \($0.name.gameLocalized)" } ?? title
+            return "\(name) · \("ранг".gameLocalized) \(build[part].rank)"
         case .forms:
             if let family = build.resolvedFormAppearance.family {
                 let suffix = build.form.rawValue >= ChassisForm.colossus.rawValue
@@ -233,17 +252,23 @@ struct ChassisWorkshopModel: View {
         case .part: showsAssembly || onlySerpentine || artwork(heading: heading == 7 ? 3 : 7) != nil
         }
         let walkFrames = motionFrames
+        let inspectingArms = page == .part(.arms)
+        let canWalk = showsSpiderDemo || walkFrames.count == ChassisGait.frameCount
+            || (fittingPart != nil && showsAssembly && build.hovers)
+            || (isSerpentine && (showsAssembly || onlySerpentine) && !reduceMotion)
+        let toolLayout = inspectingArms ? AnyLayout(VStackLayout(spacing: 7)) : AnyLayout(HStackLayout(spacing: 7))
         GeometryReader { proxy in
             ZStack {
                 if showsAssembly || onlySerpentine {
                     WorkshopAssemblySurface(robot: robot, chassis: build, loadout: loadout, heading: heading,
                                             locomotion: onlySerpentine ? nil : motionPose, spiderMotion: spiderMotion,
-                                            serpentinePreviewTime: isSerpentine && !reduceMotion && !playingHead ? previewTime : nil,
+                                            serpentinePreviewTime: isSerpentine && !reduceMotion && !playingModule ? previewTime : nil,
                                             onlySerpentine: onlySerpentine, fitsAllHeadings: onlySerpentine,
-                                            moduleSample: moduleSample) { size, projection in
+                                            moduleSample: moduleSample,
+                                            inspectingArms: inspectingArms) { size, projection in
                         if page == .parts && !dynamicTypeSize.isAccessibilitySize {
                             modelSockets(in: size, projection: projection)
-                        } else if let fittingPart, fittingPart != .head {
+                        } else if let fittingPart, fittingPart != .head, !playingModule {
                             fittingOverlay(part: fittingPart, projection: projection)
                         }
                     }
@@ -267,28 +292,25 @@ struct ChassisWorkshopModel: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: imageID)
             .overlay(alignment: .topLeading) {
-                Text(label)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(IskraStyle.secondary)
-                    .padding(9)
-                    .background(IskraStyle.background.opacity(0.82), in: UnevenRoundedRectangle(bottomTrailingRadius: 9))
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
+                if !inspectingArms {
+                    Text(label)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(IskraStyle.secondary)
+                        .padding(9)
+                        .background(IskraStyle.background.opacity(0.82), in: UnevenRoundedRectangle(bottomTrailingRadius: 9))
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                }
             }
             .overlay(alignment: .bottomTrailing) {
-                HStack(spacing: 7) {
-                    if headDemo != nil {
-                        WorkshopModuleDemoButton { playMotion(head: true) }
+                toolLayout {
+                    if moduleDemo != nil {
+                        WorkshopModuleDemoButton(compact: inspectingArms) { playMotion(module: true) }
                     }
-                    if showsSpiderDemo && headDemo == nil {
+                    if showsSpiderDemo && moduleDemo == nil {
                         WorkshopModuleDemoButton(identifier: "chassisCycle") { playMotion() }
-                    } else if showsSpiderDemo || walkFrames.count == ChassisGait.frameCount
-                                || (fittingPart != nil && showsAssembly && build.hovers)
-                                || (isSerpentine && (showsAssembly || onlySerpentine) && !reduceMotion) {
-                        Button { playMotion() } label: { Image(systemName: "figure.walk") }
-                            .buttonStyle(IconAction())
-                            .accessibilityLabel(reduceMotion ? "Показать позу движения" : "Показать цикл движения")
-                            .accessibilityIdentifier("chassisCycle")
+                    } else if canWalk && !inspectingArms {
+                        walkButton
                     }
                     if canRotate {
                         Button { reverse.toggle() } label: { Image(systemName: "arrow.clockwise") }
@@ -300,18 +322,21 @@ struct ChassisWorkshopModel: View {
                 .padding(7)
             }
             .overlay(alignment: .bottomLeading) {
-                if fittingPart != nil, current != nil {
-                    Button {
-                        stopMotion()
-                        showsIsolatedPart.toggle()
-                    } label: {
-                        Image(systemName: showsIsolatedPart ? "square.stack.3d.up" : "viewfinder")
+                VStack(spacing: 7) {
+                    if inspectingArms && canWalk { walkButton }
+                    if fittingPart != nil, current != nil {
+                        Button {
+                            stopMotion()
+                            showsIsolatedPart.toggle()
+                        } label: {
+                            Image(systemName: showsIsolatedPart ? "square.stack.3d.up" : "viewfinder")
+                        }
+                        .buttonStyle(IconAction())
+                        .accessibilityLabel((showsIsolatedPart ? "Показать узел на роботе" : "Показать узел отдельно").gameLocalized)
+                        .accessibilityIdentifier("toggleChassisMountView")
                     }
-                    .buttonStyle(IconAction())
-                    .accessibilityLabel((showsIsolatedPart ? "Показать узел на роботе" : "Показать узел отдельно").gameLocalized)
-                    .accessibilityIdentifier("toggleChassisMountView")
-                    .padding(7)
                 }
+                .padding(7)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -330,6 +355,13 @@ struct ChassisWorkshopModel: View {
         .onChange(of: reduceMotion) { _, _ in stopMotion() }
         .onChange(of: scenePhase) { _, value in if value != .active { stopMotion() } }
         .onDisappear(perform: stopMotion)
+    }
+
+    private var walkButton: some View {
+        Button { playMotion() } label: { Image(systemName: "figure.walk") }
+            .buttonStyle(IconAction())
+            .accessibilityLabel((reduceMotion ? "Показать позу движения" : "Показать цикл движения").gameLocalized)
+            .accessibilityIdentifier("chassisCycle")
     }
 
     private var showsAssembly: Bool {
@@ -364,16 +396,22 @@ struct ChassisWorkshopModel: View {
 
     private func render(_ image: UIImage, in size: CGSize, with walkFrames: [ArmoryFrame]) -> some View {
         Group {
-            if page == .part(.head),
-               let frame = ChassisArt.helmetFrame(donor: LiveMixedHeroFit.helmet(robot: robot, module: build[.head]),
-                                                  heading: heading, sample: moduleSample, rank: build[.head].rank) {
-                // Vector edges stay sharp at full device resolution. Keep a
-                // fixed scale through the scan instead of zooming on every turn.
+            if case .part(let part) = page,
+               let donor = LiveMixedHeroFit.portrait(robot: robot, module: build[part]),
+               let frame = ChassisArt.portraitFrame(donor: donor, heading: heading,
+                                                    sample: moduleSample, rank: build[part].rank) {
+                // Keep a fixed camera while the robot scans or unfolds.
+                let unit = frame.unit
+                let bounds = part == .arms
+                    ? ChassisArt.armEnvelope(donor: donor, heading: heading, module: build[part],
+                                             rest: playingModule ? nil : frame.bounds) ?? frame.bounds
+                    : frame.bounds
                 Canvas { context, canvas in
-                    let unit = frame.unit, bounds = frame.bounds
-                    let scale = min(canvas.width * 0.75 / (20 * unit), canvas.height * 0.78 / (16 * unit))
+                    let scale = part == .arms
+                        ? WorkshopArmFraming.scale(for: bounds, unit: unit, canvas: canvas)
+                        : min(canvas.width * 0.75 / (20 * unit), canvas.height * 0.78 / (16 * unit))
                     context.withCGContext { cg in
-                        cg.translateBy(x: canvas.width / 2, y: canvas.height * 0.52)
+                        cg.translateBy(x: canvas.width / 2, y: canvas.height * (part == .arms ? 0.50 : 0.52))
                         cg.scaleBy(x: scale, y: -scale)
                         cg.translateBy(x: -bounds.midX, y: -bounds.midY)
                         frame.draw(cg)
@@ -436,7 +474,7 @@ struct ChassisWorkshopModel: View {
             .accessibilityHidden(true)
             ForEach(sockets, id: \.part) { socket in
                 Button { selectPart(socket.part) } label: {
-                    Text(socket.part.displayName)
+                    Text(socket.part.displayName.gameLocalized)
                         .font(.system(size: 11, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.72)
@@ -449,31 +487,32 @@ struct ChassisWorkshopModel: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(socket.part.displayName)
+                .accessibilityLabel(socket.part.displayName.gameLocalized)
                 .accessibilityIdentifier("model-chassis-slot-\(socket.part.rawValue)")
                 .position(socket.center)
             }
         }
     }
 
-    private func playMotion(head: Bool = false) {
+    private func playMotion(module: Bool = false) {
         if reduceMotion {
-            let staysActive = previewTime == nil || playingHead != head
-            previewTime = staysActive ? (head ? 0.30 : 0) : nil
-            playingHead = staysActive && head
+            let staysActive = previewTime == nil || playingModule != module
+            previewTime = staysActive ? (module ? 0.30 : 0) : nil
+            playingModule = staysActive && module
             return
         }
-        stopMotion()
-        playingHead = head
+        playback?.cancel()
+        previewTime = 0
+        playingModule = module
+        let count = module && page == .part(.arms) ? 50 : 36
         playback = Task { @MainActor in
-            for index in 0..<36 {
+            for index in 0..<count {
                 guard !Task.isCancelled else { return }
                 previewTime = Double(index) / 30
                 try? await Task.sleep(for: .milliseconds(33))
             }
             if !Task.isCancelled {
-                previewTime = nil
-                playingHead = false
+                stopMotion()
             }
         }
     }
@@ -482,7 +521,7 @@ struct ChassisWorkshopModel: View {
         playback?.cancel()
         playback = nil
         previewTime = nil
-        playingHead = false
+        playingModule = false
     }
 
     private struct SocketLabel {
@@ -535,7 +574,7 @@ struct ChassisWorkshopInspector: View {
                         HStack(spacing: 7) {
                             PartArtwork(robot: robot, module: module, size: 31)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(module.part.displayName).font(.subheadline.weight(.semibold))
+                                Text(module.part.displayName.gameLocalized).font(.subheadline.weight(.semibold))
                                 Text("Ранг \(module.rank)")
                                     .font(.caption2)
                                     .foregroundStyle(IskraStyle.secondary)
@@ -702,11 +741,11 @@ private struct ChassisPartEditor: View {
             HStack(spacing: 9) {
                 ChassisBackButton(action: back)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(part.displayName)
+                    Text(part.displayName.gameLocalized)
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($headingFocused)
-                    Text(definition.role)
+                    Text(definition.role.gameLocalized)
                         .font(.subheadline)
                         .foregroundStyle(IskraStyle.secondary)
                 }
@@ -727,8 +766,8 @@ private struct ChassisPartEditor: View {
 
             rankPicker
             if let rank = module.rankDefinition {
-                Text(rank.name).font(.subheadline.weight(.semibold))
-                Text(rank.summary)
+                Text(rank.name.gameLocalized).font(.subheadline.weight(.semibold))
+                Text(rank.summary.gameLocalized)
                     .font(.subheadline)
                     .foregroundStyle(IskraStyle.secondary)
             }
@@ -736,9 +775,9 @@ private struct ChassisPartEditor: View {
 
             DisclosureGroup("Посадка узла", isExpanded: $showMount) {
                 VStack(alignment: .leading, spacing: 6) {
-                    if let stageNote { Text(stageNote) }
+                    if let stageNote { Text(stageNote.gameLocalized) }
                     if let branch = module.chassisBranch {
-                        Text(branch.mountDescription)
+                        Text(branch.mountDescription.gameLocalized)
                         if let unlock = branch.unlock { Text(unlock.detail) }
                     }
                 }
@@ -751,7 +790,7 @@ private struct ChassisPartEditor: View {
             .background(IskraStyle.panel, in: RoundedRectangle(cornerRadius: 8))
 
             if let branch = module.chassisBranch, !branch.variants.isEmpty {
-                DisclosureGroup(module.edition?.name ?? "Исполнения", isExpanded: $showEditions) {
+                DisclosureGroup((module.edition?.name ?? "Исполнения").gameLocalized, isExpanded: $showEditions) {
                     editionChoices(branch)
                 }
                 .padding(10)
@@ -832,9 +871,9 @@ private struct ChassisPartEditor: View {
                                 branchButton(branch)
                             } else {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(branch.name).font(.subheadline.weight(.semibold))
+                                    Text(branch.name.gameLocalized).font(.subheadline.weight(.semibold))
                                     if let rank = branch.ranks.first {
-                                        Text(rank.summary).font(.caption).foregroundStyle(IskraStyle.secondary)
+                                        Text(rank.summary.gameLocalized).font(.caption).foregroundStyle(IskraStyle.secondary)
                                     }
                                 }
                             }
@@ -858,8 +897,8 @@ private struct ChassisPartEditor: View {
             HStack(spacing: 8) {
                 if let fitted { PartArtwork(robot: robot, module: fitted, size: 34) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(branch.name).font(.subheadline.weight(.semibold))
-                    Text(branch.tag)
+                    Text(branch.name.gameLocalized).font(.subheadline.weight(.semibold))
+                    Text(branch.tag.gameLocalized)
                         .font(.caption2)
                         .foregroundStyle(IskraStyle.secondary)
                 }
@@ -897,14 +936,14 @@ private struct ChassisPartEditor: View {
                     Button { chooseEdition(edition.id) } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(edition.name).font(.subheadline.weight(.semibold))
+                                Text(edition.name.gameLocalized).font(.subheadline.weight(.semibold))
                                 Spacer(minLength: 4)
                                 if module.variant == edition.id { Image(systemName: "checkmark") }
                             }
-                            Text(edition.rarity.displayName)
+                            Text(edition.rarity.displayName.gameLocalized)
                                 .foregroundStyle(Color(hex: edition.rarity.colorHex))
-                            Text(edition.gain)
-                            Text(edition.cost)
+                            Text(edition.gain.gameLocalized)
+                            Text(edition.cost.gameLocalized)
                             if let unlock = edition.unlock { Text(unlock.detail) }
                         }
                         .font(.caption)

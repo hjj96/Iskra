@@ -153,6 +153,78 @@ func checkMotion(_ sample: Sample, model: Geometry, mesh: Hero.Mesh, required: S
     pose.assemblyStroke = .showcase(0.43)
     let opened = try project(pose)
     try require(opened.vertices != gait.vertices, "missing mechanical opening")
+    for side in ["L","R"] {
+        let key = "slot_arm" + side
+        guard let part = model.components?[key], let joints = part.armJoints else {
+            throw Failure("no joint partition for " + key)
+        }
+        let indices = joints.values.flatMap { $0 }
+        try require(indices.count == Set(indices).count && indices.allSatisfy(part.faces.indices.contains),
+                    "invalid solid tags on " + key)
+        for hinge in ["j" + side, "e" + side] {
+            try require(joints[hinge]?.isEmpty == false, "missing link " + hinge)
+        }
+        // Every secondary pivot stays on its support while its own elbow
+        // folds. Swivelling a primary hand must leave every secondary port,
+        // solid and light in exactly the original projected position.
+        var swivel = ordinaryPose
+        swivel.mountSwivels = ["arm" + side: side == "L" ? 0.26 : -0.26]
+        let tracking = try project(swivel)
+        try require(gait.sockets["e" + side] == tracking.sockets["e" + side] &&
+                    gait.sockets["wr" + side] != tracking.sockets["wr" + side], "invalid elbow swivel on " + key)
+        for name in part.sockets where name.hasPrefix("mg") || name.hasPrefix("aux") {
+            try require(gait.sockets[name] == tracking.sockets[name], "crossed control group " + name)
+            if name.hasPrefix("auxShoulder") {
+                try require(joints[name]?.isEmpty == false && gait.sockets[name] == opened.sockets[name],
+                            "detached secondary pivot " + name)
+            } else {
+                try require(gait.sockets[name] != opened.sockets[name], "stationary secondary link " + name)
+            }
+        }
+        for (name, starts) in joints where name == "j" + side || name.hasPrefix("auxShoulder") {
+            for i in starts {
+                for vertex in model.faces[part.faces[i]].indices {
+                    try require(gait.vertices[vertex] == tracking.vertices[vertex], "wrist twisted " + name)
+                }
+            }
+        }
+    }
+    if sample.chassis.hasBranch(.arms, .b) {
+        var spin = ordinaryPose
+        spin.feedAngle = 0.81
+        let rotated = try project(spin)
+        try require(rotated.sockets == gait.sockets, "feed drum moved the weapon ports")
+        for side in ["L","R"] {
+            guard let part = model.components?["slot_arm" + side],
+                  let lobes = part.armJoints?["feed" + side] else { throw Failure("missing drum " + side) }
+            try require(lobes.count == (sample.chassis[.arms].rank == 5 ? 4 : 3), "wrong number of feed vanes")
+            for (name, offsets) in part.armJoints ?? [:] {
+                for offset in offsets {
+                    let moved = model.faces[part.faces[offset]].indices.contains { rotated.vertices[$0] != gait.vertices[$0] }
+                    try require(moved == (name == "feed" + side), "drum motion escaped " + name)
+                }
+            }
+        }
+        spin.feedAngle = 2 * .pi
+        let loop = try project(spin)
+        try require(zip(loop.vertices, gait.vertices).allSatisfy {
+            abs($0.x - $1.x) < 0.00001 && abs($0.y - $1.y) < 0.00001
+        }, "feed drum does not loop")
+    }
+    if sample.chassis.hasBranch(.arms, .e) {
+        let hit = ChassisEffectState(id: 5, mechanic: .shove, kind: .swing, emitter: "shovePadR",
+                                     position: .zero, target: .zero, heading: 0, radius: 1, time: 1,
+                                     duration: 0.25, colorHex: "#ffffff")
+        var push = ordinaryPose
+        push.sampleArms(sample.chassis[.arms], effects: [hit], at: 1.08)
+        let contact = try project(push)
+        for (port, rest) in gait.sockets {
+            try require((contact.sockets[port] != rest) == port.hasPrefix("shovePad"), "wrong shove motion " + port)
+        }
+        push.sampleArms(sample.chassis[.arms], effects: [hit], at: 1.25)
+        let home = try project(push)
+        try require(home.vertices == gait.vertices && home.sockets == gait.sockets, "piston return drift")
+    }
     pose.assemblyStroke = .showcase(1.0)
     let closed = try project(pose)
     try require(closed.vertices == gait.vertices && closed.sockets == gait.sockets, "assembly drift after closing")
@@ -370,28 +442,48 @@ func checkWristHandoff(_ sample: Sample, slot: MountSlot, bare: RobotLoadout, be
 
 // A standalone portrait has no torso, locomotion controller or weapon tracks.
 // Exercise the same compact donors a player can rotate in the workshop.
-func checkHelmetPortraits(cache: inout [String: Asset]) throws {
-    var keys = Set<String>()
-    for robot in RobotID.allCases {
-        for rank in 0...ChassisBuild.maxRank {
-            let branches: [ChassisBranchID?] = rank < ChassisBuild.branchRank ? [nil]
-                : ChassisPart.head.chassisDefinition.branches.map { $0.id }
-            for branch in branches {
-                let editions = branch.flatMap(ChassisPart.head.chassisDefinition.branch)?.variants ?? []
-                for variant in [nil] + editions.map({ Optional($0.id) }) {
-                    guard let module = ChassisModule(part: .head, rank: rank, branch: branch, variant: variant) else { continue }
-                    keys.insert(LiveMixedHeroFit.helmet(robot: robot, module: module))
+func checkPartPortraits(cache: inout [String: Asset]) throws {
+    var donors = [String: ChassisModule]()
+    for part in [ChassisPart.head, .arms] {
+        let catalog = part.chassisDefinition
+        for robot in RobotID.allCases {
+            for rank in 0...ChassisBuild.maxRank {
+                let branches: [ChassisBranchID?] = rank < ChassisBuild.branchRank ? [nil] : catalog.branches.map { $0.id }
+                for branch in branches {
+                    let editions = branch.flatMap(catalog.branch)?.variants ?? []
+                    for variant in [nil] + editions.map({ Optional($0.id) }) {
+                        guard let module = ChassisModule(part: part, rank: rank, branch: branch, variant: variant)
+                        else { continue }
+                        guard let donor = LiveMixedHeroFit.portrait(robot: robot, module: module) else {
+                            throw Failure("no card for \(robot.rawValue) \(module)")
+                        }
+                        donors[donor] = module
+                    }
                 }
             }
         }
     }
-    for key in keys.sorted() {
+    var actionFrames = 0
+    for key in donors.keys.sorted() {
         let path = catalogURL.appendingPathComponent("LiveMixedHeroMesh-\(key).dataset/LiveMixedHeroMesh.json")
         let asset = try cache[key] ?? JSONDecoder().decode(Asset.self, from: Data(contentsOf: path))
         cache[key] = asset
         let mesh = try renderMesh(asset.model, base: asset, label: key)
         let decals = asset.model.decals
-        try require(asset.model.faces.allSatisfy { $0.group == .head }, "\(key) non-head geometry in portrait")
+        let module = donors[key]!
+        let arm = module.part == .arms
+        if arm {
+            guard let part = asset.model.components?.values.first, asset.model.components?.count == 1,
+                  let joints = part.armJoints, !joints.isEmpty else { throw Failure("incomplete arm in " + key) }
+            let side = String(part.anchor.suffix(1))
+            try require(part.anchor == "armSeat" + side && joints["j" + side] != nil && joints["e" + side] != nil,
+                        "missing shoulder/elbow in " + key)
+            let rest = asset.model.idle.sockets
+            try require(rest["wr" + side] == rest["dock" + side], "armed wrist used for " + key)
+            try require(asset.model.faces.allSatisfy { $0.group == .upper }, "unexpected parts in " + key)
+        } else {
+            try require(asset.model.faces.allSatisfy { $0.group == .head }, "\(key) non-head geometry in portrait")
+        }
         for heading in 0..<8 {
             let angle = Double(heading) * .pi / 4
             var pose = Hero.Pose(torsoHeading: angle, legsHeading: angle, headHeading: angle,
@@ -399,6 +491,52 @@ func checkHelmetPortraits(cache: inout [String: Asset]) throws {
             let rest = mesh.project(pose)
             try require(!rest.visible.isEmpty && rest.vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite },
                         "\(key) empty or invalid portrait \(heading)")
+            if arm {
+                let side = key.hasPrefix("run-armR-") ? "R" : "L"
+                func demo(_ time: Double, quiet: Bool) -> Hero.ProjectedFrame {
+                    var action = pose
+                    WorkshopModuleSample(subject: .arms(module), time: time, reduceMotion: quiet).apply(to: &action)
+                    return mesh.project(action)
+                }
+                let active = demo(0.80, quiet: false)
+                try require(rest.sockets["j"+side] == active.sockets["j"+side]
+                            && rest.sockets["wr"+side] != active.sockets["wr"+side],
+                            "\(key) arm preview does not rotate around the shoulder")
+                try require(demo(1.63, quiet: false).vertices == rest.vertices, "\(key) preview did not return")
+                let held = demo(0.30, quiet: true)
+                try require(held.vertices == demo(1.05, quiet: true).vertices && held.vertices != rest.vertices,
+                            "\(key) reduced motion does not hold a single pose")
+                // The workshop mirrors left-arm close-ups. Exercise both
+                // actual views, including the wrist at peak extension.
+                if (side == "L" ? [1, 5] : [3, 7]).contains(heading) {
+                    guard let idle = rest.geometryBounds, let open = held.geometryBounds else {
+                        throw Failure("empty arm frame in " + key)
+                    }
+                    let bounds = idle.union(open)
+                    let panels = [CGSize(width: 278, height: 140), CGSize(width: 358, height: 315),
+                                  CGSize(width: 355, height: 595), CGSize(width: 480, height: 775)]
+                    let limits = panels.map { canvas -> CGRect in
+                        let scale = WorkshopArmFraming.scale(for: bounds, unit: CGFloat(mesh.scale), canvas: canvas)
+                        let halfWidth = (canvas.width / 2 - 51) / scale
+                        let halfHeight = canvas.height / 2 / scale
+                        return CGRect(x: bounds.midX - halfWidth, y: bounds.midY - halfHeight,
+                                      width: halfWidth * 2, height: halfHeight * 2)
+                    }
+                    for step in 0..<50 {
+                        guard let frame = demo(Double(step) / 30, quiet: false).geometryBounds,
+                              limits.allSatisfy({ panel in
+                                  // Compare the four edges directly. On Linux CGRect.contains
+                                  // may round the intersection and reject an interior rectangle.
+                                  panel.minX <= frame.minX && panel.maxX >= frame.maxX
+                                      && panel.minY <= frame.minY && panel.maxY >= frame.maxY
+                              }) else {
+                            throw Failure("\(key) arm reaches a control at \(heading)/\(step)")
+                        }
+                        actionFrames += 1
+                    }
+                }
+                continue
+            }
             guard heading == 7 else { continue }
             pose.helmetSignal = 1
             pose.radarSweep = 1
@@ -449,13 +587,15 @@ func checkHelmetPortraits(cache: inout [String: Asset]) throws {
         pose.sampleHelmet(nil, effects: [event], at: 1.15)
         try require(pose.helmetSignal == 0 && pose.radarSweep == 0, "stale animation after head exchange")
         let live = WorkshopModuleSample(subject: subject, time: 0.39, reduceMotion: false)
-        live.applyHelmet(to: &pose)
+        live.apply(to: &pose)
         try require(pose.helmetSignal > 0 && (pose.radarSweep != 0) == (branch == .b), "workshop preview")
         pose.sampleHelmet(nil, effects: [], at: 0)
         let reduced = WorkshopModuleSample(subject: subject, time: 0.39, reduceMotion: true)
-        reduced.applyHelmet(to: &pose)
+        reduced.apply(to: &pose)
         try require(pose.helmetSignal == 1 && pose.radarSweep == 0 && reduced.scanAngle(rank: 5) == 0,
                     "reduced motion must hold a still preview")
     }
-    print("\(keys.count) head portraits tested across 8 views and live activations")
+    let heads = donors.values.filter { $0.part == .head }.count
+    print("\(heads) head and \(donors.count - heads) arm portraits tested across 8 views")
+    print("\(actionFrames) arm animation frames checked against four inspector sizes")
 }

@@ -250,7 +250,9 @@ function workshopGrenadeLauncher(m, side, suffix, sleeveDepth, rank, recoil, und
   m.pop();
 }
 
-function workshopArms(m, L, ly, ps) {
+// An exporter may supply a casting. The kinematics, slot ownership, and
+// wrist basis are shared even when the mesh around the links is different.
+function workshopArms(m, L, ly, ps, casting = null) {
   const { rank, branch, variant: variantId } = L.parts.arms;
   const family = rank >= 3 ? branch : null;
   const heavy = family === 'A';
@@ -264,12 +266,13 @@ function workshopArms(m, L, ly, ps) {
   const grenadeAge = ps.t - L.grenadeFiredAt;
   const grenadeRecoil = legacyGrenade && !ps.static && grenadeAge >= 0 && grenadeAge < 0.27
     ? ease.outCubic(seg(grenadeAge, 0, 0.046)) * (1 - ease.inOutCubic(seg(grenadeAge, 0.09, 0.27))) : 0;
-  const width = heavy ? [3.35, 4.13, 5.1][rank - 3] :
-    family === 'B' ? 3.0 : family === 'D' ? 2.55 : [1.9, 2.3, 2.65][Math.min(rank, 2)] * scale;
-  const upperWidth = heavy ? 2.75 : [1.8, 2.1, 2.38][Math.min(rank, 2)] * scale;
+  const width = casting?.width ?? (heavy ? [3.35, 4.13, 5.1][rank - 3] :
+    family === 'B' ? 3.0 : family === 'D' ? 2.55 : [1.9, 2.3, 2.65][Math.min(rank, 2)] * scale);
+  const upperWidth = casting?.upperWidth ?? (heavy ? 2.75 : [1.8, 2.1, 2.38][Math.min(rank, 2)] * scale);
+  const depth = casting?.depth ?? 1.72 * scale;
   // Reserve lateral clearance for the folded forearm; the axle begins inside
   // the torso and reaches into the shoulder pivot for every chassis width.
-  const shoulderOffset = Math.max(2.25, upperWidth + 0.5, width * 0.82 + 0.52);
+  const shoulderOffset = casting?.offset ?? Math.max(2.25, upperWidth + 0.5, width * 0.82 + 0.52);
   m.mark('arms', ly.tw + shoulderOffset, 0, 23);
 
   for (const side of [-1, 1]) {
@@ -298,7 +301,8 @@ function workshopArms(m, L, ly, ps) {
     m.t(side * (ly.tw - 1.25), 0, 30);
     m.mark('armSeat' + suffix, 0, 0, 0);
     m.ry(side * Math.PI / 2);
-    if (heavy) {
+    if (casting) casting.axle(m);
+    else if (heavy) {
       const bearing = shoulderOffset + 1.25;
       const collarEnd = bearing - 2.82;
       m.cyl(2.70, 2.79, 0, collarEnd, 10, 'm');
@@ -315,24 +319,28 @@ function workshopArms(m, L, ly, ps) {
     m.t(side * (ly.tw + shoulderOffset), 0, 30);
     m.mark('j' + suffix, 0, 0, 0);
     m.push();m.rz(yaw);m.rx(pitch);
-    if (heavy) workshopLimbPivot(m,3.55,2.50);
+    if (casting) casting.shoulder(m);
+    else if (heavy) workshopLimbPivot(m,3.55,2.50);
     else workshopLimbPivot(m, 2.65 * Math.sqrt(scale), Math.max(1.82, upperWidth + .08));
     m.pop();
     m.rz(yaw);
     m.rx(pitch);
     // Recess both sleeve ends behind the disks throughout the swing.
-    workshopArmSleeve(m, heavy ? 2.44 : upperWidth, heavy ? 2.05 : 1.6 * scale,
+    if (casting) casting.upper(m);
+    else workshopArmSleeve(m, heavy ? 2.44 : upperWidth, heavy ? 2.05 : 1.6 * scale,
       heavy ? -6.95 : -7.9, -1.45, L.parts.arms.finish ? 'armor' : 'm', heavy ? .86 : .92);
     m.strut([0, 0, heavy?-6.75:-7.45], [0, 0, -9.65], 1.28, 1.36, 6, 'd');
     m.t(0, 0, -9);
     m.mark('e' + suffix, 0, 0, 0);
-    if (heavy) workshopLimbPivot(m,2.62,2.83);
+    if (casting) casting.elbow(m);
+    else if (heavy) workshopLimbPivot(m,2.62,2.83);
     else workshopLimbPivot(m, 1.85 + Math.min(rank, 2) * 0.13, Math.max(1.85, upperWidth + .08));
     // The long claw tips need a little more lift above the spider's outside knees.
     const restingElbow = occupied ? .79 - walk * .14 : spider ? (family==='D'?1.22:1.04)-walk*.14 : .32-walk*.28;
     // Keep a level line from elbow to tip above the track guard.
     m.rx(aiming ? Math.PI / 2 - aimingPitch : restingElbow);
-    if (heavy) {
+    if (casting) casting.forearm(m, side, variant, ps, fire);
+    else if (heavy) {
       // One tapered casting replaces the separate cuff, piston and cover.
       // Its narrow end meets the moving joint and the wrist stays at -9.
       workshopArmSleeve(m,width,rank===5 ? 3.23 : 2.72,-8.03,-1.96,'m',.74);
@@ -355,7 +363,7 @@ function workshopArms(m, L, ly, ps) {
           Math.min(side * (width - 0.25), edge), Math.max(side * (width - 0.25), edge), 'x', 'm');
       }
     }
-    if (!occupied) {
+    if (!occupied && !casting) {
       m.strut([0, 0, -7.45], [0, 0, -9], 1.25, 1.35, 6, 'd');
       if (heavy) m.prism(workshopArmSection(2.47, 1.69, .62), -8.97, -7.56, 'z', 'm');
     }
@@ -369,7 +377,8 @@ function workshopArms(m, L, ly, ps) {
     // local +Z is the wrist's +Y. Preserve both axes in every motion sample.
     m.mark('wristAcross' + suffix, 1, 0, dockZ);
     m.mark('wristUp' + suffix, 0, 1, dockZ);
-    if (occupied) {
+    if (casting) casting.hand(m, occupied, dockZ, ps);
+    else if (occupied) {
       const joint = heavy ? workshopArmSection(2.86, 2.19, .75)
         : workshopArmSection(Math.min(width, 2.06), 1.53, .48);
       m.prism(joint, dockZ - .12, -7.58, 'z', 'd');
@@ -386,10 +395,12 @@ function workshopArms(m, L, ly, ps) {
       }
     }
     m.hostSlot = null;
-    if (family === 'E' && (rank >= 4 || side > 0))
-      workshopShovePad(m, side, suffix, width, 1.72 * scale, rank, thrust);
+    if (family === 'E' && (rank >= 4 || side > 0)) {
+      if (casting) casting.shove(m, side, suffix, rank);
+      else workshopShovePad(m, side, suffix, width, depth, rank, thrust);
+    }
     if (legacyGrenade && (rank === 5 || side < 0))
-      workshopGrenadeLauncher(m, side, suffix, 1.72 * scale, rank, L.grenadeSide === side ? grenadeRecoil : 0,
+      workshopGrenadeLauncher(m, side, suffix, depth, rank, L.grenadeSide === side ? grenadeRecoil : 0,
         installed && baseOf(installed) === 'flamer');
     if (visible) {
       m.push();
@@ -419,13 +430,13 @@ function workshopArms(m, L, ly, ps) {
     m.pop();
   }
   m.side = 0;
-  if (family === 'C') workshopAuxArms(m,ly,ps,rank,variant);
+  if (family === 'C') workshopAuxArms(m,ly,ps,rank,variant,casting);
 }
 
-function workshopAuxArms(m, ly, ps, rank, variant) {
+function workshopAuxArms(m, ly, ps, rank, variant, casting) {
   // Both arm pairs have one fixed root. Upper and lower links keep their
   // lengths as the shoulder and elbow swing. Wrist aim is independent.
-  const levels = [
+  const levels = casting?.levels(ly.tw) ?? [
     { root: [ly.tw*.70,-3.4,30.6], shoulder: [ly.tw+2.0,-7.9,33.2],
       upper: [6.8,-.52,.40], lower: [6.15,.54,-.22] },
     { root: [3.65,1.2,16.86], shoulder: [ly.tw+1.12,3.45,20.0],
@@ -474,29 +485,33 @@ function workshopAuxArms(m, ly, ps, rank, variant) {
       m.mark('auxShoulder'+index,...shoulder);
       m.mark('auxElbow'+index,...elbow);
       m.mark('auxWrist'+index,...wrist);
-      m.strut(shoulder,elbow,1.58,1.11,8,'m');
-      m.strut(elbow,wrist,1.03,1.41,8,'l');
-      // One broad light face on each articulated forearm separates it from
-      // the ordinary hand, as well as from the shoulder launcher above it.
-      m.push(); m.t(...elbow); m.rz(bearing); m.ry(-pitch);
-      const x=lower[0]*.52;
-      const plate = m.prism([[x-2.22,-.76],[x-1.70,-1.49],[x+1.70,-1.49],[x+2.22,-.76],
-        [x+2.22,.76],[x+1.70,1.49],[x-1.70,1.49],[x-2.22,.76]], .51, 1.55, 'z', 'm');
-      const led = mixHex(row ? '#82c5cd' : '#b5cee0', '#e3fbff', fire * .58);
-      plate.t.signalColor = row ? '#648b89' : '#8ca6b7';
-      plate.s[1].signalColor = plate.s[5].signalColor = row ? '#396360' : '#567384';
-      m.line(plate.s[5], x - 1.67, 1.50, .99, x + 1.67, 1.50, .99, led, 1.16, .86).signal = true;
-      m.line(plate.s[1], x - 1.67, -1.50, .99, x + 1.67, -1.50, .99, led, 1.16, .86).signal = true;
-      if (variant) {
-        paintModuleRarity(m,plate.t,variant,[x,0,1.55],[1.55,0,0],[0,.91,0]);
-        paintModuleRarity(m,plate.s[5],variant,[x,1.49,.99],[1.42,0,0],[0,0,.32]);
+      if (casting) {
+        casting.extra(m, {shoulder, elbow, wrist, yaw, tilt, bearing, pitch, upper, lower, variant});
+      } else {
+        m.strut(shoulder,elbow,1.58,1.11,8,'m');
+        m.strut(elbow,wrist,1.03,1.41,8,'l');
+        // One broad light face on each articulated forearm separates it from
+        // the ordinary hand, as well as from the shoulder launcher above it.
+        m.push(); m.t(...elbow); m.rz(bearing); m.ry(-pitch);
+        const x=lower[0]*.52;
+        const plate = m.prism([[x-2.22,-.76],[x-1.70,-1.49],[x+1.70,-1.49],[x+2.22,-.76],
+          [x+2.22,.76],[x+1.70,1.49],[x-1.70,1.49],[x-2.22,.76]], .51, 1.55, 'z', 'm');
+        const led = mixHex(row ? '#82c5cd' : '#b5cee0', '#e3fbff', fire * .58);
+        plate.t.signalColor = row ? '#648b89' : '#8ca6b7';
+        plate.s[1].signalColor = plate.s[5].signalColor = row ? '#396360' : '#567384';
+        m.line(plate.s[5], x - 1.67, 1.50, .99, x + 1.67, 1.50, .99, led, 1.16, .86).signal = true;
+        m.line(plate.s[1], x - 1.67, -1.50, .99, x + 1.67, -1.50, .99, led, 1.16, .86).signal = true;
+        if (variant) {
+          paintModuleRarity(m,plate.t,variant,[x,0,1.55],[1.55,0,0],[0,.91,0]);
+          paintModuleRarity(m,plate.s[5],variant,[x,1.49,.99],[1.42,0,0],[0,0,.32]);
+        }
+        m.pop();
+        joint(shoulder,2.06,1.0,'#42617b');
+        joint(elbow,1.72,.80,'#53738c');
+        joint(wrist,1.48,.8);
       }
-      m.pop();
-      joint(shoulder,2.06,1.0,'#42617b');
-      joint(elbow,1.72,.80,'#53738c');
-      joint(wrist,1.48,.8);
       workshopAuxGun(m,ps,index,side,wrist,false);
-      tagAuxAssembly(m, first, opening);
+      tagAuxAssembly(m, first, opening, index);
       m.pop();
       if (rank===5 && row===0) upperWrists.push({index,side,wrist});
     }
@@ -511,16 +526,18 @@ function workshopAuxArms(m, ly, ps, rank, variant) {
     const port=[wrist[0]+lerp(.6,2.7,opening),wrist[1]-.46*opening,wrist[2]+.67*opening];
     m.strut(wrist,port,1.14,1.10,8,'m');
     workshopAuxGun(m,ps,index+4,side,port,true);
-    tagAuxAssembly(m, first, opening);
+    tagAuxAssembly(m, first, opening, index, true);
     m.pop();
   }
   m.side = 0;
 }
 
-function tagAuxAssembly(m, first, opening) {
+function tagAuxAssembly(m, first, opening, index, secondary = false) {
   for (let i = first; i < m.prims.length; i++) {
     const piece = m.prims[i];
     piece.auxArm = true;
+    // The first link between the chassis and this pivot remains fixed.
+    if (i !== first || secondary) piece.auxPivot = index;
     if (opening < .22) for (let j = piece.f0; j < piece.f1; j++) m.F[j].al = opening / .22;
   }
 }
