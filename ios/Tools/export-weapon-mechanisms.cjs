@@ -11,7 +11,7 @@ const sharp = require('sharp');
 const web = path.resolve(__dirname, '../../iskra');
 const assets = process.env.ISKRA_MECHANISM_OUTPUT || path.resolve(__dirname, '../IskraIOS/Assets.xcassets');
 const info = { author: 'xcode', version: 1 };
-const mechanisms = ['blaster', 'beltgun', 'cannon', 'rail', 'missiles', 'flamer', 'trigon'];
+const mechanisms = ['blaster', 'beltgun', 'cannon', 'rail', 'missiles', 'flamer'];
 
 function mechanismExporter(robotID = 'iskra') {
   const pitch = VIEW_PITCH.front, sine = Math.sin(pitch), cosine = Math.cos(pitch);
@@ -86,7 +86,7 @@ function mechanismExporter(robotID = 'iskra') {
       output.MechanismMuzzles[key === slot ? name : `${name}#${key}`] = round(project(anchor.p));
     }
     for (const [key, point] of Object.entries(model.pa)) {
-      if (key.startsWith('trigonSeat' + slot) || key.startsWith('cannonCell' + slot) ||
+      if (key.startsWith('cannonCell' + slot) ||
           key === 'cannonBearing' + slot || key === 'bearing_' + slot) {
         output.MechanismMarks[`${name}#${key}`] = round(project(point));
       }
@@ -117,8 +117,6 @@ function mechanismExporter(robotID = 'iskra') {
       case 'flamer': return [['ignite', { fire: 1 }],
         ...(weapon.id === 'supernova' ? Array.from({ length: 8 }, (_, index) =>
           [`spin-${index}`, { fire: 1 }, { a: index * TAU / 8 }]) : [])];
-      case 'trigon': return [['out-0', { out: 1, triangleIndex: 0 }],
-        ...(weapon.id === 'triad' ? [['out-1', { out: 1, triangleIndex: 1 }]] : [])];
       case 'missiles': return workshopMissileRack(weapon).stations.flatMap((_, index) => [
         [`empty-${index}`, { rackShots: rocketShots(weapon, index, 0.105) }],
         [`rise-${index}`, { rackShots: rocketShots(weapon, index, 0.36) }],
@@ -178,17 +176,6 @@ function mechanismExporter(robotID = 'iskra') {
             anchors(output, name, model, neutral, slot);
           }
           if (id === 'missiles') missileLayers(output, base, weapon, neutral, direction);
-          if (weapon.id === 'triad') {
-            // Both native flights can overlap. Keep the two source docks and
-            // receiver while removing the inserted triangle geometry itself.
-            const original = workshopTrigonFrame;
-            workshopTrigonFrame = () => {};
-            try {
-              const model = build(weapon, direction), name = `${base}-out-both`;
-              capture(output, name, model, piece => piece.slot === slot);
-              anchors(output, name, model, neutral, slot);
-            } finally { workshopTrigonFrame = original; }
-          }
         }
       }
     }
@@ -212,16 +199,6 @@ function mechanismExporter(robotID = 'iskra') {
             const name = `mechanism-edition-${robotID}-${variant.id}-${id}-${slot}-${stage}${alternate}-${direction}-${action}`;
             capture(output, name, model, piece => piece.slot === slot);
             anchors(output, name, model, neutral, slot);
-          }
-          if (evolution === 'triad') {
-            const original = workshopTrigonFrame;
-            workshopTrigonFrame = () => {};
-            try {
-              const model = build(weapon, direction);
-              const name = `mechanism-edition-${robotID}-${variant.id}-${id}-${slot}-${stage}${alternate}-${direction}-out-both`;
-              capture(output, name, model, piece => piece.slot === slot);
-              anchors(output, name, model, neutral, slot);
-            } finally { workshopTrigonFrame = original; }
           }
         }
       }
@@ -297,7 +274,7 @@ async function run() {
     }
     if (process.argv.includes('--editions')) {
       for (const robot of ['iskra', 'osa', 'razryad', 'goliath', 'pepel', 'omega']) {
-        if (robot === 'iskra' || robot === 'osa') for (const id of ['blaster', 'beltgun', 'flamer', 'trigon']) {
+        if (robot === 'iskra' || robot === 'osa') for (const id of ['blaster', 'beltgun', 'flamer']) {
           let count = 0;
           for (let direction = 0; direction < 8; direction++) {
             count += await record(await tab.evaluate(([robot, id, heading]) =>

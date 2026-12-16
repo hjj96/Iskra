@@ -484,6 +484,15 @@ def check_sources():
                     for entry in catalog_data.get("strings", {}).values()), f"Missing English strings: {path.name}")
 
     catalog = APP / "Assets.xcassets"
+    # Save-compatible Volt icons and native meshes retain the wire ID,
+    # but an exported sheet from the old guided triangle must never ship.
+    require(not (catalog / "TrigonFlightGeometry.dataset").exists(), "Retired triangle flight data")
+    require(not any(p.name.startswith(("mechanism-", "armory-mount-", "chassis-weapon-"))
+                    for p in catalog.glob("*-trigon-*.imageset")), "Retired triangle mounted sprites")
+    for option in ("1", "2", "3", "4", "4-longcurve", "edition-light-guide", "edition-wide-optics",
+                   "edition-return-bus"):
+        name = f"armory-icon-trigon-{option}"
+        require((catalog / f"{name}.imageset" / f"{name}.png").is_file(), f"Missing Volt icon {name}")
     check_field_loot(catalog)
     check_workshop_receivers(catalog)
     check_blueprint_modules(catalog)

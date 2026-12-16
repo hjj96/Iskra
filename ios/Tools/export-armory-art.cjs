@@ -365,6 +365,8 @@ function armoryExporter() {
     if (rightRail) return output;
     const baseMesh = build(look, 0.19, []);
     for (const id of sawCradles ? ['saw'] : WEAPON_ORDER) for (const slot of SLOT_PREF[id]) {
+      // Volt uses the live mesh. The old ID remains only for saved equipment and native icon keys.
+      if (id === 'trigon') continue;
       for (let stage = 1; stage <= 4; stage++) for (const evolution of variants(id, stage)) {
         const time = 0.19;
         const weapon = module(id, slot, stage, evolution, sawCradles ? { out: 1 } : {});

@@ -521,11 +521,9 @@ final class BattleArmoryPresentation: SKNode {
     private lazy var rightRailSeats = Self.loadMetrics("RightRailSeats")
     private lazy var mechanismSockets = Self.loadMetrics("MechanismSockets")
     private lazy var mechanismMuzzles = Self.loadMetrics("MechanismMuzzles")
-    private lazy var mechanismMarks = Self.loadMetrics("MechanismMarks")
     private lazy var armFitSockets = Self.loadMetrics("ArmFitSockets")
     private lazy var editionSockets = Self.loadMetrics("WeaponEditionSockets")
     private lazy var editionMuzzles = Self.loadMetrics("WeaponEditionMuzzles")
-    private lazy var editionMarks = Self.loadMetrics("WeaponEditionMarks")
     private lazy var saddleSockets = Self.loadMetrics("WeaponSaddleSockets")
     private lazy var saddleScales = Self.loadMetrics("WeaponSaddleScales")
     private static let mechanismFrames = loadMetrics("MechanismFrames")
@@ -622,7 +620,7 @@ final class BattleArmoryPresentation: SKNode {
                        heading: Int, time: Double, depth: CGFloat, reduceMotion: Bool,
                        modelScale: CGFloat = 1, seatOffsets: [MountSlot: CGPoint] = [:],
                        customArms: Set<MountSlot> = [], customWeapons: [MountSlot: BattleChassisPresentation.WeaponSeat] = [:],
-                       signals: [WeaponMountSignal] = [], trianglesAway: [MountSlot: Set<Int>] = [:],
+                       signals: [WeaponMountSignal] = [],
                        sawCradlesAway: Set<MountSlot> = [],
                        texture: (String) -> SKTexture?) {
         liveSockets = nil
@@ -663,7 +661,7 @@ final class BattleArmoryPresentation: SKNode {
             let stem = hasSeparableModel ? equipment.map { mechanismStem($0, heading: heading) } : nil
             let cues = active[slot] ?? []
             let pose = stem.flatMap { mechanismPose(stem: $0, equipment: equipment, signals: cues,
-                                                    away: trianglesAway[slot] ?? [], time: time, reduceMotion: reduceMotion) }
+                                                    time: time, reduceMotion: reduceMotion) }
             let mechanism = pose ?? stem.map { $0 + "-neutral" }
             let edition = mechanism.flatMap { key in
                 equipment?.variant.flatMap { editionKey($0, weaponPose: key, donor: neutralKey) }
@@ -874,13 +872,11 @@ final class BattleArmoryPresentation: SKNode {
         point(editionMuzzles, key) ?? point(mechanismMuzzles, key)
     }
 
-    private func mechanismPose(stem: String, equipment: EquippedWeapon?, signals: [WeaponMountSignal], away: Set<Int>,
+    private func mechanismPose(stem: String, equipment: EquippedWeapon?, signals: [WeaponMountSignal],
                                time: Double, reduceMotion: Bool) -> String? {
         if equipment?.weapon == .missiles, Self.mechanismFrames[stem + "-rack-base"] != nil { return stem + "-rack-base" }
         let action: String?
-        if away.count > 1 { action = "out-both" }
-        else if let port = away.first { action = "out-\(port)" }
-        else if let signal = signals.last(where: { $0.progress(at: time) < 1 }) {
+        if let signal = signals.last(where: { $0.progress(at: time) < 1 }) {
             switch signal.action {
             case .recoil(let port):
                 let second: Bool

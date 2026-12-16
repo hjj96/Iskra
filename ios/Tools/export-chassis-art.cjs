@@ -223,6 +223,8 @@ function chassisExporter() {
     };
     function renderWeapons(ids, anim) {
       for (const id of ids) for (const slot of SLOT_PREF[id].filter(key => key.startsWith('arm'))) {
+        // Volt uses the live mesh. The old ID remains only for saved equipment and native icon keys.
+        if (id === 'trigon') continue;
         for (let stage = 1; stage <= 4; stage++) for (const evolution of (stage === 4 ? weaponEvolutionIds(id) : [null])) {
           const weapon = { id: evolution || id, slot, lvl: [1, 4, 8, WEAPON_MAX_LEVEL][stage - 1], evo: stage === 4, st: {}, t: 0.2, anim: { ...anim } };
           const { mesh, look, scale } = build(starting, { mounts: [weapon] });
