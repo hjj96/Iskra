@@ -109,6 +109,12 @@ function collectLiveHeroGeometry(look, meshes, label, requiredSockets, dynamicFr
       alpha: decal.al ?? decal.reveal ?? 1, width: decal.w || 0,
       radius: decal.r || (decal.k === 'flame' ? decal.w : 0),
     };
+    // Helmet light stays inside its owning plane, including during a side turn.
+    if (entry.group === 'head' && face >= 0 && decal.k === 'glow') entry.role = 'shellLight';
+    if (entry.group === 'head' && decal.helmetMotion) {
+      entry.role = decal.helmetMotion;
+      if (decal.phase) entry.phase = decal.phase;
+    }
     if (decal.k === 'armorPanel') entry.material = material(visibleFaces[face].modulePaint?.steps || pal.FS.armorPanel);
     if (dynamicFreeDepth && face < 0 && !decal.under && (decal.k === 'ring' || decal.auto)) {
       entry.automaticDepth = true;
@@ -158,7 +164,9 @@ function exportLiveHeroMesh() {
     ({ robot, weapon: robot.weapon, slot: SLOT_PREF[robot.weapon][0], level: 1 }));
   specs.push({ robot: ROBOTS.find(robot => robot.id === 'omega'), weapon: 'blaster', slot: 'armR', level: 1 });
   const iskra = ROBOTS.find(robot => robot.id === 'iskra');
-  for (const slot of SLOT_PREF.blaster) {
+  // Only wrists have a standalone hero asset. The native armory also
+  // offers shoulder blasters, built from interchangeable mount donors.
+  for (const slot of ['armL', 'armR']) {
     for (const level of [1, 4, 7]) specs.push({ robot: iskra, weapon: 'blaster', slot, level });
     for (const evolution of ['annihilator', 'needleline']) {
       specs.push({ robot: iskra, weapon: 'blaster', slot, level: WEAPON_MAX_LEVEL, evolution });
@@ -208,6 +216,7 @@ async function withLiveHeroExportPage(operation) {
     await page.route('**/*', route => route.abort());
     for (const script of scripts) await page.addScriptTag({ path: path.join(web, script) });
     await page.addScriptTag({ path: path.join(__dirname, 'native-armory-mesh.js') });
+    await page.addScriptTag({ path: path.join(__dirname, 'native-helmet-mesh.js') });
     if (errors.length) throw new Error(errors.join('\n'));
     await page.addScriptTag({ content: collectLiveHeroGeometry.toString() });
     return await operation(page);

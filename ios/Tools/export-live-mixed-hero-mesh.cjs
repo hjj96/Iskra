@@ -7,7 +7,7 @@ const { withLiveHeroExportPage } = require('./export-live-hero-mesh.cjs');
 
 const catalog = process.env.ISKRA_LIVE_MESH_OUTPUT || path.resolve(__dirname, '../IskraIOS/Assets.xcassets');
 
-function exportMixedModels({ mode, carrier }) {
+function exportMixedModels({ mode, carrier, headsOnly = false }) {
   // Split only the interchangeable wrist samples. A ready build is still a
   // single complete mesh, with the original component names and animations.
   let wrist = mode === 'modules' && (carrier === 'armL' || carrier === 'armR') ? carrier : null;
@@ -478,8 +478,9 @@ function exportMixedModels({ mode, carrier }) {
       const base = carrier.slice(5);
       const key = 'run-' + carrier;
       models[key] = buildModel(key, { ...bare, base });
-      for (const part of PART_ORDER) {
-        for (const rank of part === 'arms' ? [0, 1, 2] : [1, 2]) add(part, { rank, branch: null }, base);
+      for (const part of headsOnly ? ['head'] : PART_ORDER) {
+        // The zero-rank head is also rendered on its own in the catalogue.
+        for (const rank of part === 'arms' || part === 'head' ? [0, 1, 2] : [1, 2]) add(part, { rank, branch: null }, base);
       }
     } else if (carrier === 'trim') {
       for (const family of [null, ...Object.keys(WORKSHOP_FORM_CATALOG)]) {
@@ -700,6 +701,16 @@ async function run() {
       return Object.keys(models).length;
     }
     let count = 0;
+    if (mode === 'heads') {
+      // The battle's neutral carriers own their rank-zero helmet. Higher ranks,
+      // including variants, arrive as separate donors. Keep both sets in sync.
+      const sources = await page.evaluate(() => [
+        ...ROBOTS.map(r => 'base-' + r.id), ...Object.keys(WORKSHOP_PARTS.head).map(b => 'head-' + b),
+      ]);
+      for (const carrier of sources) {
+        count += await writeBatch({ mode: 'run', carrier, headsOnly: true });
+      }
+    }
     if (mode === 'run' || mode === 'all') {
       const sources = await page.evaluate(() => [
         ...ROBOTS.map(r => 'base-' + r.id), 'finishes', 'trim',

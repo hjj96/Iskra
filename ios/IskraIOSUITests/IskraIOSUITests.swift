@@ -763,6 +763,39 @@ final class IskraIOSUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["friendChallengeReplacement"].firstMatch.exists)
     }
 
+    func testHelmetCanRunInCloseUpAndOnTheSameRobot() {
+        let app = isolatedApp()
+        app.launch()
+        openReadyBuild("rocket", in: app)
+        let back = app.buttons["showChassisParts"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        let head = app.buttons["model-chassis-slot-head"]
+        XCTAssertTrue(head.waitForExistence(timeout: 5))
+        head.tap()
+
+        let toggle = app.buttons["toggleChassisMountView"]
+        let closeUp = app.descendants(matching: .any)["isolatedChassisPart"]
+        let activate = app.buttons["workshopModuleDemo"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(activate.waitForExistence(timeout: 5))
+        XCTAssertFalse(closeUp.exists)
+        activate.tap()
+        toggle.tap()
+        XCTAssertTrue(closeUp.waitForExistence(timeout: 5))
+        let helmet = closeUp.label
+        XCTAssertTrue(helmet.contains("Красный визор"))
+        activate.tap()
+        app.buttons["rotateChassisPreview"].tap()
+        XCTAssertTrue(closeUp.waitForExistence(timeout: 5))
+        XCTAssertEqual(closeUp.label, helmet)
+        toggle.tap()
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: closeUp)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed)
+        XCTAssertTrue(activate.isHittable)
+        XCTAssertFalse(app.buttons["installChassisPart"].exists)
+    }
+
     func testModulePracticeReturnsToTheUninstalledChassisPreview() {
         let app = isolatedApp()
         app.launch()

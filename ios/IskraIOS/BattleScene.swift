@@ -1572,6 +1572,9 @@ final class BattleScene: SKScene {
                       (old.y + (new.y - old.y) * blend) * Double(Self.groundScale))
             }
         }
+        if !reduceMotion, assembly == nil, weaponFitting == nil {
+            pose.sampleHelmet(build[.head].branch, effects: latest.chassisEffects, at: time)
+        }
         if robotID == .goliath {
             let turn = atan2(sin(head - torso), cos(head - torso))
             pose.mixedHeadLift = 0.65 * min(2 * abs(turn), 1)

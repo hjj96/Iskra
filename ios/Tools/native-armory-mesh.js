@@ -173,3 +173,28 @@ function workshopRotary(m, stage, a) {
     };
   }
 })();
+
+// Both fins fan out from the outer end of the shoulder seat. A fin on the
+// inner edge used to sweep through high receivers during a turn. Keep the
+// existing axle, cups and round positions, even on a pair of mirrored racks.
+(() => {
+  const profile = workshopRackProfile;
+  workshopRackProfile = (m, variant, first, end, radius, length, shots, time) => {
+    if (variant !== 'fan') return profile(m,variant,first,end,radius,length,shots,time);
+    const right = end + radius * 1.18;
+    const spread = Math.max(0, ...Array.from(shots, shot => {
+      const t = shot ? (time - shot.time) / .30 : 0;
+      return t > 0 && t < 1 ? Math.sin(Math.PI * t) : 0;
+    }));
+    for (const outer of [true,false]) {
+      const top = length * (outer ? .53 : .42);
+      const reach = outer ? 4.12 : 1.93;
+      m.push();
+      m.t(right, outer ? -.91 : .91, .24);
+      m.ry(spread * (outer ? .31 : .085));
+      m.prism([[-.17,0],[1.14,0],[reach+1.16,top-.24],[reach,top+1.11],[.14,2.49]],
+        -.77,.77,'y','l');
+      m.pop();
+    }
+  };
+})();

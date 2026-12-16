@@ -215,6 +215,10 @@ for sample in samples {
     }
 }
 if sweeping && !workshopOnly {
+    do { try checkHelmetPortraits(cache: &cache) } catch {
+        failures += 1
+        print("FAIL helmet portraits: \(error)")
+    }
     let folders = try FileManager.default.contentsOfDirectory(atPath: catalogURL.path)
     let available = Set(folders.filter { $0.hasPrefix("LiveMixedHeroMesh-run-") && $0.hasSuffix(".dataset") })
     let checked = Set(cache.keys.map { "LiveMixedHeroMesh-\($0).dataset" })

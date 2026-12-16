@@ -396,9 +396,13 @@ def check_workshop_shells(catalog):
             panels = {i for i, d in enumerate(model["decals"]) if d["kind"] == "armorPanel"}
             require(len(panels.intersection(core["decals"])) >= 2, f"{name}: missing torso panels")
             check_shell_panels(name, model, panels.intersection(core["decals"]))
+            # Fixed glass and torso emitters both use surface-facing attenuation.
+            # A head exchange must take every optical light with it.
             lights = {i for i, d in enumerate(model["decals"]) if d.get("role") == "shellLight"}
-            require(lights and lights.issubset(core["decals"]) and
-                    all(model["decals"][i]["face"] in core["faces"] for i in lights),
+            optics = {i for i in lights if model["decals"][i]["group"] == "head"}
+            torso = lights - optics
+            require(torso and torso.issubset(core["decals"]) and
+                    all(model["decals"][i]["face"] in core["faces"] for i in torso),
                     f"{name}: unbound shell light")
             if name == host:
                 for part in ("slot_back", "part_back"):
@@ -409,8 +413,13 @@ def check_workshop_shells(catalog):
                 for slot, fixed in mounts.items():
                     require(model["components"][slot]["anchor"] == fixed,
                             f"{name}: {slot} must attach to {fixed}")
-                require(panels.intersection(model["components"]["part_head"]["decals"]),
-                        f"{name}: missing helmet panel geometry")
+                head = model["components"]["part_head"]
+                require(head["anchor"] == "neck" and "headOptic" in head["sockets"] and
+                        optics and optics.issubset(head["decals"]) and set(head["decals"]).isdisjoint(core["decals"]),
+                        f"{name}: missing or misbound helmet light")
+                require(any(model["decals"][i]["kind"] == "inlay" for i in head["decals"]) and
+                        all(model["decals"][i]["face"] in head["faces"] for i in head["decals"]),
+                        f"{name}: missing or detached helmet glass")
 
     atlas = json.loads((catalog / "CoreRigFrames.dataset/CoreRigFrames.json").read_text())
     expected = set(shell_poses())

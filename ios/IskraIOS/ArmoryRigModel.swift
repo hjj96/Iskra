@@ -330,15 +330,34 @@ struct WorkshopModuleDemoButton: View {
 }
 
 struct WorkshopModuleSample: Equatable {
-    enum Subject: Equatable { case radar(pulses: Bool), hacker, rocket(EquippedWeapon) }
+    enum Subject: Equatable { case tactical, radar(pulses: Bool), visor, hacker, rocket(EquippedWeapon) }
 
     let subject: Subject
     let time: Double
     let reduceMotion: Bool
     static let onset = 0.18
 
+    func applyHelmet(to pose: inout LiveHeroMeshPresentation.Pose) {
+        let age = time - Self.onset
+        guard age >= 0 else { return }
+        // A reduced-motion demo holds the lit pose until dismissed.
+        func flash(_ duration: Double) -> Double {
+            if reduceMotion { return 1 }
+            return age < duration ? sin(age / duration * .pi) : 0
+        }
+        switch subject {
+        case .radar(let pulses):
+            if !reduceMotion && age < 1 { pose.radarSweep = sin(age * 2 * .pi) }
+            if pulses { pose.helmetSignal = flash(0.78) }
+        case .hacker: pose.helmetSignal = flash(0.59)
+        case .tactical: pose.helmetSignal = flash(0.42)
+        case .visor: pose.helmetSignal = flash(0.44)
+        case .rocket: break
+        }
+    }
+
     func scanAngle(rank: Int) -> Double {
-        guard case .radar = subject, time >= Self.onset else { return 0 }
+        guard !reduceMotion, case .radar = subject, time >= Self.onset else { return 0 }
         let sweep = rank >= 5 ? 0.40 : rank == 4 ? 0.28 : 0.12
         return sweep * sin(.pi * min(1, time - Self.onset))
     }
@@ -703,7 +722,8 @@ private final class WorkshopAssemblyScene: SKScene {
             switch sample.subject {
             case .rocket(let mount): requiredSockets.insert(mount.slot.rawValue)
             case .hacker: requiredSockets.insert("hackEmitter")
-            case .radar: break
+            case .visor: requiredSockets.formUnion(["eyeL", "eyeR"])
+            case .radar, .tactical: break
             }
         }
         // Measure the first frame of a fitting once. As the hangar moves,
@@ -782,6 +802,7 @@ private final class WorkshopAssemblyScene: SKScene {
         if let stage = input.stage {
             stage.apply(to: &pose, scale: ChassisGait.modelScale(robot: input.robot, formScale: input.chassis.form.scale))
         }
+        input.moduleSample?.applyHelmet(to: &pose)
         if input.robot == .goliath { pose.mixedHeadLift = 0.65 * min(2 * abs(scan), 1) }
         if let installation = input.installation {
             HeroAttachmentMotion.install(installation, on: &pose,
@@ -863,6 +884,16 @@ private final class WorkshopAssemblyScene: SKScene {
                     effects = [ChassisEffectState(id: 2, mechanic: .hacker, kind: .beam, emitter: "hackEmitter",
                                                  position: .zero, target: target, heading: heading, radius: 2,
                                                  time: onset, duration: sample.reduceMotion ? 0.5 : 0.23, colorHex: tint)]
+                }
+            case .tactical: break
+            case .visor:
+                for (id, name) in ["eyeL", "eyeR"].enumerated() {
+                    guard let emitter = sockets[name] else { continue }
+                    let target = Vector2(x: Double(emitter.x) + 35 * cos(heading),
+                                         y: Double(emitter.y) / 0.52 + 35 * sin(heading))
+                    effects.append(ChassisEffectState(id: 3 + id, mechanic: .visor, kind: .beam, emitter: name,
+                                                      position: .zero, target: target, heading: heading, radius: 2,
+                                                      time: onset, duration: 0.44, colorHex: "#ff3f58"))
                 }
             case .rocket(let mount):
                 if let emitter = sockets[mount.slot.rawValue], time - onset < 0.44 {

@@ -367,3 +367,95 @@ func checkWristHandoff(_ sample: Sample, slot: MountSlot, bare: RobotLoadout, be
         }
     }
 }
+
+// A standalone portrait has no torso, locomotion controller or weapon tracks.
+// Exercise the same compact donors a player can rotate in the workshop.
+func checkHelmetPortraits(cache: inout [String: Asset]) throws {
+    var keys = Set<String>()
+    for robot in RobotID.allCases {
+        for rank in 0...ChassisBuild.maxRank {
+            let branches: [ChassisBranchID?] = rank < ChassisBuild.branchRank ? [nil]
+                : ChassisPart.head.chassisDefinition.branches.map { $0.id }
+            for branch in branches {
+                let editions = branch.flatMap(ChassisPart.head.chassisDefinition.branch)?.variants ?? []
+                for variant in [nil] + editions.map({ Optional($0.id) }) {
+                    guard let module = ChassisModule(part: .head, rank: rank, branch: branch, variant: variant) else { continue }
+                    keys.insert(LiveMixedHeroFit.helmet(robot: robot, module: module))
+                }
+            }
+        }
+    }
+    for key in keys.sorted() {
+        let path = catalogURL.appendingPathComponent("LiveMixedHeroMesh-\(key).dataset/LiveMixedHeroMesh.json")
+        let asset = try cache[key] ?? JSONDecoder().decode(Asset.self, from: Data(contentsOf: path))
+        cache[key] = asset
+        let mesh = try renderMesh(asset.model, base: asset, label: key)
+        let decals = asset.model.decals
+        try require(asset.model.faces.allSatisfy { $0.group == .head }, "\(key) non-head geometry in portrait")
+        for heading in 0..<8 {
+            let angle = Double(heading) * .pi / 4
+            var pose = Hero.Pose(torsoHeading: angle, legsHeading: angle, headHeading: angle,
+                                 stridePhase: 0, strideWeight: 0, recoil: 0, blueprint: true)
+            let rest = mesh.project(pose)
+            try require(!rest.visible.isEmpty && rest.vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite },
+                        "\(key) empty or invalid portrait \(heading)")
+            guard heading == 7 else { continue }
+            pose.helmetSignal = 1
+            pose.radarSweep = 1
+            let action = mesh.project(pose)
+            for name in ["neck","headOptic","eyeL","eyeR","hackEmitter"] {
+                try require(rest.sockets[name] == action.sockets[name], "\(key) displaced emitter \(name)")
+            }
+            for (index, d) in decals.enumerated() {
+                switch d.role {
+                case .hackerBlade, .visorShutter, .radarCursor:
+                    try require(d.points.allSatisfy { rest.vertices[$0] != action.vertices[$0] },
+                                "\(key) motionless \(d.role!)")
+                case .visorFlash:
+                    try require(rest.accents[index].alpha == 0 && action.accents[index].alpha == 1, "\(key) visor timing")
+                default: break
+                }
+            }
+            if rest.sockets["hackEmitter"] != nil {
+                for side in ["L","R"] {
+                    let tip = "hackerWing" + side, pivot = "hackerHinge" + side
+                    try require(rest.sockets[tip] != action.sockets[tip] && rest.sockets[pivot] == action.sockets[pivot],
+                                "\(key) detached receiver \(side)")
+                }
+            }
+        }
+    }
+    var pose = Hero.Pose(torsoHeading: 0, legsHeading: 0, headHeading: 0, stridePhase: 0, strideWeight: 0, recoil: 0)
+    func effect(_ mechanic: ChassisMechanic, _ kind: WeaponEffectKind, _ emitter: String? = nil) -> ChassisEffectState {
+        ChassisEffectState(id: 1, mechanic: mechanic, kind: kind, emitter: emitter, position: .zero, target: .zero,
+                           heading: 0, radius: 1, time: 1, duration: 0.3, colorHex: "#ffffff")
+    }
+    pose.sampleHelmet(.e, effects: [effect(.hacker, .beam)], at: 1.15)
+    try require(pose.helmetSignal == 0, "ally fire opened the pilot's receivers")
+    let activations: [(ChassisBranchID, ChassisEffectState, WorkshopModuleSample.Subject)] = [
+        (.a, effect(.tacticalAI, .impact), .tactical),
+        (.b, effect(.radarPulse, .blast), .radar(pulses: true)),
+        (.c, effect(.visor, .beam, "eyeL"), .visor),
+        (.e, effect(.hacker, .beam, "hackEmitter"), .hacker),
+    ]
+    for (branch, event, subject) in activations {
+        pose.sampleHelmet(branch, effects: [event], at: 0.99)
+        try require(pose.helmetSignal == 0, "early pulse")
+        pose.sampleHelmet(branch, effects: [event], at: 1.15)
+        try require(pose.helmetSignal == 1, "missed pulse")
+        try require((pose.radarSweep != 0) == (branch == .b), "wrong scanner")
+        pose.sampleHelmet(branch, effects: [event], at: 1.31)
+        try require(pose.helmetSignal == 0, "stale pulse")
+        pose.sampleHelmet(nil, effects: [event], at: 1.15)
+        try require(pose.helmetSignal == 0 && pose.radarSweep == 0, "stale animation after head exchange")
+        let live = WorkshopModuleSample(subject: subject, time: 0.39, reduceMotion: false)
+        live.applyHelmet(to: &pose)
+        try require(pose.helmetSignal > 0 && (pose.radarSweep != 0) == (branch == .b), "workshop preview")
+        pose.sampleHelmet(nil, effects: [], at: 0)
+        let reduced = WorkshopModuleSample(subject: subject, time: 0.39, reduceMotion: true)
+        reduced.applyHelmet(to: &pose)
+        try require(pose.helmetSignal == 1 && pose.radarSweep == 0 && reduced.scanAngle(rank: 5) == 0,
+                    "reduced motion must hold a still preview")
+    }
+    print("\(keys.count) head portraits tested across 8 views and live activations")
+}

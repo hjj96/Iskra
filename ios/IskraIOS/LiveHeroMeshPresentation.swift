@@ -156,6 +156,30 @@ final class LiveHeroMeshPresentation: SKNode {
         var mixedTailJoints: [SIMD2<Double>] = []
         var mixedTreadPhase: Double? = nil
         var mixedHeadLift = 0.0
+        var radarSweep = 0.0
+        var helmetSignal = 0.0
+
+        // Visual time is the same clock used for the emitted rays. In particular,
+        // firing by an already hacked ally must not operate our own receivers.
+        mutating func sampleHelmet(_ branch: ChassisBranchID?, effects: [ChassisEffectState], at time: Double) {
+            radarSweep = branch == .b ? sin(time * 2.85) : 0
+            helmetSignal = 0
+            guard let branch else { return }
+            for effect in effects.reversed() {
+                switch (branch, effect.mechanic, effect.kind) {
+                case (.a, .tacticalAI, .impact), (.b, .radarPulse, .blast), (.c, .visor, .beam): break
+                case (.e, .hacker, .beam) where effect.emitter == "hackEmitter": break
+                default: continue
+                }
+                let age = time - effect.time
+                guard age >= 0, age < effect.duration else { continue }
+                let progress = age / effect.duration
+                let envelope = min(1, progress * 5, (1 - progress) * 2.5)
+                helmetSignal = max(helmetSignal, envelope * envelope * (3 - 2 * envelope))
+                if helmetSignal == 1 { return }
+            }
+        }
+
         var blueprint = false
         var assemblyStroke: AssemblyStroke? = nil
         var receivingArmPitch: Double? = nil
@@ -370,6 +394,25 @@ final class LiveHeroMeshPresentation: SKNode {
             sprite.color = .white
             sprite.colorBlendFactor = intensity
         }
+    }
+
+    // Expose an immutable portrait to SwiftUI without leaking the private
+    // mesh catalog, geometry types or SpriteKit texture lifecycle to views.
+    struct HelmetPortrait: Sendable {
+        let bounds: CGRect
+        let unit: CGFloat
+        let draw: @Sendable (CGContext) -> Void
+    }
+
+    static func hasHelmet(_ donor: String) -> Bool {
+        MeshCatalog.mesh(for: donor, family: .mixedHero, allowPending: true) != nil
+    }
+
+    static func helmetPortrait(_ donor: String, pose: Pose) -> HelmetPortrait? {
+        guard let mesh = MeshCatalog.mesh(for: donor, family: .mixedHero, allowPending: true) else { return nil }
+        let frame = mesh.project(pose)
+        guard let bounds = frame.geometryBounds, !bounds.isEmpty else { return nil }
+        return HelmetPortrait(bounds: bounds, unit: CGFloat(mesh.scale)) { context in frame.draw(in: context) }
     }
 
     func render(model key: String, pose: Pose, at origin: CGPoint, depth: CGFloat, scale: CGFloat = 1,
@@ -636,6 +679,8 @@ private extension LiveHeroMeshPresentation {
             if name.hasPrefix("hiveBay") { return .head }
             return switch name {
             case "head", "headOptic", "part_head", "eyeL", "eyeR", "hackEmitter", "cascadeEmitter",
+                 "radarLimitL", "radarLimitR", "hackerHingeLAxis", "hackerHingeRAxis",
+                 "hackerShoe", "hackerHingeL", "hackerHingeR", "hackerWingL", "hackerWingR",
                  "visorShutterTop", "visorShutterBottom", "wardenPort", "wardenDoorL", "wardenDoorR": .head
             case "reaperScytheLeft": .reaperScytheLeft
             case "reaperScytheRight": .reaperScytheRight
@@ -703,6 +748,7 @@ private extension LiveHeroMeshPresentation {
             enum Kind: String, Decodable { case line, glow, ring, inlay, armorPanel, flame }
             enum Role: String, Decodable {
                 case shellLight, reactor, turret, wardenLensLine, wardenLensGlow, wardenCoreGlow, sluiceOutletLine, sluiceDriveGlow
+                case radarCursor, visorFlash, visorLight, visorShutter, hackerBlade
                 case dockDriveLine
                 case hiveEngine, hiveCoreGlow, hiveRing, hiveBayBar, hiveLidInner
             }
@@ -1064,13 +1110,21 @@ private extension LiveHeroMeshPresentation {
         let driveFace: Int?
         private let driveOpenColor: Point3?
         private let hoistFaces: [Int]?
-        private let softensEdges: Bool
+        fileprivate let usesGraphite: Bool
         private let decalSeparator: Double
         private let primitives: [Primitive]
         private let pieceEnvelope: PieceEnvelope
         private let secondaryCycle: SecondaryCycle?
         private let ventFaces: Set<Int>
         private let linkages: [Linkage]
+        // The small list is prepared after donor composition, once per mesh.
+        // Indices include the face-bound artwork, so nothing trails a moving panel.
+        private enum HelmetPart {
+            case cursor([Int])
+            case shutter([Int], socket: String)
+            case receiver([Int], pivot: String, tip: String, angle: Double)
+        }
+        private let helmetParts: [HelmetPart]
         private let hinges: [Hinge]
         private let hiveSpokes: [Hinge]
         private let hiveBayFaces: [Geometry.HiveBayFaces]
@@ -1402,10 +1456,11 @@ private extension LiveHeroMeshPresentation {
             self.light = light
             self.referenceRadius = referenceRadius.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
             self.framePeriod = framePeriod.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
-            softensEdges = family == .hero || family == .mixedHero
+            usesGraphite = family == .hero || family == .mixedHero
             decalSeparator = (projectionCenter ?? 0) * sin(pitch)
             lineWidth = CGFloat(max(0.75, min(1.4, 0.5 + geometry.scale * 0.2)))
-            materials = geometry.materials.map { $0.map(Ink.init).map(\.color) }
+            let graphite = usesGraphite ? Graphite(geometry.materials) : nil
+            materials = graphite?.ramps ?? geometry.materials.map { $0.map(Ink.init).map(\.color) }
             var groups = [Group](repeating: .upper, count: vertexCount)
             var builtFaces: [Face] = []
             for source in geometry.faces {
@@ -1421,7 +1476,8 @@ private extension LiveHeroMeshPresentation {
                     edges.append(Edge(start: start, end: end, neighbor: neighbor, contourOnly: marking <= -3))
                 }
                 builtFaces.append(Face(indices: source.indices, group: source.group, material: source.material,
-                                       contour: Ink(source.contour).color, crease: Ink(source.crease).color, edges: edges,
+                                       contour: graphite?.contour(source.material) ?? Ink(source.contour).color,
+                                       crease: graphite?.fold ?? Ink(source.crease).color, edges: edges,
                                        beltCover: source.beltCover == true))
             }
             var byFace = [[Int]](repeating: [], count: builtFaces.count)
@@ -1444,7 +1500,7 @@ private extension LiveHeroMeshPresentation {
                       source.material.map({ source.face >= 0 && geometry.materials.indices.contains($0) }) ?? true else { return nil }
                 for index in source.points { groups[index] = source.group }
                 if let depthPoint = source.depthPoint { groups[depthPoint] = source.group }
-                let ink = Ink(source.color)
+                let ink = graphite?.accent(source) ?? Ink(source.color)
                 let glow: CGGradient?
                 if source.kind == .glow || source.kind == .flame {
                     let stops: [CGFloat] = family == .hive ? [0, 0.25, 0.6, 1] : [0, 0.38, 1]
@@ -1468,6 +1524,38 @@ private extension LiveHeroMeshPresentation {
                 else if source.face == -1 { foreground.append(index) }
                 else { byFace[source.face].append(index) }
             }
+            var helmet: [HelmetPart] = []
+            if usesGraphite {
+                let ports = builtFrames[0].sockets
+                for item in geometry.decals where item.group == .head {
+                    switch item.role {
+                    case .radarCursor:
+                        guard ports["radarLimitL"] != nil, ports["radarLimitR"] != nil else { return nil }
+                        let lights = geometry.decals.filter { $0.face == item.face && $0.role == .shellLight }
+                        helmet.append(.cursor(item.points + lights.flatMap(\.points)))
+                    case .visorShutter:
+                        let key = (item.phase ?? 0) > 0 ? "visorShutterTop" : "visorShutterBottom"
+                        guard ports["headOptic"] != nil, ports[key] != nil else { return nil }
+                        helmet.append(.shutter(item.points, socket: key))
+                    case .hackerBlade:
+                        guard let angle = item.phase, item.face >= 0 else { return nil }
+                        let side = angle > 0 ? "R" : "L"
+                        guard ports["hackerHinge" + side] != nil, ports["hackerWing" + side] != nil,
+                              ports["hackerHinge" + side + "Axis"] != nil else { return nil }
+                        // A receiver is a single prism. Its outside inlay names
+                        // the cap. The adjacent sides give both rings of vertices.
+                        let cap = Set(geometry.faces[item.face].indices)
+                        var indices = Set(item.points)
+                        for face in geometry.faces where face.group == .head && !cap.isDisjoint(with: face.indices) {
+                            indices.formUnion(face.indices)
+                        }
+                        helmet.append(.receiver(indices.sorted(), pivot: "hackerHinge" + side,
+                                                tip: "hackerWing" + side, angle: angle))
+                    default: break
+                    }
+                }
+            }
+            helmetParts = helmet
             faces = builtFaces
             decals = builtDecals
             faceDecals = byFace
@@ -1808,9 +1896,40 @@ private extension LiveHeroMeshPresentation {
                 rotate(animatedVertex(index), vertexGroups[index])
             }
 
+            var movingSockets: [String: Point3] = [:]
+            let opticalPulse = max(0, min(1, pose.helmetSignal))
+            for part in helmetParts {
+                switch part {
+                case .cursor(let indices):
+                    guard pose.radarSweep != 0, let l = idle.sockets["radarLimitL"],
+                          let r = idle.sockets["radarLimitR"] else { continue }
+                    // Measure the rail again after stride interpolation. On a
+                    // pitched head a fixed world-space vector leaves the glass.
+                    let rail = animatedSocket("radarLimitR", r) - animatedSocket("radarLimitL", l)
+                    let delta = rail * (0.5 * max(-1, min(1, pose.radarSweep)))
+                    for i in indices { world[i] = rotate(animatedVertex(i) + delta, .head) }
+                case .shutter(let indices, let key):
+                    guard opticalPulse > 0, let rest = idle.sockets[key],
+                          let center = idle.sockets["headOptic"] else { continue }
+                    let guide = animatedSocket(key, rest) - animatedSocket("headOptic", center)
+                    let delta = guide * (0.29 * opticalPulse)
+                    for i in indices { world[i] = rotate(animatedVertex(i) + delta, .head) }
+                    movingSockets[key] = rotate(animatedSocket(key, rest) + delta, .head)
+                case .receiver(let indices, let pin, let tip, let angle):
+                    guard opticalPulse > 0, let hinge = idle.sockets[pin], let rest = idle.sockets[tip] else { continue }
+                    let pivot = animatedSocket(pin, hinge)
+                    guard let end = idle.sockets[pin + "Axis"] else { continue }
+                    let axis = animatedSocket(pin + "Axis", end) - pivot
+                    guard axis != .zero else { continue }
+                    let turn = LiveMeshPieceAnimation.Transform(center: pivot, offset: .zero, axis: axis,
+                                                                angle: angle * opticalPulse)
+                    for i in indices { world[i] = rotate(turn.apply(animatedVertex(i)), .head) }
+                    movingSockets[tip] = rotate(turn.apply(animatedSocket(tip, rest)), .head)
+                }
+            }
+
             // Orient the solid links toward the projected trail. Rebuild the chain from the first
             // pin so the stretched ground projection cannot pull any hinge out of its socket.
-            var tailSockets: [String: Point3] = [:]
             if let first = tailLinks.first, !pose.mixedTailJoints.isEmpty {
                 let pin = legs.apply(first.pivot)
                 var cursor = SIMD2(pin.x, pin.y)
@@ -1822,7 +1941,7 @@ private extension LiveHeroMeshPresentation {
                                                                      axis: Point3(0, 0, 1), angle: direction - link.heading)
                     for vertex in link.vertices { world[vertex] = transform.apply(animatedVertex(vertex)) }
                     for key in link.sockets {
-                        if let rest = idle.sockets[key] { tailSockets[key] = transform.apply(animatedSocket(key, rest)) }
+                        if let rest = idle.sockets[key] { movingSockets[key] = transform.apply(animatedSocket(key, rest)) }
                     }
                     cursor += SIMD2(cos(direction), sin(direction)) * link.length
                 }
@@ -1841,7 +1960,7 @@ private extension LiveHeroMeshPresentation {
                 if rotor.kind == .rotary {
                     for key in [rotor.slot, rotor.slot + "Belt0", rotor.slot + "Belt1"] {
                         guard let rest = idle.sockets[key] else { continue }
-                        tailSockets[key] = rotate(spin.apply(animatedSocket(key, rest)), Group.socket(key))
+                        movingSockets[key] = rotate(spin.apply(animatedSocket(key, rest)), Group.socket(key))
                     }
                 }
             }
@@ -1955,7 +2074,7 @@ private extension LiveHeroMeshPresentation {
                 }
             }
             func port(_ name: String, _ rest: Point3) -> Point3 {
-                let anchor = tailSockets[name] ?? rotate(animatedSocket(name, rest), Group.socket(name))
+                let anchor = movingSockets[name] ?? rotate(animatedSocket(name, rest), Group.socket(name))
                 return (portTransforms[name]?.apply(anchor) ?? anchor) + Point3(0, 0, bob)
             }
             let sockets: [String: CGPoint]
@@ -2026,10 +2145,17 @@ private extension LiveHeroMeshPresentation {
                     && (recoil > 0.05 || !ventFaces.contains(index))
                 if visibleFace { visible.append(index) }
                 let lit = normal.x * light.x + normal.y * light.y + normal.z * light.z
-                let shade = Int((max(0, min(1, lit)) * 15).rounded())
+                // A soft skylight separates upper bevels as the rig turns.
+                let sky = usesGraphite ? max(0, normal.z) * 0.24 : 0
+                let shade = Int((max(0, min(1, lit + sky)) * 15).rounded())
                 let area = magnitude * 0.5 * facing * scale * scale
                 let sortDepth = depth / Double(face.indices.count) + (face.beltCover ? beltDepth : 0)
-                let edge = softensEdges ? 0.57 + 0.43 * max(0, min(1, area / 15)) : 1
+                // Fade the finest bevels first. A continuous weight avoids a
+                // flickering cutoff as a circular end cap turns edge-on.
+                let pixels = max(0, area)
+                let edge = usesGraphite
+                    ? 0.11 + 0.29 * min(1, pixels / 1.8) + 0.60 * min(1, pixels / 16)
+                    : 1
                 let ink = deposit < 1 ? min(1, deposit * 2.3) : 1
                 return ProjectedFrame.Face(normal: normal, visible: visibleFace, depth: sortDepth,
                                            shade: shade, edgeAlpha: edge * ink, opacity: opacity,
@@ -2057,7 +2183,8 @@ private extension LiveHeroMeshPresentation {
                 var alpha = intensity(index, decal.data.alpha, group: decal.data.group, \.alpha)
                 var radius = intensity(index, decal.data.radius, group: decal.data.group, \.radius)
                 switch decal.data.role {
-                case .shellLight:
+                case .shellLight, .visorLight:
+                    if decal.data.role == .visorLight { alpha = 0.79 * opticalPulse }
                     // The emitting strip is flush with the shell. At grazing
                     // angles a full-width additive stroke bleeds over its edge.
                     guard projected.indices.contains(decal.data.face) else {
@@ -2070,6 +2197,13 @@ private extension LiveHeroMeshPresentation {
                     let boost = max(0, min(1, pose.driveBoost))
                     alpha = min(1, alpha * (1 + boost * 0.6))
                     radius *= 1 + boost * 0.25
+                    if decal.data.group == .head && decal.data.role == .shellLight && opticalPulse > 0 {
+                        // Give the red lens its own light during the beam.
+                        alpha *= idle.sockets["eyeL"] == nil ? 1 + 1.1 * opticalPulse : 1 - 0.87 * opticalPulse
+                        radius *= 1 + 0.38 * opticalPulse
+                    }
+                case .visorFlash: alpha = opticalPulse
+                case .radarCursor, .visorShutter, .hackerBlade: break
                 case .reactor: alpha = pose.reactorOpacity ?? alpha
                 case .turret: radius = pose.turretRadius ?? radius
                 case .wardenLensLine: alpha = 0.5 + charge * 0.45
@@ -2168,6 +2302,66 @@ private extension LiveHeroMeshPresentation {
         }
     }
 
+    /// One finish for the whole fitted rig. Keep the artist's shadow mask
+    /// (bearings and recesses), never a donor part's hue. Resolve it once
+    /// when a mesh is built, before walking, aiming or swapping attachments.
+    private struct Graphite {
+        private let plate = Ink("#e2f2ff").color
+        private let joint = Ink("#afc6db").color
+        let fold = Ink("#aac3dc").color
+        let ramps: [[CGColor]]
+        private let shadow: [Bool]
+
+        init(_ source: [[String]]) {
+            let paint = [
+                "#101923", "#141e29", "#18222e", "#1c2734",
+                "#202b39", "#242f3e", "#273343", "#2b3848",
+                "#2f3c4d", "#334152", "#384657", "#3d4c5d",
+                "#425163", "#475769", "#4d5e70", "#546578"
+            ].map { Ink($0).color }
+            // All surfaces index the same paint. A lowered exposure keeps a
+            // socket legible even when the adjoining module faces the light.
+            let bearing = paint.indices.map { paint[max(0, $0 - 4)] }
+            let cavity = paint.indices.map { paint[max(0, $0 - 8)] }
+            let trim = paint.indices.map { paint[min(15, $0 + 1)] }
+            let optic = Array(repeating: Ink("#b8f4ff").color, count: 16)
+            var shaded = [Bool]()
+            ramps = source.map { ramp in
+                let tone = Ink(ramp[7])
+                let light = tone.red * 0.21 + tone.green * 0.72 + tone.blue * 0.07
+                shaded.append(light < 0.17)
+                if ramp[0] == ramp[15], max(tone.red, tone.green, tone.blue) > 0.85 { return optic }
+                if light < 0.09 { return cavity }
+                if light < 0.17 { return bearing }
+                return light > 0.40 ? trim : paint
+            }
+            shadow = shaded
+        }
+
+        func contour(_ material: Int) -> CGColor {
+            shadow[material] ? joint : plate
+        }
+
+        func accent(_ item: Geometry.Decal) -> Ink {
+            switch item.kind {
+            case .armorPanel, .flame:
+                return Ink(item.color)
+            case .inlay:
+                // The aperture and the lit lens are polygons on the same
+                // moving face. Keep their authored dark / cold-white contrast.
+                if item.group == .head { return Ink(item.color) }
+                return Ink(Ink(item.color).green < 0.45 ? "#141e29" : "#64778a")
+            case .line, .ring, .glow:
+                // Preserve ignition flashes and jets. The visor and reactor
+                // remain the two brightest landmarks in a resting pose.
+                if item.alpha == 0 { return Ink(item.color) }
+                if item.group == .head { return Ink("#9beaff") }
+                if item.role == .shellLight { return Ink("#88e2ff") }
+                return Ink("#5e92ab")
+            }
+        }
+    }
+
     struct Ink {
         let red: CGFloat
         let green: CGFloat
@@ -2254,6 +2448,14 @@ private extension LiveHeroMeshPresentation {
         let baySignals: [Signal]
         let barTint: Point3?
         let sockets: [String: CGPoint]
+
+        // A 45-degree bevel is a structural crease on a helmet, but usually
+        // just one side of a wheel or bearing on the rest of the model.
+        static func drawsCrease(lengthSquared: Double, cosine: Double, helmet: Bool) -> Bool {
+            if lengthSquared >= 64 { return cosine <= 0.988 }
+            if helmet { return lengthSquared >= 4 && cosine <= 0.935 }
+            return lengthSquared >= 5 && cosine <= 0.62
+        }
 
         var geometryBounds: CGRect? {
             bounds(for: visible)?.insetBy(dx: -2, dy: -2)
@@ -2534,7 +2736,11 @@ private extension LiveHeroMeshPresentation {
             let blueprint = depths != nil
             let weight = CGFloat(face.edgeAlpha * (face.casting ? 1 : face.opacity))
             context.setAlpha(weight)
-            context.setLineWidth(blueprint ? mesh.lineWidth * (1.01 + 0.34 * weight) : mesh.lineWidth)
+            let graphite = blueprint && mesh.usesGraphite
+            let helmet = graphite && part.group == .head
+            if helmet && !face.casting { context.setAlpha(max(weight, 0.70 * CGFloat(face.opacity))) }
+            let outer = helmet ? 0.63 + 0.49 * weight : graphite ? 0.68 + 0.67 * weight : 1.01 + 0.34 * weight
+            context.setLineWidth(blueprint ? mesh.lineWidth * outer : mesh.lineWidth)
             context.setStrokeColor(signal ?? part.contour)
             if part.edges.isEmpty {
                 path(part.indices, closed: true, in: context)
@@ -2550,10 +2756,11 @@ private extension LiveHeroMeshPresentation {
                 // Heavy outer stroke, finer folds. Suppress the individual
                 // sides of round joints and tiny bevels at battle scale.
                 if blueprint {
-                    context.setLineWidth(mesh.lineWidth * 0.86)
-                    context.setAlpha(weight * 0.68)
+                    let crease = helmet ? 0.33 + 0.17 * weight : graphite ? 0.61 + 0.25 * weight : 0.86
+                    context.setLineWidth(mesh.lineWidth * crease)
+                    context.setAlpha(weight * (helmet ? 0.61 : 0.68))
                 }
-                context.setStrokeColor(signal ?? (blueprint ? part.contour : part.crease))
+                context.setStrokeColor(signal ?? (blueprint && !graphite ? part.contour : part.crease))
                 context.beginPath()
                 for edge in part.edges where !edge.contourOnly && edge.neighbor >= 0 {
                     let neighbor = faces[edge.neighbor]
@@ -2566,8 +2773,7 @@ private extension LiveHeroMeshPresentation {
                         // not switch off when it turns towards the camera.
                         let dx = a.x - b.x, dy = a.y - b.y, dz = depths[edge.start] - depths[edge.end]
                         let length2 = dx * dx + dy * dy + dz * dz
-                        let major = length2 >= 64
-                        guard length2 >= 5, cosine <= (major ? 0.988 : 0.62) else { continue }
+                        guard Self.drawsCrease(lengthSquared: length2, cosine: cosine, helmet: helmet) else { continue }
                     } else if cosine > 0.58 { continue }
                     context.move(to: vertices[edge.start])
                     context.addLine(to: vertices[edge.end])
@@ -2603,7 +2809,7 @@ private extension LiveHeroMeshPresentation {
                 guard let gradient = decal.glow, accent.radius > 0 else { return }
                 let center = vertices[placement.points[0]]
                 context.saveGState()
-                if depths != nil, placement.role == .shellLight, placement.face >= 0 {
+                if depths != nil, placement.role == .shellLight || placement.role == .visorLight, placement.face >= 0 {
                     path(mesh.faces[placement.face].indices, closed: true, in: context)
                     context.clip()
                 }

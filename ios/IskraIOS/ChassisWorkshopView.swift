@@ -25,8 +25,50 @@ enum ChassisArt {
         return "chassis-part-\(robot.rawValue)-\(module.part.rawValue)-\(module.rank)\(branch)-\(heading)\(lift)\(pose)"
     }
 
+    // The rotating evolution cards use the same donor, projection, edge hierarchy
+    // and occlusion as the hero. Cache only the small, finished portraits here.
+    private static let helmetImages: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 64
+        cache.totalCostLimit = 5 * 1024 * 1024
+        return cache
+    }()
+
+    static func helmetFrame(donor: String, heading: Int,
+                            sample: WorkshopModuleSample? = nil, rank: Int = 0) -> LiveHeroMeshPresentation.HelmetPortrait? {
+        typealias Hero = LiveHeroMeshPresentation
+        let angle = Double(heading) * .pi / 4
+        var pose = Hero.Pose(torsoHeading: angle, legsHeading: angle,
+                             headHeading: angle + (sample?.scanAngle(rank: rank) ?? 0),
+                             stridePhase: 0, strideWeight: 0, recoil: 0, blueprint: true)
+        sample?.applyHelmet(to: &pose)
+        return Hero.helmetPortrait(donor, pose: pose)
+    }
+
+    static func helmetImage(robot: RobotID, module: ChassisModule, heading: Int) -> UIImage? {
+        let donor = LiveMixedHeroFit.helmet(robot: robot, module: module)
+        let view = ((heading % 8) + 8) % 8
+        let key = "\(donor)-\(view)" as NSString
+        if let hit = helmetImages.object(forKey: key) { return hit }
+        guard let frame = helmetFrame(donor: donor, heading: view) else { return nil }
+        let bounds = frame.bounds
+        let scale = 192 / max(bounds.width, bounds.height)
+        let size = CGSize(width: ceil(bounds.width * scale), height: ceil(bounds.height * scale))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { renderer in
+            let context = renderer.cgContext
+            context.translateBy(x: size.width / 2, y: size.height / 2)
+            context.scaleBy(x: scale, y: -scale)
+            context.translateBy(x: -bounds.midX, y: -bounds.midY)
+            frame.draw(context)
+        }
+        helmetImages.setObject(image, forKey: key, cost: Int(size.width * size.height) * 4)
+        return image
+    }
+
     static func partImage(_ module: ChassisModule, heading: Int = 7) -> UIImage? {
-        partImage(named: partKey(robot: .iskra, module: module, heading: heading), module: module)
+        partImage(robot: .iskra, module: module, heading: heading)
     }
 
     static func donorRobot(for robot: RobotID) -> RobotID {
@@ -43,7 +85,8 @@ enum ChassisArt {
     }
 
     static func partImage(robot: RobotID, module: ChassisModule, heading: Int = 7) -> UIImage? {
-        partImage(named: previewPartKey(robot: robot, module: module, heading: heading), module: module, robot: robot)
+        if module.part == .head, let image = helmetImage(robot: robot, module: module, heading: heading) { return image }
+        return partImage(named: previewPartKey(robot: robot, module: module, heading: heading), module: module, robot: robot)
     }
 
     static func partImage(named key: String, module: ChassisModule, robot: RobotID = .iskra) -> UIImage? {
@@ -60,7 +103,11 @@ enum ChassisArt {
     }
 
     static func canPreview(robot: RobotID, module: ChassisModule) -> Bool {
-        [7, 3].allSatisfy { BattleChassisPresentation.frame(named: previewPartKey(robot: robot, module: module, heading: $0)) != nil }
+        if module.part == .head {
+            let donor = LiveMixedHeroFit.helmet(robot: robot, module: module)
+            return LiveHeroMeshPresentation.hasHelmet(donor)
+        }
+        return [7, 3].allSatisfy { BattleChassisPresentation.frame(named: previewPartKey(robot: robot, module: module, heading: $0)) != nil }
     }
 
     static func mountSocket(in image: String, slot: MountSlot) -> CGPoint? {
@@ -113,6 +160,8 @@ struct ChassisWorkshopModel: View {
 
     private var headDemo: WorkshopModuleSample.Subject? {
         guard page == .parts || page == .part(.head) else { return nil }
+        if build.hasBranch(.head, .a) { return .tactical }
+        if build.hasBranch(.head, .c) { return .visor }
         if build.hasBranch(.head, .b) { return .radar(pulses: build.parameters(for: .radarPulse) != nil) }
         if build.hasBranch(.head, .e) { return .hacker }
         return nil
@@ -132,17 +181,12 @@ struct ChassisWorkshopModel: View {
         switch page {
         case .parts, .forms: nil
         case .part(let part):
-            if part == .head, let key = headArtKey(heading: heading) {
-                HeadRigArt.image(named: key, finish: build[.head].finish)
+            if part == .head {
+                ChassisArt.partImage(robot: robot, module: build[.head], heading: heading)
             } else {
                 ChassisArt.partImage(named: partKey(part, heading: heading, sample: sample), module: build[part], robot: robot)
             }
         }
-    }
-
-    private func headArtKey(heading: Int) -> String? {
-        HeadRigArt.key(partKey(.head, heading: heading), module: build[.head],
-                       time: playingHead ? previewTime : nil, pulseAge: playingHead ? previewTime : nil)
     }
 
     private func partKey(_ part: ChassisPart, heading: Int, sample: Int? = nil) -> String {
@@ -175,7 +219,7 @@ struct ChassisWorkshopModel: View {
     }
 
     private var fittingPart: ChassisPart? {
-        guard case .part(let part) = page, part == .core || part == .arms else { return nil }
+        guard case .part(let part) = page, part == .core || part == .arms || part == .head else { return nil }
         return part
     }
 
@@ -199,7 +243,7 @@ struct ChassisWorkshopModel: View {
                                             moduleSample: moduleSample) { size, projection in
                         if page == .parts && !dynamicTypeSize.isAccessibilitySize {
                             modelSockets(in: size, projection: projection)
-                        } else if let fittingPart {
+                        } else if let fittingPart, fittingPart != .head {
                             fittingOverlay(part: fittingPart, projection: projection)
                         }
                     }
@@ -209,6 +253,7 @@ struct ChassisWorkshopModel: View {
                     BlueprintGrid()
                     if let current {
                         render(current, in: proxy.size, with: walkFrames)
+                            .accessibilityElement(children: .ignore)
                             .accessibilityLabel(label)
                             .accessibilityIdentifier("isolatedChassisPart")
                     } else {
@@ -244,12 +289,6 @@ struct ChassisWorkshopModel: View {
                             .buttonStyle(IconAction())
                             .accessibilityLabel(reduceMotion ? "Показать позу движения" : "Показать цикл движения")
                             .accessibilityIdentifier("chassisCycle")
-                    }
-                    if headDemo == nil, page == .part(.head), build[.head].rank >= ChassisBuild.branchRank,
-                       headArtKey(heading: heading) != nil {
-                        Button { playMotion(head: true) } label: { Image(systemName: "antenna.radiowaves.left.and.right") }
-                            .buttonStyle(IconAction())
-                            .accessibilityLabel("Показать работу головы")
                     }
                     if canRotate {
                         Button { reverse.toggle() } label: { Image(systemName: "arrow.clockwise") }
@@ -295,7 +334,6 @@ struct ChassisWorkshopModel: View {
 
     private var showsAssembly: Bool {
         if fittingPart != nil { return !showsIsolatedPart }
-        if page == .part(.head) && headDemo != nil { return true }
         if page == .part(.legs) && usesSpider { return true }
         if page == .part(.legs) {
             return previewsReplacement || LiveMixedHeroFit.match(robot: robot, chassis: build, loadout: loadout) != nil
@@ -326,15 +364,21 @@ struct ChassisWorkshopModel: View {
 
     private func render(_ image: UIImage, in size: CGSize, with walkFrames: [ArmoryFrame]) -> some View {
         Group {
-            if page == .part(.head), let key = headArtKey(heading: heading),
-               let frame = HeadRigArt.frame(named: key),
-               let area = HeadRigArt.fittingBounds(for: imageID) {
-                let scale = min(size.width * 0.79 / area.width, size.height * 0.76 / area.height)
-                Image(uiImage: image)
-                    .resizable()
-                    .frame(width: frame.width * scale, height: frame.height * scale)
-                    .offset(x: (frame.bounds.midX - area.midX) * scale,
-                            y: size.height * 0.05 - (frame.bounds.midY - area.midY) * scale)
+            if page == .part(.head),
+               let frame = ChassisArt.helmetFrame(donor: LiveMixedHeroFit.helmet(robot: robot, module: build[.head]),
+                                                  heading: heading, sample: moduleSample, rank: build[.head].rank) {
+                // Vector edges stay sharp at full device resolution. Keep a
+                // fixed scale through the scan instead of zooming on every turn.
+                Canvas { context, canvas in
+                    let unit = frame.unit, bounds = frame.bounds
+                    let scale = min(canvas.width * 0.75 / (20 * unit), canvas.height * 0.78 / (16 * unit))
+                    context.withCGContext { cg in
+                        cg.translateBy(x: canvas.width / 2, y: canvas.height * 0.52)
+                        cg.scaleBy(x: scale, y: -scale)
+                        cg.translateBy(x: -bounds.midX, y: -bounds.midY)
+                        frame.draw(cg)
+                    }
+                }
             } else if !walkFrames.isEmpty, let idle = ChassisArt.frame(named: imageID) {
                 let area = walkFrames.reduce(idle.bounds) { $0.union($1.bounds) }
                 let frame = motionPose?.legFrame.flatMap { index in

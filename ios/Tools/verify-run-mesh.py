@@ -39,6 +39,8 @@ def portable_renderer():
         (TOOLS / "VerifyRunMesh" / "Graphics.swift").read_text(),
         spider[spider.index("struct ArticulatedLinkBasis {"):],
         section(assembly, "enum HeroAttachmentMotion {", "@MainActor"),
+        section((APP / "ArmoryRigModel.swift").read_text(),
+                "struct WorkshopModuleSample:", "struct WorkshopAssemblyProjection:"),
         "enum BattleArmoryPresentation {",
         section(battle, "    static func requiredLiveSockets(", "    @discardableResult"),
         "}",

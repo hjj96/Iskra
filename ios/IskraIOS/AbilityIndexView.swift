@@ -277,7 +277,14 @@ private enum AbilityIndexPortrait {
         case .branch(let part, let branch, let rank):
             let heading = part == .back ? 3 : 7
             let key = "chassis-part-iskra-\(part.rawValue)-\(rank)\(branch.rawValue)-\(heading)"
-            if part == .head, part.chassisDefinition.branch(branch)?.isActive == true {
+            if part == .head {
+                let variant = entry.rarity.flatMap { rarity in
+                    part.chassisDefinition.branch(branch)?.variants.first { $0.rarity == rarity }?.id
+                }
+                if let module = ChassisModule(part: .head, rank: rank, branch: branch, variant: variant),
+                   let portrait = ChassisArt.helmetImage(robot: .iskra, module: module, heading: heading) {
+                    return portrait
+                }
                 let edition = entry.rarity.flatMap { HeadRigArt.image(named: key + "~\($0.rawValue)") }
                 if let portrait = edition ?? HeadRigArt.image(named: key) { return portrait }
             }

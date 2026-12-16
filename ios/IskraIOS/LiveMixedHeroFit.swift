@@ -108,7 +108,9 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
         for part in [ChassisPart.core, .legs, .back, .head] {
             let item = chassis[part]
             guard item.rank > 0 || (part == .core && shell(item) != nil) else { continue }
-            parts["part_" + part.rawValue] = "run-\(part.rawValue)-" + casting(robot, item)
+            parts["part_" + part.rawValue] = part == .head
+                ? helmet(robot: robot, module: item)
+                : "run-\(part.rawValue)-" + casting(robot, item)
         }
         let appearance = chassis.resolvedFormAppearance
         if visibleForm.rawValue >= ChassisForm.assault.rawValue {
@@ -138,6 +140,16 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
             }
         }
         return Self(baseModel: "run-base-" + robot.rawValue, replacements: parts, scale: scale, restLift: restLift)
+    }
+
+    /// Workshop castings keep the heavy, swept and induction profiles when
+    /// any other module changes. Variant receivers use their own run donors.
+    static func helmet(robot: RobotID, module: ChassisModule) -> String {
+        if let branch = module.branch, module.variant == nil,
+           [.a, .b, .c, .e].contains(branch), templates.contains(where: { $0.blueprint.robot == robot }) {
+            return "head-\(robot.rawValue)-\(branch.rawValue)-\(module.rank)"
+        }
+        return "run-head-" + casting(robot, module)
     }
 
     private static func payload(_ item: EquippedWeapon?) -> String {

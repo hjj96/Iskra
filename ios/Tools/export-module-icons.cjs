@@ -11,6 +11,28 @@ function renderCards() {
   const pitch = VIEW_PITCH.front, sin = Math.sin(pitch), cos = Math.cos(pitch);
   const icons = {};
 
+  // Static HUD and preset thumbnails mirror the neutral iOS graphite ramp.
+  // This is applied only to the throwaway icon mesh, never to the web game.
+  const steel = ['#101923','#141e29','#18222e','#1c2734','#202b39','#242f3e','#273343','#2b3848',
+    '#2f3c4d','#334152','#384657','#3d4c5d','#425163','#475769','#4d5e70','#546578'];
+  const shades = bias => steel.map((_,i) => steel[Math.max(0, Math.min(15, i+bias))]);
+  const socket = shades(-4), recess = shades(-8), edge = shades(1), light = steel.map(() => '#b8f4ff');
+  function graphite(mesh, pal) {
+    for (const f of mesh.F) {
+      const ramp = f.modulePaint?.steps || (f.g === 'head' && HEAD_GRAPHITE_STEPS[f.tone]) || pal.FS[f.tone] || pal.FS.m;
+      const rgb = ramp[7].startsWith('#') ? hexToRgb(ramp[7]) : ramp[7].match(/[0-9.]+/g).map(Number);
+      const luma = (rgb[0]*.21 + rgb[1]*.72 + rgb[2]*.07) / 255;
+      const hot = ramp[0] === ramp[15] && Math.max(...rgb.slice(0,3)) > 216;
+      const steps = hot ? light : luma < .09 ? recess : luma < .17 ? socket : luma > .40 ? edge : steel;
+      f.modulePaint = { steps };
+      f.ink = { contour: luma < .17 ? '#afc6db' : '#e2f2ff', crease: 'rgba(170,195,220,0.64)' };
+      if (f.signalColor) f.signalColor = '#b8f4ff';
+      for (const d of f.dec || []) {
+        if (d.k === 'glow' || d.k === 'line') d.col = f.g === 'head' ? '#9beaff' : '#88e2ff';
+      }
+    }
+  }
+
   function portrait(key, build, heading, part) {
     const robot = ROBOTS.find(item => item.id === build.base);
     const form = formFor(Object.values(build.parts).reduce((sum, item) => sum + item.rank, 0));
@@ -23,6 +45,7 @@ function renderCards() {
     });
     const pose = robotPose(look, .96, { static: true, aim: heading, hd: heading, mounts });
     const mesh = buildRobot(look, pose);
+    graphite(mesh, look.pal);
     // The rear weapon carrier belongs to the opposite rail on the torso.
     // An isolated generator would otherwise show a floating block beside it.
     if (part === 'back') for (const primitive of mesh.prims) {
