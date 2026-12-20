@@ -49,26 +49,95 @@
 
   const deck = {
     deck(m, half, pad, roof, depth, variant, reveal) {
-      // The entire lower ledge clears the largest rotating shoulder. The
-      // deck belongs to the torso, even if the arm and rack are both traded.
-      const tank = roof > 36;
+      // The centre of the landing is invariant. Outside the axle the load
+      // paths are different: a low skid, a swept vane, a box girder or a
+      // deep shoulder guard. This identity remains visible from behind.
+      const style=m.saddle || 'box', k=Math.max(0,(m.fittedRank||0)-3);
+      const tank = style==='A';
       const start = Math.min(half-.30, pad-3.18);
       const top = roof+.78;
-      const reach = tank ? 3.65 : Math.min(2.94,Math.max(1.94,half-pad+8.08));
-      const front = tank ? 5.34 : Math.min(5.18,depth+1.12);
-      const rear = tank ? -4.36 : -3.87;
+      // [length of landing, fore, aft, cantilever, tip scale, sweep, drop]
+      const seats = {
+        box:[2.04,5.25,-3.93,1.53,.61,-.18,.41],
+        wide:[2.13,7.24,-6.56,.86,.75,.22,.71],
+        oct:[2.05,4.22,m.inductors ? -11.88 : -5.82,1.25,.84,-.16,.52],
+        slim:[1.17,4.51,-4.99,6.58,.20,-6.08,.69],
+        grill:[3.62,8.48,-6.15,1.27,.91,1.32,.37],
+        sleek:[1.47,5.12,-4.70,6.35,.49,2.4,1.46],
+        A:[2.64,6.83,-5.76,4.11+.42*k,.84,.57,1.36],
+        B:[1.34,5.63,-6.14,5.64+1.28*k,.22,-7.16,.65],
+        C:[2.14,7.88,-4.53,1.21,.88,.62,.34],
+        D:[3.39,8.05,-6.33,3.29,.89,1.52,.62],
+        E:[1.14,4.66,-3.96,1.94,.39,3.45,.88],
+      };
+      const [reach,front,rear,span,tip,sweep,drop]=seats[style];
       // The inclined underside is tangent to the clearance circle around
       // the disk. Its centre sits 1.15 forward of the rack axis.
-      const underside = y => (tank ? 34.18 : 33.94)-.18*(y-1.15);
+      const underside = y => (tank ? 34.18 : 33.98)-.08*(y-1.15);
+      // Even at the swept tip the guard must clear every shoulder bearing.
+      const limit = (top-34.072)*(1-tip)+.08*sweep+.045+(tank ? .20*tip : 0);
       const profile = [
         [rear+.67,top],[front-1.44,top],[front,top-1.44],
-        [front,underside(front)+.48],[front-.61,underside(front-.61)],
+        [front,underside(front)+.24],[front-.61,underside(front-.61)],
         [rear+.46,underside(rear+.46)],[rear,underside(rear)+.25],[rear,top-.36],
       ];
-      const section = (x,k,height) => profile.map(([y,z]) => [x,y*k,height+(z-top)*k]);
+      const section = (x,r,height,dy=0) => profile.map(([y,z]) => [x,y*r+dy,height+(z-top)*r]);
       const root = Math.min(start-1.65,half*.74);
-      const hood = loft(m,[section(root,.73,32.96), section(start,1,top),
-        section(pad+reach-1,1,top), section(pad+reach,.63,top-.43)],'m');
+      const hood = loft(m,[section(root,.69,32.91), section(start,1,top),
+        section(pad+reach,1,top), section(pad+reach+span,tip,top-Math.min(drop,limit),sweep)],'m');
+      // Keep the receiver outlined, with a single wide, light-catching edge.
+      for (const f of [hood[12],hood[13],hood[20],hood[21]]) f.tone='d';
+      if (tank) {
+        const joint=pad+reach+span, tip=joint+2.6;
+        // Beyond the swept shoulder, the return slopes below the disk.
+        // Its inner wall begins outside the heavy arm's entire reach in X.
+        m.prism([[joint-.32,top-1.42],[joint-.32,top-3.20],[tip-.6,top-6.82],
+                 [tip,top-6.44],[tip-.53,top-4.05]],-2.9,4.78,'y','m');
+      }
+      if (m.inductors) {
+        // Two rear electrodes. Their front wall stays behind the swept
+        // volume of every rotating shoulder weapon, leaving the sockets free.
+        const level=m.fittedRank, x=pad-.43, y=-9.52;
+        const height=top+9.3+level*1.25;
+        const ring=(w,d,z)=>workshopArmSection(w,d,.53).map(([a,b])=>[x+a,y+b,z]);
+        loft(m,[ring(2.21,1.85,top-.62),ring(2.21,1.85,top+1.11),
+                ring(1.87,1.69,top+1.72)],'d');
+        // One telescoping contact on each side. The bottom .68 units stay
+        // inside the fixed insulator even at full extension (1.72).
+        const first=m.prims.length;
+        loft(m,[ring(1.68,1.44,top-.68),ring(1.68,1.44,height-.79),
+                ring(1.16,.96,height)],'m');
+        for (let i=first;i<m.prims.length;i++) m.prims[i].motor='reactorPosts';
+      }
+      if (style==='wide') {
+        // The outer end turns down beyond the swept shoulder bearing.
+        // Cut the corners of a single end casting, not a row of plates.
+        const x=pad+reach+.56;
+        const cheek=(i,r,z)=>[[-5.34,2.89],[4.72,2.89],[6.88,.69],[6.88,-1.63],
+                              [4.24,-3.96],[-5.1,-3.96],[-6.43,-2.14],[-6.43,1.62]]
+                        .map(([u,v])=>[x+i,u*r,top+z+v*r]);
+        loft(m,[cheek(-.89,.72,-2.64),cheek(.36,1,-2.89),cheek(4.27,1,-2.89),
+                cheek(6.09,.65,-3.64)],'m');
+      }
+      if (style==='sleek') {
+        // The underside is one folded return. Join both ends to the
+        // landing, keeping the triangular cut-through clear of the bearing.
+        const e=pad+reach+span;
+        const section=(x,y,z,halfHeight)=>workshopArmSection(1.72,halfHeight,.49)
+          .map(([u,v])=>[x,y+u,top+z+v]);
+        loft(m,[section(pad+reach-.52,1.9,-1.62,1.19),
+                section(pad+reach+1.85,1.91,-6.27,1.27),
+                section(pad+reach+2.72,1.98,-6.27,1.27),
+                section(e-.27,2.38,-1.92,.88)],'m');
+      }
+      if (style==='D') {
+        // A short weight hangs from the outer edge, well beyond the disk.
+        const end=pad+reach+span, z=top-2.91, tail=5.28+.32*k;
+        const stop=(x,h)=>[[-tail+.76,2.71],[tail-.51,2.71],[tail+1.35,.61],
+          [tail+1.35,-1.58],[tail+.18,-2.71],[-tail+.41,-2.71],
+          [-tail,-1.88],[-tail,1.88]].map(([u,v])=>[x,u*h,z+v*h]);
+        loft(m,[stop(end-.48,.84),stop(end+.18,1),stop(end+1.91,1),stop(end+2.71,.68)],'m');
+      }
       // Keep the fitted inlay coplanar with the flat landing on each side.
       if (m.fittedShell) insetArmorPanel(m,hood[10],.82);
       if (variant) paintModuleRarity(m,hood[11],variant,[pad-.91,front-.72,top-.72],
@@ -97,32 +166,116 @@
     m.pop();
   }
 
-  // The secondary arms share the same kind of polygonal knuckle and
-  // tapered forearm. Keep the two elbow angles independent of wrist aim.
-  function extra(m, {shoulder, elbow, wrist, yaw, tilt, bearing, pitch, upper, lower, variant}) {
-    function knuckle(p,r,h) {
-      m.push(); m.t(...p);
+  // Secondary limbs use the same two nine-unit links and tool axis as
+  // a primary arm. The vertical gap lets the three rows read in silhouette.
+  // Bake each hinge separately for the native opening, fan and recoil.
+  workshopAuxArms = (m,ly,ps,rank,variant) => {
+    const reach=9;
+    const advance=(p,turn,pitch)=>[
+      p[0]+reach*Math.cos(turn)*Math.cos(pitch),
+      p[1]+reach*Math.sin(turn)*Math.cos(pitch),
+      p[2]+reach*Math.sin(pitch),
+    ];
+    const knuckle=(p,r,h)=>{
+      m.push();m.t(...p);m.rz(Math.PI/8);
       const disk=m.cyl(r,r,-h,h,8,'d');
       disk.cap0.tone=disk.cap1.tone='m';
       m.pop();
-    }
-    function segment(p,turn,slope,rings) {
-      m.push(); m.t(...p); m.rz(turn); m.ry(-slope);
-      const faces=loft(m,rings.map(([x,w,h]) =>
-        workshopArmSection(w,h,.57).map(([y,z])=>[x,y,z])),'m');
-      if (p===elbow && variant) {
-        const [x0,,z0]=rings[0], [x1,,z1]=rings[1];
-        paintModuleRarity(m,faces[6],variant,[(x1+x0)/2,0,(z1+z0)/2],
-          [(x1-x0)*.39,0,(z1-z0)*.39],[0,.86,0]);
+    };
+    const cast=(p,yaw,tilt,lower)=>{
+      m.push();m.t(...p);m.rz(yaw);m.ry(-tilt);
+      const rings=lower
+        ? [[1.14,1.87,1.65],[3.18,2.77,2.33],[6.62,2.77,2.33],[7.81,2.15,1.87]]
+        : [[1.33,2.22,1.98],[3.12,2.42,2.06],[7.74,1.97,1.69]];
+      const panels=loft(m,rings.map(([x,w,h])=>
+        workshopArmSection(w,h,.79).map(([y,z])=>[x,y,z])),'m');
+      if (lower && variant) paintModuleRarity(m,panels[14],variant,[4.9,0,2.33],[1.37,0,0],[0,1.12,0]);
+      m.pop();
+    };
+    const receiver=(p,twin,i)=>{
+      m.push();m.t(...p);
+      // A twin is one rigid feed block. Both bores point down the same
+      // barrel axis. No gun hangs from the side of another gun.
+      const w=twin?3.60:2.67;
+      m.prism(workshopArmSection(w,2.14,.66),-.59,3.38,'y','m');
+      for (const sign of twin?[-1,1]:[0]) {
+        const port=sign>0 ? i+4 : i;
+        const radius=twin?1.56:2.07;
+        const muzzle=rank===3?10.43:rank===4?10.84:11.35;
+        m.push();m.t(sign*1.72,0,0);
+        m.barrel(radius*.89,radius*.81,3.28,muzzle-1.11,8,'d');
+        m.barrel(radius,radius,muzzle-1.25,muzzle,8,'m');
+        const bore=m.barrel(radius*.61,radius*.61,muzzle-.13,muzzle+.046,8,'d');
+        m.anchor('mg'+port,0,muzzle+.06,0,0,1,0,bore.cap1);
+        m.pop();
       }
       m.pop();
+    };
+    for(let row=0; row<(rank===3?1:2); row++) for(const side of [-1,1]) {
+      m.side=side;
+      const index=row*2+Number(side<0);
+      const cycle=ps.static?0:Math.sin(ps.wp+side*.8+row*2.3)*ps.mv;
+      const root=[ly.tw*.62,-3.37,row?19.51:30.38];
+      const four=rank===3;
+      const shoulder=four ? [ly.tw+4.49,-10.52,29.8] :
+        row ? [ly.tw+2.7,-8.96,20.21] : [ly.tw+5.34,-11.72,32.36];
+      const yaw=four?.18:row?.29:.12, tilt=(four?-.35:row?-.56:.90)+cycle*.069;
+      const bearing=four?1.34:row?1.07:.96,pitch=(four?-.60:row?-.10:.41)-cycle*.047;
+      const elbow=advance(shoulder,yaw,tilt),wrist=advance(elbow,bearing,pitch);
+      m.push();m.sc(side,1,1);
+      const joint=(name,p,draw)=>{
+        m.mark(name+index,...p);
+        const first=m.prims.length;
+        draw();
+        for(let i=first;i<m.prims.length;i++) {
+          const solid=m.prims[i];
+          solid.auxArm=true;
+          solid.auxPivot=index;
+          solid.auxJoint=name+index;
+        }
+      };
+      const brace=row ? shoulder : [ly.tw-1.6,shoulder[1],shoulder[2]];
+      m.strut(root,brace,2.47,2.19,8,'d');
+      m.prims[m.prims.length-1].auxArm=true;
+      if(!row){
+        // This straight sleeve alone may change length. Its inner cap is
+        // fixed to the backplate, even beside the widest six-rocket rack.
+        m.strut(brace,shoulder,2.11,2.11,8,'m');
+        const sleeve=m.prims[m.prims.length-1];
+        sleeve.auxArm=true;
+        sleeve.auxPivot=index;
+        sleeve.auxJoint='auxRail'+index;
+      }
+      joint('auxShoulder',shoulder,()=>{
+        knuckle(shoulder,2.96,2.01);
+        cast(shoulder,yaw,tilt,false);
+      });
+      joint('auxElbow',elbow,()=>{
+        knuckle(elbow,2.49,2.06);
+        cast(elbow,bearing,pitch,true);
+      });
+      joint('auxWrist',wrist,()=>{
+        knuckle(wrist,2.22,1.91);
+        receiver(wrist,rank===5&&!row,index);
+      });
+      m.pop();
     }
-    segment(shoulder,yaw,tilt,[[1.40,1.78,1.38],[upper[0]-1.12,1.38,1.17]]);
-    segment(elbow,bearing,pitch,[[1.10,1.42,1.22],[lower[0]-1,1.94,1.55]]);
-    knuckle(shoulder,2.24,1.61);
-    knuckle(elbow,1.94,1.62);
-    knuckle(wrist,1.67,1.52);
-  }
+    m.side=0;
+  };
+
+  // The only long arms belong to the arms module. This profile is a
+  // compact two-part brace around the turbine, even at its final stage.
+  workshopCarousel = (m,ly,stage,reverse,pose) => {
+    const half=ly.tw*.75;
+    workshopMirrored(m,()=>{
+      m.t(half-.41,-3.26,16.91);
+      const edge=stage*.54;
+      const foot=(reverse?-.93:1.15)*edge;
+      const plate=[[-3.13,2.18],[1.69,2.18],[2.98,.92],[2.19+foot,-1.69],
+                   [-2.59+foot,-1.69],[-3.13,.37]];
+      m.prism(plate,-1.59,1.14+edge,'x','m');
+    });
+  };
 
   // The cut of the casting identifies the starting chassis. Ranks change
   // the primary outline, without stacking separate plates on the wrist.
@@ -133,11 +286,12 @@
     const cuff = [end,w*.88,d*.89,.70];
     switch (robot) {
     case 'goliath': {
-      const row = [-2.98,w,d,.49];
-      const rings = [start,row,[-7.07,w,d,.49]];
-      if (tier===1) row[0] = -2.65;
-      if (tier===2) rings[2] = [-6.68,w,d*1.26,.53];
-      link(m,[...rings,cuff]);
+      // Grow outwards. The inward rail, elbow and wrist remain on their
+      // original axes even when the new casting is fitted on another core.
+      const offset=1.27+.11*tier, extra=side*offset;
+      const row=[tier===1?-2.63:-2.91,w+offset,d*1.31,1.53,extra];
+      const shield=[tier===2?-6.84:-7.19,w+offset*.77,d*1.32,1.32,extra*.77];
+      link(m,[start,row,shield,cuff]);
       break;
     }
     case 'pepel': {
@@ -259,15 +413,7 @@
     const elbow = heavy ? 2.84 : (2.19+tier*.16)*scale;
 
     return {
-      width,depth,upperWidth,offset,extra,shove,
-      levels(half) {
-        return [
-          {root:[half*.68,-3.3,30.6],shoulder:[half+2.56,-8.40,32.28],
-           upper:[7.35,-.32,.69],lower:[7.08,.42,.18]},
-          {root:[half*.64,-2.8,18.86],shoulder:[half+2.28,-7.80,21.10],
-           upper:[7.46,.01,-.33],lower:[6.75,.59,-.02]},
-        ];
-      },
+      width,depth,upperWidth,offset,shove,
       axle(m) {
         m.cyl(heavy ? 2.53 : 2.08,heavy ? 2.53 : 2.08,0,offset+1.4,8,'d');
       },
@@ -321,13 +467,176 @@
           m.push();
           workshopClaws(m,rank,Math.min(1,(ps.kick || 0)*2.8));
           m.pop();
+        } else if (heavy || family==='E'){
+          // One closed gauntlet on the wrist axis. The protruding two
+          // knuckles stop behind a deployed push plate.
+          const w=heavy ? 3.26+Math.max(0,rank-3)*.52 : 3.06+Math.max(0,rank-3)*.43;
+          const d=heavy?2.83:2.31;
+          link(m,[[-8.37,w*.74,d*.77,.68],[-9.64,w,d,1.08],
+                  [-12.66,w,d,1.08],[-13.55,w*.81,d*.82,.67]]);
+          const cap=workshopArmSection(w*.72,d*.69,.51);
+          m.prism(cap,-14.24,-13.52,'z','d');
+          for(const s of [-1,1]){
+            const finger=workshopArmSection(w*.30,d*.52,.31).map(([x,y])=>[x+s*w*.345,y]);
+            m.prism(finger,-15.08,-14.11,'z','m');
+          }
         } else {
-          const w=heavy ? 2.64 : (2.04+.13*tier)*scale;
+          const w=(2.04+.13*tier)*scale;
           link(m,[[-8.84,w*.86,1.42,.51],[-11.02,w,1.78,.61],[-11.80,w*.78,1.27,.42]]);
         }
       },
     };
   }
+  // The drive and the torso share one yaw bearing. Retain the mounting
+  // height on every carrier so a drive swap cannot move a shoulder socket.
+  function pelvis(m, walking) {
+    m.mark('legs', 0, 2, 8);
+    m.mark('pelvis', 0, 0, 14.8);
+    if (walking) {
+      // A low tapered bridge leaves room for both thigh swings. The dark
+      // axle ends inside each hip bearing, never on a visible end face.
+      link(m, [[12.08,3.98,2.95,1.02],[13.62,5.04,3.70,1.12],[14.54,5.04,3.70,1.12]]);
+      m.push();
+      m.t(0,0,13.95);
+      m.ry(Math.PI/2);
+      m.cyl(1.09,1.09,-5.22,5.22,8,'d');
+      m.pop();
+    } else {
+      link(m, [[12.34,4.22,3.65,1.25],[13.58,4.72,4.22,1.44],[14.42,4.72,4.22,1.44]]);
+    }
+    m.cyl(3.75,3.75,14.32,15.46,10,'d');
+  }
+
+  function feet(m,L,ly,ps,rank,interrupt) {
+    const wide = L.robot === 'goliath', agile = L.robot === 'osa' || L.robot === 'omega';
+    const build = Math.sqrt(styleOf(L).legs);
+    const upper = 6.72, lower = 6.62;
+    const hipHeight = 13.95;
+    const ankleHeight = 1.90;
+    const width = (2.03 + rank*.18)*build;
+    const bootWidth = (2.48 + rank*.23)*build;
+    const rear = L.robot === 'pepel' ? -3.65 : -2.6;
+    const nose = (agile ? 4.84 : wide ? 5.84 : 5.33) + rank*.72;
+    const age = ps.t - L.interruptFiredAt;
+    const strike = interrupt && !ps.static && age >= 0 && age < .42
+      ? ease.outCubic(seg(age,0,.068))*(1-ease.inOutCubic(seg(age,.112,.42))) : 0;
+    for (const side of [-1,1]) {
+      const suffix = side > 0 ? 'R':'L';
+      const phase = (ps.wp || 0) + (side < 0 ? Math.PI : 0);
+      const weight = ps.mv || 0;
+      // The trailing foot lifts forward. The planted foot stays level at
+      // z=0 throughout stance, even when the carrier rises on the stride.
+      const rise = Math.max(0,Math.sin(phase));
+      const y = ly.repulsorFlight ? -2.42 : -.13 - 3.42*Math.cos(phase)*weight;
+      const dz = hipHeight-ankleHeight + (ly.repulsorFlight ? -1.02 :
+          (m.lift || 0) - 2.92*rise*rise*weight);
+      const d = Math.hypot(y,dz);
+      const knee = Math.acos(Math.max(-1,Math.min(1,(d*d-upper*upper-lower*lower)/(2*upper*lower))));
+      const hip = Math.atan2(y,dz) + Math.atan2(lower*Math.sin(knee),upper+lower*Math.cos(knee));
+      m.side = side;
+      m.push();
+      m.t(side*(wide ? 5.71 : agile ? 5.01 : 5.24),0,hipHeight);
+      m.mark('hip'+suffix,0,0,0);
+      bearing(m,1.72,width*.88);
+      m.rx(hip);
+      link(m,[[-.87,width*.88,1.48,.61],[-2.2,width,1.89,.75],
+        [-upper+1.53,width*.79,1.35,.49],[-upper+.64,width*.66,1.02,.37]]);
+      m.t(0,0,-upper);
+      m.mark('knee'+suffix,0,0,0);
+      bearing(m,1.55+rank*.105,width+.16);
+      m.rx(-knee);
+      const w = width*(wide ? 1.16 : agile ? .93 : 1.03);
+      const cuff = rank === 2 && L.parts.legs.finish ? 'armor' : 'm';
+      link(m,[[-.82,w*.77,1.27,.53],[-1.85,w,2.07,.72,0,.29],
+              [-lower+1.72,w*.93,1.71,.69],[-lower+.55,w*.70,1.31,.45]],cuff);
+      if (rank > 0) {
+        const half=w*.78;
+        m.prism([[-half,-1.45],[0,-.52],[half,-1.45],[half*.84,-3.22],
+          [0,-3.92],[-half*.84,-3.22]],1.54,2.68,'y','l');
+      }
+      m.t(0,0,-lower);
+      m.mark('ankle'+suffix,0,0,0);
+      m.rx(knee-hip);
+      bearing(m,1.08,w*.73);
+      const front=agile ? .53 : .76, bw=bootWidth;
+      const contour=[[-bw+.62,rear],[bw-.62,rear],[bw,rear+.76],[bw,nose-1.42],
+        [bw*front,nose],[-bw*front,nose],[-bw,nose-1.42],[-bw,rear+.76]];
+      const ring=(ax,ay,z)=>contour.map(([x,v])=>[x*ax,v*ay,z]);
+      loft(m,[ring(1,1,-ankleHeight),ring(1,1,-.77),ring(.81,.8,.02)],'d');
+      if (rank===2) {
+        const cap=bw*(agile ? .61 : .77);
+        m.prism([[1.26,-.33],[nose-.91,-.33],[nose-1.72,.56],[1.68,.56]],-cap,cap,'x','m');
+      }
+      m.mark('sole'+suffix,0,0,-ankleHeight);
+      if (interrupt>=4 || (interrupt===3 && side>0)) workshopInterruptPad(m,L,suffix,bw,interrupt,strike);
+      m.pop();
+    }
+  }
+
+  // Three transverse grooves divide the long, flat shield into four
+  // broad shoes. Side hubs still use the authored stride parameter.
+  function tread(m,plate,x,from,to) {
+    for(let i=1;i<=3;i++){
+      const y=from+(to-from)*i/4, width=3.31;
+      const pts=[[-width,-.56],[width,-.56],[width,.56],[-width,.56]]
+        .map(([u,v])=>m.P(x+u,y+v,10.75));
+      m.dec(plate,{k:'inlay',col:'#0d1828',pts});
+    }
+  }
+
+  // A short, tapered nozzle leaves room for visible thrust at the game
+  // pitch. The shared yoke and gimbal still carry the whole moving engine.
+  function nozzle(m,rank,move,variant) {
+    const wide=rank>=4, rim=wide ? 6.22 : 5.53;
+    const seam=wide ? -2.02 : -1.65, lip=wide ? -4.64 : -4.11, bore=wide ? 3.74 : 3.13;
+    m.cyl(rim,wide ? 4.77 : 4.24,seam,1.98,8,'m',true);
+    const cone=m.cyl(bore,rim,lip,seam,8,'m',true);
+    if(variant){
+      const z=(seam+lip)*.5, height=(seam-lip)*.31, c=Math.cos(Math.PI/8);
+      const radius=(bore+rim)*c*.5, slope=(rim-bore)*c/(seam-lip);
+      for(const i of [0,2,4,6]){
+        const a=(i+.5)*Math.PI/4,x=Math.cos(a),y=Math.sin(a);
+        paintModuleRarity(m,cone.s[i],variant,[x*radius,y*radius,z],
+                          [-y*1.25,x*1.25,0],[x*height*slope,y*height*slope,height]);
+      }
+    }
+    const mouth=lip-.59;
+    m.cyl(bore-.19,bore-.19,mouth,lip+.28,8,'r');
+    m.mark('jet',0,0,mouth);
+    // The tapered plume reaches 65% of its control vector.
+    // Stop at the floor, even at the low point of the vertical bob.
+    const available=Math.max(2.7,(m.lift || 4.5)+9.2+mouth-.16);
+    const length=available*(.84+.16*move)/.65;
+    m.flame(0,0,mouth,0,0,-1,length,bore*.91,'#b5f6ff').motorLight='turbinePlume';
+    m.flame(0,0,mouth,0,0,-1,length*.88,bore*.59,'#efffff').motorLight='turbinePlume';
+    if(rank<5)return;
+    for(let i=0;i<4;i++){
+      m.push();
+      m.rz(Math.PI/4+i*Math.PI/2);
+      m.t(5.58,0,-1.62);
+      m.barrel(.91,.91,-1.62,1.62,8,'d');
+      m.ry(-.55*(1-move));
+      m.prism([[-.17,.48],[1.11,.82],[1.62,.02],[1.12,-2.36],
+               [-.33,-3.9],[-1.79,-3.9]],-1.6,1.6,'y','m');
+      m.pop();
+    }
+  }
+
+  ROBOT_RIG.legs = (m,L,ly,ps) => {
+    const {rank,branch} = L.parts.legs;
+    const drive = rank>=3 ? branch : null;
+    pelvis(m,!drive || drive==='F');
+    switch (drive) {
+      case 'A': workshopTracks(m,L,ly,ps,rank,tread); break;
+      case 'B': workshopJets(m,L,ly,ps,rank); break;
+      case 'C': workshopSpider(m,L,ly,ps,rank,{rise:7.78,innerRise:4.71,girth:1.28}); break;
+      case 'D': workshopWalker(m,L,ly,ps,rank); break;
+      case 'E': workshopTurbine(m,L,ps,rank,nozzle); break;
+      case 'G': workshopSnake(m,L,ps,rank); break;
+      default: feet(m,L,ly,ps,Math.min(2,rank),drive==='F'?rank:0);
+    }
+    m.side=0;
+  };
   ROBOT_RIG.arms = (m,L,ly,ps) => workshopArms(m,L,ly,ps,casting(L));
   ROBOT_RIG.mounts = (m,L,ly,ps) => workshopMounts(m,L,ly,ps,deck);
 })();

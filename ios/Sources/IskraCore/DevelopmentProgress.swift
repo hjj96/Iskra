@@ -26,7 +26,7 @@ public struct DevelopmentProgress: Equatable, Sendable {
         banished = []
         plans = [:]
         catalystRanks = [:]
-        achievements = profile.chassisAchievementIDs
+        achievements = profile.fieldAchievementIDs
         knownEvolutions = profile.discoveredEvolutions
         knownEditions = profile.discoveredEditionKeys
         goldTrophies = 0
@@ -129,12 +129,21 @@ public struct DevelopmentProgress: Equatable, Sendable {
         return .init(state: state, currentRank: rank, requiredRank: next, requirements: requirements)
     }
 
+    public func fieldBranches(_ part: ProgressionMap.Part) -> [ProgressionMap.Branch] {
+        guard part.id == .legs, achievements.contains(EvolutionGuide.serpentUnlock) || chassis?.hasBranch(.legs, .g) == true,
+              let snake = part.id.chassisDefinition.branch(.g) else { return part.branches }
+        return part.branches + [.init(part: .legs, definition: snake)]
+    }
+
     private func branchStatus(_ part: ChassisPart, _ branch: ChassisBranchID) -> DevelopmentNodeProgress {
         let rank = ChassisBuild.branchRank
         let module = chassis?[part]
         if let module, module.branch == branch { return .init(state: .installed, currentRank: module.rank, requiredRank: rank) }
         guard let definition = part.chassisDefinition.branch(branch), definition.isActive else {
             return .init(state: .archived, requiredRank: rank)
+        }
+        if part == .legs, branch == .g, !achievements.contains(EvolutionGuide.serpentUnlock) {
+            return .init(state: .locked, requiredRank: rank, requirements: [EvolutionEntry.serpent.hint])
         }
         if let unlock = definition.unlock, !definition.isUnlocked(achievements: achievements) {
             return .init(state: .locked, requiredRank: rank, requirements: [unlock.detail])
@@ -346,6 +355,16 @@ public struct DevelopmentEditionForecast: Equatable, Sendable {
 }
 
 public extension PilotProgress {
+    /// Separate from the legacy catalogue so pre-update challenge routes are stable.
+    var fieldAchievementIDs: Set<String> {
+        var ids = chassisAchievementIDs
+        if MapID.campaignCases.contains(where: { map in
+            guard let index = map.data.bosses.firstIndex(of: .serpent) else { return false }
+            return bestBosses(on: map) > index
+        }) { ids.insert(EvolutionGuide.serpentUnlock) }
+        return ids
+    }
+
     /// The live branch selector unlocks the Stabilizer after the fourth Cryobase boss is settled.
     var chassisAchievementIDs: Set<String> {
         guard let index = MapID.cryo.data.bosses.firstIndex(of: .sluice), bestBosses(on: .cryo) > index else { return [] }

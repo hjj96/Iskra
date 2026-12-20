@@ -1,6 +1,92 @@
 'use strict';
 // Native mesh, icon and card bakes all pass through this script. Keep the
 // shipped browser renderer usable as a v34 reference, including its old saves.
+// One indexed ring rather than intersecting tooth meshes. The short
+// leading cut and long relieved back stay visible while the rotor spins.
+// This is the only rotor baked for iOS. The flight renderer extracts it.
+workshopSawRotor = (m,stage,radius,phase,relay=false)=>{
+  const heavy=stage===4&&!relay;
+  const teeth=relay?6:stage+5;
+  const step=TAU/teeth, half=radius*.072;
+  const inner=radius*(heavy?.50:relay?.59:.53);
+  const polar=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
+  m.push();m.rz(phase);
+  const part=m.beginPrim(0,0,0);
+  const outer=[],hole=[];
+  const pair=(r,a)=>[half,-half].map(z=>m.vx(...polar(r,a),z));
+  for(let i=0;i<teeth;i++) {
+    hole.push(pair(inner,i*step));
+    outer.push(pair(radius*(relay?.72:.76),i*step),
+      pair(radius,(i+.57)*step),pair(radius*(heavy?.99:.96),(i+(heavy?.82:.70))*step));
+  }
+  for(let i=0;i<teeth;i++) {
+    const next=(i+1)%teeth;
+    const center=m.P(...polar(radius*.645,(i+.49)*step),0);
+    for(const z of [0,1]) {
+      const corners=[hole[i][z],outer[3*i][z],outer[3*i+1][z],
+        outer[3*i+2][z],outer[3*next][z],hole[next][z]];
+      const face=m.face(corners,'l',center);
+      face.edges=[[corners[1],corners[2]],[corners[2],corners[3]],
+                  [corners[3],corners[4]],[corners[0],corners[5]]];
+      face.cond=[];
+    }
+    const wall=(a,b,tone)=>m.face([a[0],b[0],b[1],a[1]],tone,center);
+    wall(hole[i],hole[next],'d');
+    for(let n=i*3;n<i*3+3;n++) wall(outer[n],outer[(n+1)%outer.length],n===3*i+1?'l':'m');
+  }
+  m.endPrim(part);
+  const count=heavy?4:3;
+  for(let i=0;i<count;i++){
+    m.push();m.rz(i*TAU/count);
+    const lean=relay?.27:.11;
+    m.prism([[.11,-.11],[.53,lean-.15],[.64,lean+.01],[.55,lean+.09],[.10,.11]]
+      .map(row=>row.map(x=>x*radius)),-half*.73,half*.73,'z','m');
+    m.pop();
+  }
+  m.cyl(.24*radius,.24*radius,-half*1.63,half*1.63,8,'d');
+  m.cyl(.14*radius,.13*radius,half*1.52,half*2.06,8,'m');
+  m.pop();
+};
+
+// End-on a blade must read as a cutting edge. Its plane contains the
+// attack vector (+Y). Mirroring the 13-degree bank keeps the pair apart.
+// The cheeks straddle the moving hub and stay in the hand during a throw.
+function nativeSaw(m, s, a) {
+  const relay=a.weaponId==='relaySaw';
+  const radius=relay?RELAY_SAW_RADIUS:WORKSHOP_SAW_RADII[s];
+  const center=radius+3.46;
+  const bank=Math.PI*.5-.22;
+  const clearance=radius*.072*2.06+.18;
+  const bar= s===4 ? (relay?1.29:1.53) : .93+s*.08;
+  m.push();
+  m.sc(a.side,1,1);
+  m.anchor(a.slot,0,center,0,0,1,0);
+  m.ry(bank);
+  m.prism(workshopArmSection(2.28,clearance+bar,.63),-.30,2.77,'y','m');
+  // The axis and blade are centred between both cheeks. The outer line
+  // is uninterrupted for the whole forward half of the spinning rotor.
+  for(const sign of [-1,1]) {
+    m.push();m.sc(1,1,sign);
+    const root=1.84;
+    const profile=[[-1.95,root],[1.95,root],[1.95,3.54],
+      [1.29,center-1.42],[1.29,center],[-1.29,center],[-1.29,center-1.42],[-1.95,3.54]];
+    m.prism(profile,clearance,clearance+bar,'z','m');
+    m.t(0,center,0);m.rz(Math.PI/8);
+    m.cyl(1.87,1.57,clearance-.05,clearance+bar+.29,8,'d');
+    m.cyl(1.09,1.09,clearance+bar+.14,clearance+bar+.51,8,'m');
+    m.pop();
+  }
+  m.pop();
+  if (!a.out) {
+    m.push();m.sc(a.side,1,1);m.t(0,center,0);
+    workshopPreviewThrow(m,a,radius+1,26,1,u=>{
+      m.ry(bank);
+      workshopSawRotor(m,s,radius,a.t*2.8+u*TAU*2,relay);
+    });
+    m.pop();
+  }
+}
+
 function workshopVolt(m, stage, a) {
   const orb = a.weaponId === 'longcurve';
   const storm = a.weaponId === 'triad';
@@ -138,6 +224,7 @@ function workshopRotary(m, stage, a) {
   const wristProfile = workshopWristProfile;
   workshopWristProfile = id => id==='trigon' ? 'inline' : wristProfile(id);
   workshopBastionBeltgun = workshopRotary;
+  WORKSHOP_WEAPON_BUILDERS.saw = nativeSaw;
   WORKSHOP_WEAPON_BUILDERS.beltgun = workshopRotary;
   WORKSHOP_WEAPON_BUILDERS.trigon = workshopVolt;
   for (const id of ['blaster','beltgun','flamer','trigon','cryo','magnet','cannon']) {

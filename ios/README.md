@@ -6,6 +6,20 @@
 
 [План визуальных доработок](VISUAL_ROADMAP.md) · [Проверки перед TestFlight](RELEASE.md)
 
+### 0.80.1 · сборка 113
+
+В карточке выбора машины и в ангаре совпадают опоры, плечи, руки и стартовое оружие. У «Омеги» первое оружие определяется в момент старта. На поле взрывная приманка копирует модули, установленные при её запуске.
+
+В ангаре откройте **Сборки → Корпуса**. Выберите «Феникс» и включите **Все 6 креплений**. Понаблюдайте за стыковкой огнемётов и ракетниц. Сравните с «Бастионом» и «Монтажной рамой». Все двенадцать вариантов можно открыть в конструкторе или испытать на полигоне.
+
+[Шесть корпусов, сборка по частям и механизмы карт](Docs/Iskra-080.md)
+
+### 0.79.0 · сборка 111
+
+[Грани, турбина, сборка по частям и проверка на iPhone](Docs/Iskra-079.md) · [Симуляции вылазок](Tools/Balance/README.md)
+
+В конструкторе посмотрите работу корпуса на МК-0 и МК-V. В бою соберите парные пушки, откройте особую форму и попробуйте её приём. В коллекции доступны испытания, в итогах вылазки можно собрать короткий ролик.
+
 ### Руки и плечи · на базе 0.78.0
 
 [Модели и проверка на iPhone](Docs/Arms/README.md) · [Сравнение](Docs/Arms/compare.webp) · [Пять анимаций](Docs/Arms/Iskra-Arms.mp4) · [Вращение и боевой размер](Docs/Arms/Iskra-Arms.html)
@@ -314,7 +328,10 @@ node ios/Tools/export-live-hero-mesh.cjs
 node ios/Tools/export-live-mixed-hero-mesh.cjs
 node ios/Tools/export-chassis-art.cjs --core-rig
 node ios/Tools/export-armory-art.cjs --icons-only
-node ios/Tools/export-module-icons.cjs
+# Обновите карточки последними. Экспорт ранних атласов содержит свои старые портреты.
+workdir="$(mktemp -d)"
+python3 ios/Tools/verify-run-mesh.py --style --export "$workdir"
+node ios/Tools/export-module-icons.cjs --frames "$workdir/gallery-frames.json"
 node ios/Tools/check-blueprint.cjs --assets
 python3 -B ios/Tools/release-preflight.py
 ```

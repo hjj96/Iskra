@@ -96,7 +96,7 @@ final class ProgressionMapTests: XCTestCase {
         XCTAssertEqual(forms.map(\.threshold), [0, 4, 9, 15, 22])
         XCTAssertEqual(ProgressionMap.maximumTotalRanks, 25)
         let active = ProgressionMap.families()
-        XCTAssertEqual(active.map(\.family), [.carousel, .fort, .lighthouse, .lancet, .interceptor])
+        XCTAssertEqual(active.map(\.family), [.carousel, .fort, .trapper, .lighthouse, .lancet, .interceptor])
         let all = ProgressionMap.families(includeArchived: true)
         XCTAssertEqual(all.map(\.family), ChassisFamily.allCases)
         for family in all {

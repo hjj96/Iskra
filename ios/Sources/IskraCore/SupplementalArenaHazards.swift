@@ -39,6 +39,10 @@ public struct SupplementalDockShutterState: Identifiable, Equatable, Sendable {
     /// Normalized warning progress. Open and closed shutters have zero progress.
     public let progress: Double
 
+    /// Time since this side was released, independent of render frequency.
+    /// The initial open lane is already parked at the start of the run.
+    public let secondsOpen: Double
+
     public var id: SupplementalDockShutterSide { side }
 
     fileprivate func pushOut(_ position: Vector2, radius: Double) -> Vector2 {
@@ -176,7 +180,8 @@ public struct SupplementalArenaHazards: Sendable {
                 let phase: SupplementalDockShutterPhase = side != selectedSide ? .open : warning ? .warning : .closed
                 let center = Vector2(x: hazard.center.x + (side == .left ? -offset : offset), y: hazard.center.y)
                 return SupplementalDockShutterState(side: side, center: center, halfWidth: halfWidth, halfDepth: halfDepth,
-                                                    phase: phase, progress: phase == .warning ? local / warningDuration : 0)
+                                                    phase: phase, progress: phase == .warning ? local / warningDuration : 0,
+                                                     secondsOpen: phase == .open ? (cycle > 0 ? max(0,local) : halfPeriod) : 0)
             }
             return (.dockShutters(shutters), warning ? nil : cycle)
         }

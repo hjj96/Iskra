@@ -9,10 +9,10 @@ private enum Mode: String, CaseIterable {
         case .quick:
             .init(bossHealthScale: 0.82, waveIntervalScale: 0.84, restBetweenBosses: 10,
                   quickSortie: true, offersHammerSalvage: true, hybridTechniques: true,
-                  earnedFirstUpgrade: pacing == .release)
+                  earnedFirstUpgrade: pacing != .legacy, evolutionRules: pacing == .release)
         case .campaign:
             .init(offersHammerSalvage: true, offersSnakeSalvage: true, offersSpiderSalvage: true,
-                  hybridTechniques: true, earnedFirstUpgrade: pacing == .release)
+                  hybridTechniques: true, earnedFirstUpgrade: pacing != .legacy, evolutionRules: pacing == .release)
         }
     }
 
@@ -20,21 +20,25 @@ private enum Mode: String, CaseIterable {
 }
 
 private enum Pacing: String, CaseIterable {
-    case legacy, release
+    case legacy, previous, release
 }
 
 private enum Strategy: String {
-    case stock, focus, adaptive, pair, battery
+    case stock, focus, adaptive, guided, pair, battery, first, hint, brake
+    case pairHint = "pair-hint", pairGuided = "pair-guided", formFirst = "form-first", pairForm = "pair-form"
 
     var starterLimit: Int {
         switch self {
-        case .pair: 2
+        case .pair, .pairHint, .pairGuided, .pairForm: 2
         case .battery: 4
         default: 1
         }
     }
 
-    var prioritizesGoal: Bool { self != .stock }
+    var finishesFormFirst: Bool { self == .formFirst || self == .pairForm }
+    var switchesGoals: Bool { self == .adaptive || self == .guided || self == .pairGuided || finishesFormFirst }
+    var followsForm: Bool { self == .hint || self == .brake || self == .pairHint }
+    var prioritizesGoal: Bool { self != .stock && self != .first && !followsForm }
 }
 
 /// Switch goals only in response to cards the player can already see.
@@ -42,14 +46,18 @@ private struct AdaptivePlan {
     let starter: WeaponID
     let family: ChassisFamily
 
-    init(robot: RobotID, starter: WeaponID?, battle: Battle) throws {
+    init(robot: RobotID, starter: WeaponID?, battle: Battle, followsGuide: Bool) throws {
         guard let starter else { throw ProbeError("Missing starting weapon for \(robot.rawValue)") }
         self.starter = starter
-        switch robot {
-        case .iskra, .razryad: family = .lancet
-        case .goliath: family = .fort
-        case .osa, .pepel: family = .interceptor
-        case .omega: throw ProbeError("Adaptive requires a fixed starting weapon")
+        if followsGuide, let recommendation = battle.currentEvolutionGuide?.family {
+            family = recommendation
+        } else {
+            switch robot {
+            case .iskra, .razryad: family = .lancet
+            case .goliath: family = .fort
+            case .osa, .pepel: family = .interceptor
+            case .omega: throw ProbeError("Adaptive requires a fixed starting weapon")
+            }
         }
         let catalysts = starter.catalysts(campaign: true)
         guard family.definition.requirements.contains(where: { catalysts.contains($0.part) }),
@@ -134,11 +142,28 @@ private struct Run: Encodable {
     var adaptiveFamily: String?
     var firstStarterEvolutionAt: Double?
     var firstFamilyAndStarterAt: Double?
+    var firstActiveRecipe: String?
+    var evolutionGifts: [String] = []
+    var guidedChoices = 0
     var familyAndStarterAtEnd: Bool?
     var goalReachedAt: Double?
     var firstFamilyAt: Double?
     var finalFamily: String?
     var firstUpgradeAt: Double?
+    var firstOfferAt: Double?
+    var firstChassisAt: Double?
+    var firstCoreAt: Double?
+    var firstMoveAt: Double?
+    var firstTurnDashAt: Double?
+    var firstReleaseAttemptAt: Double?
+    var starterOfferedAt: Double?
+    var firstFormHintAt: Double?
+    var assemblySeconds = 0.0
+    var assemblies = 0
+    var choiceTimes = [Double]()
+    var firstMove: String?
+    var hintScreens = 0
+    var firstModuleAt: Double?
     var firstBranchAt: Double?
     var firstEvolutionAt: Double?
     var bosses: [BossSample] = []
@@ -319,7 +344,7 @@ private struct Options {
                 throw InvalidArguments()
             }
         }
-        if strategy == .adaptive, modes != [.quick] || goals != [.starter] || prototypes.contains(.omega) {
+        if strategy.switchesGoals, modes != [.quick] || goals != [.starter] || prototypes.contains(.omega) {
             throw ProbeError("Adaptive requires --mode quick --goals starter and --prototypes without omega")
         }
     }
@@ -327,7 +352,7 @@ private struct Options {
 
 private struct InvalidArguments: LocalizedError {
     var errorDescription: String? {
-        "Usage: run.sh [--mode quick,campaign] [--pacing legacy,release] [--prototypes iskra,razryad,goliath,osa,pepel,omega] [--seeds 7,28,74] [--goals stock,none,starter,<goal-id>] [--strategy stock|focus|adaptive|pair|battery]"
+        "Usage: run.sh [--mode quick,campaign] [--pacing legacy,previous,release] [--prototypes iskra,razryad,goliath,osa,pepel,omega] [--seeds 7,28,74] [--goals stock,none,starter,<goal-id>] [--strategy stock|focus|adaptive|guided|pair|battery|first|hint|brake|pair-hint|pair-guided|form-first|pair-form]"
     }
 }
 
@@ -358,7 +383,8 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
         throw ProbeError("\(context): requested \(goal.id), got \(state.buildGoal?.status.rawValue ?? "no goal")")
     }
     let startingWeapon = state.loadout?.weapons.first?.weapon
-    let plan = strategy == .adaptive ? try AdaptivePlan(robot: robot, starter: startingWeapon, battle: battle) : nil
+    let plan = strategy.switchesGoals
+        ? try AdaptivePlan(robot: robot, starter: startingWeapon, battle: battle, followsGuide: strategy != .adaptive) : nil
     let initialGoal = goal
     var run = Run(mode: mode.rawValue, pacing: pacing.rawValue, prototype: robot.rawValue,
                   seed: seed, strategy: strategy.rawValue, goalProfile: profile.label, startingWeapon: startingWeapon?.rawValue,
@@ -370,6 +396,9 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
     var previousHealth = state.hud.health
     var recentCommands: [String] = []
     var lastRejected: String?
+    var montage = Set<Int>()
+    let starterShell = state.chassis
+    var demonstrationUntil = -1.0
 
     // 0.1s decisions drive the 60 Hz simulation. Game time freezes while choices and assemblies run.
     // The limit counts decisions as well so a broken menu cannot stall the release check indefinitely.
@@ -403,8 +432,36 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
                 run.firstFamilyAndStarterAt = state.hud.elapsed
             }
         }
+        if let reward = state.evolutionReward, run.evolutionGifts.count < reward.boss {
+            switch reward.item {
+            case .part(let part, let rank): run.evolutionGifts.append("\(part.rawValue):\(rank)")
+            case .weapon(let mount): run.evolutionGifts.append("\(mount.slot.rawValue):\(mount.weapon.rawValue):\(mount.level)")
+            }
+        }
         if run.firstFamilyAt == nil, state.chassis?.resolvedFormAppearance.family != nil {
+            run.firstActiveRecipe = state.chassis?.resolvedFormAppearance.family?.rawValue
             run.firstFamilyAt = state.hud.elapsed
+        }
+        if let shot = state.chassisAssembly, montage.insert(shot.id).inserted {
+            run.assemblySeconds += shot.duration
+            run.assemblies += 1
+        }
+        if let shell = state.chassis, let starterShell {
+            if run.firstChassisAt == nil, shell.modules != starterShell.modules {
+                run.firstChassisAt = state.hud.elapsed
+            }
+            if run.firstCoreAt == nil, shell[.core].rank > starterShell[.core].rank {
+                run.firstCoreAt = state.hud.elapsed
+            }
+        }
+        if let move = state.evolutionPose, move.activation > 0, run.firstMoveAt == nil {
+            run.firstMoveAt = state.hud.elapsed
+            run.firstMove = move.move.rawValue
+        }
+        // The interceptor's opening dash only grants a second dash.
+        // Count the actual turn separately from showing its availability.
+        if state.evolutionPose?.turnDashInFlight == true, run.firstTurnDashAt == nil {
+            run.firstTurnDashAt = state.hud.elapsed
         }
         if state.hud.health < previousHealth { run.healthLossWindows += 1 }
         previousHealth = state.hud.health
@@ -450,7 +507,15 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
             break
         }
         if let plan {
-            let desired = plan.desiredGoal(in: state, battle: battle)
+            let desired: BuildGoal
+            if strategy.finishesFormFirst {
+                // Commit to one chassis recipe, then to the starting gun.
+                // No card rerolls and no knowledge of the next offers.
+                let status = battle.buildGoalProgress(for: .family(plan.family))?.status
+                desired = status == .active ? .family(plan.family) : .weapon(plan.starter)
+            } else {
+                desired = plan.desiredGoal(in: state, battle: battle)
+            }
             if goal != desired {
                 guard battle.setBuildGoal(desired), battle.snapshot.buildGoal?.goal == desired else {
                     throw ProbeError("\(context) at \(state.hud.elapsed)s: could not switch to \(desired.id)")
@@ -471,6 +536,22 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
             command = "storeSpiderDrive"
             accepted = battle.storeSpiderDrive()
         } else if state.phase == .choosingUpgrade {
+            let elapsed = state.hud.elapsed
+            run.choiceTimes.append(elapsed)
+            if run.firstOfferAt == nil { run.firstOfferAt = elapsed }
+            if run.firstModuleAt == nil, state.armoryChoices.contains(where: { $0.chassisPart != nil }) {
+                run.firstModuleAt = elapsed
+            }
+            if run.starterOfferedAt == nil, battle.additionalMountChoices.contains(where: { item in
+                if case .equip(let id, _) = item.kind { return id == startingWeapon }
+                return false
+            }) { run.starterOfferedAt = elapsed }
+            if let guide = state.evolutionGuide, let shell = state.chassis, state.armoryChoices.contains(where: {
+                $0.chassisPart != nil && guide.recommends($0, in: shell)
+            }) {
+                run.hintScreens += 1
+                if run.firstFormHintAt == nil { run.firstFormHintAt = elapsed }
+            }
             let ranks = state.armoryChoices.compactMap { choice -> WeaponID? in
                 if case .rankUp(let id) = choice.kind { return id }
                 return nil
@@ -484,6 +565,12 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
                 return false
             }) {
                 command = "copy(\(choice.id))"
+                battle.choose(choice)
+            } else if plan != nil, let guide = state.evolutionGuide, let build = state.chassis,
+                      state.choosingChassisPart != nil,
+                      let choice = state.armoryChoices.first(where: { guide.recommends($0, in: build) }) {
+                run.guidedChoices += 1
+                command = "choose(\(choice.id))"
                 battle.choose(choice)
             } else if let choice = bestChoice(in: state, robot: robot, strategy: strategy) {
                 command = "choose(\(choice.id))"
@@ -500,11 +587,35 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
             if state.editionReserve?.offer != nil, state.chassisAssembly == nil {
                 command = battle.installCampaignEditionReserve() ? "installReserve + step" : "reserve rejected + step"
             }
-            let input = steer(state, robot: robot)
+            var input = steer(state, robot: robot)
             let closeEnemies = state.enemies.filter { gap($0.position, state.playerPosition) < 112 }.count
-            let overdrive = state.hud.overdriveProgress >= 1 && (state.hud.boss != nil || closeEnemies >= 5)
-            let dash = state.dashCharges > 0 && !state.isDashing && !overdrive &&
+            let holdingBrake = state.hud.elapsed < demonstrationUntil
+            let overdrive = !holdingBrake && state.hud.overdriveProgress >= 1 && (state.hud.boss != nil || closeEnemies >= 5)
+            var dash = state.dashCharges > 0 && !state.isDashing && !overdrive &&
                 danger(at: state.playerPosition, state: state) > 2
+            // Isolate the two moves whose normal input is a *release*.
+            // Use public state and exactly one attempt without a script
+            // granting equipment, stopping enemies or changing any odds.
+            if strategy == .brake, let pose = state.evolutionPose, !overdrive,
+               !state.bossSalvagePending, state.chassisAssembly == nil, state.overdriveTransitionElapsed == nil {
+                if holdingBrake {
+                    input = .zero
+                    dash = false
+                } else if demonstrationUntil < 0 && !state.isDashing {
+                    // A preview can already contain the new form while control is
+                    // locked. Wait for a playable frame and for a target in range.
+                    let brace = pose.move == .fort && state.dashCharges > 0
+                    let scan = pose.move == .lighthouse && state.enemies.contains {
+                        gap($0.position, state.playerPosition) < 175
+                    }
+                    if brace || scan {
+                        run.firstReleaseAttemptAt = state.hud.elapsed
+                        dash = brace
+                        demonstrationUntil = state.hud.elapsed + 0.8
+                        if scan { input = .zero }
+                    }
+                }
+            }
             if dash { command += " + dash" }
             if overdrive { command += " + overdrive" }
             battle.setPrototypeOverdriveViewport(.init(center: state.playerPosition, halfExtent: Vector2(x: 230, y: 400)))
@@ -561,6 +672,8 @@ private func pilotGoal(for robot: RobotID) -> BuildGoal {
 }
 
 private func bestChoice(in state: BattleSnapshot, robot: RobotID, strategy: Strategy) -> ArmoryChoice? {
+    // The first-card baseline has no hidden goals or knowledge of the RNG.
+    if strategy == .first { return state.armoryChoices.first }
     let lowHealth = state.hud.health < state.hud.maxHealth * 0.58
     let weapons = state.loadout?.weapons ?? []
     let priority: [WeaponID] = switch robot {
@@ -574,6 +687,8 @@ private func bestChoice(in state: BattleSnapshot, robot: RobotID, strategy: Stra
     func score(_ offer: ArmoryChoice) -> Int {
         if offer.kind == .upgrade(.repair), lowHealth { return 100 }
         if offer.isEvolution { return strategy.prioritizesGoal ? 97 : 90 }
+        if strategy.followsForm, let guide = state.evolutionGuide, let shell = state.chassis,
+           offer.chassisPart != nil, guide.recommends(offer, in: shell) { return 89 }
         if strategy.prioritizesGoal, state.buildGoal?.matches(offer) == true { return 94 }
         if weapons.count == 1, case .equip(let weapon, _) = offer.kind,
            weapon != .deflector, weapon != .magnet {

@@ -2,6 +2,18 @@ import XCTest
 @testable import IskraCore
 
 final class RobotPrototypeTests: XCTestCase {
+    func testHangarPreviewsShowOnlyGuaranteedWeapons() {
+        for robot in RobotID.allCases {
+            let model = robot.prototype
+            if robot == .omega {
+                XCTAssertTrue(model.hangarLoadout.weapons.isEmpty)
+                XCTAssertEqual(model.startingLoadout(roll: 0.57).weapons.count, 1)
+            } else {
+                XCTAssertEqual(model.hangarLoadout, model.startingLoadout())
+            }
+        }
+    }
+
     func testStartersUseOriginalPreferredMounts() {
         let expected: [(RobotID, WeaponID, MountSlot)] = [
             (.iskra, .blaster, .armR), (.razryad, .arc, .shR), (.goliath, .shock, .chest),

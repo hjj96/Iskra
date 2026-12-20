@@ -53,13 +53,13 @@ const data = vm.runInContext(`({
 const helmet = data.parts.find(part => part.id === 'head');
 helmet.baseModelStages = [
   'Шлем с короткой шеей. У каждого шасси своя форма визора.',
-  'По бокам шлема появляются защитные накладки.',
+  'Шлем становится шире. Визор остаётся в глубине маски.',
   'Броня на висках становится шире, верхний скос поднимается.',
 ];
 const helmetModels = {
-  A: { mount: 'Визор встроен в наклонную грань под козырьком.', stages: [
+  A: { mount: 'Цельный шлем с наклонным лбом и утопленным прицелом.', stages: [
     'Низкий клиновидный шлем. Форма маски зависит от шасси.',
-    'Визор становится шире. Боковые пластины уходят назад.',
+    'Визор расширяется, грани шлема сильнее скошены.',
     'Высокий лоб и широкие скосы. При критическом попадании визор вспыхивает.',
   ] },
   B: { mount: 'Антенна стоит на центральной опоре. Световая метка движется внутри визора.', stages: [
@@ -69,7 +69,7 @@ const helmetModels = {
   ] },
   C: { mount: 'Два излучателя встроены в общую линзу. При выстреле она загорается красным.', stages: [
     'Узкая световая полоса проходит через всю маску.',
-    'Линза расширяется, по бокам появляются защитные пластины.',
+    'Линза расширяется до боковых граней шлема.',
     'При выстреле две створки расходятся вверх и вниз.',
   ] },
   D: { mount: 'Две бронепластины прикрывают маску по бокам. В центре остаётся вертикальное окно.', stages: [
@@ -89,6 +89,41 @@ const helmetModels = {
   ] },
 };
 for (const [id, model] of Object.entries(helmetModels)) Object.assign(helmet.models[id], model);
+
+const core = data.parts.find(part => part.id === 'core');
+core.baseModelStages = [
+  'Пять широких лопаток вращаются вокруг светящейся ступицы.',
+  'Шесть лопаток и более широкий обод. При запуске расходятся створки.',
+  'Семь лопаток. За ротором разгорается свет.',
+];
+const coreModels = {
+  A: { mount: 'Боковины уходят от воздухозаборника к широким плечам. При ударе корпус раскрывается.', stages: [
+    'Восемь лопаток между двумя скошенными бронеплитами.',
+    'Девять лопаток. Броня прикрывает турбину снизу.',
+    'Десять лопаток. При ударе расходятся обе половины брони.',
+  ] },
+  B: { mount: 'Узкий корпус сходится к поясу. При срабатывании щита боковины раскрываются.', stages: [
+    'Восемь лопаток в узком клиновидном корпусе.',
+    'Девять лопаток. Края плеч отведены назад.',
+    'Десять лопаток. При запуске воздухозаборники расходятся в стороны.',
+  ] },
+  C: { mount: 'Направляющие встроены в боковины. Поясной разъём остаётся свободным.', stages: [
+    'Восемь лопаток между длинными направляющими.',
+    'Девять лопаток. Слева от турбины поднимается зажим.',
+    'Десять лопаток. Зажимы поднимаются по обеим направляющим.',
+  ] },
+  D: { mount: 'При запуске противовесы опускаются по бокам турбины.', stages: [
+    'Восемь лопаток. По бокам турбины стоят два противовеса.',
+    'Девять лопаток. Противовесы разнесены шире.',
+    'Десять лопаток. При запуске опускаются оба противовеса.',
+  ] },
+  E: { mount: 'Внизу корпуса закреплены два упора. Они расходятся при остановке.', stages: [
+    'Восемь лопаток. Под турбиной раскрывается пара упоров.',
+    'Девять лопаток. Упоры образуют нижнюю половину обода.',
+    'Десять лопаток. На остановке упоры раздвигаются и опускаются.',
+  ] },
+};
+for (const [id, model] of Object.entries(coreModels)) Object.assign(core.models[id], model);
 
 const arms = data.parts.find(part => part.id === 'arms');
 arms.baseModelStages = [
@@ -192,7 +227,11 @@ function part(value) {
 
 function family(value) {
   const { id, name, pathA, pathB, stages, altStages, requirements } = value;
-  const checks = requirements.map(({ part, branch, rank }) => `.init(part: .${part}, branch: ${branchCase(branch)}, rank: ${rank})`);
+  // The retired halo stays readable in old blueprints. Live runs use the
+  // slow-field emitter as the second anchor of the spider thread.
+  const live = id === 'trapper' ? requirements.map(item =>
+    item.part === 'back' ? { ...item, branch: 'G' } : item) : requirements;
+  const checks = live.map(({ part, branch, rank }) => `.init(part: .${part}, branch: ${branchCase(branch)}, rank: ${rank})`);
   assert.equal(stages.length, 3);
   assert.equal(altStages.length, 3);
   return `    private static let ${id} = ChassisFamilyDefinition(\n        name: ${quote(name)}, pathA: ${quote(pathA)}, pathB: ${quote(pathB)},\n        stages: ${list(stages.map(quote), '        ')},\n        alternateStages: ${list(altStages.map(quote), '        ')},\n        requirements: [${checks.join(', ')}]\n    )`;

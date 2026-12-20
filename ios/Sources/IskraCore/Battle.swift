@@ -728,6 +728,10 @@ public struct BattleSnapshot: Equatable, Sendable {
     public let chassisAssemblyCommit: ChassisAssemblyCommit?
     public let discoveredChassisAssemblies: Set<String>
     public let choosingChassisPart: ChassisPart?
+    public internal(set) var evolutionGuide: EvolutionGuide? = nil
+    public internal(set) var evolutionReward: EvolutionReward? = nil
+    public internal(set) var choosingRewardBranch = false
+    public internal(set) var evolutionPose: EvolutionPose? = nil
     public let goldTrophies: Int
     public let rerollsRemaining: Int
     public let banishesRemaining: Int
@@ -831,6 +835,8 @@ public struct BattleConfiguration: Codable, Sendable {
     // Checkpoints replay player inputs. An absent key must keep the original
     // movement and reward rules for the entire resumed run, including re-saves.
     public var uses074Rules: Bool?
+    /// Nil for checkpoints predating the field recipes, and for fixed-rule trials.
+    public private(set) var evolutionRules: Bool?
     // Absent in checkpoints written before the spider reward was introduced.
     private let spiderSalvageEnabled: Bool?
     var offersSpiderSalvage: Bool { spiderSalvageEnabled == true }
@@ -847,7 +853,7 @@ public struct BattleConfiguration: Codable, Sendable {
                 restBetweenBosses: Double = 12, quickSortie: Bool = false,
                 offersHammerSalvage: Bool = false, offersSnakeSalvage: Bool = false,
                 offersSpiderSalvage: Bool = false, hybridTechniques: Bool? = nil,
-                earnedFirstUpgrade: Bool = false) {
+                earnedFirstUpgrade: Bool = false, evolutionRules: Bool = false) {
         self.bossTimeScale = Self.finiteScale(bossTimeScale)
         self.bossHealthScale = Self.finiteScale(bossHealthScale)
         self.waveIntervalScale = Self.finiteScale(waveIntervalScale)
@@ -858,6 +864,7 @@ public struct BattleConfiguration: Codable, Sendable {
         self.hybridTechniques = hybridTechniques
         self.earnedFirstUpgrade = earnedFirstUpgrade ? true : nil
         self.uses074Rules = true
+        self.evolutionRules = evolutionRules ? true : nil
         self.spiderSalvageEnabled = offersSpiderSalvage ? true : nil
     }
 
@@ -1396,6 +1403,9 @@ public final class Battle {
     var reactionCombat = StatusReactionRuntime()
     private var prototypeOverdriveCombat = PrototypeOverdriveCombat()
     var chassisCombat = ChassisRuntime()
+    var evolutionCombat = EvolutionCombat()
+    private let evolutionRouteSeed: UInt64?
+    private var hasTurnDash: Bool { evolutionCombat.hasExtraDash(at: time) }
     private var hammerDriveCombat = HammerDriveCombat()
     private var hammerSalvageOrigin: Vector2?
     private var snakeDriveCombat = SnakeDriveCombat()
@@ -1431,6 +1441,10 @@ public final class Battle {
     var catalystRanks: [WeaponCatalyst: Int] { chassisBuild?.ranks ?? [:] }
     private var armoryChoices = [ArmoryChoice]()
     private var buildGoalDirector = BuildGoalDirector()
+    private var pendingEvolutionBonus: Int?
+    private var bonusBranchBoss: Int?
+    private var lastEvolutionReward: EvolutionReward?
+    var enablesEvolution: Bool { tuning.evolutionRules == true && tuning.friendChallengeRules == nil && usesCampaignRewardRules }
     var mountEvolutionPlans: [MountSlot: EvolutionID] = [:]
     let campaignProtocol: CampaignProtocol?
     private var protocolCombat = CampaignProtocolCombat()
@@ -1466,6 +1480,7 @@ public final class Battle {
     var facing = BattlePoint(x: 0, y: -1)
     private var orientationMotion = PlayerOrientationMotion()
     var playerOrientationForMounts: Double { orientationMotion.pose.torsoHeading }
+    var lowerChassisHeading: Double { orientationMotion.pose.legsHeading }
     var health: Double
     var maxHealth: Double
     private var phase = BattlePhase.playing
@@ -1564,6 +1579,7 @@ public final class Battle {
     var immunity = 0.0
     private var dashFacing = BattlePoint.zero
     var dashRemaining = 0.0
+    private var dashPoseDuration = Battle.dashDuration
     private var dashPoseRemaining = 0.0
     private var phaseBlinkSplit: PhaseBlinkSplit?
     private var chassisAssemblies: [ChassisAssembly] = []
@@ -1624,6 +1640,7 @@ public final class Battle {
         self.robot = trialBuild?.robot ?? modulePractice?.robot ?? (operation == nil && robot.data.isImplemented ? robot : .iskra)
         self.tuning = configuration
         self.isQuickSortie = configuration.quickSortieEnabled && isCampaign && selectedMap == .rust
+        self.evolutionRouteSeed = self.isQuickSortie && configuration.evolutionRules == true ? seed : nil
         let practiceSeed = friendRules == nil ? modulePractice?.scenario.seed ?? seed : WorkshopFriendChallenge.scenario.seed
         self.random = BattleRandom(seed: operation?.seed ?? abilityTrial?.seed ?? practiceSeed)
         self.isSandbox = expedition == nil && operation == nil && (sandbox || arena != nil || practice != nil || abilityTrial != nil)
@@ -1651,7 +1668,9 @@ public final class Battle {
         }
         if armoryLoadout != nil || startingChassis != nil {
             let chassis = operation == nil && expedition == nil ? trialBuild?.chassis ?? modulePractice?.chassis ?? startingChassis : nil
-            applyChassis(chassis ?? ChassisBuild(robot: self.robot))
+            var initial = chassis ?? ChassisBuild(robot: self.robot)
+            initial.revealsRecipeEarly = enablesEvolution
+            applyChassis(initial)
             dashCharges = dashCapacity
             overdriveCharge = min(100, overdriveCharge + chassisAttributes[.odStart])
         }
@@ -1709,7 +1728,7 @@ public final class Battle {
         }
         let hud = BattleHUD(
             elapsed: time, health: health, maxHealth: maxHealth, experienceProgress: min(1, experience / experienceGoal),
-            dashProgress: dashCharges > 0 ? 1 : 1 - min(1, dashRecovery / dashCooldown),
+            dashProgress: dashCharges > 0 || hasTurnDash ? 1 : 1 - min(1, dashRecovery / dashCooldown),
             overdriveProgress: overdriveRemaining > 0 ? overdriveRemaining / overdriveDuration : overdriveCharge / 100,
             overdriveRemaining: overdriveRemaining, fieldFreezeRemaining: max(0, supplyFreezeUntil - time),
             level: level, scrap: scrap, kills: kills,
@@ -1764,7 +1783,7 @@ public final class Battle {
             PickupState(id: $0.id, kind: $0.kind, position: $0.position.vector, isLargeTrophy: $0.isLargeTrophy)
         }
         let warnings = battleTelegraphs() + campaignEncounterTelegraphs
-        let dashProgress = 1 - max(0, min(1, (dashPoseRemaining - Self.dashSettleDuration) / dashDuration))
+        let dashProgress = 1 - max(0, min(1, (dashPoseRemaining - Self.dashSettleDuration) / dashPoseDuration))
         let poseProgress = overdriveIntro.map { $0 / Self.overdriveIntroDuration } ?? (overdriveRemaining > 0 ? 1 : 0)
         let editionComparison: CampaignEditionComparison?
         if let armoryLoadout, let chassisBuild {
@@ -1801,6 +1820,9 @@ public final class Battle {
                               chassisAssemblyCommit: chassisAssemblyCommit,
                               discoveredChassisAssemblies: discoveredChassisAssemblies,
                               choosingChassisPart: chassisBranchOffer?.part,
+                              evolutionGuide: phase == .choosingUpgrade ? currentEvolutionGuide : nil,
+                              evolutionReward: lastEvolutionReward, choosingRewardBranch: bonusBranchBoss != nil,
+                              evolutionPose: evolutionCombat.pose(time: time, units: units),
                               goldTrophies: goldTrophies, rerollsRemaining: rerollsRemaining, banishesRemaining: banishesRemaining,
                               canRerollArmoryChoices: nextArmoryReroll != nil, banishableArmoryChoices: banishableArmoryChoices,
                               weaponEffects: weaponEffectsForPresentation, naniteSwarms: mountedNaniteSwarms,
@@ -1830,7 +1852,8 @@ public final class Battle {
                               operation: operationProgress, operationTrophy: operationTrophy, expeditionTrophy: expeditionTrophy,
                               abilityTrial: workshopTrial?.abilityResult,
                               relay: campaignRelay.station?.snapshot, relaySurgeRemaining: max(0, campaignRelay.surgeUntil - time),
-                              result: result, isDashing: dashRemaining > 0, dashCharges: dashCharges, dashCapacity: dashCapacity,
+                              result: result, isDashing: dashRemaining > 0, dashCharges: dashCharges + (hasTurnDash ? 1 : 0),
+                              dashCapacity: dashCapacity + (hasTurnDash ? 1 : 0),
                               isDashPoseActive: dashPoseRemaining > 0,
                               dashHeading: dashFacing.direction, dashProgress: dashPoseRemaining > 0 ? dashProgress : 0,
                               isOverdriven: overdriveRemaining > 0, overdriveTransitionElapsed: overdriveIntro,
@@ -2133,9 +2156,10 @@ public final class Battle {
         let input = safeMovement.point.clamped(radius: 1)
         var beginsPhaseBlink = false
         if !bossSalvagePending, overdriveIntro == nil, chassisAssemblies.isEmpty {
-            if dash && dashCharges > 0 && dashRemaining <= 0 {
+            if dash && (dashCharges > 0 || hasTurnDash) && dashRemaining <= 0 {
                 dashFacing = input.normalized(or: facing)
                 let takeoff = position
+                let turnDash = evolutionCombat.move != nil && evolutionCombat.beginDash(from: takeoff, direction: dashFacing, time: time)
                 beginChassisDash(direction: dashFacing)
                 let blink = tryChassisPhaseBlink(direction: dashFacing) {
                     resolvePlayerPosition($0)
@@ -2163,12 +2187,17 @@ public final class Battle {
                 // Visual origin only. Replaying a checkpoint halfway through
                 // the dash restores the same trail without storing any frames.
                 dashLaunchPoint = blink || chassisCombat.spiderLeap != nil ? nil : takeoff.vector
-                dashRemaining = blink ? 0 : dashDuration
-                dashPoseRemaining = blink ? 0 : dashDuration + Self.dashSettleDuration
-                if dashCharges == dashCapacity { dashRecovery = dashCooldown }
-                dashCharges -= 1
+                let travelTime = turnDash ? dashDuration * 0.62 : dashDuration
+                dashRemaining = blink ? 0 : travelTime
+                dashPoseDuration = travelTime
+                dashPoseRemaining = blink ? 0 : travelTime + Self.dashSettleDuration
+                if blink, evolutionCombat.move != nil { evolutionCombat.land(at: position, time: time) }
+                if !turnDash {
+                    if dashCharges == dashCapacity { dashRecovery = dashCooldown }
+                    dashCharges -= 1
+                }
                 let invulnerability = chassisBuild?.parameters(for: .spiderLeap)?.number("invulnerability", default: 0.34) ?? 0.34
-                immunity = max(immunity, invulnerability)
+                immunity = max(immunity, turnDash ? min(0.20, invulnerability) : invulnerability)
             }
             if overdrive && overdriveCharge >= 100 && overdriveRemaining <= 0 {
                 overdriveIntro = 0
@@ -2291,7 +2320,7 @@ public final class Battle {
         guard overdriveIntro == nil, !bossSalvagePending else { return }
         if clearedCampaignBosses {
             completeCampaignVictory()
-        } else if !replaysLegacySalvageTiming, pendingLevels > 0 || goldTrophies > 0 {
+        } else if !replaysLegacySalvageTiming, pendingLevels > 0 || goldTrophies > 0 || pendingEvolutionBonus != nil {
             presentChoices()
         }
     }
@@ -2305,6 +2334,8 @@ public final class Battle {
 
     private func advanceSpiderDrive() {
         for (index, mount, center) in spiderDriveCombat.catchTargets(in: units, at: time) {
+            electrifyThread(target: index, from: center)
+            guard units[index].health > 0 else { continue }
             _ = applyWeaponDamage((mount == .legs ? 18 : 24) * chassisPower, to: index, critical: false)
             guard units[index].health > 0 else { continue }
             if units[index].isBossActor {
@@ -2370,26 +2401,35 @@ public final class Battle {
         reducesChassisAssemblyMotion = reduced
     }
 
-    private func queueChassisAssemblies(_ changes: [ChassisAssembly.RankChange], montage: Bool = false) {
+    private func queueChassisAssemblies(_ changes: [ChassisAssembly.RankChange], montage: Bool = false, free: Bool = false) {
         guard !changes.isEmpty else { return }
         let first = chassisAssemblies.count
-        let count = montage ? changes.reduce(0) { $0 + ($1.before.form == $1.after.form ? 1 : 2) } : 1
+        func reveals(_ change: ChassisAssembly.RankChange) -> Bool {
+            change.before.form != change.after.form ||
+                (enablesEvolution && change.before.resolvedFormAppearance.family != change.after.resolvedFormAppearance.family)
+        }
+        let count = montage ? changes.reduce(0) { $0 + (reveals($1) ? 2 : 1) } : 1
         func queue(_ kind: ChassisAssembly.Kind, change: ChassisAssembly.RankChange, key: String) {
             chassisAssemblyID += 1
             let index = count > 1 ? chassisAssemblies.count - first + 1 : 1
             let compact = !isSandbox && discoveredChassisAssemblies.contains(key)
             let changesForm = kind == .form
+            var packed = change.after
+            if enablesEvolution, change.before.resolvedFormAppearance.family != change.after.resolvedFormAppearance.family {
+                packed.setFormAppearance(.init(family: change.before.resolvedFormAppearance.family))
+            }
             chassisAssemblies.append(ChassisAssembly(id: chassisAssemblyID, kind: kind,
-                                                      before: changesForm ? change.after : change.before, after: change.after,
+                                                      before: changesForm ? packed : change.before, after: changesForm ? change.after : packed,
                                                       beforeForm: change.before.form,
                                                       afterForm: changesForm ? change.after.form : change.before.form,
                                                       compact: compact,
                                                       montageIndex: index, montageCount: count, startedAt: visualTime,
-                                                      discoveryKey: key, extendedRepeat: uses074Rules))
+                                                      discoveryKey: key, extendedRepeat: uses074Rules, isFreeReward: free,
+                                                      followedByForm: !changesForm && reveals(change)))
         }
         for change in changes {
             queue(.module(change.part), change: change, key: ChassisAssembly.moduleKey(change.after[change.part]))
-            if change.before.form != change.after.form {
+            if reveals(change) {
                 queue(.form, change: change, key: ChassisAssembly.formKey(change.after, robot: robot))
             }
         }
@@ -2445,6 +2485,8 @@ public final class Battle {
                                                           visualTime: visualTime, compact: stage.compact,
                                                           radius: stage.kind.impactRadius)
         }
+        // The extra reveal and its free boss rank carry no blast damage.
+        guard !stage.isFreeReward, !stage.isRecipeReveal else { return }
         // Apply the authored cap before might and the regular enemy damage pipeline.
         let base = stage.kind.impactDamage
         let might = stage.kind == .form ? 1 : sustainedWeaponPower
@@ -2570,12 +2612,16 @@ public final class Battle {
             queueChassisAssemblies([.init(part: module, before: before, after: build)])
             pendingLevels -= 1
         case .branch(let part, let branch):
-            guard pendingLevels > 0, chassisBranchOffer?.part == part, var build = chassisBuild else { return }
+            guard pendingLevels > 0 || bonusBranchBoss != nil, chassisBranchOffer?.part == part, var build = chassisBuild else { return }
             let before = build
             guard build.rankUp(part, branch: branch, achievements: chassisAchievements) else { return }
             chassisBranchOffer = nil
-            queueChassisAssemblies([.init(part: part, before: before, after: build)])
-            pendingLevels -= 1
+            let boss = bonusBranchBoss
+            bonusBranchBoss = nil
+            if let boss {
+                lastEvolutionReward = .init(boss: boss, item: .part(part, build[part].rank), at: visualTime)
+            } else { pendingLevels -= 1 }
+            queueChassisAssemblies([.init(part: part, before: before, after: build)], free: boss != nil)
         case .upgrade(let upgrade):
             guard pendingLevels > 0 else { return }
             applyUpgrade(upgrade)
@@ -2638,7 +2684,7 @@ public final class Battle {
     }
 
     public func cancelChassisBranchChoice() {
-        guard phase == .choosingUpgrade, let offer = chassisBranchOffer else { return }
+        guard phase == .choosingUpgrade, bonusBranchBoss == nil, let offer = chassisBranchOffer else { return }
         recordCheckpointCommand(.cancelBranch)
         armoryChoices = offer.previous
         chassisBranchOffer = nil
@@ -2660,6 +2706,7 @@ public final class Battle {
               build.formAppearance != appearance else { return false }
         build.setFormAppearance(appearance)
         chassisBuild = build
+        if enablesEvolution { evolutionCombat.fit(build.evolutionMove) }
         return true
     }
 
@@ -2737,6 +2784,7 @@ public final class Battle {
             chassisCombat.lift = 0
         }
         chassisBuild = build
+        if enablesEvolution { evolutionCombat.fit(build.evolutionMove) }
         let activeForm = form ?? chassisAssemblies.first?.displayForm ?? build.form
         var attributes = build.stats(for: activeForm).values
         attributes.merge(expeditionFillerModifiers, uniquingKeysWith: +)
@@ -2850,6 +2898,12 @@ public final class Battle {
             digest.add(spiderSalvageOrigin ?? .zero)
             digest.add(chassisBuild?.spiderDrive?.rawValue ?? "")
             spiderDriveCombat.addCheckpointState(to: &digest)
+        }
+        if enablesEvolution {
+            digest.add("field-evolution-1")
+            digest.add(pendingEvolutionBonus ?? 0)
+            digest.add(bonusBranchBoss ?? 0)
+            evolutionCombat.addCheckpointState(to: &digest)
         }
         digest.add(buildGoalDirector.goal?.id ?? "")
         digest.add(armoryChoices.count)
@@ -3025,6 +3079,10 @@ public final class Battle {
         moveUnits(dt, playerVelocity: playerVelocity, supplementalHazard: supplementalHazard)
         guard phase == .playing else { return }
         let travel = position - previousPosition
+        if evolutionCombat.move != nil {
+            if dashStep > 0, dashRemaining <= 0 { evolutionCombat.land(at: position, time: time) }
+            advanceEvolution(dt: dt, movement: movement, travel: travel, dashing: dashStep > 0)
+        }
         if dashStep > 0, dashRemaining <= 0, chassisBuild?.hammerDrive == .legs {
             hammerDriveCombat.endDash(at: position, time: time, power: chassisPower)
         }
@@ -3110,7 +3168,7 @@ public final class Battle {
             finish(.withdrawn)
             return
         }
-        if chassisAssemblies.isEmpty, pendingLevels > 0 || goldTrophies > 0 { presentChoices() }
+        if chassisAssemblies.isEmpty, pendingLevels > 0 || goldTrophies > 0 || pendingEvolutionBonus != nil { presentChoices() }
     }
 
     private func advancePlayerOrientation(_ dt: Double, movement: BattlePoint) {
@@ -3166,7 +3224,8 @@ public final class Battle {
     }
 
     private var chargeMultiplier: Double {
-        1 + Double(rank(.capacitor)) * 0.12 + permanentUpgrades.overdriveCharge + chassisAttributes[.odRate]
+        let reactor = enablesEvolution ? chassisBuild?.reactor.chargeBonus ?? 0 : 0
+        return 1 + Double(rank(.capacitor)) * 0.12 + permanentUpgrades.overdriveCharge + chassisAttributes[.odRate] + reactor
     }
 
     func issueID() -> Int {
@@ -3305,7 +3364,51 @@ public final class Battle {
         return operationDirector == nil ? .campaign : .operation
     }
 
+    public var currentEvolutionGuide: EvolutionGuide? {
+        guard enablesEvolution, let chassisBuild, let armoryLoadout else { return nil }
+        return EvolutionGuide(robot: robot, chassis: chassisBuild, loadout: armoryLoadout, goal: buildGoalDirector.goal,
+                              achievements: chassisAchievements, banished: banishedChoices, routeSeed: evolutionRouteSeed)
+    }
+
+    /// Keep the salvage choice first. If the reward crosses MK-III, stop at
+    /// the ordinary branch picker without consuming a pending level.
+    private func presentEvolutionBonus(_ boss: Int) -> Bool {
+        pendingEvolutionBonus = nil
+        guard var build = chassisBuild, var loadout = armoryLoadout,
+              let guide = currentEvolutionGuide,
+              let bonus = guide.reward(after: boss, chassis: build, loadout: loadout,
+                                       achievements: chassisAchievements, banished: banishedChoices) else { return false }
+        switch bonus {
+        case .weapon(let slot):
+            guard let mount = loadout[slot], loadout.rankUp(mount.weapon, at: slot, progression: armoryProgression),
+                  let installed = loadout[slot] else { return false }
+            armoryLoadout = loadout
+            lastEvolutionReward = .init(boss: boss, item: .weapon(installed), at: visualTime)
+            reconsiderCampaignEditionReserve()
+            return false
+        case .chassis(let part):
+            if build[part].rank + 1 == ChassisBuild.branchRank {
+                let options = build.availableBranches(for: part, achievements: chassisAchievements)
+                guard !options.isEmpty else { return false }
+                chassisBranchOffer = (part, [])
+                bonusBranchBoss = boss
+                armoryChoices = options.map { ArmoryChoice(kind: .branch(part, $0.id), level: ChassisBuild.branchRank) }
+                phase = .choosingUpgrade
+                return true
+            }
+            let before = build
+            guard build.rankUp(part, achievements: chassisAchievements) else { return false }
+            lastEvolutionReward = .init(boss: boss, item: .part(part, build[part].rank), at: visualTime)
+            queueChassisAssemblies([.init(part: part, before: before, after: build)], free: true)
+            armoryChoices.removeAll(keepingCapacity: true)
+            phase = .playing
+            return true
+        }
+    }
+
     private func presentChoices() {
+        if let boss = pendingEvolutionBonus, !bossSalvagePending, chassisAssemblies.isEmpty,
+           presentEvolutionBonus(boss) { return }
         if let loadout = armoryLoadout {
             armoryChoices.removeAll(keepingCapacity: true)
             if goldTrophies > 0 {
@@ -4460,6 +4563,9 @@ extension Battle {
                 seams.removeAll()
                 shots.removeAll { $0.side == .hostile }
                 if bossesDefeated == scheduledBosses.count { continue }
+                if isQuickSortie && enablesEvolution && armoryLoadout != nil {
+                    pendingEvolutionBonus = bossesDefeated
+                }
                 if armoryLoadout != nil { drop(.trophy, at: enemy.position, value: 1) }
                 nextBossAt = time + tuning.restBetweenBosses
                 if overdriveRemaining <= 0 { overdriveCharge = min(100, overdriveCharge + 19) }
@@ -4911,7 +5017,11 @@ extension Battle {
             shot.age += dt
             if shot.side == .hostile {
                 let contactRadius = shot.radius + Self.playerRadius - (shot.serpentVenom || shot.variantFrost ? 4 : 0)
-                if !frozen && shot.guardable && interceptWithDeflector(shot, from: start, to: end) {
+                if !frozen && shot.guardable,
+                   let hit = evolutionCombat.intercept(from: start, to: end, radius: shot.radius, at: time) {
+                    emitChassis(.bastion, .impact, from: hit, radius: 11, duration: 0.19)
+                    shot.hitsLeft = 0
+                } else if !frozen && shot.guardable && interceptWithDeflector(shot, from: start, to: end) {
                     workshopTrial?.benchmark?.recordInterception()
                     shot.hitsLeft = 0
                 } else if impactFraction(from: start, to: end, target: position, radius: contactRadius) != nil {

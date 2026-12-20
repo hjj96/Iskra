@@ -18,6 +18,14 @@ final class PilotProfile: ObservableObject {
         isSavingAvailable = state.canWrite
     }
 
+    func discoverEvolutions(_ items: Set<EvolutionEntry>) {
+        update { $0.discoverEvolutions(items) }
+    }
+
+    func recordDaily(_ result: BattleResult, invitation: SharedSortie) {
+        update { $0.recordDaily(result, invitation: invitation) }
+    }
+
     func selectMap(_ id: MapID) {
         update { $0.selectMap(id) }
     }

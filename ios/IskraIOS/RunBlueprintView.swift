@@ -11,6 +11,7 @@ struct RunBlueprintView: View {
     let map: RunBlueprint
     let returnTitle: String
     let choosingPart: ChassisPart?
+    let reactorBonusEnabled: Bool
     let selectGoal: (BuildGoal) -> Bool
     let selectPlan: (EvolutionID, MountSlot) -> Bool
     let clearGoal: () -> Bool
@@ -310,12 +311,12 @@ struct RunBlueprintView: View {
             .allowsHitTesting(false)
             ForEach(labels) { item in
                 Button { path.append(.slot(item.mount.slot)) } label: {
-                    Image(item.mount.iconName)
+                    Image(item.mount.weapon.equipmentMark)
                         .resizable().scaledToFit()
                         .frame(width: 28, height: 28)
                         .padding(3)
-                        .background(IskraStyle.background, in: RoundedRectangle(cornerRadius: 7))
-                        .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(IskraStyle.cyan.opacity(0.65)) }
+                        .background(IskraStyle.background, in: RoundedRectangle(cornerRadius: 7, style: .circular))
+                        .overlay { RoundedRectangle(cornerRadius: 7, style: .circular).strokeBorder(IskraStyle.cyan.opacity(0.70)) }
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -338,10 +339,10 @@ struct RunBlueprintView: View {
         return Button {
             path.append(.slot(slot.id))
         } label: {
-            tile(icon: mount?.iconName, fallback: "circle.dashed", caption: slot.id.displayName,
+            tile(icon: mount?.weapon.equipmentMark, fallback: "circle.dashed", caption: slot.id.displayName,
                  title: mount?.displayName ?? "Свободно", mark: mark, color: Color(hex: rarity.colorHex))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BlueprintTileAction())
         .accessibilityIdentifier("runBlueprintSlot-\(slot.id.rawValue)")
     }
 
@@ -354,7 +355,7 @@ struct RunBlueprintView: View {
                  title: module.chassisBranch?.name ?? module.rankDefinition?.name ?? "База", mark: module.rank > 0 ? mark : nil,
                  color: rarity.map { Color(hex: $0.colorHex) } ?? IskraStyle.cyan)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BlueprintTileAction())
         .accessibilityIdentifier("runBlueprintModule-\(item.id.rawValue)")
     }
 
@@ -376,8 +377,6 @@ struct RunBlueprintView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 69, alignment: .topLeading)
         .padding(9)
-        .background(IskraStyle.panel.opacity(0.82), in: RoundedRectangle(cornerRadius: 9))
-        .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(IskraStyle.line) }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -555,6 +554,22 @@ struct RunBlueprintView: View {
         subject(icon: moduleIcon(item.id), title: module.chassisBranch?.name ?? module.rankDefinition?.name ?? "База",
                 detail: module.edition?.name, next: item.nextStep, rank: module.rank,
                 limit: ChassisBuild.maxRank, blocked: blocked)
+        if item.id == .core {
+            let reactor = chassis.reactor
+            Label {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(reactor.code + " · " + reactor.name.gameLocalized)
+                        .font(.subheadline.weight(.semibold))
+                    if reactorBonusEnabled {
+                        Text(reactor.chargeLabel)
+                            .font(.caption.monospacedDigit()).foregroundStyle(IskraStyle.secondary)
+                    }
+                }
+            } icon: { Image(systemName: "bolt.circle") }
+            .foregroundStyle(IskraStyle.cyan)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("runReactorRank")
+        }
         section("Ветки", count: mk(ChassisBuild.branchRank))
         VStack(spacing: 0) {
             ForEach(item.branches, id: \.goal) { progress in
@@ -801,7 +816,11 @@ struct RunBlueprintView: View {
     }
 
     private func artwork(_ name: String, size: CGFloat = 40) -> some View {
-        Image(name).resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
+        let prefix = "module-icon-"
+        let part = name.hasPrefix(prefix) ? ChassisPart(rawValue: String(name.dropFirst(prefix.count))) : nil
+        let image = part.flatMap { ChassisArt.portraitImage(robot: robot, module: chassis[$0], heading: 7) }
+        return (image.map { Image(uiImage: $0) } ?? Image(name))
+            .resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
     }
 
     private func moduleIcon(_ id: ChassisPart) -> String { "module-icon-\(id.rawValue)" }

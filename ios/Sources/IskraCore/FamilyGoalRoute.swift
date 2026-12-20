@@ -18,7 +18,7 @@ public struct FamilyGoalRoute: Equatable, Sendable {
     public let isEquipped: Bool
     private let excluded: Set<ChassisPart>
 
-    public var requiredRanks: Int { ChassisForm.assault.threshold }
+    public let requiredRanks: Int
     /// The offer generator must not inherit the previous screen's highlighted card.
     var priority: Step? {
         steps.filter { !$0.isMet }.max { $0.current.rank < $1.current.rank }
@@ -36,6 +36,8 @@ public struct FamilyGoalRoute: Equatable, Sendable {
                 displayedChoices: [ArmoryChoice] = []) {
         self.family = family
         totalRanks = chassis.totalRanks
+        requiredRanks = chassis.revealsRecipeEarly
+            ? family.definition.requirements.reduce(0) { $0 + $1.rank } : ChassisForm.assault.threshold
         isEquipped = chassis.resolvedFormAppearance.family == family
         let goals = family.definition.requirements.map { Step(requirement: $0, current: chassis[$0.part]) }
         steps = goals
@@ -60,7 +62,7 @@ public struct FamilyGoalRoute: Equatable, Sendable {
         } else if goals.contains(where: { !$0.isMet && excluded.contains($0.id) }) {
             status = .unavailable
             reason = "Заблокировано в этой вылазке"
-        } else if totalRanks >= ChassisForm.assault.threshold && goals.allSatisfy(\.isMet) {
+        } else if totalRanks >= requiredRanks && goals.allSatisfy(\.isMet) {
             status = .complete
             reason = nil
         } else if excluded.isEmpty {
@@ -74,7 +76,7 @@ public struct FamilyGoalRoute: Equatable, Sendable {
                 let noBranch = module.branch == nil && chassis.availableBranches(for: module.part, achievements: achievements).isEmpty
                 return sum + (noBranch ? ChassisBuild.branchRank - 1 : ChassisBuild.maxRank)
             }
-            status = ceiling < ChassisForm.assault.threshold ? .unavailable : .active
+            status = ceiling < requiredRanks ? .unavailable : .active
             reason = status == .unavailable ? "Недостаточно доступных рангов шасси" : nil
         }
     }

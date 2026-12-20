@@ -20,7 +20,8 @@ struct CombatEquipmentHUD: View {
         let groups = WeaponCycleGroup.grouped(weapons)
         if !groups.isEmpty {
             ViewThatFits(in: .horizontal) {
-                row(groups, width: 25)
+                row(groups, width: 27)
+                row(groups, width: 24)
                 row(groups, width: 21)
                 row(groups, width: 21, limit: 5)
                 row(groups, width: 21, limit: 4)
@@ -50,7 +51,7 @@ struct CombatEquipmentHUD: View {
             }
         }
         .padding(4)
-        .background(IskraStyle.background.opacity(0.94), in: RoundedRectangle(cornerRadius: 8))
+        .background(IskraStyle.background.opacity(0.94), in: RoundedRectangle(cornerRadius: 8, style: .circular))
         .fixedSize(horizontal: true, vertical: true)
     }
 
@@ -61,9 +62,7 @@ struct CombatEquipmentHUD: View {
         let repeated = group.members.count > 1
         return VStack(spacing: 2) {
             HStack(spacing: 1) {
-                EquipmentBadge(icon: mount.iconName, fallback: "scope", rank: mount.evolution == nil ? String(mount.level) : nil,
-                               symbol: mount.evolution == nil ? nil : "star.fill", tint: tint, width: width,
-                               rarity: rarity, evolutionReady: group.canEvolve)
+                CombatWeaponMark(mount: mount, tint: tint, width: width, canEvolve: group.canEvolve)
                 if repeated {
                     Text(verbatim: "×\(group.members.count)")
                         .font(.system(size: 12, weight: .heavy, design: .monospaced))
@@ -146,6 +145,62 @@ struct ChassisModuleReadout: View {
     }
 }
 
+extension WeaponID {
+    // At 20 pt the technical portrait and the level used to compete for
+    // the same pixels. Give the player one silhouette per weapon family.
+    var equipmentMark: String { "equipment-mark-" + rawValue }
+}
+
+private struct CombatWeaponMark: View {
+    let mount: EquippedWeapon
+    let tint: Color
+    let width: CGFloat
+    let canEvolve: Bool
+
+    var body: some View {
+        let marks = mount.variantDefinition?.rarity.badgeMarkCount ?? 0
+        VStack(spacing: 0) {
+            Image(mount.weapon.equipmentMark)
+                .resizable().interpolation(.high).scaledToFit()
+                .frame(width: width - 3, height: width - 3)
+            HStack(spacing: 1) {
+                if mount.evolution == nil {
+                    Text(verbatim: String(mount.level))
+                } else {
+                    Image(systemName: "star.fill")
+                        .foregroundStyle(IskraStyle.gold)
+                }
+                if canEvolve {
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 7, weight: .black))
+                        .foregroundStyle(IskraStyle.gold)
+                }
+            }
+            .font(.system(size: width >= 24 ? 10 : 9, weight: .bold, design: .monospaced))
+            .foregroundStyle(IskraStyle.ink)
+            .lineLimit(1)
+            .frame(width: width, height: 12)
+        }
+        .padding(.vertical, 1)
+        .frame(width: width)
+        .background {
+            let frame = RoundedRectangle(cornerRadius: 5, style: .circular)
+            frame.fill(tint.opacity(marks > 0 ? 0.11 : 0.04))
+                .overlay { frame.strokeBorder(marks > 0 ? tint.opacity(0.82) : IskraStyle.line, lineWidth: 0.8) }
+        }
+        .overlay(alignment: .top) {
+            if marks > 0 {
+                HStack(spacing: 2) {
+                    ForEach(0..<marks, id: \.self) { _ in
+                        Capsule().fill(tint).frame(width: 4, height: 2)
+                    }
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 private struct EquipmentBadge: View {
     let icon: String
     let fallback: String
@@ -154,7 +209,6 @@ private struct EquipmentBadge: View {
     let tint: Color
     let width: CGFloat
     let rarity: WeaponRarity?
-    var evolutionReady = false
 
     private var rarityMarks: Int { rarity?.badgeMarkCount ?? 0 }
 
@@ -195,16 +249,6 @@ private struct EquipmentBadge: View {
                 .padding(.vertical, 1.5)
                 .background(IskraStyle.background, in: RoundedRectangle(cornerRadius: 2))
                 .padding(1)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            if evolutionReady {
-                Image(systemName: "chevron.up")
-                    .font(.system(size: 6, weight: .black))
-                    .foregroundStyle(IskraStyle.gold)
-                    .frame(width: 8, height: 7)
-                    .background(IskraStyle.background, in: RoundedRectangle(cornerRadius: 2))
-                    .padding(1)
             }
         }
     }

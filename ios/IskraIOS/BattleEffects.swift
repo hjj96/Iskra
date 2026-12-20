@@ -82,7 +82,6 @@ final class BattleEffects: SKNode {
     private static let hiveDepartureDuration = 0.16
     // The ordinary wingdrone atlas locates its hull at 73% of a four-radius sprite, above the 27% ground anchor.
     private static let wingdroneDepartureLift = CGFloat(EnemyKind.wingdrone.data.radius * 4 * (0.73 - 0.27))
-    private static let assemblyDepth: CGFloat = 79
     private static let assemblyLightTexture = SKTexture(imageNamed: "hive-core-soft-glow")
     private let groundScale: CGFloat
     private var active: [Burst] = []
@@ -886,8 +885,8 @@ final class BattleEffects: SKNode {
 
     private func makeAssemblyChargeArt() -> AssemblyChargeArt {
         let container = SKNode()
-        container.zPosition = Self.assemblyDepth - 3
-        let grains = [0x46E3FF, 0xFFD36B, 0xFF4F9A, 0xFFFFFF].map { tint in
+        container.zPosition = BattleAssemblyLayers.charge
+        let grains = [0x46E3FF, 0xB4F7FF, 0x81C4DC, 0xEAF6FF].map { tint in
             let node = SKShapeNode()
             node.fillColor = .iskra(UInt32(tint))
             node.lineWidth = 0
@@ -935,59 +934,53 @@ final class BattleEffects: SKNode {
         let compact = commit.compact || reduceMotion
         let socket = anchor ?? origin
         let focus = anchor ?? (isForm ? CGPoint(x: origin.x, y: origin.y + 30) : origin)
-        let accent = Self.assemblyAccent(for: commit.kind)
+        let accent = UIColor.iskra(isForm ? 0xC5F8FF : 0x78E5FD)
         renderAssemblyLock(at: focus, age: age, isForm: isForm, tint: accent,
                            visible: !compact && viewport.insetBy(dx: -46, dy: -46).contains(focus))
-        let glowRadius: CGFloat = isForm ? 420 : 160
+        let glowRadius: CGFloat = isForm ? 246 : 110
         renderAssemblyGlow(at: origin, radius: glowRadius, age: age, isForm: isForm,
                            visible: !compact && viewport.insetBy(dx: -glowRadius, dy: -glowRadius * groundScale).contains(origin))
         guard commit.id > lastAssemblyCommit, age >= 0 else { return }
         lastAssemblyCommit = commit.id
-        let reach: CGFloat = compact ? (isForm ? 95 : 45) : (isForm ? 424 : 164)
+        let reach: CGFloat = compact ? (isForm ? 76 : 38) : (isForm ? 250 : 116)
         let center = isForm ? origin : socket
         guard age < 0.9, viewport.insetBy(dx: -reach, dy: -reach * groundScale).contains(center) else { return }
 
-        let cyan = UIColor.iskra(0x46E3FF)
-        if isForm {
-            assemblyRing(at: origin, from: 5, to: compact ? 95 : 200, duration: compact ? 0.27 : 0.5,
-                         tint: cyan, width: 3, time: commit.visualTime)
+        let cyan = UIColor.iskra(0x65DAF9)
+        // The socket itself supplies the contact. Leave the intake and the
+        // new silhouette uncovered. Full and compact bursts both end before
+        // the player resumes control.
+        if reduceMotion {
+            let radius: CGFloat = isForm ? 45 : 17
+            assemblyRing(at: center, from: radius, to: radius, duration: 0.14,
+                         tint: cyan, width: 1.25, time: commit.visualTime)
+        } else if isForm {
+            assemblyRing(at: origin, from: 12, to: compact ? 76 : 148, duration: compact ? 0.26 : 0.54,
+                         tint: cyan, width: 2, time: commit.visualTime)
             if !compact {
-                assemblyRing(at: origin, from: 20, to: 420, duration: 0.9, tint: .white, width: 8,
-                             time: commit.visualTime, flourish: true)
-                assemblyRing(at: origin, from: 10, to: 300, duration: 0.7, tint: .iskra(0xFFD36B), width: 5,
+                assemblyRing(at: origin, from: 19, to: 242, duration: 0.78, tint: accent, width: 1.4,
                              time: commit.visualTime, flourish: true)
                 let raised = CGPoint(x: origin.x, y: origin.y + 8 * groundScale)
-                addShards(at: raised, now: commit.visualTime, tint: .iskra(0xFFD36B), count: 32, spread: 112,
-                          duration: 0.9, salt: commit.id, layer: Self.assemblyDepth + 1)
-                for index in 0..<40 {
+                addShards(at: raised, now: commit.visualTime, tint: cyan, count: 16, spread: 99,
+                          duration: 0.72, salt: commit.id, layer: BattleAssemblyLayers.fragments)
+                for index in 0..<18 {
                     let salt = (commit.id % 17 + 7 * index) % 17
-                    let heading = Double(index) * 2 * .pi / 40 + Double(salt) * 0.022
-                    let speed = 520 * (0.4 + 0.7 * Double((salt * 11) % 17) / 16)
-                    let duration = 0.7 * (0.6 + 0.6 * Double((salt * 5) % 17) / 16)
+                    let heading = Double(index) * 2 * .pi / 18 + Double(salt) * 0.012
+                    let speed = 398 * (0.4 + 0.7 * Double((salt * 11) % 17) / 16)
+                    let duration = 0.58 * (0.6 + 0.6 * Double((salt * 5) % 17) / 16)
                     spark(at: raised, heading: heading, speed: speed, time: commit.visualTime,
-                          duration: duration, tint: .white, layer: Self.assemblyDepth + 1)
+                          duration: duration, tint: accent, layer: BattleAssemblyLayers.fragments)
                 }
             }
         } else {
-            assemblyRing(at: socket, from: 6, to: compact ? 45 : 90, duration: compact ? 0.26 : 0.45,
-                         tint: cyan, width: 3, time: commit.visualTime)
+            assemblyRing(at: socket, from: 6, to: compact ? 38 : 65, duration: compact ? 0.17 : 0.42,
+                         tint: cyan, width: 1.7, time: commit.visualTime)
             if !compact {
-                assemblyRing(at: origin, from: 10, to: 130, duration: 0.55, tint: .iskra(0xEAF6FF), width: 2,
+                assemblyRing(at: origin, from: 14, to: 108, duration: 0.48, tint: .iskra(0xB4F7FF), width: 1.1,
                              time: commit.visualTime, flourish: true)
-                addShards(at: socket, now: commit.visualTime, tint: accent, count: 16, spread: 52,
-                          duration: 0.6, salt: commit.id, layer: Self.assemblyDepth + 1)
+                addShards(at: socket, now: commit.visualTime, tint: accent, count: 9, spread: 41,
+                          duration: 0.46, salt: commit.id, layer: BattleAssemblyLayers.fragments)
             }
-        }
-    }
-
-    private static func assemblyAccent(for kind: ChassisAssembly.Kind) -> UIColor {
-        switch kind {
-        case .form: .iskra(0xFFD36B)
-        case .module(.core): .iskra(0xFF5D73)
-        case .module(.legs): .iskra(0x5DFF9B)
-        case .module(.arms): .iskra(0xFFB43D)
-        case .module(.head): .iskra(0xB38BFF)
-        case .module(.back): .iskra(0x3FE0FF)
         }
     }
 
@@ -1000,12 +993,12 @@ final class BattleEffects: SKNode {
         let art = assemblyLockArt ?? makeAssemblyLockArt()
         let progress = CGFloat(age / duration)
         let fade = 1 - progress
-        let radius: CGFloat = isForm ? 30 : 16
+        let radius: CGFloat = isForm ? 16 : 9
         art.container.position = point
         art.container.isHidden = false
         art.halo.size = CGSize(width: radius * (1.45 + progress), height: radius * (1.06 + progress * 0.7))
         art.halo.color = tint
-        art.halo.alpha = 0.72 * fade * fade
+        art.halo.alpha = 0.48 * fade * fade
         art.rays.setScale(radius * (0.65 + 0.58 * progress))
         art.rays.alpha = fade * 0.94
         art.core.setScale(radius * (0.30 - 0.16 * progress))
@@ -1014,13 +1007,13 @@ final class BattleEffects: SKNode {
 
     private func makeAssemblyLockArt() -> AssemblyLockArt {
         let container = SKNode()
-        container.zPosition = Self.assemblyDepth + 3
+        container.zPosition = BattleAssemblyLayers.contact
         let halo = SKSpriteNode(texture: Self.assemblyLightTexture)
         halo.colorBlendFactor = 1
         halo.blendMode = .add
         container.addChild(halo)
         let rays = SKShapeNode(path: Self.starPath)
-        rays.fillColor = .iskra(0xFFF2DE)
+        rays.fillColor = .iskra(0xC9F7FF)
         rays.lineWidth = 0
         rays.zRotation = .pi / 4
         rays.zPosition = 1
@@ -1057,15 +1050,15 @@ final class BattleEffects: SKNode {
         }
         glow.size = CGSize(width: 2 * radius, height: 2 * radius * groundScale)
         glow.position = point
-        glow.color = isForm ? .iskra(0xFFD36B) : .iskra(0x46E3FF)
-        glow.alpha = CGFloat((isForm ? 0.9 : 0.5) * (1 - age / duration))
+        glow.color = isForm ? .iskra(0xA9E8FA) : .iskra(0x46E3FF)
+        glow.alpha = CGFloat((isForm ? 0.54 : 0.36) * (1 - age / duration))
         glow.isHidden = false
     }
 
     private func assemblyRing(at point: CGPoint, from: CGFloat, to: CGFloat, duration: Double,
                               tint: UIColor, width: CGFloat, time: Double, flourish: Bool = false) {
         add(.assemblyRing(start: from, finish: to, width: width, flourish: flourish), at: point,
-            now: time, duration: duration, tint: tint, width: width, layer: Self.assemblyDepth)
+            now: time, duration: duration, tint: tint, width: width, layer: BattleAssemblyLayers.wave)
     }
 
     private func renderPhaseBlink(_ split: PhaseBlinkSplit?, heroAt: CGPoint, time: Double,
@@ -1397,10 +1390,11 @@ final class BattleEffects: SKNode {
     private static let smokePath = CGPath(ellipseIn: CGRect(x: -1, y: -1, width: 2, height: 2), transform: nil)
 }
 
-struct DashAfterimageSilhouette {
+struct HeroProjection {
     let texture: SKTexture
     let size: CGSize
     let anchor: CGPoint
+    let bounds: CGRect
 }
 
 @MainActor
@@ -1418,7 +1412,7 @@ final class DashAfterimagePresentation: SKNode {
     required init?(coder: NSCoder) { nil }
 
     func render(_ samples: [PlayerDashAfterimage], time: Double, viewport: CGRect, reduceMotion: Bool,
-                silhouette: DashAfterimageSilhouette?) {
+                silhouette: HeroProjection?) {
         guard !reduceMotion, let silhouette else {
             hideSprites(startingAt: 0)
             return

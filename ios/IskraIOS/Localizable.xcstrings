@@ -18095,6 +18095,1260 @@
           }
         }
       }
+    },
+    "%@\nОдинаковый старт без бонусов профиля. Кампания сохранится.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\nSame start for everyone. Profile bonuses are off. Your campaign is safe."
+          }
+        }
+      }
+    },
+    "Бегите прямо на броневик до выстрела.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move straight at the armored car until you fire."
+          }
+        }
+      }
+    },
+    "Боевой режим": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combat mode"
+          }
+        }
+      }
+    },
+    "Боссы %lld/%lld · Уничтожено %lld · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bosses %lld/%lld · Kills %lld · %@"
+          }
+        }
+      }
+    },
+    "В коллекции · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to collection · %@"
+          }
+        }
+      }
+    },
+    "Включите форсаж. Дополнительные руки раскроются для залпа веером.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Afterburner to spread your extra arms and fire a fan of shots."
+          }
+        }
+      }
+    },
+    "Возможная ветка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch preview"
+          }
+        }
+      }
+    },
+    "Выбрать цель": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set goal"
+          }
+        }
+      }
+    },
+    "Вызов в «Искре»": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iskra challenge"
+          }
+        }
+      }
+    },
+    "Вылазка дня": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily sortie"
+          }
+        }
+      }
+    },
+    "Двигайтесь прямо на врага. После разгона выстрел пробьёт до четырёх целей.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move straight at an enemy to charge a shot that pierces up to four targets."
+          }
+        }
+      }
+    },
+    "Деталь босса": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boss part"
+          }
+        }
+      }
+    },
+    "Дождитесь, пока радар наведёт ракеты на стаю.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait for the radar to lock the missiles onto the swarm."
+          }
+        }
+      }
+    },
+    "Друг начнёт с тем же роботом и набором волн без бонусов профиля.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your friend starts with the same robot and enemy waves. Profile bonuses are off."
+          }
+        }
+      }
+    },
+    "Залп по меткам": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked salvo"
+          }
+        }
+      }
+    },
+    "Играть": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        }
+      }
+    },
+    "Испытать": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try it"
+          }
+        }
+      }
+    },
+    "К коллекции": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to collection"
+          }
+        }
+      }
+    },
+    "Как навести залп сразу на несколько целей?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How can one salvo hit several targets at once?"
+          }
+        }
+      }
+    },
+    "Какой трофей можно поджечь огнемётом?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which trophy can you ignite with a flamethrower?"
+          }
+        }
+      }
+    },
+    "Когда противник касается нити, по ней проходит электрический разряд.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An enemy touching the thread triggers an electric shock."
+          }
+        }
+      }
+    },
+    "Личный рекорд": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal best"
+          }
+        }
+      }
+    },
+    "На ходу поверните под прямым углом.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a sharp right-angle turn while moving."
+          }
+        }
+      }
+    },
+    "Нажмите «Форсаж», чтобы раскрыть руки.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Afterburner to spread your arms."
+          }
+        }
+      }
+    },
+    "Начать вылазку": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start sortie"
+          }
+        }
+      }
+    },
+    "Не открыто": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undiscovered"
+          }
+        }
+      }
+    },
+    "Неизвестный гибрид": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown hybrid"
+          }
+        }
+      }
+    },
+    "Нить под током": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live wire"
+          }
+        }
+      }
+    },
+    "Новый старт в 00:00 UTC. Здесь сохраняется личный рекорд. Лом и прогресс кампании не меняются.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new sortie starts at 00:00 UTC. Your best result is saved here. Your scrap and campaign progress stay the same."
+          }
+        }
+      }
+    },
+    "Общая вылазка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared sortie"
+          }
+        }
+      }
+    },
+    "Огненный хлыст": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flame whip"
+          }
+        }
+      }
+    },
+    "Остановитесь на 0,6 с. Три ближайшие цели получат на 15% больше урона от орудий.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand still for 0.6 seconds. Your weapons deal 15% more damage to the three nearest targets."
+          }
+        }
+      }
+    },
+    "Остановитесь рядом с противниками до появления меток.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop near enemies and wait for the markers."
+          }
+        }
+      }
+    },
+    "Открыто": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discovered"
+          }
+        }
+      }
+    },
+    "Отпустите движение после рывка. Щит остановит один снаряд спереди.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release the joystick after dashing. Your shield blocks one shot from the front."
+          }
+        }
+      }
+    },
+    "Паутина проводит электричество.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The web conducts electricity."
+          }
+        }
+      }
+    },
+    "Первый шаг · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First step · %@"
+          }
+        }
+      }
+    },
+    "Пересеките путь врагов рывком. Нить замедлит первые три цели.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash across the enemies’ path. The thread slows the first three targets."
+          }
+        }
+      }
+    },
+    "Победите Змея в кампании и выберите змеиный привод ног.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defeat the Serpent in the campaign, then choose the Serpent Drive for your legs."
+          }
+        }
+      }
+    },
+    "Победите трёх боссов за 7 минут. У всех одинаковый старт без бонусов профиля.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defeat three bosses in 7 minutes. Everyone starts without profile bonuses."
+          }
+        }
+      }
+    },
+    "Поделиться стартом": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share start"
+          }
+        }
+      }
+    },
+    "После первого рывка сразу нажмите рывок ещё раз.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Dash again right after the first dash."
+          }
+        }
+      }
+    },
+    "После рывка хвост Змея поджигает задетых врагов.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After a dash, the Serpent’s tail ignites enemies it hits."
+          }
+        }
+      }
+    },
+    "Пригласить друга": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite a friend"
+          }
+        }
+      }
+    },
+    "Проведите нить рывком поперёк пути стаи.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash across the swarm’s path to lay a thread."
+          }
+        }
+      }
+    },
+    "Проведите нить рывком через стаю. Дождитесь разряда.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash through the swarm to lay a thread. Wait for the discharge."
+          }
+        }
+      }
+    },
+    "Проверьте ссылку и версию игры.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the link and your game version."
+          }
+        }
+      }
+    },
+    "Радар помечает до трёх целей. Ракеты распределяются между ними.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radar marks up to three targets and splits the missiles between them."
+          }
+        }
+      }
+    },
+    "Резко поверните на ходу. Хвост оттолкнёт врагов рядом с ним.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn sharply while moving to sweep nearby enemies away with your tail."
+          }
+        }
+      }
+    },
+    "Результат не влияет на кампанию и запас лома.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This result has no effect on your campaign or scrap."
+          }
+        }
+      }
+    },
+    "Сделайте рывок и сразу отпустите джойстик.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash and immediately release the joystick."
+          }
+        }
+      }
+    },
+    "Сделайте рывок сквозь стаю, чтобы задеть её хвостом.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash through the swarm to hit enemies with your tail."
+          }
+        }
+      }
+    },
+    "Сегодня": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "Секретный гибрид": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secret hybrid"
+          }
+        }
+      }
+    },
+    "Соедините детали в вылазке, чтобы открыть чертёж.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combine the parts on a sortie to unlock this blueprint."
+          }
+        }
+      }
+    },
+    "Сразу после рывка сделайте второй короткий рывок в любом направлении.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash again immediately for a short dash in any direction."
+          }
+        }
+      }
+    },
+    "Тайна %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mystery %lld"
+          }
+        }
+      }
+    },
+    "Ткач": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weaver"
+          }
+        }
+      }
+    },
+    "Чтобы открыть чертёж, соберите эту форму в вылазке.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build this form on a sortie to unlock its blueprint."
+          }
+        }
+      }
+    },
+    "Запустить реактор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignite reactor"
+          }
+        }
+      }
+    },
+    "Заряд форсажа": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afterburner charge rate"
+          }
+        }
+      }
+    },
+    "Базовая скорость заряда": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base charge rate"
+          }
+        }
+      }
+    },
+    "Пять широких лопаток вращаются вокруг светящейся ступицы.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five broad blades turn around a glowing hub."
+          }
+        }
+      }
+    },
+    "Шесть лопаток и более широкий обод. При запуске расходятся створки.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Six blades inside a wider rim. The shutters part on ignition."
+          }
+        }
+      }
+    },
+    "Семь лопаток. За ротором разгорается свет.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seven blades. Light builds behind the rotor."
+          }
+        }
+      }
+    },
+    "Боковины уходят от воздухозаборника к широким плечам. При ударе корпус раскрывается.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The hull flares from the intake to broad shoulders. It opens on impact."
+          }
+        }
+      }
+    },
+    "Восемь лопаток между двумя скошенными бронеплитами.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eight blades between two sloped armour plates."
+          }
+        }
+      }
+    },
+    "Девять лопаток. Броня прикрывает турбину снизу.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nine blades. Armour wraps under the turbine."
+          }
+        }
+      }
+    },
+    "Десять лопаток. При ударе расходятся обе половины брони.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten blades. The split armour opens on impact."
+          }
+        }
+      }
+    },
+    "Узкий корпус сходится к поясу. При срабатывании щита боковины раскрываются.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The hull tapers toward the belt. The sides open when the shield triggers."
+          }
+        }
+      }
+    },
+    "Восемь лопаток в узком клиновидном корпусе.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eight blades in a tapered hull."
+          }
+        }
+      }
+    },
+    "Девять лопаток. Края плеч отведены назад.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nine blades. The tips of the shoulder plates sweep back."
+          }
+        }
+      }
+    },
+    "Десять лопаток. При запуске воздухозаборники расходятся в стороны.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten blades. Side intakes spread apart on ignition."
+          }
+        }
+      }
+    },
+    "Направляющие встроены в боковины. Поясной разъём остаётся свободным.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rails sit inside the hull sides, keeping the belt socket clear."
+          }
+        }
+      }
+    },
+    "Восемь лопаток между длинными направляющими.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eight blades between two long rails."
+          }
+        }
+      }
+    },
+    "Девять лопаток. Слева от турбины поднимается зажим.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nine blades. A clamp rises to the left of the turbine."
+          }
+        }
+      }
+    },
+    "Десять лопаток. Зажимы поднимаются по обеим направляющим.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten blades. Clamps rise along both rails."
+          }
+        }
+      }
+    },
+    "При запуске противовесы опускаются по бокам турбины.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The counterweights descend on either side of the turbine at startup."
+          }
+        }
+      }
+    },
+    "Восемь лопаток. По бокам турбины стоят два противовеса.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eight blades. A counterweight sits on each side of the turbine."
+          }
+        }
+      }
+    },
+    "Девять лопаток. Противовесы разнесены шире.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nine blades. The counterweights sit further apart."
+          }
+        }
+      }
+    },
+    "Десять лопаток. При запуске опускаются оба противовеса.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten blades. Both counterweights drop on ignition."
+          }
+        }
+      }
+    },
+    "Внизу корпуса закреплены два упора. Они расходятся при остановке.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two low braces extend when the robot stops."
+          }
+        }
+      }
+    },
+    "Восемь лопаток. Под турбиной раскрывается пара упоров.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eight blades. A pair of braces opens beneath the turbine."
+          }
+        }
+      }
+    },
+    "Девять лопаток. Упоры образуют нижнюю половину обода.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nine blades. The braces form the lower half of the rim."
+          }
+        }
+      }
+    },
+    "Десять лопаток. На остановке упоры раздвигаются и опускаются.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten blades. The braces extend out and down when you stop."
+          }
+        }
+      }
+    },
+    "Пусковая турбина": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starter turbine"
+          }
+        }
+      }
+    },
+    "Тяговый ротор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thrust rotor"
+          }
+        }
+      }
+    },
+    "Вихревой ротор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swept rotor"
+          }
+        }
+      }
+    },
+    "Осевой компрессор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Axial compressor"
+          }
+        }
+      }
+    },
+    "Турбина высокого давления": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High-pressure turbine"
+          }
+        }
+      }
+    },
+    "Турбина форсажа": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afterburner turbine"
+          }
+        }
+      }
+    },
+    "Шлем становится шире. Визор остаётся в глубине маски.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helmet widens around a recessed visor."
+          }
+        }
+      }
+    },
+    "Цельный шлем с наклонным лбом и утопленным прицелом.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A single shell with a sloped forehead and recessed sight."
+          }
+        }
+      }
+    },
+    "Визор расширяется, грани шлема сильнее скошены.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The visor widens and the helmet slopes further back."
+          }
+        }
+      }
+    },
+    "Линза расширяется до боковых граней шлема.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The lens extends to the sides of the helmet."
+          }
+        }
+      }
+    },
+    "Удар с орбиты": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orbit strike"
+          }
+        }
+      }
+    },
+    "Ремонт +40%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repair +40%"
+          }
+        }
+      }
+    },
+    "Заряд +60%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge +60%"
+          }
+        }
+      }
+    },
+    "Урон +25%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damage +25%"
+          }
+        }
+      }
+    },
+    "Тайник лома": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrap cache"
+          }
+        }
+      }
+    },
+    "%lld м · %lld с": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld m · %lld s"
+          }
+        }
+      }
+    },
+    "Выключить реактор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shut down reactor"
+          }
+        }
+      }
+    },
+    "Тип сборки": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build category"
+          }
+        }
+      }
+    },
+    "Комплекты": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kits"
+          }
+        }
+      }
+    },
+    "Корпуса": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hulls"
+          }
+        }
+      }
+    },
+    "Базовая турбина и один бластер. Поставьте второе орудие на свободную руку и сравните залпы.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A stock turbine and one blaster. Fit a second gun on the free arm and compare the volleys."
+          }
+        }
+      }
+    },
+    "Гусеницы и тяжёлая пушка. Подпустите врага ближе, чтобы броня ответила ударной волной.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracks and a heavy cannon. Let the enemy close in and feel the armour hit back with a shock wave."
+          }
+        }
+      }
+    },
+    "Монотурбина держит робота в воздухе. Щит принимает первый удар, пока вы ищете просвет в толпе.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A single jet keeps you aloft. The shield takes the first hit while you look for a gap in the crowd."
+          }
+        }
+      }
+    },
+    "Два бластера и ещё пара рук с мини-пушками. Длинная рама добавляет снаряд к залпу.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two blasters and a second pair of arms with mini-cannons. The long frame adds a shot to the volley."
+          }
+        }
+      }
+    },
+    "Толкатели раздвигают строй. Волна от спинного модуля отбрасывает врагов по кругу.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pushers split the enemy line. A wave from the rear module knocks back enemies all around you."
+          }
+        }
+      }
+    },
+    "Паучьи лапы быстро меняют позицию. Остановитесь, чтобы развернуть упоры и снизить урон.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spider legs let you reposition quickly. Stop to deploy the braces and take less damage."
+          }
+        }
+      }
+    },
+    "Все 6 креплений": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill all 6 mounts"
+          }
+        }
+      }
+    },
+    "По два огнемёта и ракетницы, нанорой и сейсмомины": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two flamethrowers, two rocket launchers, a nanoswarm and seismic mines"
+          }
+        }
+      }
+    },
+    "Огнемёты на руках, ракеты на плечах. Спереди стоит нанорой, на спине — сейсмомины.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flamethrowers on both arms and rockets on both shoulders. A nanoswarm sits up front and seismic mines on the back."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

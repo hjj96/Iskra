@@ -18,7 +18,11 @@ public extension ChassisBuild {
     var resolvedFormAppearance: ChassisFormAppearance {
         let family: ChassisFamily?
         if form.rawValue < ChassisForm.assault.rawValue {
-            family = nil
+            if revealsRecipeEarly && totalRanks >= 2 * Self.branchRank {
+                let ready = eligibleFamilies()
+                family = formAppearance.usesAutomaticFamily ? ready.first :
+                    formAppearance.family.flatMap { ready.contains($0) ? $0 : nil }
+            } else { family = nil }
         } else if formAppearance.usesAutomaticFamily {
             family = eligibleFamilies(includeArchived: true).first
         } else {
@@ -79,7 +83,7 @@ public extension ChassisBuild {
 public extension Battle {
     @discardableResult
     func selectChassisFamily(_ family: ChassisFamily) -> Bool {
-        guard let build = chassisBuild, build.form.rawValue >= ChassisForm.assault.rawValue,
+        guard let build = chassisBuild, build.revealsRecipeEarly || build.form.rawValue >= ChassisForm.assault.rawValue,
               build.resolvedFormAppearance.family != family,
               build.eligibleFamilies(includeArchived: true).contains(family) else { return false }
         let selected = replaceChassisFormAppearance(ChassisFormAppearance(family: family))

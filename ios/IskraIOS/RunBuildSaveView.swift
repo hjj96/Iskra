@@ -7,10 +7,11 @@ struct RunBuildShare: Identifiable {
     let id: UUID
     let code: String
     let image: UIImage?
-    let frames: [BuildShowcaseHistory.Frame]
+    let sequence: AssemblySequence?
+    let invitation: SharedSortie?
     let location: String
 
-    init?(build: WorkshopRunBuild, result: BattleResult, history: BuildShowcaseHistory) {
+    init?(build: WorkshopRunBuild, result: BattleResult, history: BuildShowcaseHistory, invitation: SharedSortie? = nil) {
         guard let code = try? WorkshopBlueprintExchange.code(robot: build.robot, loadout: build.loadout,
                                                               chassis: build.chassis) else { return nil }
         id = build.id
@@ -18,7 +19,8 @@ struct RunBuildShare: Identifiable {
         location = result.lastCombatBuild?.location.displayName ?? result.map.data.name
         let final = BuildShowcaseHistory.Frame(robot: build.robot, chassis: build.chassis, loadout: build.loadout,
                                                elapsed: result.elapsed)
-        frames = history.montage(endingWith: final)
+        sequence = history.sequence(endingWith: final)
+        self.invitation = invitation
 
         let portrait = WorkshopAssemblySurface<EmptyView>.portrait(robot: build.robot, chassis: build.chassis,
                                                                    loadout: build.loadout)

@@ -49,6 +49,23 @@ final class AssemblyStrokeTests: XCTestCase {
         }
     }
 
+    func testMechanicalLockOrderIsStableAcrossRefreshRatesAndDisappearsAtRest() {
+        for rate in [24, 30, 60, 120] {
+            var closures = [Int](repeating: -1, count: 5)
+            let steps = rate * 3
+            for frame in 0...steps {
+                let t = Double(frame) / Double(steps)
+                let s = AssemblyStroke.showcase(t)
+                let fields = [s.shoe, s.nearRail, s.extensionAmount, s.farRail, s.latch]
+                XCTAssertTrue(fields.allSatisfy { (0...1).contains($0) })
+                if t == 0 || t == 1 { XCTAssertTrue(fields.allSatisfy { $0 == 0 }) }
+                guard t > 0.43 else { continue }
+                for i in fields.indices where fields[i] == 0 && closures[i] == -1 { closures[i] = frame }
+            }
+            XCTAssertTrue(zip(closures, closures.dropFirst()).allSatisfy { $0 < $1 })
+        }
+    }
+
     func testHangarAndStatOnlyUpgradeNeverLeaveAGapAtRest() throws {
         for end in [0.0, 1.0, Double.nan] { XCTAssertFalse(AssemblyStroke.showcase(end).isMoving) }
         XCTAssertEqual(AssemblyStroke.showcase(0.43).panels, 0.87, accuracy: 1e-8)

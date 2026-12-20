@@ -17,7 +17,7 @@ struct BuildGoalPicker: View {
     @State private var family: ChassisFamily = .fort
 
     var body: some View {
-        let goals = BuildGoal.catalog
+        let goals = BuildGoal.catalog(achievements: achievements)
         let groups = ChassisPart.allCases.map(\.displayName) + ["Орудия"]
         VStack(spacing: 0) {
             HStack(spacing: 12) {

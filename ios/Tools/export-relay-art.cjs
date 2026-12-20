@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Export the v34 relay mast palette variants and its five reward plates.
+// Build the iOS station and its five reward glyphs from the shared v34 palette.
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -34,25 +34,60 @@ function renderRelays() {
     images[name] = cropped.toDataURL('image/png').split(',')[1];
     frames[name] = [cropped.width / scale, cropped.height / scale, (x - left) / cropped.width, (top + cropped.height - y) / cropped.height];
   }
+  // Width of the foot, antenna height and origin match the obstacle.
+  // Reserve one square recess between the footing and the fork. The
+  // separate symbol also serves the off-screen locator.
+  const body = new Mesh();
+  body.zc = 0;
+  body.rv = 1;
+  body.prism([[-13,-12],[13,-12],[18,-7],[18,7],[13,12],[-13,12],[-18,7],[-18,-7]], 0, 4, 'z', 'd');
+  body.box(-10,-6,4,10,6,7,'r');
+  body.prism([[-10.8,-8],[10.8,-8],[14.5,-4.3],[14.5,4.3],[10.8,8],[-10.8,8],[-14.5,4.3],[-14.5,-4.3]],7,30,'z','m');
+  body.box(-4,-3.3,30,4,3.3,36,'d');
+  body.prism([[-8,35],[8,35],[11,38],[11,RELAY_ANTENNA_HEIGHT],[7,RELAY_ANTENNA_HEIGHT],
+    [5.5,40],[-5.5,40],[-7,RELAY_ANTENNA_HEIGHT],[-11,RELAY_ANTENNA_HEIGHT],[-11,38]],-4,4,'y','l');
+  body.box(-4.4,-2.5,40,4.4,2.5,44,'a');
+  const panel = new Path2D('M-6-8.5H6L8.5-6V6L6 8.5H-6L-8.5 6V-6Z');
   function mast(name, state) {
-    capture(`relay-mast-${name}`, context => renderMesh(context, relayMesh(), relayPal(state), 'front', { dpr: scale }));
+    capture('relay-mast-' + name, context => {
+      renderMesh(context, body, relayPal(state), 'front', { dpr: scale });
+      context.setTransform(scale,0,0,scale,size/2,origin-14*scale);
+      context.fillStyle = '#091524';
+      context.fill(panel);
+      context.lineWidth = 0.8;
+      context.strokeStyle = '#88a3bf';
+      context.stroke(panel);
+      if (state.st === 'off') {
+        context.lineWidth = 2;
+        context.strokeStyle = '#8095ac';
+        context.stroke(new Path2D('M-4 0H4'));
+      }
+    });
   }
   mast('capturing', { st: 'cap' });
   mast('offline', { st: 'off' });
+  const marks = {
+    repair: 'M6 2H10V6H14V10H10V14H6V10H2V6H6Z',
+    od: 'M9.6 1.6L3.5 8.9H7.6L6.4 14.4L12.5 7.1H8.4Z',
+    cache: 'M8 2L13.5 5V11L8 14L2.5 11V5Z M6.8 7L8 6.4L9.2 7V9L8 9.6L6.8 9Z',
+    strike: 'M8 2V9M4.6 6L8 9.5L11.4 6 M2.5 12.5H13.5',
+    surge: 'M3 9L8 4L13 9 M3 13L8 8L13 13'
+  };
   for (const [source, reward] of Object.entries(RELAY_REW)) {
     const key = source === 'od' ? 'overdrive' : source;
     mast(key, { st: 'idle', rew: source });
-    capture(`relay-reward-${key}`, context => {
+    capture('relay-reward-'+key, context => {
+      if (!marks[source]) throw new Error('Undefined relay mark ' + key);
       context.translate(-8, -8);
-      context.fillStyle = '#0b1520';
-      context.fillRect(0, 0, 16, 16);
-      context.strokeStyle = rgba(reward.color, 0.55);
-      context.lineWidth = 0.9;
-      context.strokeRect(0.5, 0.5, 15, 15);
       context.strokeStyle = reward.color;
-      context.lineWidth = 1.65;
+      context.lineWidth = source === 'od' ? 1.15 : source === 'cache' ? 1.56 : 1.8;
       context.lineJoin = context.lineCap = 'round';
-      context.stroke(new Path2D(RELAY_REWARD_PATHS[reward.icon]));
+      const glyph = new Path2D(marks[source]);
+      if (source === 'od') {
+        context.fillStyle = reward.color;
+        context.fill(glyph);
+      }
+      context.stroke(glyph);
     }, 64, 64, 32, 32);
   }
   return { images, frames };

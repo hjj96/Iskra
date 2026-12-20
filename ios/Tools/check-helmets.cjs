@@ -92,6 +92,65 @@ function checkShoulders() {
   console.log(mounts.length+' shoulder donors checked, minimum radial clearance '+(nearest-helmetRadius).toFixed(2));
 }
 
+// All helmets have a single U-shaped crown. In every section of
+// the casting the corners are at 45 degrees. The eight half-planes
+// therefore bound the full opening, including oblique views.
+function checkMask(g, part, check) {
+  const {sockets: s, vertices: v} = g.idle;
+  const local = i => g.faces[part.faces[i]].indices.map(k => v[k]);
+  const {jaw, crown} = part.actuators;
+  const low = s.helmetChin[2], high = s.helmetBrow[2];
+  check(high > low + 1 && s.helmetBrow[1] - s.helmetChin[1] <= .81, 'overhanging brow');
+  const top = crown.flatMap(local), bottom = jaw.flatMap(local);
+  check(Math.abs(Math.min(...top.map(p=>p[2])) - low) < .001 &&
+        Math.abs(Math.max(...bottom.map(p=>p[2])) - low) < .001,
+        'crown must continue down to the chin');
+  const side = i => local(i).some(p => Math.abs(p[2] - high) < .001)
+                 && local(i).some(p => Math.abs(p[2] - low) < .001);
+  for (const sign of [-1,1]) {
+    check(crown.some(i => side(i) && local(i).every(p => p[0]*sign > 0) &&
+      local(i).some(p => Math.abs(p[1]-s.helmetBrow[1]) < .001)), 'disconnected visor cheek');
+  }
+  // Recover the static optical bench via the one illuminated quad.
+  // Its end caps sit inside the moving chin and crown. Sample the actual
+  // edge/height intersections, rather than a second copy of the profile.
+  const light = part.decals.map(i=>g.decals[i]).find(d=>d.role==='shellLight');
+  const bench = new Set(g.faces[light.face].indices);
+  // Follow shared vertices, independent of any export order or other
+  // helmet accessories, until both ends of this solid are included.
+  let previous;
+  do {
+    previous = bench.size;
+    for (const id of part.faces) {
+      const corners = g.faces[id].indices;
+      if (corners.some(i=>bench.has(i))) corners.forEach(i=>bench.add(i));
+    }
+  } while (bench.size !== previous);
+  const caps = part.faces.map(i=>g.faces[i].indices)
+    .filter(corners=>corners.length===8 && corners.every(i=>bench.has(i)))
+    .map(corners=>corners.map(i=>v[i])).sort((a,b)=>a[0][2]-b[0][2]);
+  check(caps.length === 2, 'missing optical bench');
+  for (const [j,cap] of caps.entries()) {
+    const z = cap[0][2], cut = [];
+    check(j ? z > high : z < low, 'optical bench detached');
+    for (const k of (j ? crown : jaw)) {
+      const corners = local(k);
+      corners.forEach((p,k) => {
+        const q = corners[(k+1)%corners.length];
+        if ((q[2]-z)*(p[2]-z) <= 0 && Math.abs(p[2]-q[2]) > .001) {
+          cut.push(add(p,sub(q,p),(z-p[2])/(q[2]-p[2])));
+        }
+      });
+    }
+    check(cut.length>=8,'open shell around the optic');
+    for (let k=0;k<8;k++) {
+      const n = [Math.cos(k*Math.PI/4),Math.sin(k*Math.PI/4),0];
+      const support = points => Math.max(...points.map(p=>dot(p,n)));
+      check(support(cap) < support(cut) - .08,'optical bench pierces shell');
+    }
+  }
+}
+
 function validate(key) {
   const file = path.join(catalog,'LiveMixedHeroMesh-'+key+'.dataset','LiveMixedHeroMesh.json');
   const g = JSON.parse(fs.readFileSync(file,'utf8')).model;
@@ -111,6 +170,7 @@ function validate(key) {
   check(width >= 9 && width < 18.6 && Math.max(...axes[2]) < 16, 'outside the shoulder envelope');
   check(Math.min(...axes[2]) < 0 && Math.max(...axes[2]) > 7, 'missing collar or dome');
   measureHelmet(g,part);
+  checkMask(g,part,check);
   signatures.set(key,JSON.stringify(extents.map(v => v.map(x => +x.toFixed(3)))));
   const has = role => decals.filter(d => d.role === role);
   const c = g.idle.sockets;

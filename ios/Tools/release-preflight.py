@@ -396,14 +396,23 @@ def check_workshop_shells(catalog):
             panels = {i for i, d in enumerate(model["decals"]) if d["kind"] == "armorPanel"}
             require(len(panels.intersection(core["decals"])) >= 2, f"{name}: missing torso panels")
             check_shell_panels(name, model, panels.intersection(core["decals"]))
-            # Fixed glass and torso emitters both use surface-facing attenuation.
-            # A head exchange must take every optical light with it.
-            lights = {i for i, d in enumerate(model["decals"]) if d.get("role") == "shellLight"}
-            optics = {i for i in lights if model["decals"][i]["group"] == "head"}
-            torso = lights - optics
-            require(torso and torso.issubset(core["decals"]) and
-                    all(model["decals"][i]["face"] in core["faces"] for i in torso),
-                    f"{name}: unbound shell light")
+            # The fixed visor light leaves with the head. All three turbine
+            # emitters must follow the correct solid, including on donor rigs.
+            optics = {i for i, d in enumerate(model["decals"]) if d.get("role") == "shellLight"}
+            require(all(model["decals"][i]["group"] == "head" for i in optics),
+                    f"{name}: old shell emitter outside helmet")
+            for role, points, joint in (("reactorPlenum", 3, "reactorSeat"),
+                                        ("reactorGlow", 1, "reactorCell"),
+                                        ("reactorCorona", 3, "reactorCell")):
+                lights = [(i, d) for i, d in enumerate(model["decals"]) if d.get("role") == role]
+                require(len(lights) == 1, f"{name}: expected one {role} light")
+                index, light = lights[0]
+                faces = {core["faces"][i] for key, ids in core["actuators"].items()
+                         if key.startswith(joint) for i in ids}
+                require(index in core["decals"] and light["face"] in faces and
+                        light["group"] == "upper" and light["kind"] == "glow" and
+                        len(light["points"]) == points and all(i in core["vertices"] for i in light["points"]),
+                        f"{name}: unbound {role} light")
             if name == host:
                 for part in ("slot_back", "part_back"):
                     require(model["components"][part]["anchor"] == "waist",

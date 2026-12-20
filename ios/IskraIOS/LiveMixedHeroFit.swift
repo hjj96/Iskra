@@ -15,6 +15,11 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
                       displayForm: ChassisForm? = nil, isolating wrist: MountSlot? = nil) -> Self? {
         let chassis = chassis ?? ChassisBuild(robot: robot)
         let loadout = loadout ?? RobotLoadout()
+        // The default Razryad casting carries two fixed conductors directly
+        // behind the saddles. Keep the rear rail on its high central boom.
+        let conductors = robot == .razryad && chassis[.core].branch == nil && shell(chassis[.core]) == nil
+        let occupied = loadout[.shL] != nil && loadout[.shR] != nil
+        let highRail = loadout[.back]?.weapon == .rail && (conductors || occupied)
         // The size transition is animated by the scene. The new armour stays
         // packed until the separate form stage is committed.
         let visibleForm = displayForm ?? chassis.form
@@ -71,8 +76,7 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
                 case .shL, .shR, .chest:
                     replacements[key] = "mount-\(slot.rawValue)-\(part)"
                 case .back:
-                    let high = fitted?.weapon == .rail && loadout[.shL] != nil && loadout[.shR] != nil
-                    replacements[key] = "mount-back-\(part)" + (high ? "-centre" : leftBoom ? "-left" : "")
+                    replacements[key] = "mount-back-\(part)" + (highRail ? "-centre" : leftBoom ? "-left" : "")
                 case .armL, .armR:
                     guard let owner = donorID(part: .arms, module: chassis[.arms]) else {
                         supported = false
@@ -113,10 +117,12 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
                 : "run-\(part.rawValue)-" + casting(robot, item)
         }
         let appearance = chassis.resolvedFormAppearance
-        if visibleForm.rawValue >= ChassisForm.assault.rawValue {
-            let path: ChassisFormPath = visibleForm == .assault ? .a : appearance.profile
+        if visibleForm.rawValue >= ChassisForm.assault.rawValue || (chassis.revealsRecipeEarly && appearance.family != nil) {
+            // Deploy only the trim. Keep the current stance, scale and combat tier.
+            let trimForm = visibleForm.rawValue < ChassisForm.assault.rawValue ? ChassisForm.assault : visibleForm
+            let path: ChassisFormPath = trimForm == .assault ? .a : appearance.profile
             let family = appearance.family?.rawValue ?? "base"
-            parts["part_trim"] = "run-trim-\(family)-\(visibleForm.rawValue)-\(path.rawValue)"
+            parts["part_trim"] = "run-trim-\(family)-\(trimForm.rawValue)-\(path.rawValue)"
         }
         for slot in MountSlot.allCases {
             let item = loadout[slot]
@@ -133,9 +139,8 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
                 }
             case .back:
                 let left = loadout[.shR] != nil && loadout[.shL] == nil
-                let high = item?.weapon == .rail && loadout[.shL] != nil && loadout[.shR] != nil
                 if item != nil || left {
-                    parts[key] = "mount-back-" + payload(item) + (high ? "-centre" : left ? "-left" : "")
+                    parts[key] = "mount-back-" + payload(item) + (highRail ? "-centre" : left ? "-left" : "")
                 }
             }
         }
@@ -157,6 +162,8 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
     static func portrait(robot: RobotID, module: ChassisModule) -> String? {
         switch module.part {
         case .head: return helmet(robot: robot, module: module)
+        case .core: return "run-core-" + casting(robot, module)
+        case .legs: return "run-legs-" + casting(robot, module)
         case .arms:
             let side = module.branch == .e ? "R" : "L"
             return "run-arm\(side)-" + casting(robot, module) + "-empty"

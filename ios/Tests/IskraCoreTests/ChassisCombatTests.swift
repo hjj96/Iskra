@@ -47,6 +47,17 @@ final class ChassisCombatTests: XCTestCase {
         XCTAssertEqual(300 - health, 14 * battle.chassisPower, accuracy: 1e-8)
     }
 
+    func testAuxiliaryBarrelsFollowTheTorsoAcrossTheBearingSeam() {
+        var gun = ChassisGunRuntime(cooldown: 0, angle: -1)
+        gun.track(-Double.pi+0.12, torso:.pi-0.21, dt:0.1)
+        XCTAssertEqual(gun.swivel,0.33,accuracy:1e-8)
+        gun.track(.pi-0.55, torso:-Double.pi+0.11, dt:0.1)
+        XCTAssertEqual(gun.swivel,-0.52,accuracy:1e-8)
+        gun.track(nil,torso:1.75,dt:0.1)
+        XCTAssertEqual(gun.swivel,0)
+        XCTAssertEqual(gun.angle,-1)
+    }
+
     func testMultiArmProjectilesOriginateAtAllSixFittedBarrelEmitters() throws {
         let battle = try fixture(.arms, .c, rank: 5)
         for index in 0 ..< 6 { addEnemy(to: battle, id: 510 + index, x: 155, y: Double(index - 3) * 34) }

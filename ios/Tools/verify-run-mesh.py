@@ -37,6 +37,7 @@ def portable_renderer():
     return "\n".join([
         "import Foundation\nimport IskraCore",
         (TOOLS / "VerifyRunMesh" / "Graphics.swift").read_text(),
+        section((APP / "BattleScene.swift").read_text(), "enum BattleAssemblyLayers {", "@MainActor"),
         spider[spider.index("struct ArticulatedLinkBasis {"):],
         section(assembly, "enum HeroAttachmentMotion {", "@MainActor"),
         section((APP / "ArmoryRigModel.swift").read_text(),
@@ -65,13 +66,22 @@ def main():
     parser.add_argument("--export", type=Path, help="write one projected three-quarter view per case as JSON")
     parser.add_argument("--workshop-only", action="store_true", help="limit checks to workshop presets and swaps")
     parser.add_argument("--sweep", action="store_true", help="also check catalog mounts, chassis ranks and form families")
+    parser.add_argument("--movie", action="store_true", help="check the 216 moving projections of a two-cut film")
+    parser.add_argument("--collection", action="store_true", help="exercise the live rig of every form and hybrid")
+    parser.add_argument("--reactor", action="store_true", help="check the six reactor ranks and all hull families")
+    parser.add_argument("--mechanisms", action="store_true", help="check the 6-arm deployment and 3D saw throw")
+    parser.add_argument("--starters", action="store_true", help="check the six starter models through one full turn")
+    parser.add_argument("--showcase", action="store_true", help="check the six workshop frames, ignition and moving poses")
+    parser.add_argument("--style", action="store_true", help="check the field silhouettes, actors, creases and equipment marks")
+    parser.add_argument("--world", action="store_true", help="check the articulated map fixtures and hazard timing")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="verify-run-mesh-") as folder:
         tmp = Path(folder)
         source = tmp / "main.swift"
-        sources = [portable_renderer()]
-        for name in ("Check.swift", "Sweep.swift", "Validation.swift", "Export.swift"):
-            sources.append((TOOLS / "VerifyRunMesh" / name).read_text())
+        sources = [(TOOLS / "VerifyRunMesh" / "World.swift").read_text()] if args.world else [portable_renderer()]
+        if not args.world:
+            for name in ("Check.swift", "Sweep.swift", "Validation.swift", "Export.swift", "Style.swift"):
+                sources.append((TOOLS / "VerifyRunMesh" / name).read_text())
         source.write_text("\n".join(sources))
         core = args.core_dir or tmp
         if not args.core_dir:
@@ -81,11 +91,25 @@ def main():
                 "-emit-object", "-o", core / "IskraCore.o", *sorted((IOS / "Sources" / "IskraCore").rglob("*.swift")),
             ], check=True)
         executable = tmp / "verify-run-mesh"
-        subprocess.run(["swiftc", "-I", core, core / "IskraCore.o", APP / "LiveMixedHeroFit.swift",
+        subprocess.run(["swiftc", "-I", core, core / "IskraCore.o", APP / ("WorldMachine.swift" if args.world else "LiveMixedHeroFit.swift"),
                         source, "-o", executable], check=True)
         if args.export:
             args.export.mkdir(parents=True, exist_ok=True)
         command = [executable, args.assets, args.export or ""]
+        if args.starters:
+            command.append("--starters")
+        if args.showcase:
+            command.append("--showcase")
+        if args.style:
+            command.append("--style")
+        if args.movie:
+            command.append("--movie")
+        if args.reactor:
+            command.append("--reactor")
+        if args.mechanisms:
+            command.append("--mechanisms")
+        if args.collection:
+            command.append("--collection")
         if args.workshop_only:
             command.append("--workshop-only")
         if args.sweep:

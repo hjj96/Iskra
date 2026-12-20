@@ -57,6 +57,26 @@ final class IskraIOSUITests: XCTestCase {
         XCTAssertFalse(app.buttons["pickMap"].exists)
     }
 
+    func testIgnitionReturnsToTheSamePausedMachine() {
+        let app = isolatedApp()
+        app.launch()
+        let stage = app.descendants(matching: .any)["hangarRobotStage"]
+        XCTAssertTrue(stage.waitForExistence(timeout: 10))
+        let pause = app.buttons["hangarPausePreview"]
+        if pause.exists { pause.tap() }
+        let name = stage.value as? String
+        let ignition = app.buttons["hangarIgniteReactor"]
+        XCTAssertTrue(ignition.waitForExistence(timeout: 4))
+        XCTAssertEqual(ignition.label,"Запустить реактор")
+        XCTAssertTrue(ignition.isHittable)
+        ignition.tap()
+        let rearmed = NSPredicate(format: "enabled == true")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: rearmed, object: ignition)],
+                                      timeout: 5), .completed)
+        XCTAssertEqual(name,stage.value as? String)
+        XCTAssertTrue(app.buttons["launchQuickSortie"].isHittable)
+    }
+
     func testFieldLootGuideExplainsTheMagnetInBothLanguages() {
         for (language, hint) in [("ru", "Магнит притягивает весь опыт на поле."),
                                  ("en", "The magnet draws in all XP on the field.")] {
@@ -117,6 +137,58 @@ final class IskraIOSUITests: XCTestCase {
         XCTAssertEqual(app.buttons["returnHangar"].label, "Return to hangar")
     }
 
+    func testCollectionTrialKeepsTheSelectedRobotAndDoesNotUnlockIt() {
+        let app = isolatedApp()
+        app.launch()
+        let hub = app.buttons["openHangarReadyBuilds"]
+        XCTAssertTrue(hub.waitForExistence(timeout: 10))
+        for _ in 0..<3 where !hub.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        hub.tap()
+        let collection = app.segmentedControls["robotHubPage"].buttons["Коллекция"]
+        XCTAssertTrue(collection.waitForExistence(timeout: 5))
+        collection.tap()
+        let secret = app.buttons["evolutionEntry-liveWire"]
+        XCTAssertTrue(secret.waitForExistence(timeout: 5))
+        XCTAssertEqual(secret.value as? String, "Не открыто")
+        secret.tap()
+        XCTAssertFalse(app.buttons["tryEvolution"].exists)
+        let fan = app.buttons["evolutionEntry-carousel"]
+        fan.tap()
+        let trial = app.buttons["tryEvolution"]
+        XCTAssertTrue(trial.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !trial.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        trial.tap()
+        let pause = app.buttons["pauseRun"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 8))
+        pause.tap()
+        let back = app.buttons["returnToCollection"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !back.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        back.tap()
+        XCTAssertTrue(fan.waitForExistence(timeout: 6))
+        XCTAssertTrue(fan.isSelected)
+        XCTAssertEqual(fan.value as? String, "Не открыто")
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+    }
+
+    func testDailySortieOffersInviteAndReturnsWithoutCampaignRewards() {
+        let app = isolatedApp()
+        app.launch()
+        let day = app.buttons["openDailySortie"]
+        XCTAssertTrue(day.waitForExistence(timeout: 10))
+        for _ in 0..<3 where !day.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        day.tap()
+        let start = app.buttons["startDailySortie"]
+        XCTAssertTrue(start.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["shareDailySortie"].exists)
+        for _ in 0..<3 where !start.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        start.tap()
+        let home = endCurrentRun(app)
+        XCTAssertTrue(app.staticTexts["independentSortieResult"].waitForExistence(timeout: 5))
+        home.tap()
+        XCTAssertTrue(day.waitForExistence(timeout: 5))
+    }
+
     func testReadyBuildPracticeFromHangarReturnsToTheSameBuild() {
         let app = isolatedApp()
         app.launch()
@@ -148,6 +220,43 @@ final class IskraIOSUITests: XCTestCase {
         XCTAssertTrue(gallery.waitForExistence(timeout: 5))
         chooseCampaign(app)
         XCTAssertEqual(app.buttons["launchRun"].label, "В бой со стартовой сборкой")
+    }
+
+    func testFramePracticeReturnsToSelectedFrameAndCanOpenCore() {
+        let app = isolatedApp()
+        app.launch()
+        let gallery = app.buttons["openHangarReadyBuilds"]
+        XCTAssertTrue(gallery.waitForExistence(timeout: 10))
+        for _ in 0..<2 where !gallery.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        gallery.tap()
+        let frames = app.segmentedControls["workshopSeries"].buttons["Корпуса"]
+        XCTAssertTrue(frames.waitForExistence(timeout: 5))
+        frames.tap()
+        let frame = app.buttons["readyBuild-frame-D"]
+        XCTAssertTrue(frame.waitForExistence(timeout: 5))
+        frame.tap()
+        XCTAssertTrue(frame.isSelected)
+        XCTAssertFalse(app.switches["bastionSnakeVariant"].exists)
+        let rack = app.switches["fullFrameRack"]
+        XCTAssertTrue(rack.waitForExistence(timeout: 3))
+        XCTAssertEqual(rack.value as? String, "0")
+        rack.tap()
+        XCTAssertEqual(rack.value as? String, "1")
+        XCTAssertTrue(frame.isSelected)
+        app.buttons["rotateReadyBuild"].tap()
+        app.buttons["igniteReadyFrame"].tap()
+        app.buttons["launchWorkshopReadyBuild"].tap()
+        let pause = app.buttons["pauseRun"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 8))
+        pause.tap()
+        let back = app.buttons["returnReadyBuilds"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        XCTAssertTrue(frame.waitForExistence(timeout: 5))
+        XCTAssertTrue(frame.isSelected)
+        XCTAssertEqual(rack.value as? String, "1")
+        app.buttons["editWorkshopReadyBuild"].tap()
+        XCTAssertTrue(app.buttons["openWorkshopReadyBuilds"].waitForExistence(timeout: 6))
     }
 
     func testBastionCanTryDonorWeaponWithoutChangingTheOtherMounts() {
@@ -204,6 +313,11 @@ final class IskraIOSUITests: XCTestCase {
         let core = app.buttons["model-chassis-slot-core"]
         XCTAssertTrue(core.waitForExistence(timeout: 5))
         core.tap()
+        let turbine = app.buttons["workshopModuleDemo"]
+        XCTAssertTrue(turbine.waitForExistence(timeout: 5))
+        XCTAssertEqual(turbine.label,"Запустить реактор")
+        turbine.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["reactorRank"].waitForExistence(timeout: 5))
 
         let donors = app.buttons["chassis-ready-parts"]
         XCTAssertTrue(donors.waitForExistence(timeout: 5))
@@ -378,6 +492,11 @@ final class IskraIOSUITests: XCTestCase {
         // Idle play reaches the first regular choice at 22 s of simulation time.
         let open = app.buttons["openWeaponCopy"]
         XCTAssertTrue(open.waitForExistence(timeout: 65))
+        let offered = open.value as? String ?? ""
+        XCTAssertTrue(offered.contains("×2"), offered)
+        XCTAssertTrue(offered.localizedCaseInsensitiveContains("левая рука"), offered)
+        XCTAssertGreaterThanOrEqual(open.frame.height, 44)
+        recordScreen(app, "run-first-pair-fitting-ru")
         let left = app.buttons["copy-blaster-armL"]
         for install in [false, true] {
             XCTAssertTrue(open.waitForExistence(timeout: 5))
@@ -402,6 +521,7 @@ final class IskraIOSUITests: XCTestCase {
         let robot = app.buttons["runRobotCard"]
         XCTAssertTrue(robot.waitForExistence(timeout: 10))
         XCTAssertFalse(open.exists)
+        recordScreen(app, "run-paired-equipped-hud-ru")
         robot.tap()
         let right = app.buttons["runBlueprintSlot-armR"]
         XCTAssertTrue(right.waitForExistence(timeout: 5))
@@ -412,6 +532,49 @@ final class IskraIOSUITests: XCTestCase {
         recordScreen(app, "run-paired-blasters-ru")
         app.buttons["closeRunBlueprint"].tap()
         XCTAssertTrue(robot.waitForExistence(timeout: 5))
+    }
+
+    private func checkCombatTargets(_ app: XCUIApplication) {
+        let bounds = app.frame.insetBy(dx: -1, dy: -1)
+        var controls = [CGRect]()
+        for name in ["runRobotCard", "dashRun", "overdriveRun", "pauseRun"] {
+            let item = app.buttons[name]
+            XCTAssertTrue(item.waitForExistence(timeout: 5), name)
+            let rect = item.frame
+            XCTAssertGreaterThanOrEqual(rect.width, 44, name)
+            XCTAssertGreaterThanOrEqual(rect.height, 44, name)
+            XCTAssertTrue(bounds.contains(rect), "\(name) \(rect) outside \(bounds)")
+            XCTAssertFalse(controls.contains(where: { $0.intersects(rect) }), "Overlapping \(name)")
+            controls.append(rect)
+        }
+    }
+
+    func testLargeTextAndReducedMotionKeepCombatTargetsSeparate() {
+        let app = isolatedApp()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        let settings = app.buttons["openSettings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        let picker = app.descendants(matching: .any)["gameMotion"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !picker.isHittable { app.swipeUp() }
+        picker.tap()
+        let reduced = app.buttons["Меньше"]
+        XCTAssertTrue(reduced.waitForExistence(timeout: 5))
+        reduced.tap()
+        XCTAssertEqual(picker.value as? String, "Меньше")
+        app.buttons["Закрыть"].tap()
+        let launch = app.buttons["launchQuickSortie"]
+        XCTAssertTrue(launch.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !launch.isHittable { app.swipeUp() }
+        XCTAssertTrue(launch.isHittable)
+        launch.tap()
+        checkCombatTargets(app)
+        recordScreen(app, "quick-sortie-accessibility-reduced")
+        app.buttons["runRobotCard"].tap()
+        XCTAssertTrue(app.buttons["closeRunBlueprint"].waitForExistence(timeout: 5))
+        recordScreen(app, "blueprint-accessibility-reduced")
     }
 
     func testQuickSortieCountdownAndCampaignAreSeparate() {
@@ -433,6 +596,7 @@ final class IskraIOSUITests: XCTestCase {
 
         let timer = app.descendants(matching: .any)["quickSortieTimer"]
         XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        checkCombatTargets(app)
         recordScreen(app, "quick-sortie-ru")
         let returnToHangar = endCurrentRun(app)
         XCTAssertTrue(app.buttons["resultShareRunBuild"].exists)

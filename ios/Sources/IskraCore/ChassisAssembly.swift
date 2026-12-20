@@ -39,6 +39,14 @@ public struct ChassisAssembly: Identifiable, Equatable, Sendable {
     let discoveryKey: String
     // Prior journals encode input ticks against the shorter repeat clock.
     let extendedRepeat: Bool
+    public internal(set) var isFreeReward = false
+    public internal(set) var followedByForm = false
+    public var isRecipeReveal: Bool {
+        kind == .form && beforeForm == afterForm && after.resolvedFormAppearance.family != nil
+    }
+    public var revealName: String? {
+        isRecipeReveal ? after.resolvedFormAppearance.family?.displayName : nil
+    }
 
     public var duration: Double {
         switch kind {
@@ -75,7 +83,7 @@ public struct ChassisAssembly: Identifiable, Equatable, Sendable {
         if reducesMotion { return 1 }
         let progress = max(0, min(1, elapsed / duration))
         let continued = montageIndex > 1 || kind == .form
-        let follows = montageIndex < montageCount || (kind != .form && before.form != after.form)
+        let follows = followedByForm || montageIndex < montageCount || (kind != .form && before.form != after.form)
         func smooth(_ value: Double) -> Double {
             let t = max(0, min(1, value))
             return t * t * (3 - 2 * t)

@@ -162,7 +162,7 @@ function workshopMounts(m, L, ly, ps, casting = null) {
 
   const chest = weapon('chest');
   const chestY = m.workshopChestY ?? m.coreFy ?? 5.5;
-  const chestZ = 20.25;
+  const chestZ = m.beltHeight ?? 20.25;
   // A fixed seat survives swapping a blank cover with a loaded receiver.
   m.hostSlot=null;
   m.mark('chestSeat',0,chestY,chestZ);

@@ -150,6 +150,31 @@ func checkMotion(_ sample: Sample, model: Geometry, mesh: Hero.Mesh, required: S
     if sample.loadout[.saw] != nil { pose.mixedSawAngle = 0.7 }
     let gait = try project(pose)
     let ordinaryPose = pose
+    if sample.chassis.hasBranch(.arms, .c) {
+        var active = ordinaryPose
+        active.fieldMove = .carousel
+        active.fieldStrength = 1
+        let fan = try project(active)
+        for key in gait.sockets.keys where key.hasPrefix("mg") || key.hasPrefix("aux") {
+            try require((gait.sockets[key] == fan.sockets[key]) == key.hasPrefix("auxShoulder"),
+                        "secondary muzzle or pivot out of sync " + key)
+        }
+        try require(gait.sockets["armL"] == fan.sockets["armL"] &&
+                    gait.sockets["armR"] == fan.sockets["armR"], "fan took over primary muzzle")
+        active.fieldStrength = 0
+        let stowed = try project(active)
+        try require(gait.vertices == stowed.vertices && gait.sockets == stowed.sockets, "fan did not reset")
+    }
+    if sample.chassis.hasBranch(.arms, .a) {
+        var active = ordinaryPose
+        active.fieldMove = .lancet
+        active.fieldStrength = 1
+        let aimed = try project(active)
+        for side in ["L","R"] {
+            try require(gait.sockets["e" + side] == aimed.sockets["e" + side] &&
+                        gait.sockets["wr" + side] != aimed.sockets["wr" + side], "charge moved elbow " + side)
+        }
+    }
     pose.assemblyStroke = .showcase(0.43)
     let opened = try project(pose)
     try require(opened.vertices != gait.vertices, "missing mechanical opening")
@@ -444,7 +469,7 @@ func checkWristHandoff(_ sample: Sample, slot: MountSlot, bare: RobotLoadout, be
 // Exercise the same compact donors a player can rotate in the workshop.
 func checkPartPortraits(cache: inout [String: Asset]) throws {
     var donors = [String: ChassisModule]()
-    for part in [ChassisPart.head, .arms] {
+    for part in [ChassisPart.head, .arms, .legs, .core] {
         let catalog = part.chassisDefinition
         for robot in RobotID.allCases {
             for rank in 0...ChassisBuild.maxRank {
@@ -463,6 +488,7 @@ func checkPartPortraits(cache: inout [String: Asset]) throws {
             }
         }
     }
+    var driveFrames = 0
     var actionFrames = 0
     for key in donors.keys.sorted() {
         let path = catalogURL.appendingPathComponent("LiveMixedHeroMesh-\(key).dataset/LiveMixedHeroMesh.json")
@@ -481,6 +507,10 @@ func checkPartPortraits(cache: inout [String: Asset]) throws {
             let rest = asset.model.idle.sockets
             try require(rest["wr" + side] == rest["dock" + side], "armed wrist used for " + key)
             try require(asset.model.faces.allSatisfy { $0.group == .upper }, "unexpected parts in " + key)
+        } else if module.part == .core {
+            try require(asset.model.components?["part_core"]?.actuators?["reactorCell"] != nil, "dead portrait " + key)
+        } else if module.part == .legs {
+            try require(asset.model.faces.allSatisfy { $0.group == .legs }, "mixed portrait " + key)
         } else {
             try require(asset.model.faces.allSatisfy { $0.group == .head }, "\(key) non-head geometry in portrait")
         }
@@ -491,6 +521,50 @@ func checkPartPortraits(cache: inout [String: Asset]) throws {
             let rest = mesh.project(pose)
             try require(!rest.visible.isEmpty && rest.vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite },
                         "\(key) empty or invalid portrait \(heading)")
+            if module.part == .core {
+                var demo = pose
+                WorkshopModuleSample(subject:.reactor,time:1.15,reduceMotion:false).apply(to:&demo)
+                let open = mesh.project(demo)
+                try require(rest.sockets["reactor"] != open.sockets["reactor"] && rest.sockets["waist"] == open.sockets["waist"],
+                            "cell lost or detached " + key)
+                continue
+            }
+            if module.part == .legs {
+                guard let still = rest.geometryBounds else { throw Failure("empty drive " + key) }
+                var envelope = still
+                var deployed = pose
+                WorkshopModuleSample(subject: .drive,time: 0.30,reduceMotion: true).apply(to: &deployed)
+                let held = mesh.project(deployed)
+                guard let wide = held.geometryBounds, held.vertices != rest.vertices,
+                      rest.sockets["pelvis"] == held.sockets["pelvis"] else {
+                    throw Failure("drive bracket shifted or deployment missing " + key)
+                }
+                envelope = envelope.union(wide)
+                for frame in 0..<12 {
+                    var stride = Hero.Pose(torsoHeading: angle, legsHeading: angle, headHeading: angle,
+                                           stridePhase: Double(frame)/12, strideWeight: 1, recoil: 0)
+                    stride.blueprint = true
+                    guard let moving = mesh.project(stride).geometryBounds else { throw Failure("empty gait " + key) }
+                    envelope = envelope.union(moving)
+                }
+                if heading == 3 || heading == 7 {
+                    for time in 0...24 {
+                        var sample = pose
+                        WorkshopModuleSample(subject: .drive,time: Double(time)/15,reduceMotion: false).apply(to: &sample)
+                        guard let bounds = mesh.project(sample).geometryBounds else { throw Failure("empty fitting " + key) }
+                        for canvas in [CGSize(width:278,height:140),CGSize(width:358,height:315),
+                                       CGSize(width:355,height:595),CGSize(width:480,height:775)] {
+                            let scale = WorkshopArmFraming.scale(for: envelope, unit: CGFloat(mesh.scale), canvas: canvas)
+                            let half = max(envelope.midX-bounds.minX,bounds.maxX-envelope.midX)
+                            let h = max(envelope.midY-bounds.minY,bounds.maxY-envelope.midY)
+                            try require(half*scale < canvas.width/2-50 && h*scale < canvas.height*0.47,
+                                        "drive extends beyond stage " + key)
+                        }
+                        driveFrames += 1
+                    }
+                }
+                continue
+            }
             if arm {
                 let side = key.hasPrefix("run-armR-") ? "R" : "L"
                 func demo(_ time: Double, quiet: Bool) -> Hero.ProjectedFrame {
@@ -596,6 +670,9 @@ func checkPartPortraits(cache: inout [String: Asset]) throws {
                     "reduced motion must hold a still preview")
     }
     let heads = donors.values.filter { $0.part == .head }.count
-    print("\(heads) head and \(donors.count - heads) arm portraits tested across 8 views")
+    let legs = donors.values.filter { $0.part == .legs }.count
+    let cores = donors.values.filter { $0.part == .core }.count
+    print("\(heads) head, \(donors.count - heads - legs - cores) arm, \(legs) drive, \(cores) reactor portraits tested across 8 views")
+    print("\(driveFrames) drive assembly frames checked against four inspector sizes")
     print("\(actionFrames) arm animation frames checked against four inspector sizes")
 }

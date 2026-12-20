@@ -182,6 +182,14 @@ public struct RobotPrototype: Equatable, Identifiable, Sendable {
         unlock.map { achievements.contains($0.achievementID) } ?? true
     }
 
+    /// Previews cannot promise a gun until the run actually draws one.
+    public var hangarLoadout: RobotLoadout {
+        switch starter {
+        case .fixed: startingLoadout()
+        case .randomDamaging: RobotLoadout()
+        }
+    }
+
     public func startingLoadout(roll: Double = 0) -> RobotLoadout {
         var loadout = RobotLoadout()
         loadout.equip(starter.weapon(roll: roll))

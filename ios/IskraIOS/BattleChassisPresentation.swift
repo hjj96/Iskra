@@ -344,6 +344,7 @@ final class BattleChassisPresentation: SKNode {
         let health = SKShapeNode()
         let maximum = SKShapeNode()
         var badge: HackerBadge?
+        var replica: DecoyLayout?
 
         override init() {
             super.init()
@@ -1403,7 +1404,7 @@ final class BattleChassisPresentation: SKNode {
 
     func renderAllies(_ allies: [ChassisAllyState], previous: [ChassisAllyState], fraction: CGFloat,
                       viewport: CGRect, reduceMotion: Bool, cameraScale: CGFloat, hacker: WeaponStats?,
-                      depth: (CGPoint) -> CGFloat,
+                      depth: (CGPoint) -> CGFloat, decoy: (Double) -> HeroProjection?,
                       texture: (String) -> SKTexture?) {
         let prior = Dictionary(uniqueKeysWithValues: previous.map { ($0.id, project($0.position)) })
         let life = hacker?.number("life") ?? 0
@@ -1413,15 +1414,23 @@ final class BattleChassisPresentation: SKNode {
             let end = project(ally.position)
             let start = prior[ally.id] ?? end
             let origin = CGPoint(x: start.x + (end.x - start.x) * fraction, y: start.y + (end.y - start.y) * fraction)
-            guard viewport.insetBy(dx: -60, dy: -60).contains(origin) else { continue }
+            let onscreen = viewport.insetBy(dx: -60, dy: -60).contains(origin)
+            // There is at most one decoy. Keep its original projection when
+            // the player briefly leaves the viewport and changes equipment.
+            guard onscreen || ally.kind == .decoy else { continue }
             visible.insert(ally.id)
             let radius = CGFloat(ally.radius)
             let nodes = fieldAllies[ally.id] ?? AllyNodes()
-            let accent = UIColor.iskraHex(ally.colorHex) ?? .iskraCyan
             let warning = ally.stage == .warning
+            let quietDecoy = ally.kind == .decoy && !warning
+            let accent = ally.kind == .decoy
+                ? UIColor.iskra(warning ? 0xFFD49D : 0x96D8FF)
+                : (UIColor.iskraHex(ally.colorHex) ?? .iskraCyan)
             if fieldAllies[ally.id] == nil {
                 fieldAllies[ally.id] = nodes
                 addChild(nodes)
+                nodes.body.anchorPoint = CGPoint(x: 0.5, y: 0.27)
+                nodes.body.size = CGSize(width: radius * 3.4, height: radius * 3.4)
                 switch ally.kind {
                 case .hacked(let kind):
                     nodes.body.texture = texture("enemy-\(kind.rawValue)") ?? texture("enemy-skitter")
@@ -1429,28 +1438,41 @@ final class BattleChassisPresentation: SKNode {
                     badge.zPosition = 0.05
                     nodes.addChild(badge)
                     nodes.badge = badge
-                case .decoy: nodes.body.texture = texture("robot-\(robot.rawValue)")
+                case .decoy:
+                    if let image = decoy(ally.heading),
+                       let layout = DecoyLayout(bounds: image.bounds, radius: radius) {
+                        nodes.replica = layout
+                        nodes.body.texture = image.texture
+                        nodes.body.size = CGSize(width: image.size.width * layout.scale,
+                                                 height: image.size.height * layout.scale)
+                        nodes.body.anchorPoint = image.anchor
+                    } else {
+                        nodes.body.texture = texture("robot-\(robot.rawValue)")
+                    }
                 }
-                nodes.body.anchorPoint = CGPoint(x: 0.5, y: 0.27)
-                nodes.body.size = CGSize(width: radius * 3.4, height: radius * 3.4)
                 nodes.maximum.strokeColor = UIColor.black.withAlphaComponent(0.88)
                 nodes.maximum.lineWidth = 3.2
                 nodes.health.lineWidth = 1.7
             }
+            nodes.isHidden = !onscreen
+            guard onscreen else { continue }
             nodes.position = origin
             nodes.zPosition = depth(origin)
             // Cancel the body's depth so the ally footprint stays below actor shadows.
             nodes.marker.zPosition = -nodes.zPosition
-            nodes.body.position.y = ally.stage == .landing && !reduceMotion ? 28 * (1 - CGFloat(ally.phaseProgress)) : 0
-            nodes.body.xScale = cos(ally.heading) < 0 ? -1 : 1
+            let lift = ally.stage == .landing && !reduceMotion ? 28 * (1 - CGFloat(ally.phaseProgress)) : 0
+            nodes.body.position.y = lift + (nodes.replica?.offset ?? 0)
+            nodes.body.xScale = nodes.replica == nil && cos(ally.heading) < 0 ? -1 : 1
             nodes.body.color = warning ? .iskra(0xFFAD75) : accent
-            nodes.body.colorBlendFactor = warning ? 0.46 : 0.54
+            // The marker carries the friendly tint. Preserve the graphite
+            // facets until the detonation warning.
+            nodes.body.colorBlendFactor = warning ? 0.46 : (ally.kind == .decoy ? 0 : 0.54)
             let reach = radius * (warning ? 1.45 + CGFloat(ally.phaseProgress) * 0.4 : 1.23)
             nodes.marker.path = CGPath(ellipseIn: CGRect(x: -reach, y: -reach * groundScale, width: 2 * reach,
                                                         height: 2 * reach * groundScale), transform: nil)
             nodes.marker.fillColor = accent.withAlphaComponent(warning ? 0.13 : 0.08)
-            nodes.marker.strokeColor = warning ? .iskra(0xFFD49D) : accent
-            nodes.marker.lineWidth = warning ? 2 : 1.25
+            nodes.marker.strokeColor = warning ? .iskra(0xFFD49D) : accent.withAlphaComponent(quietDecoy ? 0.69 : 1)
+            nodes.marker.lineWidth = warning ? 2 : (quietDecoy ? 1.12 : 1.25)
             let health = CGFloat(max(0, min(1, ally.health / max(1, ally.maxHealth))))
             if let badge = nodes.badge {
                 let remaining = 1 - CGFloat(max(0, min(1, ally.phaseProgress)))
@@ -1459,10 +1481,11 @@ final class BattleChassisPresentation: SKNode {
                 badge.position.y = radius * 1.75 + 7 + 5 * scale
                 badge.update(health: health, remaining: remaining, expiring: warning || remaining <= expiry)
             } else {
-                let y = radius * 1.75 + 7
+                let above = nodes.replica?.bar ?? (nodes.body.size.height * (1 - nodes.body.anchorPoint.y) + 4)
+                let y = nodes.body.position.y + above
                 nodes.maximum.path = bar(from: -radius, to: radius, y: y)
                 nodes.health.path = bar(from: -radius, to: radius * (2 * health - 1), y: y)
-                nodes.health.strokeColor = accent
+                nodes.health.strokeColor = quietDecoy ? .iskra(0xAEE6FC) : accent
             }
         }
         for id in fieldAllies.keys where !visible.contains(id) { fieldAllies.removeValue(forKey: id)?.removeFromParent() }

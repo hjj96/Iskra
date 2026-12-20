@@ -207,7 +207,7 @@ public struct RunBlueprint: Equatable, Sendable {
             return Slot(id: slot, mount: loadout[slot], installed: installed, weapons: routes)
         }
         modules = snapshot.chassis == nil ? [] : ProgressionMap.parts.map { entry in
-            Module(module: chassis[entry.id], branches: entry.branches.compactMap(\.goal).map(progress), tracker: tracker)
+            Module(module: chassis[entry.id], branches: tracker.fieldBranches(entry).compactMap(\.goal).map(progress), tracker: tracker)
         }
         families = snapshot.chassis == nil ? [] : ProgressionMap.families().map { entry in
             Family(entry, tracker: tracker, requirements: entry.requirementNodes.compactMap(\.buildGoal).map(progress),

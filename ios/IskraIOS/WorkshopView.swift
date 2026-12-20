@@ -829,21 +829,114 @@ struct WorkshopModulePracticeButton: View {
 }
 
 @MainActor
-struct WorkshopReadyBuildGallery: View {
-    @Binding var selection: ChassisFinish
-    @Binding var showsBastionSnakeVariant: Bool
-    let hasUnsavedDraft: Bool
-    let open: (WorkshopReadyBuild) -> Void
-    let launch: (WorkshopReadyBuild) -> Void
-
+// Isolate the demo clock from the gallery grid. A robot change cancels
+// the previous stroke. Only the single full-size mesh ever runs a clock.
+private struct WorkshopShowcaseModel: View {
+    let choice: WorkshopShowcase
+    let motion: GameMotionPreference
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var heading = 7
+    @State private var replay = 0
+    @State private var turned = false
+    @State private var sampleOwner: UUID?
+    @State private var sampleTime: Double?
+    @State private var lit: UUID?
+
+    private struct Playback: Equatable {
+        let selection: UUID
+        let replay: Int
+        let active: Bool
+    }
+
+    var body: some View {
+        let build = choice.blueprint
+        let reduced = motion.reducesMotion(system: systemReducesMotion) || voiceOver
+        let play = Playback(selection: build.id, replay: replay,
+                            active: choice.id.isFrame && !turned && !reduced && scenePhase == .active)
+        let movingSample: Double? = play.active ? (sampleOwner == build.id ? sampleTime : 0) : nil
+        let time: Double? = reduced ? (lit == build.id ? 1.08 : nil) : movingSample
+        let sample = choice.id.isFrame ? time.map {
+            WorkshopModuleSample(subject: .reactor, time: $0, reduceMotion: reduced,
+                                 fullRack: choice.hasFullRack ? build.loadout : nil)
+        } : nil
+        WorkshopAssemblySurface(robot: build.robot, chassis: build.chassis, loadout: build.loadout,
+                                heading: heading, fitsAllHeadings: choice.id.isFrame, moduleSample: sample) { _, _ in EmptyView() }
+            .accessibilityLabel("Модель «\(build.name.gameLocalized)»")
+            .accessibilityIdentifier("readyBuildModel")
+            .overlay(alignment: .topTrailing) {
+                Button {
+                    turned = true
+                    heading = (heading + 1) % 8
+                } label: { Image(systemName: "arrow.clockwise") }
+                    .buttonStyle(IconAction())
+                    .accessibilityLabel("Повернуть робота")
+                    .accessibilityIdentifier("rotateReadyBuild")
+                    .padding(8)
+            }
+            .overlay(alignment: .topLeading) {
+                if choice.id.isFrame {
+                    Button {
+                        if reduced { lit = lit == build.id ? nil : build.id }
+                        else {
+                            turned = false
+                            replay += 1
+                        }
+                    } label: {
+                        Image(systemName: reduced ? (lit == build.id ? "lightbulb.fill" : "lightbulb") : "play.fill")
+                    }
+                    .buttonStyle(IconAction())
+                    .accessibilityLabel(reduced && lit == build.id ? Text("Выключить реактор") : Text("Запустить реактор"))
+                    .accessibilityIdentifier("igniteReadyFrame")
+                    .padding(8)
+                }
+            }
+            .onChange(of: build.id) { _, _ in
+                turned = false
+                lit = nil
+            }
+            .task(id: play) {
+                sampleTime = nil
+                sampleOwner = play.selection
+                guard play.active else { return }
+                let start = ProcessInfo.processInfo.systemUptime
+                while !Task.isCancelled {
+                    let elapsed = ProcessInfo.processInfo.systemUptime - start
+                    if elapsed >= ReactorMotion.cycle + WorkshopModuleSample.onset {
+                        sampleTime = nil
+                        return
+                    }
+                    sampleTime = elapsed
+                    do { try await Task.sleep(for: .milliseconds(32)) } catch { return }
+                }
+            }
+    }
+}
+
+struct WorkshopReadyBuildGallery: View {
+    @Binding var selection: WorkshopShowcase.ID
+    @Binding var showsBastionSnakeVariant: Bool
+    @Binding var showsFullFrame: Bool
+    let hasUnsavedDraft: Bool
+    let motion: GameMotionPreference
+    let open: (WorkshopShowcase) -> Void
+    let launch: (WorkshopShowcase) -> Void
+
+    @State private var lastKit: WorkshopShowcase.ID = .kit(.tank)
+    @State private var lastFrame: WorkshopShowcase.ID = .frame(nil)
     @State private var confirmsReplacement = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var selected: WorkshopReadyBuild {
-        if selection == .tank && showsBastionSnakeVariant { return .bastionSnake }
-        return WorkshopReadyBuild.catalog.first { $0.id == selection } ?? WorkshopReadyBuild.catalog[0]
+    private var choices: [WorkshopShowcase] {
+        guard selection.isFrame else { return WorkshopShowcase.kits }
+        return showsFullFrame ? WorkshopShowcase.loadedFrames : WorkshopShowcase.frames
+    }
+
+    private var selected: WorkshopShowcase {
+        if selection == .kit(.tank) && showsBastionSnakeVariant { return .bastionSnake }
+        return choices.first { $0.id == selection } ?? choices[0]
     }
 
     var body: some View {
@@ -860,14 +953,23 @@ struct WorkshopReadyBuildGallery: View {
                             .accessibilityLabel("Закрыть")
                             .accessibilityIdentifier("closeWorkshopReadyBuilds")
                     }
+                    linePicker
                     buildPicker
-                    if selection == .tank {
+                    if selection.isFrame {
+                        Toggle("Все 6 креплений", isOn: $showsFullFrame)
+                            .font(.subheadline.weight(.semibold))
+                            .tint(IskraStyle.cyan)
+                            .frame(minHeight: 44)
+                            .accessibilityHint("По два огнемёта и ракетницы, нанорой и сейсмомины")
+                            .accessibilityIdentifier("fullFrameRack")
+                    } else if selection == .kit(.tank) {
                         Toggle("Бастион с хвостом", isOn: $showsBastionSnakeVariant)
                             .font(.subheadline.weight(.semibold))
                             .tint(IskraStyle.cyan)
                             .accessibilityIdentifier("bastionSnakeVariant")
                     }
-                    model.frame(height: min(390, max(210, proxy.size.height * 0.43)))
+                    WorkshopShowcaseModel(choice: selected, motion: motion)
+                        .frame(height: min(390, max(210, proxy.size.height * (selection.isFrame ? 0.36 : 0.41))))
                     buildDetails
                 }
                 .padding(16)
@@ -893,60 +995,61 @@ struct WorkshopReadyBuildGallery: View {
         }
     }
 
+    private var linePicker: some View {
+        let showsFrames = Binding<Bool>(
+            get: { selection.isFrame },
+            set: { frames in
+                guard frames != selection.isFrame else { return }
+                if frames {
+                    lastKit = selection
+                    selection = lastFrame
+                } else {
+                    lastFrame = selection
+                    selection = lastKit
+                }
+            }
+        )
+        return Picker("Тип сборки", selection: showsFrames) {
+            Text("Комплекты").tag(false)
+            Text("Корпуса").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("workshopSeries")
+    }
+
     private var buildPicker: some View {
         let columns = [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 175 : 100), spacing: 6)]
         return LazyVGrid(columns: columns, spacing: 6) {
-            ForEach(WorkshopReadyBuild.catalog) { build in
+            ForEach(choices) { build in
                 let active = build.id == selection
-                let accent = IskraStyle.cyan
+                let layout = selection.isFrame ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 6))
                 Button {
                     selection = build.id
                 } label: {
-                    HStack(spacing: 6) {
-                        Group {
-                            if let artwork = UIImage(named: "ready-build-thumb-\(build.id.rawValue)") {
-                                Image(uiImage: artwork)
-                                    .resizable()
-                                    .scaledToFit()
-                            } else {
-                                Image("robot-\(build.blueprint.robot.rawValue)")
-                                    .resizable()
-                                    .scaledToFit()
-                            }
-                        }
-                            .frame(width: 36, height: 39)
+                    layout {
+                        Image("ready-build-thumb-\(build.portraitKey)")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: selection.isFrame ? 60 : 36, height: selection.isFrame ? 48 : 39)
                             .accessibilityHidden(true)
                         Text(build.blueprint.name.gameLocalized)
-                            .font(.subheadline.weight(active ? .bold : .semibold))
+                            .font((selection.isFrame ? Font.caption : Font.subheadline).weight(active ? .bold : .semibold))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.horizontal, 4)
+                    .padding(.vertical, selection.isFrame ? 4 : 0)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(active ? accent.opacity(0.17) : IskraStyle.panel, in: RoundedRectangle(cornerRadius: 9))
+                    .background(active ? IskraStyle.cyan.opacity(0.17) : IskraStyle.panel, in: RoundedRectangle(cornerRadius: 9))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 9).strokeBorder(active ? accent : IskraStyle.line, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 9).strokeBorder(active ? IskraStyle.cyan : IskraStyle.line, lineWidth: 1)
                     }
                     .contentShape(RoundedRectangle(cornerRadius: 9))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(active ? .isSelected : [])
-                .accessibilityIdentifier("readyBuild-\(build.id.rawValue)")
+                .accessibilityIdentifier("readyBuild-\(build.id.key)")
             }
         }
-    }
-
-    private var model: some View {
-        let build = selected.blueprint
-        return ArmoryRigModel(robot: build.robot, chassis: build.chassis, loadout: build.loadout,
-                              selected: nil, showsMounts: false, fixedHeading: heading) { _ in }
-            .accessibilityLabel("Модель «\(build.name.gameLocalized)»")
-            .accessibilityIdentifier("readyBuildModel")
-            .overlay(alignment: .topTrailing) {
-                Button { heading = (heading + 1) % 8 } label: { Image(systemName: "arrow.clockwise") }
-                    .buttonStyle(IconAction())
-                    .accessibilityLabel("Повернуть робота")
-                    .padding(8)
-            }
     }
 
     private var buildDetails: some View {
@@ -954,11 +1057,24 @@ struct WorkshopReadyBuildGallery: View {
             Text(selected.summary.gameLocalized)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
-            ForEach(selected.blueprint.loadout.weapons, id: \.slot) { weapon in
-                HStack(spacing: 7) {
-                    WeaponThumbnail(name: weapon.workshopIconName, size: 26, rarity: weapon.variantDefinition?.rarity)
-                    Text(weapon.displayName.gameLocalized)
-                        .font(.subheadline.weight(.semibold))
+            let weapons = selected.blueprint.loadout.weapons
+            ForEach(weapons) { weapon in
+                let matches = weapons.filter {
+                    $0.weapon == weapon.weapon && $0.level == weapon.level &&
+                    $0.evolution == weapon.evolution && $0.variant == weapon.variant
+                }
+                if matches.first?.slot == weapon.slot {
+                    HStack(spacing: 7) {
+                        WeaponThumbnail(name: weapon.workshopIconName, size: 26, rarity: weapon.variantDefinition?.rarity)
+                        Text(weapon.displayName.gameLocalized)
+                            .font(.subheadline.weight(.semibold))
+                        if matches.count > 1 {
+                            Text(verbatim: "×\(matches.count)")
+                                .font(.subheadline.bold().monospacedDigit())
+                                .foregroundStyle(IskraStyle.cyan)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
             Label("Полигон · \(selected.map.data.name.gameLocalized)", systemImage: "map")
@@ -1522,6 +1638,307 @@ struct EditionMark: View {
                     Capsule().fill(color).frame(width: 2, height: 7)
                 }
             }
+        }
+    }
+}
+
+enum RobotHubPage: Hashable {
+    case builds, collection, daily
+}
+
+@MainActor
+struct RobotHub<Gallery: View>: View {
+    @Binding var page: RobotHubPage
+    @Binding var selection: EvolutionEntry
+    let progress: PilotProgress
+    let motion: GameMotionPreference
+    let goal: BuildGoal?
+    let selectGoal: (BuildGoal?) -> Bool
+    let test: (EvolutionEntry) -> Void
+    let start: (SharedSortie) -> Void
+    @ViewBuilder let gallery: () -> Gallery
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var unlocked: Set<EvolutionEntry> { progress.evolutionCollection }
+    private var hidden: Bool { selection.secret && !unlocked.contains(selection) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Роботы", selection: $page) {
+                Text("Сборки").tag(RobotHubPage.builds)
+                Text("Коллекция").tag(RobotHubPage.collection)
+                Text("Сегодня").tag(RobotHubPage.daily)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("robotHubPage")
+            .padding(.horizontal, 16)
+            .padding(.top, 21)
+            if page == .builds {
+                gallery()
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 9) {
+                            if page == .collection {
+                                Text("Коллекция").accessibilityAddTraits(.isHeader)
+                                Text("\(unlocked.count)/\(EvolutionEntry.allCases.count)")
+                                    .monospacedDigit().foregroundStyle(IskraStyle.cyan)
+                            } else {
+                                Text("Вылазка дня").accessibilityAddTraits(.isHeader)
+                            }
+                            Spacer(minLength: 0)
+                            Button { dismiss() } label: { Image(systemName: "xmark") }
+                                .buttonStyle(IconAction())
+                                .accessibilityLabel("Закрыть")
+                                .accessibilityIdentifier("closeRobotHub")
+                        }
+                        .font(.title2.weight(.bold))
+                        if page == .daily {
+                            TimelineView(.everyMinute) { tick in
+                                DailySortiePanel(invite: .daily(at: tick.date), progress: progress,
+                                                 motion: motion, start: start)
+                            }
+                        } else {
+                            collection
+                        }
+                    }
+                    .padding(16)
+                    .frame(maxWidth: 650)
+                    .frame(maxWidth: .infinity, alignment: .top)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .accessibilityAction(.escape) { dismiss() }
+            }
+        }
+        .background(IskraStyle.background.ignoresSafeArea())
+        .foregroundStyle(IskraStyle.ink)
+    }
+
+    private var collection: some View {
+        let kit = selection.trial
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 6),
+                            count: dynamicTypeSize.isAccessibilitySize ? 1 : 3)
+        return VStack(alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: columns, spacing: 6) {
+                ForEach(EvolutionEntry.allCases.filter { $0.move?.family != nil }) { entry in tab(entry) }
+            }
+            tab(.serpent)
+            LazyVGrid(columns: columns, spacing: 6) {
+                ForEach(EvolutionEntry.allCases.filter(\.secret)) { entry in tab(entry) }
+            }
+            RobotHubModel(robot: kit.robot, chassis: kit.chassis, loadout: kit.loadout, motion: motion,
+                          label: hidden ? "Неизвестный гибрид" : selection.title, silhouette: hidden)
+                .frame(height: 236)
+            if hidden {
+                Label("Секретный гибрид", systemImage: "lock")
+                    .font(.headline)
+                Text(selection.hint.gameLocalized)
+                    .font(.subheadline)
+                Text("Соедините детали в вылазке, чтобы открыть чертёж.")
+                    .font(.footnote).foregroundStyle(IskraStyle.secondary)
+            } else {
+                Text(selection.title.gameLocalized)
+                    .font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                Text(selection.ingredients.map { $0.gameLocalized }.joined(separator: " + "))
+                    .font(.callout.weight(.medium)).foregroundStyle(IskraStyle.cyan)
+                Text(selection.instruction.gameLocalized)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                collectionActions
+                if !unlocked.contains(selection) {
+                    Text("Чтобы открыть чертёж, соберите эту форму в вылазке.")
+                        .font(.footnote).foregroundStyle(IskraStyle.secondary)
+                }
+            }
+        }
+    }
+
+    private func tab(_ entry: EvolutionEntry) -> some View {
+        let found = unlocked.contains(entry)
+        let active = entry == selection
+        let locked = entry.secret && !found
+        let index = EvolutionEntry.allCases.filter(\.secret).firstIndex(of: entry) ?? 0
+        let name = locked ? String(localized: "Тайна \(index + 1)") : entry.title.gameLocalized
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        return Button { selection = entry } label: {
+            HStack(spacing: 4) {
+                Image(systemName: found ? "checkmark.circle.fill" : locked ? "lock.fill" : "circle")
+                    .foregroundStyle(found || active ? IskraStyle.cyan : IskraStyle.secondary)
+                Text(name).multilineTextAlignment(.leading)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .minimumScaleFactor(0.82)
+            }
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: 47)
+            .background(active ? IskraStyle.cyan.opacity(0.12) : IskraStyle.panel, in: shape)
+            .overlay { shape.strokeBorder(active ? IskraStyle.cyan : IskraStyle.line, lineWidth: 1) }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+        .accessibilityValue((found ? "Открыто" : "Не открыто").gameLocalized)
+        .accessibilityAddTraits(active ? .isSelected : [])
+        .accessibilityIdentifier("evolutionEntry-\(entry.id)")
+    }
+
+    @ViewBuilder private var collectionActions: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            Button("Испытать") { test(selection) }
+                .buttonStyle(PrimaryAction())
+                .accessibilityIdentifier("tryEvolution")
+            if let target = selection.goal, target.isAvailable(achievements: progress.fieldAchievementIDs) {
+                Button {
+                    if selectGoal(target) { dismiss() }
+                } label: {
+                    if target == goal {
+                        Label("Цель выбрана", systemImage: "checkmark")
+                    } else {
+                        Label("Выбрать цель", systemImage: "scope")
+                    }
+                }
+                .buttonStyle(PanelAction())
+                .accessibilityValue(target.name.gameLocalized)
+                .accessibilityIdentifier("targetEvolution")
+            }
+        }
+        if let target = selection.goal, !target.isAvailable(achievements: progress.fieldAchievementIDs) {
+            Text(target.detail(achievements: progress.fieldAchievementIDs).gameLocalized)
+                .font(.footnote).foregroundStyle(IskraStyle.gold)
+        } else if selection.secret, let target = selection.goal {
+            Text("Первый шаг · \(target.name.gameLocalized)")
+                .font(.footnote).foregroundStyle(IskraStyle.secondary)
+        }
+    }
+}
+
+@MainActor
+private struct DailySortiePanel: View {
+    let invite: SharedSortie
+    let progress: PilotProgress
+    let motion: GameMotionPreference
+    let start: (SharedSortie) -> Void
+
+    var body: some View {
+        // Use the real seed even for a prototype with a random starting gun.
+        let setup = invite.setup.makeBattle(runID: UUID()).snapshot
+        VStack(alignment: .leading, spacing: 12) {
+            if let loadout = setup.loadout, let chassis = setup.chassis {
+                RobotHubModel(robot: invite.robot, chassis: chassis, loadout: loadout, motion: motion,
+                              label: invite.robot.data.name, silhouette: false)
+                    .frame(height: 252)
+            }
+            Text(invite.robot.data.name.gameLocalized)
+                .font(.title3.bold())
+            if let goal = invite.goal {
+                Label(goal.name.gameLocalized, systemImage: "scope")
+                    .font(.headline).foregroundStyle(IskraStyle.cyan)
+                Text(goal.detail(achievements: []).components(separatedBy: " + ").map { $0.gameLocalized }.joined(separator: " + "))
+                    .font(.subheadline)
+            }
+            Text("Победите трёх боссов за 7 минут. У всех одинаковый старт без бонусов профиля.")
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+            if let record = progress.dailyResults.first(where: { $0.day == invite.day }) {
+                DailyRecordLine(record: record)
+            }
+            Button("Начать вылазку") { start(invite) }
+                .buttonStyle(PrimaryAction())
+                .accessibilityIdentifier("startDailySortie")
+            ShareLink(item: invite.url, subject: Text("Вызов в «Искре»")) {
+                Label("Пригласить друга", systemImage: "link")
+            }
+            .buttonStyle(PanelAction())
+            .accessibilityIdentifier("shareDailySortie")
+            Text("Новый старт в 00:00 UTC. Здесь сохраняется личный рекорд. Лом и прогресс кампании не меняются.")
+                .font(.footnote).foregroundStyle(IskraStyle.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+struct DailyRecordLine: View {
+    let record: DailySortieRecord
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label("Личный рекорд", systemImage: "flag.checkered")
+                .font(.subheadline.bold()).foregroundStyle(IskraStyle.cyan)
+            Text("Боссы \(record.bosses)/\(BattleConfiguration.quickSortieBosses.count) · Уничтожено \(record.kills) · \(IskraStyle.elapsed(record.seconds))")
+                .font(.footnote.monospacedDigit())
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One native surface for the selected entry. A locked blueprint still shows its mass
+/// and outline, but doesn't reveal its loadout or recipe through accessibility labels.
+@MainActor
+private struct RobotHubModel: View {
+    let robot: RobotID
+    let chassis: ChassisBuild
+    let loadout: RobotLoadout
+    let motion: GameMotionPreference
+    let label: String
+    let silhouette: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.scenePhase) private var phase
+    @State private var tour = HangarShowcase()
+    @State private var began = Date()
+    @State private var turn = 7
+    @State private var automatic = true
+
+    private var playing: Bool {
+        phase == .active && !silhouette && automatic && !voiceOver && !motion.reducesMotion(system: reduced)
+    }
+
+    private func preview(time: Double, angle: Double) -> EvolutionPose? {
+        guard playing, time >= 1.26, let move = chassis.evolutionMove else { return nil }
+        let local = (time - 1.26).truncatingRemainder(dividingBy: 4.8)
+        guard local < 1.6 else { return nil }
+        return .preview(move, phase: local / 1.6, origin: .zero, heading: angle,
+                        scale: ChassisGait.modelScale(robot: robot, formScale: chassis.form.scale))
+    }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !playing)) { tick in
+            let time = max(0, tick.date.timeIntervalSince(began))
+            // Use only the locking half of the same assembly motion as the hangar.
+            let lock = playing ? min(1.0, 0.47 + time * 0.52) : 1.0
+            let frame = tour.frame(at: HangarShowcase.hold + HangarShowcase.change * lock)
+            let angle = Double(turn) * Double.pi / 4 + (playing ? sin(time * 0.61) * 0.39 : 0)
+            let stage = HangarStagePose(frame: frame, heading: angle, moving: playing,
+                                        demonstration: preview(time: time, angle: angle),
+                                        mechanics: playing ? .demonstration(at: time.truncatingRemainder(dividingBy: 4.8),
+                                                                            time: time) : .rest)
+            WorkshopAssemblySurface(robot: robot, chassis: chassis, loadout: loadout, heading: turn,
+                                    serpentinePreviewTime: playing && chassis.hasBranch(.legs, .g) ? time : nil,
+                                    fitsAllHeadings: true, stage: stage) { _, _ in EmptyView() }
+                .colorMultiply(silhouette ? Color(red: 0.19, green: 0.33, blue: 0.42) : .white)
+                .accessibilityHidden(true)
+        }
+        .background { BlueprintGrid().clipShape(RoundedRectangle(cornerRadius: 12)) }
+        .blueprintPanel()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label.gameLocalized)
+        .accessibilityIdentifier("hubRobot")
+        .overlay(alignment: .topTrailing) {
+            if !silhouette {
+                Button {
+                    automatic = false
+                    turn = (turn + 1) % 8
+                } label: { Image(systemName: "arrow.clockwise") }
+                    .buttonStyle(IconAction())
+                    .accessibilityLabel("Повернуть робота")
+                    .padding(8)
+            }
+        }
+        .onChange(of: label) { _, _ in
+            began = Date()
+            turn = 7
+            automatic = true
         }
     }
 }

@@ -758,7 +758,7 @@ function workshopInterruptPad(m, L, suffix, footWidth, rank, strike) {
   m.pop();
 }
 
-function workshopTracks(m, L, ly, ps, rank) {
+function workshopTracks(m, L, ly, ps, rank, tread = null) {
   const half = 15.5 + (rank - 3) * 0.75;
   const tw = ly.tw;
   const bastion = rank === 5 && L.parts.legs.finish === 'tank';
@@ -822,6 +822,7 @@ function workshopTracks(m, L, ly, ps, rank) {
       }
       const guard=m.poly(sections,faces,'armor');
       for (const j of [4,6,10,12,16,18]) guard[j].tone='armorRim';
+      if (tread) tread(m,guard[11],x,heel+3.4,ridge);
     } else if (rank >= 4) {
       const inner = x + side * 2.95, outer = x + side * 4.25;
       m.prism([[-half + 1, 6.8], [half - 1.6, 6.8], [half - 3.3, 10.7], [-half + 2.3, 10.7]],
@@ -889,10 +890,10 @@ function spiderStep(ps, group) {
   return { x: lead * (gait?.x ?? 0), y: lead * (gait?.y ?? ps.walkSign), lift };
 }
 
-function spiderKnee(hip, ankle) {
+function spiderKnee(hip, ankle, rise = 2.5) {
   // Follow the foot with a bent two-link joint while preserving the original
   // lengths of the upper arm and shin. Clamp extreme reaches at floor level.
-  const upper = Math.hypot(10.8, 2.5), lower = Math.hypot(10.85, 8.8);
+  const upper = Math.hypot(10.8, rise), lower = Math.hypot(10.85, rise+6.3);
   const dx = ankle[0] - hip[0], dy = ankle[1] - hip[1], dz = ankle[2] - hip[2];
   const h = Math.hypot(dx, dy), nx = dx / h, ny = dy / h;
   const reach = Math.min(h, Math.sqrt((upper + lower - 0.24) ** 2 - dz * dz));
@@ -905,7 +906,7 @@ function spiderKnee(hip, ankle) {
   return [hip[0] + nx * horizontal, hip[1] + ny * horizontal, hip[2] + (along * dz + raised * reach) / distance];
 }
 
-function workshopSpider(m, L, ly, ps, rank) {
+function workshopSpider(m, L, ly, ps, rank, profile = null) {
   const firstChassis = m.prims.length;
   const eight = rank === 5;
   const upgrading = ps.spiderStage?.fromRank;
@@ -949,7 +950,9 @@ function workshopSpider(m, L, ly, ps, rank) {
       const floor = step.lift * stance + 2.6 * fold - liftedFrame;
       const hip = [side * hipX, depth, 7.9];
       const ankle = [hip[0] + dx * extension + step.x * stance, depth + dy * extension + step.y * stance, floor + 1.6];
-      const knee = spiderKnee(hip, ankle);
+      const high = Math.abs(depth) > 5.5;
+      const knee = spiderKnee(hip, ankle, high ? profile?.rise : profile?.innerRise);
+      const girth = profile?.girth ?? 1;
       const toe = [ankle[0] + dx * toeLength, ankle[1] + dy * toeLength, floor + 0.14];
       const label = (side > 0 ? 'R' : 'L') + (row + 1);
 
@@ -963,14 +966,14 @@ function workshopSpider(m, L, ly, ps, rank) {
       const hipSleeveEnd = knee.map((n,i)=>lerp(n,hip[i],.10));
       const shinSleeveStart = knee.map((n,i)=>lerp(n,ankle[i],.10));
       m.strut(hip,hipSleeveStart,1.93,1.9,8,'d');
-      m.strut(hipSleeveStart,hipSleeveEnd,1.78,1.42,8,'m');
+      m.strut(hipSleeveStart,hipSleeveEnd,1.78*girth,1.42*girth,8,'m');
       m.push();
       m.t(...knee);
       m.rz(Math.atan2(ankle[1] - hip[1], ankle[0] - hip[0]));
       m.rx(Math.PI / 2);
-      m.cyl(1.73,1.73,-1.80,1.80,8,'d');
+      m.cyl(1.73*girth,1.73*girth,-1.80*girth,1.80*girth,8,'d');
       m.pop();
-      m.strut(shinSleeveStart,ankle,1.68,.70,8,'l');
+      m.strut(shinSleeveStart,ankle,1.68*girth,.70*girth,8,'l');
       if (rank === 3) {
         m.strut(ankle, toe, 1.13, 0.56, 5, 'd');
       } else {
@@ -1040,7 +1043,7 @@ function workshopWalker(m, L, ly, ps, rank) {
   }
 }
 
-function workshopTurbine(m, L, ps, rank) {
+function workshopTurbine(m, L, ps, rank, outlet = null) {
   const move = clamp(ps.mv || 0, 0, 1);
   const wideRim = rank >= 4;
   const variant = L.parts.legs.variant && moduleVariant('turbine', L.parts.legs.variant);
@@ -1076,6 +1079,11 @@ function workshopTurbine(m, L, ps, rank) {
   m.t(0, 0, 9.2);
   m.mark('gimbal', 0, 0, 0);
   m.rx(-0.20 * move);
+  if (outlet) {
+    outlet(m, rank, move, variant);
+    m.pop();
+    return;
+  }
   const lip = wideRim ? -7.45 : -7.05;
   m.cyl(wideRim ? 6.55 : 6.1, 4.35, -5.3, 2.0, 8, 'm', true);
   const lowRadius = wideRim ? 7.35 : 6.45, highRadius = wideRim ? 6.55 : 6.05;

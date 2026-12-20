@@ -3,6 +3,87 @@ import XCTest
 @testable import IskraCore
 
 final class WorkshopReadyBuildTests: XCTestCase {
+    func testFrameStudiesRoundTripWithIndependentPartFinishesAndPracticeState() throws {
+        let frames = WorkshopShowcase.frames
+        let all = frames + WorkshopShowcase.kits
+        XCTAssertEqual(frames.map(\.id), [nil, .a, .b, .c, .d, .e].map(WorkshopShowcase.ID.frame))
+        XCTAssertEqual(Set(all.map(\.id.key)).count, 12)
+        XCTAssertEqual(Set(all.map(\.blueprint.id)).count, 12)
+        XCTAssertEqual(Set(frames.map(\.blueprint.robot)), Set(RobotID.allCases))
+        for frame in frames + WorkshopShowcase.loadedFrames {
+            let study = frame.blueprint
+            let json = try JSONEncoder().encode(study)
+            let restored = try JSONDecoder().decode(WorkshopBlueprint.self, from: json)
+            XCTAssertEqual(restored, study)
+            XCTAssertEqual(frame.id, .frame(study.chassis[.core].branch))
+            XCTAssertEqual(study.chassis[.core].rank, frame.id == .frame(nil) ? 0 : 5)
+            XCTAssertEqual(study.chassis, study.chassis.forWorkshop())
+            for module in study.chassis.modules {
+                let tank = frame.id == .frame(.a) && module.part == .legs
+                XCTAssertEqual(module.finish, tank ? .tank : nil)
+            }
+            let run = Battle(map: frame.map, robot: study.robot, seed: 126, startingLoadout: study.loadout,
+                             sandbox: true, startingChassis: study.chassis)
+            XCTAssertTrue(run.snapshot.isPractice)
+            XCTAssertEqual(run.snapshot.chassis, study.chassis)
+            XCTAssertEqual(run.snapshot.loadout, study.loadout)
+            // A twin volley can clear the first wave before the last sample.
+            var encountered = false
+            for _ in 0..<90 {
+                run.step(seconds: 1.0 / 60, movement: .zero)
+                if !run.snapshot.enemies.isEmpty { encountered = true }
+            }
+            XCTAssertTrue(encountered, frame.id.key)
+            XCTAssertGreaterThan(run.snapshot.hud.kills + run.snapshot.enemies.count, 0, frame.id.key)
+            run.withdraw()
+            var progress = PilotProgress()
+            XCTAssertFalse(progress.record(try XCTUnwrap(run.snapshot.result), runID: UUID()))
+        }
+    }
+
+    func testFullFrameRackPreservesBodiesAndMapsWithSixIndependentMounts() {
+        let full = WorkshopShowcase.loadedFrames
+        let examples = WorkshopShowcase.frames + full + WorkshopShowcase.kits
+        XCTAssertEqual(full.count, 6)
+        XCTAssertEqual(Set(examples.map(\.portraitKey)).count, 18)
+        XCTAssertEqual(Set(examples.map(\.blueprint.id)).count, 18)
+        let expected: [MountSlot: WeaponID] = [
+            .armL: .flamer, .armR: .flamer, .shL: .missiles, .shR: .missiles, .chest: .nanites, .back: .mines
+        ]
+        for (original, armed) in zip(WorkshopShowcase.frames, full) {
+            XCTAssertEqual(original.id, armed.id)
+            XCTAssertEqual(original.map, armed.map)
+            XCTAssertEqual(original.blueprint.chassis, armed.blueprint.chassis)
+            XCTAssertEqual(original.blueprint.robot, armed.blueprint.robot)
+            XCTAssertLessThan(original.blueprint.loadout.weapons.count, 6)
+            let weapons = armed.blueprint.loadout.weapons
+            XCTAssertEqual(weapons.count, 6)
+            XCTAssertEqual(Set(weapons.map(\.slot)), Set(MountSlot.allCases))
+            for equipped in weapons {
+                XCTAssertEqual(equipped.level, 8)
+                XCTAssertEqual(expected[equipped.slot], equipped.weapon)
+            }
+        }
+    }
+
+    func testFrameExamplesEquipBothBlastersAndKeepPushersFree() throws {
+        let frames = WorkshopShowcase.frames
+        let rail = try XCTUnwrap(frames.first { $0.id == .frame(.c) }?.blueprint)
+        XCTAssertTrue(rail.chassis.hasBranch(.arms, .c))
+        XCTAssertEqual(rail.loadout[.armL]?.weapon, .blaster)
+        XCTAssertEqual(rail.loadout[.armR]?.weapon, .blaster)
+        let ballast = try XCTUnwrap(frames.first { $0.id == .frame(.d) }?.blueprint)
+        XCTAssertTrue(ballast.chassis.hasBranch(.arms, .e))
+        XCTAssertEqual(ballast.loadout[.back]?.weapon, .shock)
+        XCTAssertNil(ballast.loadout[.armL])
+        XCTAssertNil(ballast.loadout[.armR])
+        var copy = ballast.loadout
+        XCTAssertTrue(copy.equip(.flamer, in: .armL, level: 2))
+        XCTAssertTrue(copy.equip(.flamer, in: .armR, level: 2))
+        XCTAssertEqual(copy.weapons.count, 3)
+        XCTAssertEqual(WorkshopShowcase.frames.first { $0.id == .frame(.d) }?.blueprint.loadout.weapons.count, 1)
+    }
+
     func testReadyRobotsHaveDistinctEquipmentAndLaunchVerbatimIntoPractice() throws {
         let catalog = WorkshopReadyBuild.catalog
         XCTAssertEqual(catalog.map(\.id), [.tank, .rocket, .snake, .fire, .pulse, .speed])

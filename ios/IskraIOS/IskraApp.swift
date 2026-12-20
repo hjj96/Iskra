@@ -42,9 +42,14 @@ private struct GameRoot: View {
     @State private var challengeLinkError: String?
     @State private var workshopInspection = WorkshopInspection()
     @State private var showsReadyBuilds = false
-    @State private var readyBuildSelection: ChassisFinish = .tank
+    @State private var hubPage: RobotHubPage = .builds
+    @State private var pendingHubRun: RunRequest?
+    @State private var hubSelection: EvolutionEntry = .fort
+    @State private var queuedSortie: SharedSortie?
+    @State private var readyBuildSelection: WorkshopShowcase.ID = .kit(.tank)
     @State private var showsBastionSnakeVariant = false
-    @State private var pendingReadyBuild: WorkshopReadyBuild?
+    @State private var showsFullFrame = false
+    @State private var pendingReadyBuild: WorkshopShowcase?
     @State private var comparison = WorkshopComparison()
     @State private var arsenalArticle: ArmoryCatalogEntry?
     @State private var showsGallery = false
@@ -69,7 +74,11 @@ private struct GameRoot: View {
                     saveCheckpoint: { run, immediately in recovery.save(run, immediately: immediately) },
                     onResult: { [profile] result in
                         if let attempt = activeRun.comparisonAttempt { comparison.record(result, for: attempt) }
-                        guard activeRun.isCampaign else { return [] }
+                        if let invite = activeRun.invitation {
+                            if invite.day != nil { profile.recordDaily(result, invitation: invite) }
+                            return []
+                        }
+                        guard activeRun.earnsProgress else { return [] }
                         let before = profile.progress
                         profile.record(result, runID: activeRun.id)
                         recovery.finish(activeRun.id, settled: profile.isSavingAvailable
@@ -89,27 +98,28 @@ private struct GameRoot: View {
                         return (settlement, unlocked)
                     },
                     onEditionDiscoveries: { [profile] finds in
-                        if activeRun.isCampaign { profile.discoverEditions(finds) }
+                        if activeRun.earnsProgress { profile.discoverEditions(finds) }
                     },
                     onAssemblyDiscoveries: { [profile] keys in
-                        if activeRun.isCampaign || activeRun.startingSupplementalExpedition != nil {
+                        if activeRun.earnsProgress || activeRun.startingSupplementalExpedition != nil {
                             profile.discoverChassisAssemblies(keys)
                         }
                     },
-                    onHammerDriveDiscovery: profile.discoverHammerDrive,
-                    onSnakeDriveDiscovery: profile.discoverSnakeDrive,
-                    onSpiderDriveDiscovery: profile.discoverSpiderDrive,
+                    onEvolutionDiscovery: profile.discoverEvolutions,
+                    onHammerDriveDiscovery: { if activeRun.earnsProgress { profile.discoverHammerDrive() } },
+                    onSnakeDriveDiscovery: { if activeRun.earnsProgress { profile.discoverSnakeDrive() } },
+                    onSpiderDriveDiscovery: { if activeRun.earnsProgress { profile.discoverSpiderDrive() } },
                     onPrototypeMilestones: { [profile] milestones in
-                        guard activeRun.isCampaign else { return [] }
+                        guard activeRun.earnsProgress else { return [] }
                         let before = profile.progress
                         profile.recordPrototypeMilestones(milestones)
                         return RobotID.allCases.filter { !before.isUnlocked($0) && profile.progress.isUnlocked($0) }
                     },
                     onEncounterDiscoveries: { [profile] discovery in
-                        if activeRun.isCampaign || activeRun.startingOperation != nil { profile.recordEncounters(discovery) }
+                        if activeRun.earnsProgress || activeRun.startingOperation != nil { profile.recordEncounters(discovery) }
                     },
                     onBuildGoalChange: { goal in
-                        guard self.activeRun?.id == activeRun.id, activeRun.isCampaign else { return }
+                        guard self.activeRun?.id == activeRun.id, activeRun.earnsProgress else { return }
                         preferredBuildGoalID = goal?.id ?? ""
                     },
                     onSaveWorkshopRunBuild: { blueprint in
@@ -146,14 +156,19 @@ private struct GameRoot: View {
                     onRetry: { goal in
                         guard self.activeRun?.id == activeRun.id else { return }
                         let next = activeRun.freshAttempt(startingBuildGoal: goal)
-                        if next.isCampaign { launchCampaignRun(next) }
+                        if next.earnsProgress { launchCampaignRun(next) }
                         else { self.activeRun = next }
                     },
                     onReturn: {
                         guard self.activeRun?.id == activeRun.id else { return }
                         self.activeRun = nil
                         restoredRun = nil
-                        if let build = activeRun.readyBuild {
+                        if let trial = activeRun.evolutionTrial {
+                            hubPage = .collection
+                            hubSelection = trial
+                            showsReadyBuilds = true
+                        } else if let build = activeRun.readyBuild {
+                            hubPage = .builds
                             readyBuildSelection = build
                             showsReadyBuilds = true
                         }
@@ -182,11 +197,22 @@ private struct GameRoot: View {
             Text("Новая вылазка заменит незавершённый забег.")
         }
         .sheet(isPresented: $showsReadyBuilds, onDismiss: launchPendingReadyBuild) {
-            WorkshopReadyBuildGallery(selection: $readyBuildSelection, showsBastionSnakeVariant: $showsBastionSnakeVariant,
-                                      hasUnsavedDraft: hasUnsavedWorkshopDraft,
-                                      open: editReadyBuild) { build in
-                pendingReadyBuild = build
+            RobotHub(page: $hubPage, selection: $hubSelection, progress: profile.progress,
+                     motion: settings.value.motion, goal: preferredBuildGoal,
+                     selectGoal: setPreferredBuildGoal, test: { item in
+                pendingHubRun = RunRequest(trial: item)
                 showsReadyBuilds = false
+            }, start: { invite in
+                pendingHubRun = RunRequest(invitation: invite)
+                showsReadyBuilds = false
+            }) {
+                WorkshopReadyBuildGallery(selection: $readyBuildSelection, showsBastionSnakeVariant: $showsBastionSnakeVariant,
+                                          showsFullFrame: $showsFullFrame,
+                                          hasUnsavedDraft: hasUnsavedWorkshopDraft, motion: settings.value.motion,
+                                          open: editReadyBuild) { build in
+                    pendingReadyBuild = build
+                    showsReadyBuilds = false
+                }
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
@@ -198,6 +224,11 @@ private struct GameRoot: View {
             }
         }
         .onOpenURL { url in
+            if url.scheme == "iskra", url.host == "sortie" {
+                queuedSortie = SharedSortie(url: url)
+                challengeLinkError = queuedSortie == nil ? "Проверьте ссылку и версию игры.".gameLocalized : nil
+                return
+            }
             if WorkshopFriendChallenge.recognizes(url.absoluteString) {
                 do {
                     queuedChallenge = try WorkshopFriendChallenge.decode(url.absoluteString)
@@ -217,6 +248,21 @@ private struct GameRoot: View {
         }
         .onChange(of: showsGallery) { _, shown in if !shown { openQueuedChallenge() } }
         .onChange(of: showsReadyBuilds) { _, shown in if !shown { openQueuedChallenge() } }
+        .alert("Общая вылазка", isPresented: Binding(
+            get: { queuedSortie != nil && activeRun == nil && !showsReadyBuilds && !showsGallery
+                && pendingHubRun == nil && !recovery.isRestoring && replacementRun == nil && challengeLinkError == nil },
+            set: { if !$0 { queuedSortie = nil } }
+        ), presenting: queuedSortie) { invite in
+            Button("Играть") {
+                guard activeRun == nil, !recovery.isRestoring else { return }
+                activeRun = RunRequest(invitation: invite)
+                queuedSortie = nil
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: { invite in
+            let heading = [invite.robot.data.name, invite.goal?.name].compactMap { $0?.gameLocalized }.joined(separator: " · ")
+            Text("\(heading)\nОдинаковый старт без бонусов профиля. Кампания сохранится.")
+        }
         .alert("Не удалось открыть вызов", isPresented: Binding(
             get: { challengeLinkError != nil && activeRun == nil && !showsReadyBuilds && !showsGallery },
             set: { if !$0 { challengeLinkError = nil } }
@@ -244,7 +290,7 @@ private struct GameRoot: View {
                                        close: { showsOperations = false }, launch: startOperation)
                     } else {
                         HangarView(profile: profile, settings: settings, campaignSelected: $campaignSelected,
-                                   coveredByParent: showsReadyBuilds || showsGallery || replacementRun != nil || challengeLinkError != nil,
+                                   coveredByParent: showsReadyBuilds || showsGallery || replacementRun != nil || challengeLinkError != nil || queuedSortie != nil,
                                    buildGoal: preferredBuildGoal,
                                    chassisAchievements: chassisAchievements, selectBuildGoal: setPreferredBuildGoal,
                                    campaignProtocol: preferredCampaignProtocol, selectCampaignProtocol: setPreferredCampaignProtocol,
@@ -254,6 +300,7 @@ private struct GameRoot: View {
                                    cancelRestore: recovery.cancelRestore,
                                    openGallery: GalleryEndpoint.configured == nil ? nil : { showsGallery = true },
                                    openReadyBuilds: showReadyBuildGallery,
+                                   openDaily: { hubPage = .daily; showsReadyBuilds = true },
                                    openOperations: showOperations, openAbilityTrials: openAbilityTrials,
                                    launchExpedition: startSupplementalExpedition)
                     }
@@ -379,7 +426,7 @@ private struct GameRoot: View {
 
     private func openQueuedChallenge() {
         guard activeRun == nil, !showsReadyBuilds, !showsGallery,
-              pendingReadyBuild == nil, let queuedChallenge else { return }
+              pendingReadyBuild == nil, pendingHubRun == nil, let queuedChallenge else { return }
         self.queuedChallenge = nil
         challengeLinkError = nil
         openFriendChallenge(queuedChallenge)
@@ -393,7 +440,7 @@ private struct GameRoot: View {
                                friendAttempt: WorkshopFriendAttempt(build: build, target: target))
     }
 
-    private var chassisAchievements: Set<String> { profile.progress.chassisAchievementIDs }
+    private var chassisAchievements: Set<String> { profile.progress.fieldAchievementIDs }
 
     private var preferredBuildGoal: BuildGoal? {
         guard let goal = BuildGoal(id: preferredBuildGoalID), goal.isAvailable(achievements: chassisAchievements) else { return nil }
@@ -482,18 +529,22 @@ private struct GameRoot: View {
     }
 
     private func showReadyBuildGallery() {
+        hubPage = .builds
         showsReadyBuilds = true
     }
 
-    private func editReadyBuild(_ build: WorkshopReadyBuild) {
+    private func editReadyBuild(_ build: WorkshopShowcase) {
         workshopDraft = build.blueprint.loadout
         chassisDraft = build.blueprint.chassis.forWorkshop()
         workshopRobot = build.blueprint.robot
         workshopInspection = WorkshopInspection()
-        if build.id == .rocket {
+        if build.id.isFrame {
+            workshopMode = .chassis
+            workshopInspection.chassisPage = .part(.core)
+        } else if build.id == .kit(.rocket) {
             workshopMode = .chassis
             workshopInspection.chassisPage = .part(.legs)
-        } else if build.id == .tank {
+        } else if build.id == .kit(.tank) {
             workshopMode = .weapons
             workshopInspection.mount = .armL
         }
@@ -503,6 +554,12 @@ private struct GameRoot: View {
     }
 
     private func launchPendingReadyBuild() {
+        if let next = pendingHubRun {
+            pendingHubRun = nil
+            guard activeRun == nil, !recovery.isRestoring else { return }
+            activeRun = next
+            return
+        }
         guard let build = pendingReadyBuild else { return }
         pendingReadyBuild = nil
         guard activeRun == nil else { return }
@@ -569,23 +626,30 @@ struct RunRequest: Identifiable {
     let startingModulePractice: WorkshopModulePractice?
     let startingSupplementalArena: SupplementalSectorID?
     let startingSupplementalExpedition: SupplementalSectorID?
-    let readyBuild: ChassisFinish?
+    let readyBuild: WorkshopShowcase.ID?
     let isQuickSortie: Bool
     let friendAttempt: WorkshopFriendAttempt?
     let seed: UInt64
     private let fixedSeed: UInt64?
+    private(set) var invitation: SharedSortie?
+    private(set) var evolutionTrial: EvolutionEntry?
+    private var restoredConfiguration: BattleConfiguration?
+
+    var earnsProgress: Bool { isCampaign && invitation == nil }
+    var shareStart: SharedSortie? {
+        guard isQuickSortie else { return nil }
+        return invitation ?? SharedSortie(seed: seed, robot: robot, goal: startingBuildGoal)
+    }
 
     var isCampaign: Bool { !isPractice && startingOperation == nil && startingSupplementalExpedition == nil }
     var allowsBuildExport: Bool { isCampaign || startingSupplementalExpedition != nil }
     var configuration: BattleConfiguration {
+        if let restoredConfiguration { return restoredConfiguration }
         if friendAttempt != nil { return .friendChallenge }
-        if isQuickSortie {
-            return .init(bossHealthScale: 0.82, waveIntervalScale: 0.84, restBetweenBosses: 10,
-                         quickSortie: true, offersHammerSalvage: true, hybridTechniques: true,
-                         earnedFirstUpgrade: true)
-        }
+        if isQuickSortie { return SharedSortie.configuration }
         return .init(offersHammerSalvage: isCampaign && map == .rust, offersSnakeSalvage: isCampaign,
-                     offersSpiderSalvage: isCampaign, hybridTechniques: true, earnedFirstUpgrade: isCampaign)
+                     offersSpiderSalvage: isCampaign, hybridTechniques: true, earnedFirstUpgrade: isCampaign,
+                     evolutionRules: isCampaign || isPractice)
     }
 
     init(
@@ -607,7 +671,7 @@ struct RunRequest: Identifiable {
         startingSupplementalArena: SupplementalSectorID? = nil,
         startingSupplementalExpedition: SupplementalSectorID? = nil,
         startingModulePractice: WorkshopModulePractice? = nil,
-        readyBuild: ChassisFinish? = nil,
+        readyBuild: WorkshopShowcase.ID? = nil,
         isQuickSortie: Bool = false,
         friendAttempt: WorkshopFriendAttempt? = nil,
         runID: UUID = UUID(),
@@ -659,6 +723,19 @@ struct RunRequest: Identifiable {
             && arena == nil ? friendAttempt : nil
     }
 
+    init(invitation: SharedSortie) {
+        self.init(map: .rust, robot: invitation.robot, fixedSeed: invitation.seed,
+                  startingBuildGoal: invitation.goal, isQuickSortie: true)
+        self.invitation = invitation
+    }
+
+    init(trial: EvolutionEntry) {
+        let kit = trial.trial
+        self.init(map: trial.scenario.map, robot: kit.robot, loadout: kit.loadout, isPractice: true,
+                  startingChassis: kit.chassis, startingPracticeScenario: trial.scenario)
+        self.evolutionTrial = trial
+    }
+
     init(restoring checkpoint: BattleCheckpoint) {
         let setup = checkpoint.setup
         self.init(map: setup.map, robot: setup.robot, loadout: setup.startingLoadout,
@@ -667,6 +744,7 @@ struct RunRequest: Identifiable {
                   startingCampaignProtocol: setup.startingCampaignProtocol,
                   unlockedCampaignProtocols: setup.unlockedCampaignProtocols, isQuickSortie: setup.isQuickSortie,
                   runID: checkpoint.runID, restoredSeed: setup.seed)
+        restoredConfiguration = setup.configuration
     }
 
     func checkpointSetup(discoveredAssemblies: Set<String>) -> BattleCheckpoint.Setup {
@@ -678,7 +756,9 @@ struct RunRequest: Identifiable {
     }
 
     func freshAttempt(startingBuildGoal: BuildGoal?) -> RunRequest {
-        RunRequest(map: map, robot: robot, loadout: loadout, isPractice: isPractice,
+        if let invitation { return RunRequest(invitation: invitation) }
+        if let evolutionTrial { return RunRequest(trial: evolutionTrial) }
+        return RunRequest(map: map, robot: robot, loadout: loadout, isPractice: isPractice,
                    startingBonuses: startingBonuses, startingChassis: startingChassis,
                    chassisAchievements: chassisAchievements, fixedSeed: fixedSeed,
                    startingPracticeScenario: startingPracticeScenario, comparisonAttempt: comparisonAttempt,

@@ -62,6 +62,20 @@ final class SupplementalArenaHazardsTests: XCTestCase {
         XCTAssertEqual(hazards.advance(to: 9.2).resolvePlayer(at: south, radius: 20).damage, 0)
     }
 
+    func testDockGivesTheActuatorAReversibleClockWithoutChangingTheHitWindow() throws {
+        var running = SupplementalArenaHazards(sector: .dock)
+        XCTAssertGreaterThan(try shutters(in:running.snapshot)[1].secondsOpen,1)
+        let transition = try shutters(in:running.advance(to:3.2).snapshot)
+        XCTAssertEqual(transition[0].phase,.open)
+        XCTAssertEqual(transition[0].secondsOpen,0,accuracy:0.00001)
+        let after = try shutters(in:running.advance(to:3.29).snapshot)
+        XCTAssertEqual(after[0].secondsOpen,0.09,accuracy:0.00001)
+        XCTAssertEqual(after[0].progress,0)
+        XCTAssertEqual(after[1].secondsOpen,0)
+        var jump = SupplementalArenaHazards(sector:.dock)
+        XCTAssertEqual(try shutters(in:jump.advance(to:3.29).snapshot),after)
+    }
+
     func testDockAlwaysHasAnOpenLaneAndSwitchesWarningBeforeClosing() throws {
         var hazards = SupplementalArenaHazards(sector: .dock)
         let initial = try shutters(in: hazards.snapshot)

@@ -16,6 +16,28 @@ public struct PilotProgress: Codable, Equatable, Sendable {
     public private(set) var hasSnakeDrive = false
     public private(set) var hasSpiderDrive = false
     public private(set) var hasRelayOperatorAchievement = false
+    public private(set) var evolutionCollection = Set<EvolutionEntry>()
+    public private(set) var dailyResults = [DailySortieRecord]()
+
+    @discardableResult
+    public mutating func discoverEvolutions(_ found: Set<EvolutionEntry>) -> Bool {
+        guard !found.isSubset(of:evolutionCollection) else { return false }
+        evolutionCollection.formUnion(found)
+        return true
+    }
+
+    /// Daily records never change the normal economy or consume a suspended campaign slot.
+    @discardableResult
+    public mutating func recordDaily(_ result: BattleResult, invitation: SharedSortie) -> Bool {
+        guard let score = DailySortieRecord(invitation:invitation,result:result) else { return false }
+        if let prior = dailyResults.first(where: { $0.day == score.day }), !score.beats(prior) { return false }
+        let previous = dailyResults
+        dailyResults.removeAll { $0.day == score.day }
+        dailyResults.append(score)
+        dailyResults.sort { $0.day > $1.day }
+        dailyResults = Array(dailyResults.prefix(14))
+        return dailyResults != previous
+    }
 
     private static let schemaVersion = 2
     private static let foundryWardenReward = 220
@@ -443,6 +465,7 @@ public struct PilotProgress: Codable, Equatable, Sendable {
     private mutating func archiveCombatBuild(from result: BattleResult, at location: LastCombatBuild.Location) {
         if let build = result.lastCombatBuild, build.location == location, build.robot == result.robot {
             lastCombatBuild = build
+            discoverEvolutions(EvolutionEntry.discoveries(chassis:build.chassis,loadout:build.loadout))
         }
     }
 
@@ -452,7 +475,7 @@ public struct PilotProgress: Codable, Equatable, Sendable {
         case lastCombatBuild, discoveredChassisAssemblies, hasHammerDrive, hasSnakeDrive, hasSpiderDrive, quickSortieBestTime
         case operations, recordedOperations, relayOperatorAchievement
         case supplementalExpeditionRecords, recordedSupplementalExpeditions
-        case encounterNotebook, combatNotebookAchievements, sectorPlayRecords
+        case encounterNotebook, combatNotebookAchievements, sectorPlayRecords, evolutionCollection, dailyResults
     }
 
     private struct SavedValue<Value: Decodable>: Decodable {
@@ -465,6 +488,12 @@ public struct PilotProgress: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let stored = try decoder.container(keyedBy: CodingKeys.self)
+        let keys = (try? stored.decode([String].self, forKey: .evolutionCollection)) ?? []
+        evolutionCollection = Set(keys.compactMap(EvolutionEntry.init(rawValue:)))
+        let records = (try? stored.decode([SavedValue<DailySortieRecord>].self, forKey: .dailyResults)) ?? []
+        var dates = Set<Int>()
+        dailyResults = Array(records.compactMap(\.value).filter { $0.valid && dates.insert($0.day).inserted }
+                                .sorted { $0.day > $1.day }.prefix(14))
         // The original native save had no version field.
         if stored.contains(.schemaVersion) {
             let version = try stored.decode(Int.self, forKey: .schemaVersion)
@@ -540,6 +569,10 @@ public struct PilotProgress: Codable, Equatable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var stored = encoder.container(keyedBy: CodingKeys.self)
         try stored.encode(Self.schemaVersion, forKey: .schemaVersion)
+        if !evolutionCollection.isEmpty {
+            try stored.encode(evolutionCollection.map(\.rawValue).sorted(), forKey: .evolutionCollection)
+        }
+        if !dailyResults.isEmpty { try stored.encode(dailyResults, forKey: .dailyResults) }
         try stored.encode(selectedMapKey, forKey: .selectedMap)
         try stored.encode(selectedRobotKey, forKey: .selectedRobot)
         try stored.encode(scrap, forKey: .scrap)

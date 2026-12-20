@@ -7,7 +7,7 @@ const { withLiveHeroExportPage } = require('./export-live-hero-mesh.cjs');
 
 const catalog = process.env.ISKRA_LIVE_MESH_OUTPUT || path.resolve(__dirname, '../IskraIOS/Assets.xcassets');
 
-function exportMixedModels({ mode, carrier, headsOnly = false }) {
+function exportMixedModels({ mode, carrier, headsOnly = false, sawsOnly = false }) {
   // Split only the interchangeable wrist samples. A ready build is still a
   // single complete mesh, with the original component names and animations.
   let wrist = mode === 'modules' && (carrier === 'armL' || carrier === 'armR') ? carrier : null;
@@ -263,7 +263,7 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
         if (solid.armSeatSide || (solid.auxArm && solid.auxPivot === undefined)) continue;
         const joint = solid.feedRotor ? 'feed' + key.slice(-1)
           : solid.shoveSlide ? 'shovePad' + key.slice(-1)
-          : solid.auxArm ? 'auxShoulder' + solid.auxPivot
+          : solid.auxArm ? solid.auxJoint || 'auxShoulder' + solid.auxPivot
           : (solid.i < start ? 'j' : 'e') + key.slice(-1);
         (joints[joint] ||= []).push(i);
       }
@@ -300,7 +300,14 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
       if (!frames.every(frame => frame.sockets[anchor]?.length === 3)) {
         throw new Error(`Missing component anchor ${anchor} in ${id}`);
       }
+      // Local face indices survive both donor compaction and remounts.
+      const actuators = {};
+      for (const [j,face] of faces.entries()) {
+        const name = solids[face].motor;
+        if (name) (actuators[name] ||= []).push(j);
+      }
       return [key, { anchor, faces, decals, vertices: [...vertices].sort((a, b) => a - b), sockets,
+        actuators: Object.keys(actuators).length ? actuators : undefined,
         armJoints: armJoints(key, faces) }];
     }));
     // Distinguish the low, flush blank from a module projecting off the belt.
@@ -312,7 +319,7 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
     // separate visor, mounted effects or free particles with the chest.
     for (const index of components.part_core.decals) {
       const decal = geometry.decals[index];
-      if (decal.face >= 0 && (decal.kind === 'line' || decal.kind === 'glow')) decal.role = 'shellLight';
+      if (decal.face >= 0 && !decal.role && (decal.kind === 'line' || decal.kind === 'glow')) decal.role = 'shellLight';
     }
     const visibilityGroups = (neutral.mixedVisibility || []).map(group => {
       const { kind, slot, port, pivotSocket, axisSocket } = group;
@@ -504,8 +511,8 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
       const key = 'run-' + carrier;
       models[key] = buildModel(key, { ...bare, base });
       for (const part of headsOnly ? ['head'] : PART_ORDER) {
-        // The zero-rank head is also rendered on its own in the catalogue.
-        for (const rank of part === 'arms' || part === 'head' ? [0, 1, 2] : [1, 2]) add(part, { rank, branch: null }, base);
+        // The bare parts also appear as separate 3D catalogue items.
+        for (const rank of ['core','arms','head','legs'].includes(part) ? [0, 1, 2] : [1, 2]) add(part, { rank, branch: null }, base);
       }
     } else if (carrier === 'trim') {
       for (const family of [null, ...Object.keys(WORKSHOP_FORM_CATALOG)]) {
@@ -537,7 +544,7 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
 
   if (mode === 'modules') {
     const models = {}, slot = carrier;
-    if (wrist) {
+    if (wrist && !sawsOnly) {
       for (const [owner, fit] of Object.entries(ready)) {
         const key = `wrist-${owner}-${wrist}`;
         const sample = { ...fit, slots: { [wrist]: { id: 'blaster', stage: 1 } } };
@@ -554,6 +561,7 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
       models[key] = wrist ? localWrist(build) : compact(build, 'slot_' + slot);
     }
     for (const id of WORKSHOP_ALLOWED[slot]) {
+      if (sawsOnly && id !== 'saw') continue;
       const steps = [1, 2, 3].map(stage => ({ id, stage }));
       steps.push(...weaponEvolutionIds(id).map(evolution => ({ id, stage: 4, evolution })));
       const variants = MODULE_VARIANTS[weaponVariantGroup(id)]?.variants ?? [];
@@ -626,13 +634,14 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
     }
     if (mode === 'mounts') return { pitch: VIEW_PITCH.front, light: LIGHT, projectionCenter: ZC, models };
   }
-  if (mode !== 'heads') {
+  if (mode !== 'heads' && mode !== 'drives') {
     // Both wrist profiles are swappable. Bake one arm at a time so the
     // opposite hand never imposes the preset's duplicate-weapon restriction.
     for (const slot of ['armL', 'armR']) {
       const options = slot === 'armL' ? [null, ...WORKSHOP_ALLOWED.armL] : ['cannon', 'beltgun'];
       for (const weapon of options) {
         for (const stage of weapon ? [1, 2, 3] : [1]) {
+          if (sawsOnly && weapon !== 'saw') continue;
           const preset = ready.tank.slots[slot];
           if (slot === 'armR' && weapon === preset.id && stage === preset.stage) continue;
           const key = weapon ? `tank-${slot}-${weapon}-${stage}` : `tank-${slot}-empty`;
@@ -642,7 +651,7 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
       }
     }
   }
-  if (mode === 'all') {
+  if (mode === 'all' || mode === 'drives') {
     for (const donor of Object.values(ready)) {
       const legs = donor.parts.legs;
       const key = `rocket-part_legs-${legs.branch ?? 'base'}-${legs.rank}-${legs.finish}`;
@@ -651,8 +660,9 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
     }
   }
 
+  if (mode === 'drives') return { pitch: VIEW_PITCH.front, light: LIGHT, projectionCenter: ZC, models };
   // Every donor of a given helmet uses the same graphite finish.
-  if (mode !== 'chassis') {
+  if (mode !== 'chassis' && mode !== 'reactors') {
     const prototypes = new Map(Object.values(ready).map(fit => [fit.base, fit]));
     for (const [robot, fit] of prototypes) {
       for (const branch of [null, 'A', 'B', 'C', 'E']) {
@@ -672,7 +682,7 @@ function exportMixedModels({ mode, carrier, headsOnly = false }) {
           const parts = { ...fit.parts, core: source.parts.core };
           models[key] = compact(buildModel(key, { ...fit, parts }), 'part_core', torsoSeats);
         }
-        if (fit.parts.arms.finish !== donor) {
+        if (mode !== 'reactors' && fit.parts.arms.finish !== donor) {
           const key = `arms-${carrier}-${donor}`;
           const parts = { ...fit.parts, arms: source.parts.arms };
           const build = buildModel(key, { ...fit, parts });
@@ -716,16 +726,49 @@ async function run() {
     }, null, 2) + '\n';
     async function writeBatch(request) {
       const { pitch, light, projectionCenter, models } = await page.evaluate(exportMixedModels, request);
+      let written = 0;
       for (const [id, { canvas, lift, model }] of Object.entries(models)) {
+        if (request.sawsOnly && !id.includes('-saw-')) continue;
+        if (process.argv.includes('--drives') && !model.components.part_legs) continue;
+        if (process.argv.includes('--reactors') && !model.components.part_core && !id.includes('trim-base')) continue;
+        written++;
         omitRigidCycle(model);
         const output = path.join(catalog, `LiveMixedHeroMesh-${id}.dataset`);
         fs.mkdirSync(output, { recursive: true });
         fs.writeFileSync(path.join(output, filename), JSON.stringify({ pitch, light, projectionCenter, canvas, lift, model }));
         fs.writeFileSync(path.join(output, 'Contents.json'), contents);
       }
-      return Object.keys(models).length;
+      return written;
     }
     let count = 0;
+    if (process.argv.includes('--saws')) {
+      // The torso-aware tank donors are still used by older workbench builds.
+      for (const carrier of ['armL','armR']) {
+        count += await writeBatch({ mode: 'modules', carrier, sawsOnly: true });
+      }
+      count += await writeBatch({ mode: 'tank-saws', sawsOnly: true });
+      return console.log('Exported ' + count + ' fitted rotary saws');
+    }
+    if (process.argv.includes('--reactors')) {
+      const sources = await page.evaluate(() => [
+        ...ROBOTS.map(r => 'base-' + r.id), 'finishes', 'trim',
+        ...Object.keys(WORKSHOP_PARTS.core).map(b => 'core-' + b),
+      ]);
+      for (const carrier of sources) count += await writeBatch({ mode: 'run', carrier });
+      count += await writeBatch({ mode: 'reactors' });
+      const hosts = await page.evaluate(() => [...WORKSHOP_READY_BUILDS.map(b => b.id), 'bastion-snake']);
+      for (const carrier of hosts) count += await writeBatch({ mode:'core-ranks', carrier });
+      return console.log('Exported ' + count + ' powered hulls');
+    }
+    if (process.argv.includes('--drives')) {
+      const sources = await page.evaluate(() => [
+        ...ROBOTS.map(r => 'base-' + r.id), 'finishes',
+        ...Object.keys(WORKSHOP_PARTS.legs).map(b => 'legs-' + b),
+      ]);
+      for (const carrier of sources) count += await writeBatch({ mode: 'run', carrier });
+      count += await writeBatch({ mode: 'drives' });
+      return console.log('Exported ' + count + ' drive and carrier datasets');
+    }
     if (mode === 'heads') {
       // The battle's neutral carriers own their rank-zero helmet. Higher ranks,
       // including variants, arrive as separate donors. Keep both sets in sync.

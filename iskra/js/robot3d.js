@@ -496,7 +496,17 @@ function drawDec(c, d, prj, kk, al) {
     const g = c.createLinearGradient(a[0], a[1], b[0], b[1]);
     g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.3, rgba(d.col, 0.85)); g.addColorStop(1, rgba(d.col, 0));
     c.fillStyle = g;
-    c.beginPath(); c.moveTo(a[0] + nx, a[1] + ny); c.quadraticCurveTo(b[0] + dx * 0.3, b[1] + dy * 0.3, a[0] - nx, a[1] - ny); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(a[0] + nx, a[1] + ny);
+    if (d.motorLight === 'turbinePlume') {
+      // Match the native faceted plume when baking iOS gallery portraits.
+      c.lineTo(a[0] + .31*dx + .72*nx, a[1] + .31*dy + .72*ny);
+      c.lineTo(a[0] + .65*dx, a[1] + .65*dy);
+      c.lineTo(a[0] + .31*dx - .72*nx, a[1] + .31*dy - .72*ny);
+      c.lineTo(a[0] - nx, a[1] - ny);
+    } else {
+      c.quadraticCurveTo(b[0] + dx * 0.3, b[1] + dy * 0.3, a[0] - nx, a[1] - ny);
+    }
+    c.closePath(); c.fill();
     c.restore();
     glow(c, a[0], a[1], d.w * 2.2, d.col, 0.6 * al);
     return;

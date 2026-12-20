@@ -81,7 +81,174 @@ enum HeroAttachmentMotion {
         pose.attachmentRotations[stage.attachmentKey] = stage.alignmentTurn
     }
 
-    // Module centres relative to the web rig's expansion axis at z = 21.
+    /// The charged lance uses an installed emitter in both the field and the
+    /// close-up. With empty hands the left coupler carries the discharge.
+    static func lancePort(loadout: RobotLoadout?, sockets: [String: CGPoint]) -> CGPoint? {
+        if let guns = loadout?.weapons {
+            for gun in guns where gun.weapon == .rail && gun.slot != .back {
+                if let port = sockets[gun.slot.rawValue] { return port }
+            }
+            for gun in guns where [.blaster, .cannon, .beltgun, .volt, .cryo].contains(gun.weapon)
+                    && (gun.slot == .armL || gun.slot == .armR) {
+                if let port = sockets[gun.slot.rawValue] { return port }
+            }
+        }
+        return sockets["socket_armL"] ?? sockets["socket_armR"] ?? sockets["core"]
+    }
+
+    /// Preview only. Take the scale of the actual rig so that all five tail
+    /// links and the moving sockets align in the hangar, film and close-up.
+    static func demonstrate(_ move: EvolutionPose, on pose: inout LiveHeroMeshPresentation.Pose) {
+        let q = move.strength
+        pose.fieldMove = move.move
+        pose.fieldStrength = q
+        pose.driveBoost = max(q, pose.driveBoost)
+        pose.helmetSignal = max(q, pose.helmetSignal)
+        switch move.move {
+        case .interceptor: pose.dashLean = q * 0.72
+        case .trapper: pose.spiderFold = 0.28 * q
+        case .lighthouse: pose.radarSweep = sin(.pi * move.phase * 2) * q
+        case .serpent: pose.mixedTailJoints = move.tailJoints.map { SIMD2($0.x, $0.y * 0.74) }
+        case .lancet:
+            // Some loadouts have no gun or no recoil rail on one side.
+            pose.recoil = max(0, 1 - abs(move.phase - 0.54) * 7)
+        case .fort, .carousel: break
+        }
+    }
+
+    static func movie(_ shot: AssemblySequence.Sample, scale: Double) -> LiveHeroMeshPresentation.Pose {
+        let angle = shot.heading
+        let action = shot.beat == .action && !shot.quiet
+        let power = action ? shot.strength : 0
+        let move = shot.model.chassis.evolutionMove
+        let stride = move == .fort ? 0.18 : 0.74
+        var pose = LiveHeroMeshPresentation.Pose(torsoHeading: angle, legsHeading: angle,
+            headHeading: angle + 0.13 * power, stridePhase: shot.phase * 2,
+            strideWeight: power * stride, recoil: 0, blueprint: true)
+        pose.isFitting = true
+        if let stage = shot.installation {
+            install(stage, on: &pose, scale: scale, heavyArms: shot.model.chassis.hasBranch(.arms, .a))
+        } else if let stroke = shot.stroke {
+            pose.assemblyStroke = stroke
+            let amount = stroke.panels
+            var offsets = Groups()
+            var turns = [PhaseBlinkGroup: SIMD4<Double>]()
+            for group in PhaseBlinkGroup.allCases {
+                let travels: Bool
+                switch stroke.target {
+                case .form: travels = true
+                case .tool: travels = false
+                case .module(let part):
+                    switch group {
+                    case .leftArm, .rightArm: travels = part == .arms
+                    case .legs: travels = part == .legs
+                    case .head: travels = part == .head
+                    case .core: travels = false // internal turbine has its own rail
+                    case .back: travels = part == .back
+                    }
+                }
+                guard travels else { continue }
+                let sign = group == .leftArm || group == .back ? -1.0 : 1.0
+                let ratio: Double = group == .core ? 0.23 : 0.61
+                let axis = direction(group), distance = amount * ratio
+                let travel = Offset(axis.x * distance, axis.y * distance, axis.z * distance)
+                offsets[group] = project(travel, heading: angle, scale: scale)
+                turns[group] = SIMD4(0.33, 0, 1, sign * 0.28 * amount)
+            }
+            pose.attachmentOffsets = attachments(offsets)
+            pose.attachmentRotations = attachments(turns)
+            pose.attachmentMargin = ceil(20 * scale)
+        }
+        if action {
+            if let move {
+                demonstrate(.preview(move, phase: shot.phase, origin: .zero, heading: angle, scale: scale), on: &pose)
+            }
+            pose.driveBoost = power
+            pose.helmetSignal = power
+            if move == .interceptor { pose.dashLean = power }
+            if shot.model.chassis.hasBranch(.legs, .a) { pose.mixedTreadPhase = shot.phase * 2 }
+            for (index, weapon) in shot.model.loadout.weapons.enumerated() {
+                let x = shot.phase * 3 - Double(index % 2)*0.25
+                let pulse = power * max(0, sin(x * 2 * .pi))
+                let name = weapon.slot.rawValue
+                if weapon.weapon == .beltgun {
+                    pose.drumAngles[name] = 4 * .pi * shot.phase
+                    pose.weaponRecoil[name + "Belt0"] = pulse
+                } else {
+                    pose.weaponRecoil[name] = pulse
+                }
+            }
+        }
+        pose.reactor = .active(time: shot.time, charge: power, impact: pose.recoil,
+                               boost: power, reduceMotion: shot.quiet)
+        if shot.model.chassis.hasBranch(.legs, .g) {
+            let time = action ? shot.phase * 2.25 : 0
+            let links = SerpentineTail.rest(heading: angle, scale: scale, time: time)
+            pose.mixedTailJoints = SerpentineTail.swing(links, phase: action ? shot.phase : 0, side: 1).map {
+                SIMD2($0.x, $0.y * 0.74)
+            }
+        }
+        return pose
+    }
+
+    struct Emission {
+        let start: CGPoint
+        let end: CGPoint
+        let strength: Double
+    }
+
+    static func emissions(_ sample: AssemblySequence.Sample, sockets: [String: CGPoint], scale: Double) -> [Emission] {
+        guard sample.beat == .action, !sample.quiet, sample.strength > 0 else { return [] }
+        var result = [Emission]()
+        for (i, weapon) in sample.model.loadout.weapons.enumerated() {
+            switch weapon.weapon {
+            case .cannon, .blaster, .rail, .beltgun, .cryo, .volt, .arc, .flamer, .missiles, .grenadeLauncher: break
+            default: continue
+            }
+            guard let muzzle = sockets[weapon.slot.rawValue] else { continue }
+            let pulse = sample.phase * (weapon.weapon == .beltgun ? 8 : 3) - Double(i % 2)*0.25
+            let time = pulse - floor(pulse)
+            guard time < 0.63 else { continue }
+            let direction: Offset
+            switch weapon.weapon {
+            case .missiles: direction = Offset(0,0.42,1)
+            case .grenadeLauncher: direction = Offset(0,0.86,0.4)
+            default: direction = Offset(0,1,0)
+            }
+            let step = project(direction, heading: sample.heading, scale: scale)
+            let reach = weapon.weapon == .flamer ? 9.0 : 24.0
+            let start = weapon.weapon == .cryo || weapon.weapon == .flamer ? 0 : max(0,time-0.18)*reach
+            let end = (time+0.12)*reach
+            let a = CGPoint(x: Double(muzzle.x)+step.x*start, y: Double(muzzle.y)+step.y*start)
+            let b = CGPoint(x: Double(muzzle.x)+step.x*end, y: Double(muzzle.y)+step.y*end)
+            result.append(Emission(start: a,end: b,strength: (1-time/0.63)*sample.strength))
+        }
+        if sample.model.chassis.evolutionMove == .carousel {
+            // Trace each auxiliary bore separately. Its axis has already
+            // followed the shoulder swing in the projected mesh.
+            for i in 0..<6 {
+                guard let tip = sockets["mg" + String(i)],
+                      let wrist = sockets["auxWrist" + String(i % 4)] else { continue }
+                let x = tip.x-wrist.x, y = tip.y-wrist.y
+                let length = max(0.01,hypot(x,y))
+                let phase = sample.phase*5.0 + Double(i)*0.38
+                let time = phase - floor(phase)
+                guard time < 0.71 else { continue }
+                let reach = CGFloat(14*scale)
+                for drift in [0.0, i.isMultiple(of:2) ? -0.19 : 0.19] {
+                    let c = CGFloat(cos(drift)), s = CGFloat(sin(drift))
+                    let dx = (c*x-s*y)/length, dy = (s*x+c*y)/length
+                    let from = reach * CGFloat(max(0,time-0.18))
+                    let to = reach * CGFloat(time+0.12)
+                    result.append(Emission(start: CGPoint(x:tip.x+dx*from, y:tip.y+dy*from),
+                                           end: CGPoint(x:tip.x+dx*to, y:tip.y+dy*to),
+                                           strength: (1-time/0.71)*sample.strength))
+                }
+            }
+        }
+        return result
+    }
+
     static func direction(_ group: PhaseBlinkGroup) -> Offset {
         switch group {
         case .legs: Offset(0, 2, -13)
@@ -236,7 +403,9 @@ final class AssemblyArt: SKNode {
             var motion = Motion(build: build, torso: heading.torso, legs: heading.legs)
             motion.mechanics = .chassis(state, elapsed: t)
             let shared = Self.keepsCarrier(part: part, old: state.before[part], new: state.after[part])
-            if stroke.separation > 0 {
+            // The fan slides out on its own spindle. Pulling the whole chest
+            // forward as well would detach both shoulder decks from the arms.
+            if stroke.separation > 0 && part != .core {
                 for group in Self.groups(part) {
                     let direction = HeroAttachmentMotion.direction(group)
                     let length = sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z)
@@ -452,7 +621,8 @@ final class AssemblyArt: SKNode {
         switch state.kind {
         case .form:
             let reveal = Self.inOutCubic(Self.segment(t, 0, state.commitTime))
-            let hold = 1 - Self.inOutCubic(Self.segment(t, 0.78 * state.duration, state.duration))
+            let poseUntil = state.demonstrationMove == nil ? 0.78 : 0.885
+            let hold = 1 - Self.inOutCubic(Self.segment(t, poseUntil * state.duration, state.duration))
             let target = handoff + reveal * 0.36
             return (Self.turn(torsoHeading, toward: target, progress: hold),
                     Self.turn(legsHeading, toward: target, progress: hold))
@@ -465,7 +635,7 @@ final class AssemblyArt: SKNode {
             case .head: .pi / 2 - 0.35
             case .core: .pi / 2 + 0.30
             case .arms: .pi / 2 - 0.75
-            case .legs: .pi / 2 + 0.60
+            case .legs: state.after.hasBranch(.legs, .g) ? -0.49 : .pi / 2 + 0.60
             case .back:
                 if let rear = Self.backYaw[state.after[.back].branch ?? .d], state.after[.back].rank >= 3 {
                     .pi / 2 + rear

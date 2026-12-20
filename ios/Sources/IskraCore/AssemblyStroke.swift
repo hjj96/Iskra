@@ -16,6 +16,13 @@ public struct AssemblyStroke: Sendable, Equatable {
     public let panels: Double
     /// The forward section seats independently of the outer casing.
     public let extensionAmount: Double
+    /// Independent slides for the shoe, two casing rails and the end stop.
+    /// Each value is sampled from the presentation clock, never a frame count.
+    public let shoe: Double
+    public let nearRail: Double
+    public let farRail: Double
+    public let latch: Double
+    public let lightFront: Double
     /// The assembly absorbs one short impulse when the joint catches.
     public let rebound: Double
     /// Bright travelling contact, sampled by the mounting guide.
@@ -42,12 +49,21 @@ public struct AssemblyStroke: Sendable, Equatable {
             panels = 0
             extensionAmount = 0
         }
+        // Release outside-in. On return the shoe docks first, followed by
+        // the barrel, the two rails and the latch. A rank-only calibration
+        // seats the collar without tearing a gap into the mounted weapon.
+        let opening = opens ? gain : 0
+        shoe = opening * rise(swap*0.77, swap) * (1-rise(swap, swap+gap*0.34))
+        nearRail = opening * rise(swap*0.52, swap*0.91) * (1-rise(swap+gap*0.27, swap+gap*0.76))
+        farRail = opening * rise(swap*0.38, swap*0.82) * (1-rise(swap+gap*0.47, swap+gap*0.94))
+        latch = opening * rise(swap*0.22, swap*0.63) * (1-rise(swap+gap*0.64, lock))
+        lightFront = rise(lock, lock + min(0.20, (1-lock)*0.82))
         let hit = Self.clamp((t - lock) / min(0.127, max(0.001, (1-lock) * 0.58)))
         rebound = gain * 16 * hit * hit * (1-hit) * (1-hit)
         spark = Self.clamp((t-lock) / min(0.24, max(0.001, 1-lock)))
     }
 
-    public var isMoving: Bool { brace > 0 || panels > 0 || extensionAmount > 0 || rebound > 0 }
+    public var isMoving: Bool { brace > 0 || panels > 0 || extensionAmount > 0 || rebound > 0 || latch > 0 }
 
     public static func installation(_ fitting: WeaponFitting) -> Self? {
         guard !fitting.quiet else { return nil }
@@ -79,10 +95,11 @@ public struct AssemblyStroke: Sendable, Equatable {
         case .tool(let slot):
             let wrist = slot == .armL || slot == .armR
             return component == (wrist ? "tool_" : "slot_") + slot.rawValue
+        case .module(.core): return component == "part_core" || component == "part_trim"
         case .module(.arms): return component == "slot_armL" || component == "slot_armR"
         case .module(let part): return component == "part_" + part.rawValue
         case .form:
-            return component == "part_core" || component == "part_head" || component == "part_legs"
+            return component == "part_core" || component == "part_trim" || component == "part_head" || component == "part_legs"
                 || component == "part_back" || component == "slot_armL" || component == "slot_armR"
         }
     }

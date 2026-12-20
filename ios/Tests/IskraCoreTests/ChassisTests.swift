@@ -42,7 +42,7 @@ final class ChassisTests: XCTestCase {
         XCTAssertEqual(branches.flatMap(\.variants).count, 30)
         XCTAssertTrue(branches.allSatisfy { $0.ranks.map(\.rank) == [3, 4, 5] && $0.modelStages.count == 3 })
         XCTAssertEqual(ChassisFamily.allCases.count, 11)
-        XCTAssertEqual(ChassisFamily.allCases.filter { $0.definition.isActive }, [.carousel, .fort, .lighthouse, .lancet, .interceptor])
+        XCTAssertEqual(ChassisFamily.allCases.filter { $0.definition.isActive }, [.carousel, .fort, .trapper, .lighthouse, .lancet, .interceptor])
     }
 
     func testWorkshopArchiveBranchesRoundTripAndCannotBeSelectedInCampaign() throws {

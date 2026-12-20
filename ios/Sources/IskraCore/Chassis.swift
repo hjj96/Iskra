@@ -247,6 +247,9 @@ public struct ChassisBuild: Codable, Equatable, Sendable {
 
     private var fitted: [ChassisPart: ChassisModule]
     public private(set) var formAppearance: ChassisFormAppearance = .automatic
+    /// Visual timing is independent of the total-rank combat tier. Persist this
+    /// with the chassis so the recap still looks like the last frame in battle.
+    public internal(set) var revealsRecipeEarly = false
     public var hammerDrive: BossSalvageMount? {
         didSet {
             if hammerDrive != nil {
@@ -320,7 +323,10 @@ public struct ChassisBuild: Codable, Equatable, Sendable {
         includeWorkshopOnly: Bool = false
     ) -> [ChassisBranchDefinition] {
         let branches = includeArchived ? part.chassisDefinition.branches : part.chassisDefinition.activeBranches
-        return branches.filter { (includeWorkshopOnly || !$0.isWorkshopOnly) && $0.isUnlocked(achievements: achievements) }
+        return branches.filter { branch in
+            if part == .legs, branch.id == .g, achievements.contains(EvolutionGuide.serpentUnlock) { return true }
+            return (includeWorkshopOnly || !branch.isWorkshopOnly) && branch.isUnlocked(achievements: achievements)
+        }
     }
 
     public mutating func fit(_ module: ChassisModule) {
@@ -357,6 +363,7 @@ public struct ChassisBuild: Codable, Equatable, Sendable {
     public func eligibleFamilies(includeArchived: Bool = false) -> [ChassisFamily] {
         ChassisFamily.allCases.filter { family in
             let definition = family.definition
+            if includeArchived, family == .trapper, hasBranch(.legs, .c), hasBranch(.back, .b) { return true }
             return (includeArchived || definition.isActive) && definition.requirements.allSatisfy {
                 hasBranch($0.part, $0.branch, minimumRank: $0.rank)
             }
@@ -370,6 +377,7 @@ public struct ChassisBuild: Codable, Equatable, Sendable {
             throw DecodingError.dataCorruptedError(forKey: .modules, in: container, debugDescription: "Duplicate chassis modules")
         }
         self = build
+        revealsRecipeEarly = try container.decodeIfPresent(Bool.self, forKey: .revealsRecipeEarly) ?? false
         formAppearance = (try? container.decode(ChassisFormAppearance.self, forKey: .formAppearance)) ?? .automatic
         hammerDrive = try? container.decode(BossSalvageMount.self, forKey: .hammerDrive)
         snakeDrive = try? container.decode(SnakeSalvageMount.self, forKey: .snakeDrive)
@@ -384,11 +392,12 @@ public struct ChassisBuild: Codable, Equatable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(modules, forKey: .modules)
+        if revealsRecipeEarly { try container.encode(true, forKey: .revealsRecipeEarly) }
         if formAppearance != .automatic { try container.encode(formAppearance, forKey: .formAppearance) }
         try container.encodeIfPresent(hammerDrive, forKey: .hammerDrive)
         try container.encodeIfPresent(snakeDrive, forKey: .snakeDrive)
         try container.encodeIfPresent(spiderDrive, forKey: .spiderDrive)
     }
 
-    private enum CodingKeys: String, CodingKey { case modules, formAppearance, hammerDrive, snakeDrive, spiderDrive }
+    private enum CodingKeys: String, CodingKey { case modules, formAppearance, hammerDrive, snakeDrive, spiderDrive, revealsRecipeEarly }
 }

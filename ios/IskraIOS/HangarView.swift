@@ -85,6 +85,7 @@ struct HangarView: View {
     let cancelRestore: () -> Void
     let openGallery: (() -> Void)?
     let openReadyBuilds: () -> Void
+    let openDaily: () -> Void
     let openOperations: () -> Void
     let openAbilityTrials: () -> Void
     let launchExpedition: (SupplementalSectorID) -> Void
@@ -224,10 +225,8 @@ struct HangarView: View {
                         .foregroundStyle(IskraStyle.gold)
                         .padding(.horizontal, 10)
                         .frame(minWidth: 44, minHeight: 44)
-                        .background(IskraStyle.panel, in: RoundedRectangle(cornerRadius: 10))
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(BlueprintTileAction())
                 .accessibilityLabel("Улучшения за лом")
                 .accessibilityValue(profile.progress.scrap.formatted())
                 .accessibilityIdentifier("permanentUpgrades")
@@ -280,6 +279,13 @@ struct HangarView: View {
                     setupLink(campaignProtocol?.name, fallback: "Протокол", icon: "shield.lefthalf.filled", page: .campaignProtocol)
                         .accessibilityValue((campaignProtocol?.name ?? "Без протокола").gameLocalized)
                         .accessibilityIdentifier("openCampaignProtocol")
+                } else {
+                    Button(action: openDaily) {
+                        Label("Сегодня", systemImage: "calendar")
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityLabel("Вылазка дня")
+                    .accessibilityIdentifier("openDailySortie")
                 }
                 if let openGallery {
                     Button(action: openGallery) { Label("Галерея", systemImage: "rectangle.stack.person.crop") }
@@ -329,10 +335,8 @@ struct HangarView: View {
             }
             .padding(.vertical, 7)
             .frame(maxWidth: .infinity, minHeight: 58)
-            .background(IskraStyle.panel.opacity(0.66), in: RoundedRectangle(cornerRadius: 10))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BlueprintTileAction())
         .accessibilityIdentifier(id)
     }
 
@@ -407,7 +411,7 @@ struct HangarView: View {
             modeButton("Кампания", campaign: true)
         }
         .padding(3)
-        .background(IskraStyle.panel.opacity(0.64), in: RoundedRectangle(cornerRadius: 12))
+        .background(IskraStyle.panel.opacity(0.64), in: RoundedRectangle(cornerRadius: 12, style: .circular))
     }
 
     private func modeButton(_ title: String, campaign: Bool) -> some View {
@@ -416,16 +420,13 @@ struct HangarView: View {
             campaignSelected = campaign
         } label: {
             Text(title.gameLocalized)
-                .font(.subheadline.weight(.semibold))
+                .font(.subheadline.weight(selected ? .bold : .medium))
                 .multilineTextAlignment(.center)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                 .foregroundStyle(selected ? IskraStyle.cyan : IskraStyle.secondary)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(selected ? IskraStyle.cyan.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 9))
-                .overlay {
-                    if selected {
-                        RoundedRectangle(cornerRadius: 9).strokeBorder(IskraStyle.cyan.opacity(0.54))
-                    }
+                .background {
+                    if selected { BlueprintControlSurface(radius: 9, selected: true) }
                 }
                 .contentShape(Rectangle())
         }
@@ -855,12 +856,7 @@ private struct HangarStageAssembly {
     init(progress: PilotProgress) {
         robot = progress.selectedRobot
         let prototype = robot.prototype
-        let loadout: RobotLoadout
-        switch prototype.starter {
-        case .fixed: loadout = prototype.startingLoadout()
-        case .randomDamaging: loadout = RobotLoadout()
-        }
-        starter = Fitting(chassis: prototype.startingChassis, loadout: loadout)
+        starter = Fitting(chassis: prototype.startingChassis, loadout: prototype.hangarLoadout)
 
         guard progress.workshopRobot == robot,
               progress.workshopChassis != nil || progress.workshopBlueprint != nil else {
@@ -893,17 +889,18 @@ private struct RobotStage: View {
     @State private var dragOrigin: Double?
     @State private var showsDraft = false
     @State private var paused = false
+    @State private var ignition: Date?
 
     private static let initialAngle = -Double.pi / 4
 
     private var reduced: Bool { voiceOver || motion.reducesMotion(system: systemReducesMotion) }
 
     private var playing: Bool {
-        !reduced && !paused && !showsDraft && dragOrigin == nil && !isCovered && scenePhase == .active
+        !reduced && !paused && !showsDraft && dragOrigin == nil && !isCovered && scenePhase == .active && ignition == nil
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !playing)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !playing && (ignition == nil || reduced))) { timeline in
             let time = clock(at: timeline.date)
             let frame = tour.frame(at: time)
             let example = preview(frame.finish)
@@ -912,7 +909,13 @@ private struct RobotStage: View {
             let chassis = example?.chassis ?? base.chassis
             let loadout = example?.loadout ?? base.loadout
             let caption = title(for: example)
-            let stage = HangarStagePose(frame: frame, heading: heading(at: time, frame: frame), moving: playing || dragOrigin != nil)
+            let visible = heading(at: time, frame: frame)
+            let age = ignition.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 0
+            let aim = ReactorMotion.heading(from: visible, at: age, reduceMotion: reduced)
+            let stage = HangarStagePose(frame: frame, heading: aim,
+                                        moving: playing || dragOrigin != nil || (ignition != nil && !reduced),
+                                        mechanics: mechanics(at: timeline.date, time: time, frame: frame),
+                                        service: ReactorMotion.service(at: age, reduceMotion: reduced))
 
             VStack(spacing: 0) {
                 GeometryReader { proxy in
@@ -938,7 +941,8 @@ private struct RobotStage: View {
                     }
                     .accessibilityIdentifier("hangarRobotStage")
                 }
-                controls(title: caption, isExample: example != nil)
+                controls(title: caption, isExample: example != nil, reactor: chassis.reactor,
+                         canIgnite: frame.transition == 0)
             }
             .onChange(of: frame.next, initial: true) { _, upcoming in
                 let sample = preview(upcoming)
@@ -949,6 +953,14 @@ private struct RobotStage: View {
                 }
             }
         }
+        .task(id: ignition) {
+            guard ignition != nil else { return }
+            do { try await Task.sleep(for: .seconds(ReactorMotion.cycle)) }
+            catch { return }
+            if !Task.isCancelled { ignition = nil }
+        }
+        .onChange(of: isCovered) { _, covered in if covered { ignition = nil } }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { ignition = nil } }
         .onChange(of: assembly.robot) { _, _ in
             tour = HangarShowcase()
             selectDraft(false)
@@ -980,7 +992,15 @@ private struct RobotStage: View {
         return (showsDraft ? "Примерка сборки" : "Стартовая сборка").gameLocalized
     }
 
-    private func controls(title: String, isExample: Bool) -> some View {
+    private func mechanics(at date: Date, time: Double, frame: HangarShowcase.Frame) -> ReactorMotion {
+        if let ignition {
+            let age = reduced ? 0.9 : max(0, date.timeIntervalSince(ignition))
+            return .demonstration(at: age, time: time, reduceMotion: reduced)
+        }
+        return .active(time: time, charge: 0, impact: frame.glow, boost: 0, reduceMotion: reduced)
+    }
+
+    private func controls(title: String, isExample: Bool, reactor: ReactorDrive, canIgnite: Bool) -> some View {
         HStack(spacing: 2) {
             Group {
                 if assembly.draft != nil {
@@ -1011,6 +1031,17 @@ private struct RobotStage: View {
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button { ignition = Date() } label: {
+                Image(systemName: ignition == nil ? "bolt.circle" : "bolt.circle.fill")
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(!canIgnite || ignition != nil)
+            .accessibilityLabel("Запустить реактор")
+            .accessibilityValue(reactor.code + " · " + reactor.name.gameLocalized)
+            .accessibilityIdentifier("hangarIgniteReactor")
 
             if !reduced && !showsDraft {
                 Button {
@@ -1047,6 +1078,11 @@ private struct RobotStage: View {
                     angle = dragOrigin - offset
                 } else if abs(gesture.translation.width) > abs(gesture.translation.height) {
                     hold()
+                    if let ignition {
+                        angle = ReactorMotion.heading(from: angle, at: Date().timeIntervalSince(ignition),
+                                                      reduceMotion: reduced)
+                        self.ignition = nil
+                    }
                     dragOrigin = angle + offset
                 }
             }
@@ -1076,6 +1112,7 @@ private struct RobotStage: View {
 
     private func next() {
         guard dragOrigin == nil else { return }
+        ignition = nil
         let now = Date()
         let t = clock(at: now)
         let animate = playing
@@ -1091,6 +1128,7 @@ private struct RobotStage: View {
     }
 
     private func selectDraft(_ draft: Bool) {
+        ignition = nil
         showsDraft = draft
         manualTurn = nil
         elapsed = 0

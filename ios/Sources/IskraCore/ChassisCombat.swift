@@ -86,6 +86,16 @@ struct ChassisGunRuntime {
     var cooldown: Double
     var angle: Double
     var fire = 0.0
+    var swivel = 0.0
+
+    /// The mesh follows the rotating chest. Logical aim is relative to
+    /// movement, which can point the other way while backpedalling.
+    mutating func track(_ bearing: Double?, torso: Double, dt: Double) {
+        let local = (bearing ?? torso) - torso
+        let delta = atan2(sin(local),cos(local))
+        let target = abs(delta) < 1.65 ? min(0.52,max(-0.52,delta)) : 0
+        swivel += (target - swivel) * min(1,max(0,dt)*15)
+    }
 }
 
 struct ChassisCascade {
@@ -129,7 +139,7 @@ struct ChassisCombatField {
 extension Battle {
     var chassisGuns: [ChassisGunPose] {
         chassisCombat.guns.enumerated().map { index, gun in
-            ChassisGunPose(index: index, heading: gun.angle, fire: gun.fire)
+            ChassisGunPose(index: index, heading: gun.swivel, fire: gun.fire)
         }
     }
 
@@ -309,6 +319,7 @@ extension Battle {
     private func updateMiniGuns(_ dt: Double, build: ChassisBuild) {
         guard let mini = build.parameters(for: .miniGuns) else { chassisCombat.guns.removeAll(); return }
         let count = Int(mini.number("count"))
+        let fan = evolutionCombat.move == .carousel && overdriveRemaining > 0
         let cd = mini.number("cooldown") * outputCooldown
         let candidates = targets(from: position, within: mini.number("range"))
         while chassisCombat.guns.count < count {
@@ -326,12 +337,13 @@ extension Battle {
             let want = target.map { (units[$0].position - position).direction - facing.direction } ?? side * (0.6 + row * 0.35)
             let gap = want - gun.angle
             gun.angle += atan2(sin(gap), cos(gap)) * min(1, dt * 12)
+            gun.track(target == nil ? nil : want + facing.direction, torso: playerOrientationForMounts, dt: dt)
             gun.cooldown -= dt * (overdriveRemaining > 0 ? 2 : 1)
             gun.fire = max(0, gun.fire - dt * 6)
             if let target, gun.cooldown <= 0 {
                 gun.cooldown = cd
                 gun.fire = 1
-                let base = localPoint(forwards: 9 - row * 5, sideways: side * (12 + row * 3))
+                let base = localPoint(forwards: 9 - row * 5, sideways: side * (12 + row * 3 + (fan ? 5 : 0)))
                 let barrel = BattlePoint(angle: facing.direction + gun.angle)
                 let origin = base + barrel * 10
                 let direction = (units[target].position - origin).normalized(or: barrel)
@@ -340,6 +352,14 @@ extension Battle {
                 addShot(side: .player, from: origin, direction: direction, speed: mini.number("speed"),
                         damage: mini.number("damage") * chassisPower, life: mini.number("life"),
                         radius: mini.number("projectileRadius"), pierce: Int(mini.number("pierce")), chassis: flight)
+                if fan {
+                    // One lighter outward tracer from each barrel. It shares the
+                    // same fire clock, launch socket and projectile budget.
+                    let sweep = side * (0.18 + row * 0.095)
+                    addShot(side: .player, from: origin, direction: .init(angle: direction.direction + sweep),
+                            speed: mini.number("speed"), damage: mini.number("damage") * chassisPower * 0.52,
+                            life: mini.number("life") * 0.86, radius: mini.number("projectileRadius"), chassis: flight)
+                }
                 emitChassis(.miniGuns, .shot, from: origin, to: origin + direction * 19, radius: 2.2, duration: 0.1, emitter: port)
             }
             chassisCombat.guns[index] = gun

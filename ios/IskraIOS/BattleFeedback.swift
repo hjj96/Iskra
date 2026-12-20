@@ -30,6 +30,7 @@ final class BattleFeedback {
     private var lastRailCharge = -Double.infinity
     private var lastRailFire = -Double.infinity
     private var lastFlame = -Double.infinity
+    private var newestManeuver = 0
     private var lastHit: Double = -.infinity
     private var lastGem: Double = -.infinity
     private var newestReaction = -1
@@ -124,6 +125,18 @@ final class BattleFeedback {
             chargeElapsed = transition
             if let shot { newestShot = max(newestShot, shot.id) }
             if let webGlob { newestWebGlob = max(newestWebGlob, webGlob) }
+        }
+        if let field = snapshot.evolutionPose, field.activation > newestManeuver {
+            newestManeuver = field.activation
+            if playsCombatCues, snapshot.chassisAssembly == nil, !field.extraDash {
+                switch field.move {
+                case .fort: play(.couplingLock)
+                case .serpent: play(.reaperSwing)
+                case .trapper, .lighthouse: play(.couplingPair)
+                case .lancet: play(.pulseNeedle)
+                case .carousel, .interceptor: break // Already announced by boost and landing.
+                }
+            }
         }
         observeSpiderTouchdown(in: snapshot, audible: playsCombatCues)
         observeAssembly(in: snapshot, audible: !suspended && previousHUD != nil)
@@ -386,9 +399,37 @@ final class BattleFeedback {
         guard audible else { return }
         if previousAssembly?.id != current.id {
             play(charge, from: max(0, snapshot.visualTime - current.startedAt))
-        } else if case .module = current.kind, !current.compact, let previousAssembly,
-                  previousAssembly.elapsed <= 0.42, current.elapsed > 0.42 {
-            play(.trigonLaunch)
+        } else if !current.compact, let previousAssembly {
+            // Crossings belong to this assembly's clock. Pausing, skipping a
+            // render frame or resuming audio cannot double-fire a coupling.
+            let form = current.kind == .form
+            let open = form ? 0.62 : 0.42
+            let seat = form ? current.commitTime + (current.duration-current.commitTime)*0.48
+                            : current.commitTime - 0.28
+            if previousAssembly.elapsed < open, current.elapsed >= open {
+                play(.couplingOpen)
+                impact.prepare()
+            }
+            if previousAssembly.elapsed < seat, current.elapsed >= seat {
+                play(form ? .couplingLock : .couplingPair)
+                if form { impact.impactOccurred(intensity: 0.38) }
+            }
+            // One distinct answer from the newly coupled mechanism on its own
+            // clock. The simulated move never enters the combat event stream.
+            if let move = current.demonstrationMove {
+                let trigger = current.demonstrationStart + (current.duration - current.demonstrationStart)
+                    * (move == .lancet ? 0.42 : 0.28)
+                if previousAssembly.elapsed < trigger, current.elapsed >= trigger {
+                    switch move {
+                    case .fort: play(.couplingPair)
+                    case .trapper, .lighthouse: play(.voltArc)
+                    case .serpent: play(.reaperSwing)
+                    case .interceptor: play(.land)
+                    case .carousel: play(.rotaryTap)
+                    case .lancet: play(.pulseNeedle)
+                    }
+                }
+            }
         }
     }
 

@@ -125,7 +125,19 @@ function checkArm(id,model,side,arm) {
     for (const name of extras) {
       const n=name.slice('auxShoulder'.length);
       const a=q[name], b=q['auxElbow'+n], c=q['auxWrist'+n];
-      assert(q['mg'+n] && norm(sub(a,b))>6.8 && norm(sub(b,c))>6.2,id+' missing additional arm');
+      assert(q['mg'+n] && near(norm(sub(a,b)),9) && near(norm(sub(b,c)),9),id+' short auxiliary link');
+      assert(hinge['auxElbow'+n]?.length && hinge['auxWrist'+n]?.length,id+' missing secondary hinge');
+      const bore=q['mg'+n], recoil=sub(bore,c);
+      // A stride pitches the entire torso. A muzzle keeps its length and
+      // follows that pitch, while its neutral direction is horizontal.
+      const neutral=sub(s['mg'+n],s['auxWrist'+n]);
+      assert(neutral[1]>10 && Math.abs(neutral[2])<.001 && near(norm(recoil),norm(neutral)),
+        id+' stub or tilted secondary muzzle');
+      if (+n<2 && q['mg'+(+n+4)]) {
+        const second=q['mg'+(+n+4)];
+        assert(near(norm(sub(second,bore)),3.44) &&
+               near((second[0]+bore[0])/2,c[0]) && near(second[1],bore[1]),id+' split twin receiver');
+      }
       assert(norm(sub(a,shoulder))>7 && norm(sub(a,elbow))>5.6,id+' conflicting joints');
     }
     stats.poses++;
@@ -134,10 +146,57 @@ function checkArm(id,model,side,arm) {
   stats.arms++;
 }
 
+// The rear electrodes of Razryad rise straight up. A shoulder weapon has
+// to stay in front of this entire column throughout its swivel, and a back
+// weapon has to stay inside the two columns. Bound the full interval,
+// including the extrema between the endpoints, with exact sinusoid roots.
+const postStudy={posts:0,shoulders:0,backs:0,y:-Infinity,x:Infinity,tool:Infinity,boom:-Infinity};
+function rotationRange(origin,a,b) {
+  const values=[0,-.31,.31];
+  for(let k=-1;k<=1;k++) {
+    const t=Math.atan2(b,a)+k*Math.PI;
+    if(Math.abs(t)<.31)values.push(t);
+  }
+  return values.map(t=>origin+a*Math.cos(t)+b*Math.sin(t));
+}
+function checkInductionFrame(id,m) {
+  const core=m.components.part_core,posts=core?.actuators?.reactorPosts;
+  if(/^run-(?:base-razryad|core-razryad-[0-2])$/.test(id))assert(posts,id+' missing contacts');
+  if(posts) {
+    const faces=posts.map(i=>m.faces[core.faces[i]].indices);
+    assert.equal(faces.length,36,id+' missing slider');
+    closed(faces,m.idle.vertices,id+'/contacts');
+    const p=[...new Set(faces.flat())].map(i=>m.idle.vertices[i]);
+    assert.equal(p.filter(v=>v[0]<0).length,24,id+' lost left contact');
+    assert.equal(p.filter(v=>v[0]>0).length,24,id+' lost right contact');
+    for(const v of p){
+      // The collar extends a further .53 sideways and .41 forward.
+      postStudy.x=Math.min(postStudy.x,Math.abs(v[0])-.53);
+      postStudy.y=Math.max(postStudy.y,v[1]+.41);
+    }
+    postStudy.posts++;
+  }
+  const part=/^mount-(sh[LR]|back)-/.exec(id)?.[1];
+  if(!part || (part==='back' && id.startsWith('mount-back-rail-') && !id.endsWith('-centre')))return;
+  if(part==='back')postStudy.backs++;else postStudy.shoulders++;
+  for(const frame of [m.idle,m.fire,...m.weaponRecoil.map(t=>t.frame)]){
+    // Pivot is the neutral socket, not the current point on a recoiling barrel.
+    const [x,y]=m.idle.sockets['socket_'+part];
+    for(const [u,v] of frame.vertices){
+      if(part==='back'){
+        for(const z of rotationRange(x,u-x,-(v-y)))postStudy.boom=Math.max(postStudy.boom,Math.abs(z));
+      }else{
+        for(const z of rotationRange(y,v-y,u-x))postStudy.tool=Math.min(postStudy.tool,z);
+      }
+    }
+  }
+}
+
 for (const name of fs.readdirSync(catalog)) {
   const match=/^LiveMixedHeroMesh-(.+)\.dataset$/.exec(name);
   if (!match || /^(?:head-|run-(?:head|back|legs|trim)-)/.test(match[1])) continue;
   const {model}=JSON.parse(fs.readFileSync(path.join(catalog,name,'LiveMixedHeroMesh.json')));
+  checkInductionFrame(match[1],model);
   for (const [part, component] of Object.entries(model.components)) {
     if (!/^(?:slot_|tool_)/.test(part) || !component.faces.length) continue;
     const owner=match[1]+'/'+part;
@@ -179,4 +238,9 @@ for (const name of fs.readdirSync(catalog)) {
 assert(stats.decks>=12 && stats.covers===2 && stats.carriers>=300 && stats.arms>=120 && stats.auxiliaries>0,'incomplete arm catalogue');
 const gap=clearance-sweptRadius;
 assert(gap>=.14,'arm/shoulder clearance '+gap);
+assert(postStudy.posts>=4 && postStudy.backs>0 && postStudy.shoulders>=300, 'missing induction fittings');
+const shoulderGap=postStudy.tool-postStudy.y, rearGap=postStudy.x-postStudy.boom;
+assert(shoulderGap>.3 && rearGap>.3, 'induction clearance '+shoulderGap+' / '+rearGap);
 console.log({...stats,minimumDiskGap:gap.toFixed(3)});
+console.log(postStudy.posts+' induction frames, '+postStudy.shoulders+' saddles and '+postStudy.backs+
+  ' booms. Gaps '+shoulderGap.toFixed(3)+' shoulder, '+rearGap.toFixed(3)+' rear.');

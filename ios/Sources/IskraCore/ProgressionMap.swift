@@ -94,7 +94,7 @@ public enum ProgressionMap {
         public var node: DevelopmentNode { .branch(part, branch) }
         public var ranks: [ChassisRankDefinition] { definition.ranks }
         public var goal: BuildGoal? {
-            definition.isActive && !definition.isWorkshopOnly ? .part(part, branch) : nil
+            definition.isActive && (!definition.isWorkshopOnly || (part == .legs && branch == .g)) ? .part(part, branch) : nil
         }
         public var techniques: [Technique] { ProgressionMap.techniques.filter { $0.module == node || $0.auxiliaryModule == node } }
 

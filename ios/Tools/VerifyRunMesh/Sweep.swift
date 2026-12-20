@@ -33,6 +33,29 @@ func sweep(workshopOnly: Bool) -> [Sample] {
         }
     }
     guard !workshopOnly else { return samples }
+    // Exercise every receiver combination on the induction frame, including
+    // both evolved rails. Fit the same rail on a plain frame as a control.
+    for rank in 0..<ChassisBuild.branchRank {
+        for mask in 0..<4 {
+            for upgrade: EvolutionID? in [nil, .lance, .longrail] {
+                let key = "induction-\(rank)-\(mask)-" + (upgrade?.rawValue ?? "stock")
+                var sample = Sample(.razryad)
+                sample.name = key
+                sample.chassis.fit(ChassisModule(part: .core, rank: rank)!)
+                let rail = EquippedWeapon(weapon: .rail, slot: .back,
+                                          level: upgrade == nil ? 1 : Armory.campaignLevelLimit, evolution: upgrade)!
+                sample.loadout = RobotLoadout(weapons: [rail])!
+                if mask & 1 != 0 { precondition(sample.loadout.equip(.missiles, in: .shL, level: 8)) }
+                if mask & 2 != 0 { precondition(sample.loadout.equip(.rail, in: .shR, level: 8)) }
+                for robot: RobotID in [.razryad, .iskra] {
+                    let fit = LiveMixedHeroFit.match(robot: robot, chassis: sample.chassis, loadout: sample.loadout)
+                    let high = fit?.replacements["slot_back"]?.hasSuffix("-centre")
+                    precondition(high == (robot == .razryad || mask == 3), "rear rail path \(key)")
+                }
+                samples.append(sample)
+            }
+        }
+    }
     for robot in RobotID.allCases {
         for rank in 0..<ChassisBuild.branchRank {
             var sample = Sample("\(robot.rawValue)-base-\(rank)", carrier)

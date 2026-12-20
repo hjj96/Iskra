@@ -1,6 +1,6 @@
 import Foundation
 
-/// A short record of resolved player travel. Tail articulation is purely visual.
+/// Resolved travel of the five rigid links. A field drive shares the chain between contacts and rendering.
 public struct SerpentineTail: Sendable {
     public static let linkCount = 5
     private static let linkLengths = [5.4, 6.2, 6.4, 6.2, 5.5]
@@ -76,6 +76,38 @@ public struct SerpentineTail: Sendable {
                                  y: joint.y + sin(direction) * linkLength))
         }
         return chain
+    }
+
+    /// Preserve the pin and every link length as the impulse travels down the tail.
+    /// The base barely turns. The tip follows through and returns to the moving trail.
+    public static func swing(_ chain: [Vector2], phase: Double, side: Double) -> [Vector2] {
+        guard chain.count == linkCount + 1, phase > 0, phase < 1, side.isFinite else { return chain }
+        let sign = side < 0 ? -1.0 : 1.0
+        var result = [chain[0]]
+        var heading: Double?
+        for i in 0..<linkCount {
+            let progress = Double(i + 1) / Double(linkCount)
+            let delay = 0.21 * progress
+            let t = max(0, min(1, (phase - delay) / (1 - delay)))
+            let arc = sign * sin(.pi * t) * sin(.pi * t) * progress * 1.34
+            let dx = chain[i+1].x - chain[i].x, dy = chain[i+1].y - chain[i].y
+            let length = hypot(dx, dy)
+            var aim = atan2(dy, dx) + arc
+            if let last = heading {
+                let delta = atan2(sin(aim-last), cos(aim-last))
+                aim = last + min(0.94, max(-0.94, delta))
+            }
+            heading = aim
+            result.append(Vector2(x: result[i].x + length * cos(aim), y: result[i].y + length * sin(aim)))
+        }
+        return result
+    }
+
+    func addCheckpointState(to digest: inout BattleCheckpointSignature) {
+        digest.add(head ?? .zero)
+        digest.add(restHeading)
+        digest.add(samples.count)
+        for point in samples { digest.add(point) }
     }
 
     public static func rest(heading: Double, scale: Double, time: Double? = nil) -> [Vector2] {

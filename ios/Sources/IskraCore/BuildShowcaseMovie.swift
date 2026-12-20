@@ -9,8 +9,8 @@ import Foundation
 public enum BuildShowcaseMovie {
     private static let width = 720
     private static let height = 1280
-    private static let fps: Int32 = 24
-    private static let frameCount = 9 * Int(fps)
+    private static let fps = Int32(AssemblySequence.fps)
+    private static let frameCount = AssemblySequence.frameCount
 
     private enum ExportError: Error { case unavailable }
 
@@ -18,6 +18,29 @@ public enum BuildShowcaseMovie {
         guard (2...6).contains(cards.count),
               cards.allSatisfy({ $0.width == width && $0.height == height }),
               !FileManager.default.fileExists(atPath: output.path) else { throw ExportError.unavailable }
+        try await encode(to: output) { frame in
+            let position = Double(frame * cards.count) / Double(frameCount)
+            let current = min(cards.count - 1, Int(position))
+            let next = min(cards.count - 1, current + 1)
+            let opacity = max(0, min(1, (position - Double(current) - 0.81) / 0.19))
+            return (cards[current], cards[next], opacity)
+        }
+    }
+
+    /// The encoder provides back pressure. Retain one new rendered image per
+    /// accepted frame, including on slow devices or while cancelling an export.
+    public static func render(to output: URL,
+                              frameAt: @escaping @MainActor @Sendable (Int) throws -> CGImage) async throws {
+        try await encode(to: output) { index in
+            let image = try await frameAt(index)
+            guard image.width == width && image.height == height else { throw ExportError.unavailable }
+            return (image, image, 0)
+        }
+    }
+
+    private static func encode(to output: URL,
+                               provide: @Sendable (Int) async throws -> (CGImage, CGImage, Double)) async throws {
+        guard !FileManager.default.fileExists(atPath: output.path) else { throw ExportError.unavailable }
         let writer = try AVAssetWriter(outputURL: output, fileType: .mp4)
         writer.shouldOptimizeForNetworkUse = true
         var completed = false
@@ -53,14 +76,11 @@ public enum BuildShowcaseMovie {
                 guard writer.status == .writing, clock.now < deadline else { throw writer.error ?? ExportError.unavailable }
                 try await Task.sleep(for: .milliseconds(5))
             }
-            let duration = Double(frameCount) / Double(cards.count)
-            let position = Double(frame) / duration
-            let current = min(cards.count - 1, Int(position))
-            let next = min(cards.count - 1, current + 1)
-            let opacity = max(0, min(1, (position - Double(current) - 0.81) / 0.19))
+            let (current, next, opacity) = try await provide(frame)
+            try Task.checkCancellation()
             let time = CMTime(value: Int64(frame), timescale: fps)
             let appended = try autoreleasepool {
-                let buffer = try makeFrame(pool: pool, from: cards[current], to: cards[next], opacity: opacity)
+                let buffer = try makeFrame(pool: pool, from: current, to: next, opacity: opacity)
                 return buffers.append(buffer, withPresentationTime: time)
             }
             guard appended else { throw writer.error ?? ExportError.unavailable }

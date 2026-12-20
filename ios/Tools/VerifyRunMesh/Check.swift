@@ -22,6 +22,13 @@ struct Sample {
         loadout = start.loadout!
     }
 
+    static func hangar(_ robot: RobotID) -> Sample {
+        var sample = Sample(robot)
+        sample.chassis = robot.prototype.startingChassis
+        sample.loadout = robot.prototype.hangarLoadout
+        return sample
+    }
+
     init(_ name: String, _ blueprint: WorkshopBlueprint) {
         self.name = name
         robot = blueprint.robot
@@ -30,10 +37,18 @@ struct Sample {
     }
 }
 
+/// Test one deliberately crowded loadout on every frame. This retains
+/// the frame's original chassis, including auxiliary arms and leg finish.
+func sixPortStudies() -> [Sample] {
+    WorkshopShowcase.loadedFrames.map { Sample($0.portraitKey, $0.blueprint) }
+}
+
 func cases() -> [Sample] {
     let catalog = WorkshopReadyBuild.catalog
     let ready = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0.blueprint) })
     var samples = catalog.map { Sample($0.id.rawValue, $0.blueprint) }
+    samples += WorkshopShowcase.frames.map { Sample($0.id.key, $0.blueprint) }
+    samples += sixPortStudies()
     samples.append(Sample("bastion-snake", WorkshopReadyBuild.bastionSnake.blueprint))
     var hybrid = Sample("six-mount", ready[.tank]!)
     for (part, finish) in [(ChassisPart.core, ChassisFinish.pulse), (.arms, .fire), (.legs, .speed), (.back, .rocket)] {
@@ -141,7 +156,9 @@ func require(_ condition: Bool, _ reason: @autoclosure () -> String) throws {
 }
 
 func compose(_ sample: Sample, cache: inout [String: Asset]) throws -> (LiveMixedHeroFit, Asset, Geometry) {
-    let snapshot = Battle(robot: sample.robot, seed: 72, startingLoadout: sample.loadout,
+    let snapshot = Battle(robot: sample.robot, seed: 72,
+                          configuration: .init(evolutionRules: sample.chassis.revealsRecipeEarly),
+                          startingLoadout: sample.loadout,
                           startingChassis: sample.chassis).snapshot
     guard let fit = LiveMixedHeroFit.match(robot: sample.robot, chassis: snapshot.chassis, loadout: snapshot.loadout,
                                            isolating: sample.isolate) else {
@@ -206,6 +223,34 @@ func run(_ sample: Sample, cache: inout [String: Asset]) throws {
 
 var failures = 0
 var cache = [String: Asset]()
+if CommandLine.arguments.contains("--starters") {
+    do { try checkStarterMotion(cache: &cache); exit(0) }
+    catch { print("FAIL hangar: \(error)"); exit(1) }
+}
+if CommandLine.arguments.contains("--showcase") {
+    do { try checkShowcase(cache: &cache); exit(0) }
+    catch { print("FAIL frame gallery: \(error)"); exit(1) }
+}
+if CommandLine.arguments.contains("--style") {
+    do { try checkVisualStyle(cache: &cache); exit(0) }
+    catch { print("FAIL field style: \(error)"); exit(1) }
+}
+if CommandLine.arguments.contains("--reactor") {
+    do { try checkReactors(cache: &cache); exit(0) }
+    catch { print("FAIL reactor: \(error)"); exit(1) }
+}
+if CommandLine.arguments.contains("--mechanisms") {
+    do { try checkMechanisms(cache: &cache); exit(0) }
+    catch { print("FAIL weapon motion: \(error)"); exit(1) }
+}
+if CommandLine.arguments.contains("--collection") {
+    do { try checkThrownDiscs(); try checkCollection(cache: &cache); try checkSilhouettes(cache: &cache); exit(0) }
+    catch { print("FAIL collection: \(error)"); exit(1) }
+}
+if CommandLine.arguments.contains("--movie") {
+    do { try checkFilm(cache: &cache); exit(0) }
+    catch { print("FAIL 3D movie: \(error)"); exit(1) }
+}
 var samples = cases()
 if sweeping { samples += sweep(workshopOnly: workshopOnly) }
 for sample in samples {

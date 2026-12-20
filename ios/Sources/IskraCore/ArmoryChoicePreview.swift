@@ -126,3 +126,83 @@ public struct ArmoryChoicePreview: Equatable, Sendable {
         }
     }
 }
+
+public extension ArmoryChoicePreview {
+    /// Snapshot of an offer for the 3D fitting window. This has no access to the
+    /// battle's random stream or to equipment at any other socket.
+    struct Projection: Equatable, Sendable {
+        public let chassis: ChassisBuild
+        public let loadout: RobotLoadout
+        public let opensBranch: Bool
+    }
+
+    func projection(chassis: ChassisBuild, loadout: RobotLoadout, guide: EvolutionGuide?) -> Projection? {
+        var next = chassis
+        var kit = loadout
+        if let weapon {
+            var mounts = loadout.weapons
+            if let index = mounts.firstIndex(where: { $0.slot == weapon.slot }) {
+                guard mounts[index] == previousWeapon else { return nil }
+                mounts[index] = weapon
+            } else {
+                guard previousWeapon == nil else { return nil }
+                mounts.append(weapon)
+            }
+            guard let loaded = RobotLoadout(weapons: mounts) else { return nil }
+            kit = loaded
+        } else if let part = choice.chassisPart, let previousModule, chassis[part] == previousModule {
+            if let module { next.fit(module) }
+            else if opensBranch, let branch = guide?.branch(for: part),
+                    let item = ChassisModule(part: part, rank: choice.level, branch: branch, finish: previousModule.finish) {
+                next.fit(item)
+            } else { return nil }
+        } else { return nil }
+        return Projection(chassis: next, loadout: kit, opensBranch: opensBranch)
+    }
+}
+
+/// A demo of the first matching weapon. Only present a socket the current
+/// battle explicitly offered. A preview must not invent a placement, spend
+/// the level, advance the random stream, or silently pick the first button.
+public extension ArmoryChoicePreview {
+    struct Pair: Equatable, Sendable {
+        public let first: EquippedWeapon
+        public let second: EquippedWeapon
+        public let loadout: RobotLoadout
+
+        public var heading: Int { ArmoryChoicePreview.inspectionHeading(for: second.slot) }
+    }
+
+    /// Show the tool in profile, outside the torso as the wrist lifts.
+    /// The two hands are mirrors in the projected image.
+    static func inspectionHeading(for slot: MountSlot?) -> Int {
+        switch slot {
+        case .armL, .shL: 7
+        case .armR, .shR: 5
+        case .chest: 6
+        case .back: 3
+        case nil: 7
+        }
+    }
+
+    static func openingPair(in loadout: RobotLoadout, offers: [ArmoryChoice]) -> Pair? {
+        guard loadout.weapons.count == 1, let first = loadout.weapons.first else { return nil }
+        let opposite: MountSlot? = switch first.slot {
+        case .armL: .armR
+        case .armR: .armL
+        case .shL: .shR
+        case .shR: .shL
+        case .back, .chest: nil
+        }
+        let offered = offers.compactMap { choice -> MountSlot? in
+            guard choice.isCopy, choice.level == 1, choice.weapon == first.weapon,
+                  let slot = choice.slot, choice.addressedSlot == slot,
+                  loadout[slot] == nil, first.weapon.canMount(in: slot) else { return nil }
+            return slot
+        }
+        var copy = loadout
+        guard let slot = offered.first(where: { $0 == opposite }) ?? offered.first,
+              copy.equip(first.weapon, in: slot), let second = copy[slot] else { return nil }
+        return Pair(first: first, second: second, loadout: copy)
+    }
+}

@@ -4,7 +4,7 @@ import SpriteKit
 import UIKit
 
 /// Renders the world geometry described by a battle snapshot. Floor markers
-/// and raised sprites share the same projected origin and use separate depths.
+/// and articulated machines share the same origin and use separate depths.
 @MainActor
 final class BattleWorldPresentation: SKNode {
     private struct Frame {
@@ -16,11 +16,6 @@ final class BattleWorldPresentation: SKNode {
             size = CGSize(width: data[0], height: data[1])
             anchor = CGPoint(x: data[2], y: data[3])
         }
-
-        func bounds(at point: CGPoint) -> CGRect {
-            CGRect(x: point.x - size.width * anchor.x, y: point.y - size.height * anchor.y,
-                   width: size.width, height: size.height)
-        }
     }
 
     @MainActor private final class HazardNodes {
@@ -30,8 +25,8 @@ final class BattleWorldPresentation: SKNode {
         let zone = SKShapeNode()
         let signal = SKShapeNode()
         let response: [SKShapeNode]
-        let model = SKSpriteNode()
-        let endpoint = SKSpriteNode()
+        let model = WorldMachineNode()
+        let endpoint = WorldMachineNode()
         let outline = SKNode()
         let outlineKeyline = SKShapeNode()
         let outlineEdge = SKShapeNode()
@@ -62,7 +57,7 @@ final class BattleWorldPresentation: SKNode {
 
     private struct ObstacleNodes {
         let floor: SKNode
-        let model: SKSpriteNode
+        let model: WorldMachineNode
     }
 
     @MainActor private final class SupplementalHazardNodes {
@@ -72,9 +67,8 @@ final class BattleWorldPresentation: SKNode {
         let keyline = SKShapeNode()
         let rim = SKShapeNode()
         let signal = SKShapeNode()
-        let model = SKSpriteNode()
-        let secondModel = SKSpriteNode()
-        var imageName: String?
+        let model = WorldMachineNode()
+        let secondModel = WorldMachineNode()
 
         init(parent: SKNode) {
             floor.zPosition = 1
@@ -105,16 +99,16 @@ final class BattleWorldPresentation: SKNode {
     @MainActor private final class SupplementalNodes {
         let sector: SupplementalSectorID
         let root = SKNode()
-        let beacon: BeaconMast
+        let beacon: WorldMachineNode
         let beaconRim = SKShapeNode()
-        let cache = SKSpriteNode()
+        let cache = WorldMachineNode(.cache)
         let cacheRim = SKShapeNode()
         var obstacles: [Int: ObstacleNodes] = [:]
         var hazards: [String: SupplementalHazardNodes] = [:]
 
         init(sector: SupplementalSectorID) {
             self.sector = sector
-            beacon = BeaconMast(sector: sector == .foundry ? .rust : .orbit)
+            beacon = WorldMachineNode(.beacon(sector == .foundry ? .rust : .orbit))
             beaconRim.zPosition = 1.12
             cacheRim.zPosition = 1.12
             for child in [beacon, beaconRim, cache, cacheRim] as [SKNode] { root.addChild(child) }
@@ -123,75 +117,6 @@ final class BattleWorldPresentation: SKNode {
 
     private enum CampaignLabel {
         case beacon, cache
-    }
-
-    @MainActor private final class BeaconMast: SKNode {
-        let silhouette: CGRect
-        private let lens: SKShapeNode
-        private let accent: UIColor
-        private var connected: Bool?
-
-        init(sector: MapID) {
-            // A common diamond optic identifies the objective. The casting belongs to the district.
-            let style: (width: CGFloat, height: CGFloat, waist: CGFloat, shoulder: CGFloat, body: UInt32) = switch sector {
-            case .rust: (41, 46, 0.53, 0.85, 0x483531)
-            case .cryo: (30, 55, 0.61, 0.66, 0x25424C)
-            case .neon: (34, 50, 0.68, 0.92, 0x392946)
-            case .orbit: (44, 44, 0.57, 0.69, 0x3B4757)
-            case .hive: (38, 49, 0.43, 0.56, 0x4A2B39)
-            case .spillway: (35, 51, 0.74, 0.73, 0x274551)
-            }
-            let half = style.width / 2
-            let top = style.height
-            let shoulder = top * style.shoulder
-            let neck = half * style.waist
-            let foot = top * 0.20
-            silhouette = CGRect(x: -half - 1, y: -7, width: style.width + 2, height: top + 8)
-            accent = .iskra(0x84ECFA)
-            let lensY = min(top - 10, shoulder - 4)
-            lens = SKShapeNode(path: Self.shape([(-7, lensY), (0, lensY + 8), (7, lensY), (0, lensY - 8)]))
-            super.init()
-            name = "mission-beacon"
-            let edge = UIColor.iskraHex(sector.data.accentHex) ?? .iskra(0xBCCCD8)
-            addPlate([(-half + 4, -6), (half - 4, -6), (half, -2), (half - 4, 5),
-                      (-half + 4, 5), (-half, -2)], fill: .iskra(0x17232C), edge: edge.withAlphaComponent(0.55), layer: 0)
-            addPlate([(-neck, 0), (neck, 0), (neck, foot), (half, shoulder),
-                      (neck, top), (-neck, top), (-half, shoulder), (-neck, foot)],
-                     fill: .iskra(style.body), edge: edge.withAlphaComponent(0.72), layer: 0.01)
-            addPlate([(neck, 0), (neck - 4, foot), (half - 6, shoulder), (neck - 4, top),
-                      (neck, top), (half, shoulder), (neck, foot)],
-                     fill: .iskra(0x15222B).withAlphaComponent(0.75), edge: .clear, layer: 0.02)
-            lens.zPosition = 0.03
-            lens.lineWidth = 1.65
-            addChild(lens)
-            setConnected(false)
-        }
-
-        required init?(coder: NSCoder) { nil }
-
-        func setConnected(_ connected: Bool) {
-            guard self.connected != connected else { return }
-            self.connected = connected
-            lens.strokeColor = accent
-            lens.fillColor = connected ? .iskra(0xD5FAFF) : .iskra(0x173E52)
-        }
-
-        private static func shape(_ points: [(CGFloat, CGFloat)]) -> CGPath {
-            let path = CGMutablePath()
-            path.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
-            path.closeSubpath()
-            return path
-        }
-
-        private func addPlate(_ points: [(CGFloat, CGFloat)], fill: UIColor, edge: UIColor, layer: CGFloat) {
-            let plate = SKShapeNode(path: Self.shape(points))
-            plate.fillColor = fill
-            plate.strokeColor = edge
-            plate.lineWidth = 1.3
-            plate.lineJoin = .round
-            plate.zPosition = layer
-            addChild(plate)
-        }
     }
 
     @MainActor private final class RouteLabelNodes {
@@ -218,8 +143,8 @@ final class BattleWorldPresentation: SKNode {
         let sector: MapID
         let root = SKNode()
         let ground = SKNode()
-        let beacon: BeaconMast
-        let cache = SKSpriteNode()
+        let beacon: WorldMachineNode
+        let cache = WorldMachineNode(.cache)
         let beaconFill = SKShapeNode()
         let beaconRim = SKShapeNode()
         let beaconSweep = SKShapeNode()
@@ -231,7 +156,7 @@ final class BattleWorldPresentation: SKNode {
 
         init(sector: MapID, groundScale: CGFloat) {
             self.sector = sector
-            beacon = BeaconMast(sector: sector)
+            beacon = WorldMachineNode(.beacon(sector))
             ground.yScale = groundScale
             for node in [ground, beacon, cache, beaconPulse, cachePulse] as [SKNode] { root.addChild(node) }
             for layer in [beaconFill, beaconRim, beaconSweep, cacheRim] {
@@ -250,6 +175,8 @@ final class BattleWorldPresentation: SKNode {
 
     @MainActor private final class OperationNodes {
         let body = SKSpriteNode()
+        let machine = WorldMachineNode()
+        init() { body.addChild(machine) }
         let overlay = SKSpriteNode()
         var imageName: String?
     }
@@ -260,7 +187,7 @@ final class BattleWorldPresentation: SKNode {
         let ticks = SKShapeNode()
         let progress = SKShapeNode()
         let tip = SKShapeNode(circleOfRadius: 3.3)
-        let mast = SKSpriteNode()
+        let mast = WorldMachineNode(.relay)
         let plate = SKSpriteNode()
         let signal = SKShapeNode()
         let strike = SKShapeNode()
@@ -270,7 +197,6 @@ final class BattleWorldPresentation: SKNode {
         let locatorIcon = SKSpriteNode()
         let locatorText = SKLabelNode(fontNamed: "Menlo-Bold")
         let locatorArrow = SKShapeNode()
-        var imageName: String?
         var iconName: String?
 
         init() {
@@ -285,7 +211,7 @@ final class BattleWorldPresentation: SKNode {
             locatorText.fontSize = 10
             locatorText.horizontalAlignmentMode = .left
             locatorText.verticalAlignmentMode = .center
-            locatorText.position = CGPoint(x: -23, y: 0)
+            locatorText.position = CGPoint(x: -25, y: 0)
             locatorIcon.position = CGPoint(x: -37, y: 0)
             locatorPlate.fillColor = UIColor.iskra(0x0B1520).withAlphaComponent(0.94)
             locatorPlate.lineWidth = 1
@@ -296,14 +222,24 @@ final class BattleWorldPresentation: SKNode {
             locatorArrow.lineCap = .round
             locatorArrow.lineJoin = .round
             locatorArrow.position = CGPoint(x: -50, y: 0)
-            signal.lineWidth = 2
+            signal.lineWidth = 1.8
             signal.lineJoin = .round
             signal.lineCap = .round
+            // The mast owns the display. Its local depth must not span
+            // the 96 world points of an actor passing in front of the mast.
+            plate.position = CGPoint(x: 0, y: 9)
+            plate.color = .iskra(0xE2F2FF)
+            plate.colorBlendFactor = 1
+            signal.position = plate.position
+            plate.zPosition = 0.0001
+            signal.zPosition = 0.0002
+            mast.addChild(plate)
+            mast.addChild(signal)
             for child in [rim, ticks, progress, tip] { floor.addChild(child) }
             for child in [locatorPlate, locatorIcon, locatorText, locatorArrow] as [SKNode] { locator.addChild(child) }
         }
 
-        var layers: [SKNode] { [floor, mast, plate, signal, strike, beam, locator] }
+        var layers: [SKNode] { [floor, mast, strike, beam, locator] }
     }
 
     private static let amber = UIColor.iskra(0xFFB43D)
@@ -311,18 +247,12 @@ final class BattleWorldPresentation: SKNode {
     private static let hazardImpact = UIColor.iskra(0xFFAE98)
     private static let pressImpactCue = 0.35 / 0.8
     private static let frost = UIColor.iskra(0x9FF0FF)
-    private static let ice = UIColor.iskra(0x7FD0FF)
+    private static let groundInk = UIColor.iskra(0xA1B3C5)
     private static let routeSafe = UIColor.iskra(0x84ECFA)
     private static let routeRisk = UIColor.iskra(0xFFC777)
-    private static let pressFrame = Frame(readData("RustPressFrame", as: [Double].self))
-    private static let cryoFrames = readData("CryoWorldFrames", as: [String: [Double]].self) ?? [:]
-    private static let neonFrames = readData("NeonWorldFrames", as: [String: [Double]].self) ?? [:]
-    private static let orbitFrames = readData("OrbitWorldFrames", as: [String: [Double]].self) ?? [:]
-    private static let hiveFrames = readData("HiveWorldFrames", as: [String: [Double]].self) ?? [:]
-    private static let spillwayFrames = readData("SpillwayWorldFrames", as: [String: [Double]].self) ?? [:]
     private static let operationFrames = readData("OperationFrames", as: [String: [Double]].self) ?? [:]
     private static let relayFrames = readData("RelayFrames", as: [String: [Double]].self) ?? [:]
-    private static let supplementalFrames = readData("SupplementalArenaFrames", as: [String: [Double]].self) ?? [:]
+
 
     private let groundScale: CGFloat
     private var hazardNodes: [Int: HazardNodes] = [:]
@@ -352,7 +282,18 @@ final class BattleWorldPresentation: SKNode {
                             visualTime: snapshot.visualTime, reduceMotion: reduceMotion, labelScale: cameraScale,
                             labelDepth: depth(hero) - 0.01, depth: depth)
         if let arena = snapshot.supplementalArena {
-            renderSupplemental(arena, world: snapshot.supplementalExpeditionWorld, hero: hero, viewport: visible, playerRadius: snapshot.playerRadius,
+            if supplementalNodes == nil {
+                for id in obstacleNodes.keys { removeObstacle(id) }
+                for id in hazardNodes.keys { removeHazard(id) }
+                for nodes in operationNodes.values {
+                    nodes.body.removeFromParent()
+                    nodes.overlay.removeFromParent()
+                }
+                operationNodes.removeAll()
+                relayNodes?.layers.forEach { $0.removeFromParent() }
+                relayNodes = nil
+            }
+            renderSupplemental(arena, world: snapshot.supplementalExpeditionWorld, time: snapshot.visualTime, hero: hero, viewport: visible, playerRadius: snapshot.playerRadius,
                                reduceMotion: reduceMotion, depth: depth)
             return
         }
@@ -384,14 +325,10 @@ final class BattleWorldPresentation: SKNode {
             let padding = hazard.kind == .airlock ? 0 : snapshot.playerRadius * 0.3
             let radius = CGFloat(hazard.radius + padding)
             let reach = hazard.kind == .press ? max(50, radius) : radius
-            let frame: Frame? = switch hazard.kind {
-            case .press: Self.pressFrame
-            case .airlock: Frame(Self.orbitFrames["orbit-beacon-\(hazard.phase.rawValue)"])
-            case .geyser: Frame(Self.hiveFrames["hive-geyser"])
-            default: Frame(Self.cryoFrames["cryo-vent"])
+            var bounds = ellipseBounds(radius: reach).offsetBy(dx:center.x,dy:center.y)
+            if hazard.kind == .press {
+                bounds = bounds.union(CGRect(x:center.x-45,y:center.y-24,width:90,height:124))
             }
-            let groundBounds = ellipseBounds(radius: reach).offsetBy(dx: center.x, dy: center.y)
-            let bounds = groundBounds.union(frame?.bounds(at: center) ?? .null)
             guard visible.intersects(bounds) else { continue }
             visibleHazards.insert(hazard.id)
             if hazardNodes[hazard.id]?.kind != hazard.kind {
@@ -401,9 +338,10 @@ final class BattleWorldPresentation: SKNode {
             guard let nodes = hazardNodes[hazard.id] else { continue }
             nodes.floor.position = center
             nodes.model.position = center
-            let front = hazard.kind == .press ? 30 * groundScale : 0
+            let front = hazard.kind == .press ? 18 * groundScale : 0
             nodes.model.zPosition = depth(CGPoint(x: center.x, y: center.y - front))
             updateHazard(nodes, state: hazard, radius: radius, cameraScale: cameraScale, reduceMotion: reduceMotion)
+            nodes.model.revealPilot(hero,front:center.y-front)
             nodes.outline.position = center
             renderRadialHazardOutline(nodes, state: hazard, cameraScale: cameraScale)
             if !nodes.outline.isHidden { warnings.add(.circle(center: hazard.position, radius: radius)) }
@@ -414,37 +352,25 @@ final class BattleWorldPresentation: SKNode {
         for obstacle in snapshot.obstacles {
             let center = project(obstacle.position)
             let footprint = obstacleBounds(obstacle.shape, margin: 5)
-            let (sector, frames): (String, [String: [Double]]) = switch obstacle.kind {
-            case .billboard, .tower, .kiosk: ("neon", Self.neonFrames)
-            case .crate, .console: ("orbit", Self.orbitFrames)
-            case .spire, .pod, .arch: ("hive", Self.hiveFrames)
-            case .sluicebank: ("spillway", Self.spillwayFrames)
-            default: ("cryo", Self.cryoFrames)
-            }
-            let key = "\(sector)-obstacle-\(obstacle.id)"
-            let frame = Frame(frames[key])
-            let markedArea = footprint.offsetBy(dx: center.x, dy: center.y)
-            let raisedArea = frame?.bounds(at: center) ?? .null
-            guard visible.intersects(markedArea.union(raisedArea)) else { continue }
+            let area = footprint.offsetBy(dx:center.x,dy:center.y)
+            guard visible.intersects(area.insetBy(dx:-10,dy:-74)) else { continue }
             visibleObstacles.insert(obstacle.id)
-            let nodes = obstacleNodes[obstacle.id] ?? makeObstacle(obstacle, footprint: footprint, key: key, frame: frame)
+            if let old = obstacleNodes[obstacle.id], old.model.current != WorldMachine(obstacle) {
+                removeObstacle(obstacle.id)
+            }
+            let nodes = obstacleNodes[obstacle.id] ?? makeObstacle(obstacle, footprint:footprint)
             obstacleNodes[obstacle.id] = nodes
             nodes.floor.position = center
             nodes.model.position = center
             let frontY = center.y + footprint.minY + 7 * groundScale
             nodes.model.zPosition = depth(CGPoint(x: center.x, y: frontY))
-            let heroBody = CGPoint(x: hero.x, y: hero.y + 23)
-            // Frosted barriers remain readable when the pilot passes behind them.
-            let obscuresPilot = hero.y > frontY && raisedArea.insetBy(dx: -9, dy: -8).contains(heroBody)
-            nodes.model.alpha = obscuresPilot ? 0.44 : 1
+            nodes.model.updateFixture(time:snapshot.visualTime,reduced:reduceMotion)
+            nodes.model.revealPilot(hero,front:frontY)
         }
         for id in obstacleNodes.keys where !visibleObstacles.contains(id) {
-            if let nodes = obstacleNodes.removeValue(forKey: id) {
-                nodes.floor.removeFromParent()
-                nodes.model.removeFromParent()
-            }
+            removeObstacle(id)
         }
-        renderOperation(operation, enemies: snapshot.enemies, viewport: visible, time: snapshot.visualTime,
+        renderOperation(operation, hero:hero, enemies: snapshot.enemies, viewport: visible, time: snapshot.visualTime,
                         reduceMotion: reduceMotion, depth: depth)
         renderRelay(snapshot.relay, hero: hero, playerPosition: snapshot.playerPosition, viewport: viewport,
                     time: snapshot.visualTime, reduceMotion: reduceMotion, hudInsets: hudInsets, depth: depth)
@@ -466,11 +392,13 @@ final class BattleWorldPresentation: SKNode {
             campaignRouteNodes = nodes
         }
         guard let nodes = campaignRouteNodes else { return }
-        nodes.beacon.setConnected(route.beaconReached)
+        nodes.beacon.beacon(time:visualTime,linked:route.beaconReached,activatedAt:route.beaconActivatedAt,reduced:reduceMotion)
+        nodes.beacon.revealPilot(hero,front:nodes.beacon.position.y)
+        nodes.cache.supply(near:hero,time:visualTime,reduced:reduceMotion)
         let beaconArea = nodes.beacon.silhouette.offsetBy(dx: nodes.beacon.position.x, dy: nodes.beacon.position.y)
-        let cacheArea = Frame(Self.supplementalFrames["supplemental-route-cache"])?.bounds(at: nodes.cache.position) ?? .null
+        let cacheArea = nodes.cache.silhouette.offsetBy(dx:nodes.cache.position.x,dy:nodes.cache.position.y)
         nodes.beacon.isHidden = !viewport.intersects(beaconArea)
-        nodes.cache.isHidden = route.cacheTaken || nodes.cache.texture == nil || !viewport.intersects(cacheArea)
+        nodes.cache.isHidden = route.cacheTaken || !viewport.intersects(cacheArea)
         nodes.beacon.zPosition = depth(nodes.beacon.position)
         nodes.cache.zPosition = depth(nodes.cache.position)
 
@@ -529,7 +457,6 @@ final class BattleWorldPresentation: SKNode {
         let cacheGround = CGPoint(x: route.cache.x, y: route.cache.y)
         nodes.beacon.position = project(route.beacon)
         nodes.cache.position = project(route.cache)
-        configureCache(nodes.cache)
         nodes.beaconPulse.position = nodes.beacon.position
         nodes.cachePulse.position = nodes.cache.position
         for layer in [nodes.beaconFill, nodes.beaconRim, nodes.beaconSweep] { layer.position = beaconGround }
@@ -548,32 +475,6 @@ final class BattleWorldPresentation: SKNode {
         nodes.cacheRim.path = circle(radius: CGFloat(CampaignRouteSnapshot.cacheRadius))
         nodes.cacheRim.lineWidth = 1.6
         nodes.cacheRim.strokeColor = Self.routeRisk.withAlphaComponent(0.72)
-    }
-
-    private func configureCache(_ cache: SKSpriteNode) {
-        let key = "supplemental-route-cache"
-        configure(cache, key: key, frame: Frame(Self.supplementalFrames[key]))
-        let seal = SKShapeNode(rectOf: CGSize(width: 8, height: 7), cornerRadius: 1)
-        seal.position.y = 2.3
-        seal.strokeColor = .iskra(0x51341D)
-        seal.fillColor = .iskra(0x231A18)
-        seal.lineWidth = 0.6
-        let stamp = CGMutablePath()
-        for step in 0..<16 {
-            let angle = Double(step) * .pi / 8
-            let radius = step.isMultiple(of: 2) ? 2.5 : 1.8
-            let tip = CGPoint(x: cos(angle) * radius, y: sin(angle) * radius)
-            if step == 0 { stamp.move(to: tip) }
-            else { stamp.addLine(to: tip) }
-        }
-        stamp.closeSubpath()
-        let glyph = SKShapeNode(path: stamp)
-        glyph.fillColor = .iskra(0xFFC777)
-        glyph.strokeColor = .clear
-        glyph.zPosition = 0.002
-        seal.zPosition = 0.001
-        seal.addChild(glyph)
-        cache.addChild(seal)
     }
 
     private func addRouteStroke(_ path: CGPath, in parent: SKNode, width: CGFloat, tint: UIColor, layer: CGFloat) {
@@ -648,7 +549,7 @@ final class BattleWorldPresentation: SKNode {
     }
 
     private func renderSupplemental(_ arena: SupplementalArenaSnapshot, world: SupplementalExpeditionWorldSnapshot?,
-                                    hero: CGPoint, viewport: CGRect,
+                                    time: Double, hero: CGPoint, viewport: CGRect,
                                     playerRadius: Double, reduceMotion: Bool, depth: (CGPoint) -> CGFloat) {
         if supplementalNodes?.sector != arena.id {
             supplementalNodes?.root.removeFromParent()
@@ -664,23 +565,20 @@ final class BattleWorldPresentation: SKNode {
         for obstacle in world?.obstacles ?? arena.route.obstacles {
             let center = project(obstacle.position)
             let front = center.y + obstacleBounds(obstacle.shape, margin: 0).minY
-            let key: String
-            if let cell = obstacle.sourceCell {
-                key = "supplemental-\(arena.id.rawValue)-cell-\(cell.x)-\(cell.y)"
-            } else {
-                key = "supplemental-\(arena.id.rawValue)-obstacle-\(obstacle.id)"
-            }
-            let frame = Frame(Self.supplementalFrames[key])
-            let raised = frame?.bounds(at: center) ?? .null
-            let area = obstacleBounds(obstacle.shape, margin: 6).offsetBy(dx: center.x, dy: center.y)
-            guard viewport.intersects(area.union(raised)) else { continue }
+            let area = obstacleBounds(obstacle.shape, margin:6).offsetBy(dx:center.x,dy:center.y)
+            guard viewport.intersects(area.insetBy(dx:-10,dy:-CGFloat(max(24, obstacle.height+8)))) else { continue }
             visibleProps.insert(obstacle.id)
-            let fixture = nodes.obstacles[obstacle.id] ?? makeSupplementalObstacle(obstacle, key: key, frame: frame,
-                                                                                 palette: arena.palette, parent: nodes.root)
+            if let old = nodes.obstacles[obstacle.id],
+               old.model.current != WorldMachine(obstacle) || old.model.position != center {
+                nodes.obstacles.removeValue(forKey:obstacle.id)
+                old.floor.removeFromParent()
+                old.model.removeFromParent()
+            }
+            let fixture = nodes.obstacles[obstacle.id] ?? makeSupplementalObstacle(obstacle,parent:nodes.root)
             nodes.obstacles[obstacle.id] = fixture
             fixture.model.zPosition = depth(CGPoint(x: center.x, y: front))
-            let behindFixture = hero.y > front && raised.insetBy(dx: -8, dy: -7).contains(CGPoint(x: hero.x, y: hero.y + 23))
-            fixture.model.alpha = behindFixture ? 0.44 : 1
+            fixture.model.updateFixture(time:time,reduced:reduceMotion)
+            fixture.model.revealPilot(hero,front:front)
         }
         for id in nodes.obstacles.keys where !visibleProps.contains(id) {
             guard let fixture = nodes.obstacles.removeValue(forKey: id) else { continue }
@@ -688,13 +586,15 @@ final class BattleWorldPresentation: SKNode {
             fixture.model.removeFromParent()
         }
 
-        nodes.beacon.setConnected(beaconReached)
+        nodes.beacon.beacon(time:time,linked:beaconReached,reduced:reduceMotion)
+        nodes.beacon.revealPilot(hero,front:nodes.beacon.position.y)
+        nodes.cache.supply(near:hero,time:time,reduced:reduceMotion)
         let beaconBounds = nodes.beacon.silhouette.offsetBy(dx: nodes.beacon.position.x, dy: nodes.beacon.position.y)
         nodes.beacon.isHidden = !viewport.intersects(beaconBounds)
         nodes.beacon.zPosition = depth(nodes.beacon.position)
         nodes.beaconRim.fillColor = UIColor.iskra(0x84ECFA).withAlphaComponent(beaconReached ? 0.12 : 0.05)
         nodes.beaconRim.strokeColor = UIColor.iskra(0x84ECFA).withAlphaComponent(beaconReached ? 0.6 : 0.83)
-        let cacheBounds = Frame(Self.supplementalFrames["supplemental-route-cache"])?.bounds(at: nodes.cache.position) ?? .null
+        let cacheBounds = nodes.cache.silhouette.offsetBy(dx:nodes.cache.position.x,dy:nodes.cache.position.y)
         nodes.cache.isHidden = cacheTaken || !viewport.intersects(cacheBounds)
         nodes.cacheRim.isHidden = cacheTaken
         nodes.cache.zPosition = depth(nodes.cache.position)
@@ -745,11 +645,9 @@ final class BattleWorldPresentation: SKNode {
         nodes.cacheRim.path = ellipse(radius: CGFloat(route.cacheReach))
         nodes.cacheRim.strokeColor = risk.withAlphaComponent(0.72)
         nodes.cacheRim.lineWidth = 1.6
-        configureCache(nodes.cache)
     }
 
-    private func makeSupplementalObstacle(_ obstacle: SupplementalSectorObstacle, key: String, frame: Frame?,
-                                         palette: SupplementalSectorPalette, parent: SKNode) -> ObstacleNodes {
+    private func makeSupplementalObstacle(_ obstacle: SupplementalSectorObstacle, parent: SKNode) -> ObstacleNodes {
         let bounds = obstacleBounds(obstacle.shape, margin: 0)
         let path: CGPath = switch obstacle.shape {
         case .circle: CGPath(ellipseIn: bounds, transform: nil)
@@ -758,10 +656,9 @@ final class BattleWorldPresentation: SKNode {
         let plate = SKShapeNode(path: path)
         plate.zPosition = 0.7
         plate.lineWidth = 1.1
-        plate.strokeColor = (UIColor.iskraHex(palette.structureHex) ?? Self.ice).withAlphaComponent(0.65)
+        plate.strokeColor = Self.groundInk.withAlphaComponent(0.48)
         plate.fillColor = UIColor.black.withAlphaComponent(0.42)
-        let model = SKSpriteNode()
-        configure(model, key: key, frame: frame)
+        let model = WorldMachineNode(WorldMachine(obstacle))
         let center = project(obstacle.position)
         plate.position = center
         model.position = center
@@ -812,12 +709,8 @@ final class BattleWorldPresentation: SKNode {
         nodes.signal.path = axis
         nodes.signal.strokeColor = tint.withAlphaComponent(active ? 0.94 : 0.53)
         nodes.signal.lineWidth = 2
-        let key = "supplemental-foundry-induction-post"
-        if nodes.imageName != key {
-            for post in [nodes.model, nodes.secondModel] { configure(post, key: key, frame: Frame(Self.supplementalFrames[key])) }
-            nodes.imageName = key
-        }
         for (post, side) in [(nodes.model, -1.0), (nodes.secondModel, 1.0)] {
+            post.display(.induction,.hazard(.cryovent,state.phase,state.progress,reduced:reduceMotion))
             let distance = (radius + 7) * side
             post.position = project(Vector2(x: state.center.x + seam.x * distance, y: state.center.y + seam.y * distance))
             post.zPosition = depth(post.position)
@@ -851,23 +744,16 @@ final class BattleWorldPresentation: SKNode {
                                    playerRadius: Double, reduceMotion: Bool, depth: (CGPoint) -> CGFloat) {
         let center = project(state.center)
         let open = state.phase == .open, warning = state.phase == .warning
-        let progress = reduceMotion ? 0.5 : min(1, max(0, state.progress))
-        let sample = Int((progress * 8).rounded())
-        let suffix = warning ? "warning-\(sample)" : state.phase.rawValue
-        let key = "supplemental-dock-shutter-" + suffix
         let width = CGFloat(state.halfWidth), height = CGFloat(state.halfDepth) * groundScale
         let rect = CGRect(x: -width, y: -height, width: 2 * width, height: 2 * height)
-        let frame = Frame(Self.supplementalFrames[key])
-        let bounds = rect.insetBy(dx: -16, dy: -16).offsetBy(dx: center.x, dy: center.y).union(frame?.bounds(at: center) ?? .null)
+        let bounds = rect.insetBy(dx:-16,dy:-32).offsetBy(dx:center.x,dy:center.y)
         let visible = viewport.intersects(bounds)
         nodes.show(visible)
         guard visible else { return }
         nodes.secondModel.isHidden = true
-        if nodes.imageName != key {
-            nodes.placeEdges(open: open)
-            configure(nodes.model, key: key, frame: frame)
-            nodes.imageName = key
-        }
+        nodes.placeEdges(open:open)
+        nodes.model.display(.shutter(width:state.halfWidth,depth:state.halfDepth),
+                            .gate(state.phase,state.progress,secondsOpen:state.secondsOpen,reduced:reduceMotion))
         for layer in [nodes.floor, nodes.hatch, nodes.keyline, nodes.rim, nodes.signal] { layer.position = center }
         nodes.model.position = center
         nodes.model.zPosition = depth(center)
@@ -946,31 +832,19 @@ final class BattleWorldPresentation: SKNode {
             configure(nodes.locatorIcon, key: icon, frame: frame)
             nodes.iconName = icon
         }
-        let shell: String = switch station.phase {
-        case .capturing: "capturing"
-        case .offline: "offline"
-        case .idle, .captured: station.reward.rawValue
-        }
-        let mast = "relay-mast-\(shell)"
-        if nodes.imageName != mast {
-            configure(nodes.mast, key: mast, frame: Frame(Self.relayFrames[mast]))
-            nodes.imageName = mast
-        }
         nodes.floor.isHidden = !isLocal
-        nodes.mast.alpha = isLocal ? station.opacity : 0
-        nodes.plate.alpha = isLocal && station.phase == .idle ? station.opacity : 0
-        nodes.signal.alpha = isLocal ? station.opacity : 0
+        nodes.mast.isHidden = !isLocal
+        nodes.plate.alpha = station.phase == .idle ? 1 : 0
         if isLocal {
             nodes.floor.position = center
             nodes.floor.alpha = station.opacity
             nodes.mast.position = center
             nodes.mast.zPosition = depth(center)
-            nodes.plate.position = CGPoint(x: center.x, y: center.y + 22)
-            nodes.plate.zPosition = nodes.mast.zPosition + 0.1
-            nodes.signal.position = CGPoint(x: center.x, y: center.y + 48 * cos(0.42))
-            nodes.signal.zPosition = nodes.plate.zPosition + 0.1
+            nodes.mast.animate(.station(time:time,progress:station.progress,linked:station.phase == .captured,
+                                        offline:station.phase == .offline,reduced:reduceMotion))
+            nodes.mast.revealPilot(hero,front:center.y,opacity:station.opacity)
             updateRelayGround(nodes, radius: radius, phase: station.phase, progress: station.progress, tint: tint)
-            updateRelaySignal(nodes, phase: station.phase, tint: station.phase == .captured ? rewardTint : tint,
+            updateRelaySignal(nodes, phase: station.phase, tint: .iskra(0xE2F2FF),
                               lift: reduceMotion ? 0 : 1 + sin(time * 4))
         }
         renderRelayStrike(nodes, station.strike, at: center, viewport: viewport)
@@ -984,8 +858,8 @@ final class BattleWorldPresentation: SKNode {
         let outline = ellipse(radius: radius)
         nodes.rim.path = outline
         nodes.rim.strokeColor = UIColor.iskra(0x0A1219)
-        nodes.rim.lineWidth = 5
-        nodes.rim.fillColor = tint.withAlphaComponent(active ? 0.10 : 0.05)
+        nodes.rim.lineWidth = 3.8
+        nodes.rim.fillColor = tint.withAlphaComponent(active ? 0.08 : 0.04)
         let ticks = CGMutablePath()
         ticks.addPath(outline)
         for corner in 0..<4 {
@@ -995,7 +869,7 @@ final class BattleWorldPresentation: SKNode {
             ticks.addLine(to: CGPoint(x: (radius + 4) * u, y: (radius + 4) * v))
         }
         nodes.ticks.path = ticks
-        nodes.ticks.lineWidth = 2.2
+        nodes.ticks.lineWidth = 1.45
         nodes.ticks.strokeColor = tint.withAlphaComponent(active ? 0.44 : 0.72)
         nodes.tip.isHidden = !active || progress <= 0 || progress >= 1
         nodes.progress.path = nil
@@ -1010,7 +884,7 @@ final class BattleWorldPresentation: SKNode {
                             transform: projection)
             }
             nodes.progress.path = path
-            nodes.progress.lineWidth = 5.2
+            nodes.progress.lineWidth = 3.1
             nodes.progress.strokeColor = active || phase == .captured ? tint : .iskra(0x8DBACE)
             nodes.tip.position = CGPoint(x: radius * cos(end), y: radius * sin(end) * groundScale)
         }
@@ -1079,15 +953,15 @@ final class BattleWorldPresentation: SKNode {
         nodes.locatorArrow.isHidden = !searching
         let meters = Int((hypot(station.position.x - playerPosition.x, station.position.y - playerPosition.y) / 10).rounded())
         if captured {
-            nodes.locatorText.text = station.reward.shortName
+            nodes.locatorText.text = station.reward.shortName.gameLocalized
         } else if capturing {
             nodes.locatorText.text = "\(Int((station.progress * 100).rounded()))%"
         } else {
-            nodes.locatorText.text = "\(meters) м · \(Int(ceil(station.remaining))) с"
+            nodes.locatorText.text = String(localized: "\(meters) м · \(Int(ceil(station.remaining))) с")
         }
     }
 
-    private func renderOperation(_ mission: OperationProgress?, enemies: [EnemyState], viewport: CGRect,
+    private func renderOperation(_ mission: OperationProgress?, hero: CGPoint, enemies: [EnemyState], viewport: CGRect,
                                  time: Double, reduceMotion: Bool, depth: (CGPoint) -> CGFloat) {
         var visible = Set<OperationMarkerKind>()
         for marker in mission?.markers ?? [] {
@@ -1098,8 +972,7 @@ final class BattleWorldPresentation: SKNode {
             let leaderHeading = marker.kind == .raidLeader ? enemies.first { $0.position == marker.position }?.heading : nil
             let heading = leaderHeading.map { (Int(($0 * 4 / .pi).rounded()) % 8 + 8) % 8 } ?? 0
             let key: String = switch marker.kind {
-            case .cache: "operation-route-cache"
-            case .beacon: marker.isComplete ? "operation-beacon-linked" : "operation-beacon-idle"
+            case .cache, .beacon: ""
             case .raidLeader: "operation-intercept-rim-\(heading)"
             case .holdZone: mission?.flowing == true ? mission?.inZone == true ? "operation-hold-holding" : "operation-hold-flow" : "operation-hold-idle"
             }
@@ -1114,7 +987,15 @@ final class BattleWorldPresentation: SKNode {
                     addChild(nodes.overlay)
                 }
             }
-            if key != nodes.imageName {
+            if marker.kind == .cache {
+                let distance = hypot(hero.x-center.x, (hero.y-center.y)/groundScale)
+                nodes.machine.display(.cache,.supply(time:time,distance:distance,reduced:reduceMotion))
+            } else if marker.kind == .beacon {
+                nodes.machine.install(.beacon(.orbit))
+                nodes.machine.beacon(time:time,linked:marker.isComplete,reduced:reduceMotion)
+                // This machine lives in the operation marker's local coordinates.
+                nodes.machine.revealPilot(CGPoint(x:hero.x-center.x,y:hero.y-center.y),front:0)
+            } else if key != nodes.imageName {
                 nodes.imageName = key
                 configure(nodes.body, key: key, frame: Frame(Self.operationFrames[key]))
             }
@@ -1194,8 +1075,7 @@ final class BattleWorldPresentation: SKNode {
 
     private func makeHazard(_ hazard: BattleHazardState) -> HazardNodes {
         let nodes = HazardNodes(kind: hazard.kind)
-        let terrain = hazard.kind == .press ? pressPad(halfExtent: CGFloat(hazard.radius) + 6)
-            : ventPad(radius: CGFloat(hazard.radius) * 0.42, kind: hazard.kind)
+        let terrain = machineShadow(hazard.kind)
         nodes.floor.addChild(terrain)
         nodes.floor.addChild(nodes.shade)
         nodes.floor.addChild(nodes.zone)
@@ -1371,17 +1251,20 @@ final class BattleWorldPresentation: SKNode {
         if nodes.imageName != hazard.phase.rawValue {
             nodes.imageName = hazard.phase.rawValue
             // The warning follows the floor. When powered, the beam joins the two raised contacts.
-            nodes.signal.position.y = active ? 17 : 0
+            nodes.signal.position.y = active ? 13 : 0
             nodes.signal.zPosition = active ? 29 : BattleThreatLayer.floorEdge - BattleThreatLayer.detail
-            let key = "neon-pylon-\(hazard.phase.rawValue)"
-            configure(nodes.model, key: key + "-start", frame: Frame(Self.neonFrames[key + "-start"]))
-            configure(nodes.endpoint, key: key + "-end", frame: Frame(Self.neonFrames[key + "-end"]))
         }
+        let drive = WorldMachine.Motion.hazard(.fence,hazard.phase,hazard.progress,reduced:reduceMotion)
+        nodes.model.display(.pylon,drive)
+        nodes.endpoint.display(.pylon,drive)
         return true
     }
 
     private func updateHazard(_ nodes: HazardNodes, state: BattleHazardState, radius: CGFloat,
                               cameraScale: CGFloat, reduceMotion: Bool) {
+        if let model = WorldMachine(state.kind) {
+            nodes.model.display(model,.hazard(state.kind,state.phase,state.progress,reduced:reduceMotion))
+        }
         if nodes.radius != radius {
             nodes.radius = radius
             nodes.solid = ellipse(radius: radius)
@@ -1412,10 +1295,6 @@ final class BattleWorldPresentation: SKNode {
             nodes.signal.path = warning ? ellipse(radius: min(warningReach, radius * (1 - 0.46 * progress))) : nil
             nodes.signal.strokeColor = UIColor.iskra(0xFFD4D9)
             nodes.signal.lineWidth = active ? 1.8 : 1.1
-            if nodes.imageName == nil {
-                nodes.imageName = "hive-geyser"
-                configure(nodes.model, key: "hive-geyser", frame: Frame(Self.hiveFrames["hive-geyser"]))
-            }
             return
         }
         let press = state.kind == .press
@@ -1452,12 +1331,6 @@ final class BattleWorldPresentation: SKNode {
             nodes.zone.lineWidth = 1.2 + intensity * 2.1
         }
 
-        let imageName = press ? pressImage(state, reduceMotion: reduceMotion) : "cryo-vent"
-        if nodes.imageName != imageName {
-            nodes.imageName = imageName
-            let frame = press ? Self.pressFrame : Frame(Self.cryoFrames[imageName])
-            configure(nodes.model, key: imageName, frame: frame)
-        }
     }
 
     private func prepareRadialResponse(_ nodes: HazardNodes, radius: CGFloat) {
@@ -1558,102 +1431,38 @@ final class BattleWorldPresentation: SKNode {
         nodes.signal.strokeColor = tint.withAlphaComponent(0.5)
         nodes.signal.fillColor = .clear
         nodes.signal.lineWidth = active ? 2 : 1.15
-        let key = "orbit-beacon-\(state.phase.rawValue)"
-        if nodes.imageName != key {
-            nodes.imageName = key
-            configure(nodes.model, key: key, frame: Frame(Self.orbitFrames[key]))
-        }
     }
 
-    private func pressImage(_ state: BattleHazardState, reduceMotion: Bool) -> String {
-        let amount: Double
-        switch state.phase {
-        case .idle:
-            let lift = state.id == 1 ? min(1, state.progress * (2.8 / 0.52)) : state.progress
-            amount = lift * lift * (3 - 2 * lift)
-        case .warning:
-            return "rust-press-warning"
-        case .active:
-            amount = reduceMotion ? 0 : max(0, 1 - state.progress * (0.8 / 0.07))
+    /// One low-contrast contact shadow below the feet. Only the circular
+    /// hit test owns a warning edge. The old striped square suggested a
+    /// second, larger damage area around the press.
+    private func machineShadow(_ kind: BattleHazardKind) -> SKShapeNode {
+        let span: (CGFloat,CGFloat) = switch kind {
+        case .press: (44,21)
+        case .geyser: (33,32)
+        case .airlock: (25,25)
+        default: (31,30)
         }
-        return "rust-press-\(Int((amount * 8).rounded()))"
+        let x = span.0, y = span.1*groundScale, cut = min(9,x*0.4)
+        let path = CGMutablePath()
+        path.addLines(between:[
+            CGPoint(x:-x+cut,y:-y),CGPoint(x:x-cut,y:-y),CGPoint(x:x,y:-y*0.56),
+            CGPoint(x:x,y:y*0.56),CGPoint(x:x-cut,y:y),CGPoint(x:-x+cut,y:y),
+            CGPoint(x:-x,y:y*0.56),CGPoint(x:-x,y:-y*0.56)])
+        path.closeSubpath()
+        let shadow = SKShapeNode(path:path)
+        shadow.strokeColor = .clear
+        shadow.fillColor = .iskra(0x040B12).withAlphaComponent(0.52)
+        return shadow
     }
 
-    private func pressPad(halfExtent: CGFloat) -> SKNode {
-        let halfHeight = halfExtent * groundScale
-        let footprint = CGRect(x: -halfExtent, y: -halfHeight, width: 2 * halfExtent, height: 2 * halfHeight)
-        let plate = SKShapeNode(rect: footprint)
-        plate.strokeColor = Self.amber.withAlphaComponent(0.46)
-        plate.lineWidth = 1.3
-        let marks = CGMutablePath()
-        for offset in stride(from: -2 * halfExtent, through: 2 * halfExtent, by: 18) {
-            let minY = max(-halfExtent, -halfExtent - offset)
-            let maxY = min(halfExtent, halfExtent - offset)
-            marks.move(to: CGPoint(x: minY + offset, y: minY * groundScale))
-            marks.addLine(to: CGPoint(x: maxY + offset, y: maxY * groundScale))
-        }
-        let stripes = SKShapeNode(path: marks)
-        stripes.strokeColor = Self.amber.withAlphaComponent(0.16)
-        stripes.lineWidth = 4.8
-        plate.addChild(stripes)
-        return plate
+    private func removeObstacle(_ id: Int) {
+        guard let nodes = obstacleNodes.removeValue(forKey:id) else { return }
+        nodes.floor.removeFromParent()
+        nodes.model.removeFromParent()
     }
 
-    private func ventPad(radius: CGFloat, kind: BattleHazardKind) -> SKNode {
-        // Distinct foundations sit under the hazards and share their fixed model origin.
-        let sides = kind == .airlock ? 8 : 6
-        let vertices = (0..<sides).map { side in
-            let angle = Double(side) * 2 * .pi / Double(sides) + (kind == .airlock ? .pi / 8 : 0)
-            let reach = kind == .geyser && !side.isMultiple(of: 2) ? radius * 0.79 : radius
-            return CGPoint(x: reach * CGFloat(cos(angle)), y: reach * CGFloat(sin(angle)) * groundScale)
-        }
-        let footprint = CGMutablePath()
-        footprint.addLines(between: vertices)
-        footprint.closeSubpath()
-        let plate = SKShapeNode(path: footprint)
-        let ground: UIColor = switch kind {
-        case .airlock: .iskra(0x18202D)
-        case .geyser: .iskra(0x331A2B)
-        default: .iskra(0x02080E)
-        }
-        let trim: UIColor = switch kind {
-        case .airlock: .iskra(0x9DAFC8)
-        case .geyser: .iskra(0xD97799)
-        default: Self.frost
-        }
-        plate.fillColor = ground.withAlphaComponent(0.84)
-        plate.strokeColor = trim.withAlphaComponent(0.52)
-        plate.lineWidth = 1.4
-        let grate = CGMutablePath()
-        if kind == .airlock {
-            for side in [CGFloat(-1), 1] {
-                let center = side * radius * 0.71
-                let half = radius * 0.08
-                let slot = CGRect(x: center - half, y: -radius * groundScale * 0.28,
-                                  width: 2 * half, height: radius * groundScale * 0.56)
-                grate.addPath(CGPath(rect: slot, transform: nil))
-            }
-        } else if kind == .geyser {
-            for (index, point) in vertices.enumerated() where index.isMultiple(of: 2) {
-                grate.move(to: CGPoint(x: point.x * 0.52, y: point.y * 0.52))
-                grate.addLine(to: CGPoint(x: point.x * 0.93, y: point.y * 0.93))
-            }
-        } else {
-            let edge = radius * CGFloat(sqrt(3.0)) / 2
-            for x in stride(from: -radius + 6, to: radius, by: 6) {
-                let halfHeight = min(edge, (radius - abs(x)) * CGFloat(sqrt(3.0))) * groundScale
-                grate.move(to: CGPoint(x: x, y: -halfHeight))
-                grate.addLine(to: CGPoint(x: x, y: halfHeight))
-            }
-        }
-        let bars = SKShapeNode(path: grate)
-        bars.strokeColor = trim.withAlphaComponent(0.30)
-        bars.lineWidth = kind == .geyser ? 3.2 : 1.2
-        plate.addChild(bars)
-        return plate
-    }
-
-    private func makeObstacle(_ obstacle: BattleObstacleState, footprint: CGRect, key: String, frame: Frame?) -> ObstacleNodes {
+    private func makeObstacle(_ obstacle: BattleObstacleState, footprint: CGRect) -> ObstacleNodes {
         let plate: SKShapeNode
         switch obstacle.shape {
         case .circle:
@@ -1679,15 +1488,14 @@ final class BattleWorldPresentation: SKNode {
             }
             let corners = SKShapeNode(path: ends)
             corners.lineWidth = 1.15
-            corners.strokeColor = Self.ice.withAlphaComponent(0.76)
+            corners.strokeColor = Self.groundInk.withAlphaComponent(0.76)
             plate.addChild(corners)
         }
         plate.fillColor = UIColor.black.withAlphaComponent(0.42)
-        plate.strokeColor = Self.ice.withAlphaComponent(0.4)
+        plate.strokeColor = Self.groundInk.withAlphaComponent(0.4)
         plate.lineWidth = 1
         plate.zPosition = 0.7
-        let model = SKSpriteNode()
-        configure(model, key: key, frame: frame)
+        let model = WorldMachineNode(WorldMachine(obstacle))
         addChild(plate)
         addChild(model)
         return ObstacleNodes(floor: plate, model: model)

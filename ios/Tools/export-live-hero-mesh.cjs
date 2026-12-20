@@ -23,6 +23,11 @@ function collectLiveHeroGeometry(look, meshes, label, requiredSockets, dynamicFr
           return [a, b, adjacent === undefined ? -1 : -adjacent - 3];
         })];
     }
+    if (face.folds) {
+      // One cut on a working joint remains a crease even if its other
+      // half moves out of view. -1 is an outline, -2 an authored fold.
+      return face.folds.flatMap(([a, b, mode]) => [a,b,mode]);
+    }
     const primitive = mesh.prims[face.pi];
     const local = face.index - primitive.f0;
     const layout = primitive.edgeLayout?.[local];
@@ -40,7 +45,7 @@ function collectLiveHeroGeometry(look, meshes, label, requiredSockets, dynamicFr
   function decalPoints(decal) {
     switch (decal.k) {
     case 'line': return [decal.a, decal.b];
-    case 'glow': return [decal.p];
+    case 'glow': return decal.pts ? [decal.p,...decal.pts] : [decal.p];
     case 'flame': return [decal.p, decal.q];
     case 'armorPanel':
     case 'inlay':
@@ -115,6 +120,7 @@ function collectLiveHeroGeometry(look, meshes, label, requiredSockets, dynamicFr
       entry.role = decal.helmetMotion;
       if (decal.phase) entry.phase = decal.phase;
     }
+    if (decal.motorLight) entry.role = decal.motorLight;
     if (decal.k === 'armorPanel') entry.material = material(visibleFaces[face].modulePaint?.steps || pal.FS.armorPanel);
     if (dynamicFreeDepth && face < 0 && !decal.under && (decal.k === 'ring' || decal.auto)) {
       entry.automaticDepth = true;
@@ -218,6 +224,7 @@ async function withLiveHeroExportPage(operation) {
     await page.addScriptTag({ path: path.join(__dirname, 'native-armory-mesh.js') });
     await page.addScriptTag({ path: path.join(__dirname, 'native-helmet-mesh.js') });
     await page.addScriptTag({ path: path.join(__dirname, 'native-limb-mesh.js') });
+    await page.addScriptTag({ path: path.join(__dirname, 'native-reactor-mesh.js') });
     if (errors.length) throw new Error(errors.join('\n'));
     await page.addScriptTag({ content: collectLiveHeroGeometry.toString() });
     return await operation(page);

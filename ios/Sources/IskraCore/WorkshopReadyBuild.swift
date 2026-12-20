@@ -58,8 +58,18 @@ public struct WorkshopReadyBuild: Identifiable, Sendable {
         _ finish: ChassisFinish, number: UInt8, name: String, robot: RobotID, map: MapID, summary: String,
         modules: [(ChassisPart, Int, ChassisBranchID?)], weapons: [(WeaponID, MountSlot, Int)]
     ) -> Self {
+        let blueprint = makeBlueprint(number: number, name: name, robot: robot,
+                                      modules: modules, weapons: weapons, finish: { _ in finish })
+        return Self(id: finish, blueprint: blueprint, map: map, summary: summary)
+    }
+
+    fileprivate static func makeBlueprint(
+        number: UInt8, name: String, robot: RobotID,
+        modules: [(ChassisPart, Int, ChassisBranchID?)], weapons: [(WeaponID, MountSlot, Int)],
+        finish: (ChassisPart) -> ChassisFinish?
+    ) -> WorkshopBlueprint {
         let parts = modules.map { part, rank, branch in
-            guard let module = ChassisModule(part: part, rank: rank, branch: branch, finish: finish) else {
+            guard let module = ChassisModule(part: part, rank: rank, branch: branch, finish: finish(part)) else {
                 preconditionFailure("Invalid ready build module: \(name), \(part)")
             }
             return module
@@ -78,6 +88,104 @@ public struct WorkshopReadyBuild: Identifiable, Sendable {
         guard let blueprint = WorkshopBlueprint(id: id, name: name, robot: robot, loadout: loadout, chassis: chassis) else {
             preconditionFailure("Invalid ready build blueprint: \(name)")
         }
-        return Self(id: finish, blueprint: blueprint, map: map, summary: summary)
+        return blueprint
+    }
+}
+
+/// A gallery selection is separate from the finish carried by each part.
+/// Bare frame studies can be edited, saved and flown exactly like a kit.
+public struct WorkshopShowcase: Identifiable, Sendable {
+    public enum ID: Hashable, Sendable {
+        case kit(ChassisFinish)
+        case frame(ChassisBranchID?)
+
+        public var isFrame: Bool {
+            if case .frame = self { return true }
+            return false
+        }
+
+        public var key: String {
+            switch self {
+            case .kit(let finish): finish.rawValue
+            case .frame(let branch): "frame-" + (branch?.rawValue ?? "0")
+            }
+        }
+    }
+
+    public let id: ID
+    public let blueprint: WorkshopBlueprint
+    public let map: MapID
+    public let summary: String
+
+    public static let kits = WorkshopReadyBuild.catalog.map(kit)
+    public static let bastionSnake = kit(WorkshopReadyBuild.bastionSnake)
+
+    private static func kit(_ build: WorkshopReadyBuild) -> Self {
+        Self(id: .kit(build.id), blueprint: build.blueprint, map: build.map, summary: build.summary)
+    }
+
+    public static let frames: [Self] = [
+        frame(nil, number: 101, name: "Искра", robot: .iskra, map: .rust,
+              summary: "Базовая турбина и один бластер. Поставьте второе орудие на свободную руку и сравните залпы.",
+              modules: [], weapons: [(.blaster, .armL, 1)]),
+        frame(.a, number: 102, name: "Бастион", robot: .goliath, map: .rust,
+              summary: "Гусеницы и тяжёлая пушка. Подпустите врага ближе, чтобы броня ответила ударной волной.",
+              modules: [(.arms, 5, .a), (.legs, 5, .a)], weapons: [(.cannon, .armL, 8)]),
+        frame(.b, number: 103, name: "Феникс", robot: .osa, map: .orbit,
+              summary: "Монотурбина держит робота в воздухе. Щит принимает первый удар, пока вы ищете просвет в толпе.",
+              modules: [(.arms, 1, nil), (.legs, 5, .e)], weapons: [(.blaster, .armL, 3)]),
+        frame(.c, number: 104, name: "Монтажная рама", robot: .razryad, map: .neon,
+              summary: "Два бластера и ещё пара рук с мини-пушками. Длинная рама добавляет снаряд к залпу.",
+              modules: [(.arms, 3, .c), (.legs, 2, nil)], weapons: [(.blaster, .armL, 3), (.blaster, .armR, 3)]),
+        frame(.d, number: 105, name: "Балласт", robot: .pepel, map: .hive,
+              summary: "Толкатели раздвигают строй. Волна от спинного модуля отбрасывает врагов по кругу.",
+              modules: [(.arms, 5, .e), (.legs, 2, nil)], weapons: [(.shock, .back, 4)]),
+        frame(.e, number: 106, name: "Стабилизатор", robot: .omega, map: .cryo,
+              summary: "Паучьи лапы быстро меняют позицию. Остановитесь, чтобы развернуть упоры и снизить урон.",
+              modules: [(.arms, 1, nil), (.legs, 5, .c)], weapons: [(.blaster, .armL, 4)]),
+    ]
+
+    /// Keep a frame selected while swapping its weapons. The copy has its own identity for editing.
+    public static let loadedFrames: [Self] = {
+        var rack = RobotLoadout()
+        let equipment: [(MountSlot, WeaponID)] = [
+            (.armL, .flamer), (.armR, .flamer), (.shL, .missiles), (.shR, .missiles),
+            (.chest, .nanites), (.back, .mines)
+        ]
+        for (port, weapon) in equipment {
+            guard rack.equip(weapon, in: port, level: 8) else {
+                preconditionFailure("Invalid showcase mount on \(port)")
+            }
+        }
+        return frames.map { frame in
+            let original = frame.blueprint
+            var bytes = original.id.uuid
+            bytes.15 += 100
+            guard let copy = WorkshopBlueprint(id: UUID(uuid: bytes), name: original.name, robot: original.robot,
+                                                loadout: rack, chassis: original.chassis) else {
+                preconditionFailure("Invalid showcase frame \(original.name)")
+            }
+            return Self(id: frame.id, blueprint: copy, map: frame.map,
+                        summary: "Огнемёты на руках, ракеты на плечах. Спереди стоит нанорой, на спине — сейсмомины.")
+        }
+    }()
+
+    public var hasFullRack: Bool {
+        id.isFrame && blueprint.loadout.weapons.count == MountSlot.allCases.count
+    }
+
+    public var portraitKey: String { hasFullRack ? "loaded-" + id.key : id.key }
+
+    private static func frame(
+        _ branch: ChassisBranchID?, number: UInt8, name: String, robot: RobotID, map: MapID, summary: String,
+        modules: [(ChassisPart, Int, ChassisBranchID?)], weapons: [(WeaponID, MountSlot, Int)]
+    ) -> Self {
+        var parts = modules
+        if let branch { parts.append((.core, 5, branch)) }
+        let blueprint = WorkshopReadyBuild.makeBlueprint(
+            number: number, name: name, robot: robot, modules: parts, weapons: weapons,
+            finish: { $0 == .legs && branch == .a ? .tank : nil }
+        )
+        return Self(id: .frame(branch), blueprint: blueprint, map: map, summary: summary)
     }
 }

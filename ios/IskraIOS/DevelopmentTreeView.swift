@@ -146,7 +146,7 @@ struct DevelopmentTreeView: View {
             }
             heading("Ветки с \(mk(ChassisBuild.branchRank))")
             VStack(alignment: .leading, spacing: 7) {
-                ForEach(entry.branches, id: \.branch) { item in
+                ForEach(progress.fieldBranches(entry), id: \.branch) { item in
                     branchCard(item)
                 }
             }

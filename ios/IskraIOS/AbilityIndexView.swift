@@ -277,7 +277,7 @@ private enum AbilityIndexPortrait {
         case .branch(let part, let branch, let rank):
             let heading = part == .back ? 3 : 7
             let key = "chassis-part-iskra-\(part.rawValue)-\(rank)\(branch.rawValue)-\(heading)"
-            if part == .head || part == .arms {
+            if part == .head || part == .arms || part == .core || part == .legs {
                 let variant = entry.rarity.flatMap { rarity in
                     part.chassisDefinition.branch(branch)?.variants.first { $0.rarity == rarity }?.id
                 }

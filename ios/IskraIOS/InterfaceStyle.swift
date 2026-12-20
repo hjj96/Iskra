@@ -10,6 +10,13 @@ extension String {
     }
 }
 
+extension ReactorDrive {
+    var chargeLabel: String {
+        guard bonusPercent > 0 else { return "Базовая скорость заряда".gameLocalized }
+        return "Заряд форсажа".gameLocalized + " +\(bonusPercent)%"
+    }
+}
+
 // The palette follows the game's blueprint renderer and keeps action and map colors distinct.
 enum IskraStyle {
     static let background = Color(red: 0.036, green: 0.079, blue: 0.125)
@@ -29,46 +36,94 @@ enum IskraStyle {
     }
 }
 
+/// One backdrop for the hangar, the workshop and small fitting cards.
+/// The model scene draws its own projected platform at the actual feet.
 struct BlueprintGrid: View {
     var accent: Color = IskraStyle.cyan
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         Canvas { context, size in
-            let spacing: CGFloat = 24
+            guard size.width > 0, size.height > 0 else { return }
+            let scale = max(1, displayScale)
+            let spacing: CGFloat = min(size.width, size.height) < 160 ? 18 : 24
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let nx = Int(ceil(center.x / spacing))
+            let ny = Int(ceil(center.y / spacing))
+            func snap(_ x: CGFloat) -> CGFloat { (floor(x * scale) + 0.5) / scale }
             var lines = Path()
-            for x in stride(from: size.width / 2, through: 0, by: -spacing) {
+            for column in -nx...nx {
+                let x = snap(center.x + CGFloat(column) * spacing)
                 lines.move(to: CGPoint(x: x, y: 0))
                 lines.addLine(to: CGPoint(x: x, y: size.height))
             }
-            for x in stride(from: size.width / 2 + spacing, through: size.width, by: spacing) {
-                lines.move(to: CGPoint(x: x, y: 0))
-                lines.addLine(to: CGPoint(x: x, y: size.height))
-            }
-            for y in stride(from: CGFloat.zero, through: size.height, by: spacing) {
+            for row in -ny...ny {
+                let y = snap(center.y + CGFloat(row) * spacing)
                 lines.move(to: CGPoint(x: 0, y: y))
                 lines.addLine(to: CGPoint(x: size.width, y: y))
             }
-            context.stroke(lines, with: .color(IskraStyle.line.opacity(0.42)), lineWidth: 0.5)
-
-            let diameter = min(size.width * 0.72, size.height * 0.70)
-            let center = CGPoint(x: size.width / 2, y: size.height / 2)
-            let bounds = CGRect(x: center.x - diameter / 2, y: center.y - diameter / 2, width: diameter, height: diameter)
-            let ring = Path(ellipseIn: bounds)
-            context.stroke(ring, with: .color(accent.opacity(0.23)), style: StrokeStyle(lineWidth: 1, dash: [4, 7]))
-            context.stroke(Path(ellipseIn: bounds.insetBy(dx: 8, dy: 8)), with: .color(accent.opacity(0.15)), lineWidth: 1)
-
-            let baseline = size.height * 0.82
-            var guides = Path()
-            guides.move(to: CGPoint(x: center.x - diameter * 0.72, y: baseline))
-            guides.addLine(to: CGPoint(x: center.x + diameter * 0.72, y: baseline))
-            guides.move(to: CGPoint(x: center.x, y: 14))
-            guides.addLine(to: CGPoint(x: center.x, y: size.height - 14))
-            context.stroke(guides, with: .color(accent.opacity(0.20)), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            context.stroke(lines, with: .color(IskraStyle.line.opacity(0.39)), lineWidth: 1 / scale)
+            // Leave the central silhouette clear, even between separated parts.
+            let edge = Int(floor((center.x - 12) / spacing))
+            let end = Int(floor((center.y - 12) / spacing))
+            guard edge >= 3, end >= 3 else { return }
+            var marks = Path()
+            for sign in [-1, 1] {
+                let x = snap(center.x + CGFloat(sign * edge) * spacing)
+                let y = snap(center.y + CGFloat(sign * end) * spacing)
+                for other in [-1, 1] {
+                    let v = snap(center.y + CGFloat(other * (end - 1)) * spacing)
+                    marks.move(to: CGPoint(x: x - 3.5, y: v))
+                    marks.addLine(to: CGPoint(x: x + 3.5, y: v))
+                    marks.move(to: CGPoint(x: x, y: v - 3.5))
+                    marks.addLine(to: CGPoint(x: x, y: v + 3.5))
+                }
+                marks.move(to: CGPoint(x: center.x, y: y - 3))
+                marks.addLine(to: CGPoint(x: center.x, y: y + 3))
+            }
+            context.stroke(marks, with: .color(accent.opacity(0.32)), lineWidth: 0.85)
         }
         .background {
-            RadialGradient(colors: [accent.opacity(0.09), IskraStyle.background], center: .center, startRadius: 12, endRadius: 270)
+            RadialGradient(colors: [accent.opacity(0.065), .clear], center: .center, startRadius: 8, endRadius: 220)
+                .background(IskraStyle.background)
         }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// A control has a single perimeter. The more prominent pair of highlighted
+/// corners is reserved for the surrounding information panel.
+struct BlueprintControlSurface: View {
+    var radius: CGFloat = 10
+    var selected = false
+    var pressed = false
+    var quiet = false
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let surface = RoundedRectangle(cornerRadius: radius, style: .circular)
+        let active = pressed && enabled
+        let strength = contrast == .increased
+        let outline = selected || active ? IskraStyle.cyan : strength ? IskraStyle.secondary : IskraStyle.line
+        let fill = selected ? IskraStyle.cyan.opacity(active ? 0.24 : 0.13)
+            : active ? IskraStyle.line : IskraStyle.panel.opacity(quiet ? 0.72 : 1)
+        surface.fill(fill)
+            .overlay {
+                surface.strokeBorder(outline.opacity(strength || selected || active ? 1 : quiet ? 0.76 : 0.96),
+                                     lineWidth: selected || strength ? 1.25 : 1)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+struct BlueprintTileAction: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background { BlueprintControlSurface(pressed: configuration.isPressed, quiet: true) }
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .circular))
     }
 }
 
@@ -154,12 +209,12 @@ struct PrimaryAction: ButtonStyle {
             .padding(.vertical, 11)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(LinearGradient(colors: [Color(red: 0.61, green: 0.97, blue: 1), IskraStyle.cyan],
-                                         startPoint: .top, endPoint: .bottom))
-                    .opacity(isEnabled ? (configuration.isPressed ? 0.77 : 1) : 0.48)
+                let outline = RoundedRectangle(cornerRadius: 12, style: .circular)
+                outline.fill(IskraStyle.cyan)
+                    .overlay { outline.strokeBorder(IskraStyle.ink.opacity(0.65), lineWidth: 1) }
+                    .opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1) : 0.5)
             }
-            .contentShape(RoundedRectangle(cornerRadius: 12))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .circular))
     }
 }
 
@@ -172,13 +227,8 @@ struct PanelAction: ButtonStyle {
             .padding(.horizontal, 13)
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity, minHeight: 46)
-            .background(configuration.isPressed ? IskraStyle.line : IskraStyle.panel, in: RoundedRectangle(cornerRadius: 10))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(IskraStyle.line, lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 10))
+            .background { BlueprintControlSurface(pressed: configuration.isPressed) }
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .circular))
     }
 }
 
@@ -188,13 +238,8 @@ struct IconAction: ButtonStyle {
             .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(IskraStyle.ink)
             .frame(width: 44, height: 44)
-            .background(configuration.isPressed ? IskraStyle.line : IskraStyle.panel, in: RoundedRectangle(cornerRadius: 10))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(IskraStyle.line, lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 10))
+            .background { BlueprintControlSurface(pressed: configuration.isPressed) }
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .circular))
     }
 }
 
@@ -212,6 +257,7 @@ struct InterfaceMeter: View {
                         .fill(color)
                         .frame(width: proxy.size.width * min(1, max(0, progress)))
                 }
+                .clipShape(Capsule())
         }
         .frame(height: thickness)
         .accessibilityHidden(true)

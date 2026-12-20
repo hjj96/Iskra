@@ -11,6 +11,12 @@ public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
         } + WeaponID.allCases.map(Self.weapon) + families.map(Self.family)
     }
 
+    /// The base catalog stays stable for saved games, practice and fixed challenges.
+    public static func catalog(achievements: Set<String>) -> [BuildGoal] {
+        let serpent = Self.part(.legs, .g)
+        return serpent.isAvailable(achievements: achievements) ? catalog + [serpent] : catalog
+    }
+
     public init?(id: String) {
         if id == "part:arms:F" {
             self = .weapon(.grenadeLauncher)
@@ -31,7 +37,8 @@ public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
             self = .family(family)
         case "part" where fields.count == 3:
             guard let part = ChassisPart(rawValue: fields[1]), let branch = ChassisBranchID(rawValue: fields[2]),
-                  part.chassisDefinition.campaignBranches.contains(where: { $0.id == branch }) else { return nil }
+                  (part == .legs && branch == .g)
+                    || part.chassisDefinition.campaignBranches.contains(where: { $0.id == branch }) else { return nil }
             self = .part(part, branch)
         default:
             return nil
@@ -78,7 +85,11 @@ public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
             }
         case .weapon: true
         case .part(let part, let branch):
-            part.chassisDefinition.campaignBranches.contains { $0.id == branch && $0.isUnlocked(achievements: achievements) }
+            if part == .legs && branch == .g {
+                achievements.contains(EvolutionGuide.serpentUnlock)
+            } else {
+                part.chassisDefinition.campaignBranches.contains { $0.id == branch && $0.isUnlocked(achievements: achievements) }
+            }
         }
     }
 
@@ -93,6 +104,7 @@ public enum BuildGoal: Hashable, Identifiable, Codable, Sendable {
         case .weapon: return "До уровня \(targetRank)"
         case .part(let part, let branch):
             if isAvailable(achievements: achievements) { return "До МК-III" }
+            if part == .legs && branch == .g { return EvolutionEntry.serpent.hint }
             return part.chassisDefinition.branch(branch)?.unlock?.detail ?? "Ветка недоступна"
         }
     }
@@ -120,7 +132,7 @@ public struct BuildGoalProgress: Equatable, Sendable {
     public let goal: BuildGoal
     public let status: Status
     public let rank: Int
-    public var targetRank: Int { goal.targetRank }
+    public var targetRank: Int { familyRoute?.requiredRanks ?? goal.targetRank }
     public let misses: Int
     public let isGuaranteed: Bool
     public let catalyst: ChassisPart?
@@ -185,7 +197,10 @@ struct BuildGoalDirector {
         }
         let rank: Int
         switch goal {
-        case .family: rank = min(chassis.totalRanks, goal.targetRank)
+        case .family(let family):
+            rank = chassis.revealsRecipeEarly ? family.definition.requirements.reduce(0) {
+                $0 + min($1.rank, chassis[$1.part].rank)
+            } : min(chassis.totalRanks, goal.targetRank)
         case .weapon(let weapon): rank = focus(weapon)?.level ?? 0
         case .part(let part, _): rank = chassis[part].rank
         }

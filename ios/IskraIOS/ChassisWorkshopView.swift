@@ -35,7 +35,7 @@ enum ChassisArt {
     }()
 
     static func portraitFrame(donor: String, heading: Int,
-                            sample: WorkshopModuleSample? = nil, rank: Int = 0) -> LiveHeroMeshPresentation.PartPortrait? {
+                            sample: WorkshopModuleSample? = nil, rank: Int = 0, stride: Double? = nil) -> LiveHeroMeshPresentation.PartPortrait? {
         typealias Hero = LiveHeroMeshPresentation
         // The default three-quarter view exposes the right shoulder.
         // Look from the other side for a left-arm portrait.
@@ -43,23 +43,36 @@ enum ChassisArt {
         let angle = Double(view) * .pi / 4
         var pose = Hero.Pose(torsoHeading: angle, legsHeading: angle,
                              headHeading: angle + (sample?.scanAngle(rank: rank) ?? 0),
-                             stridePhase: 0, strideWeight: 0, recoil: 0, blueprint: true)
+                             stridePhase: stride ?? 0, strideWeight: stride == nil ? 0 : 1, recoil: 0, blueprint: true)
         sample?.apply(to: &pose)
         return Hero.partPortrait(donor, pose: pose)
     }
 
     // Cache only the envelope for each finite donor/view pair. Do not retain
     // textures or recompute the deployed pose on every animation frame.
-    private static var armEnvelopes: [String: CGRect] = [:]
+    private static var portraitEnvelopes: [String: CGRect] = [:]
 
-    static func armEnvelope(donor: String, heading: Int, module: ChassisModule, rest: CGRect?) -> CGRect? {
+    static func portraitEnvelope(donor: String, heading: Int, module: ChassisModule, rest: CGRect?) -> CGRect? {
         let key = "\(donor)-\(heading)"
-        if let bounds = armEnvelopes[key] { return bounds }
+        if let bounds = portraitEnvelopes[key] { return bounds }
         guard let rest = rest ?? portraitFrame(donor: donor, heading: heading)?.bounds else { return nil }
-        guard let open = portraitFrame(donor: donor, heading: heading,
-                                       sample: .deployedArms(module), rank: module.rank) else { return rest }
-        let bounds = rest.union(open.bounds)
-        armEnvelopes[key] = bounds
+        let sample: WorkshopModuleSample
+        switch module.part {
+        case .legs: sample = .init(subject: .drive, time: WorkshopModuleSample.onset, reduceMotion: true)
+        case .head, .core:
+            sample = .init(subject: module.part == .head ? .helmet : .reactor, time: 1.1, reduceMotion: false)
+        default: sample = .deployedArms(module)
+        }
+        guard let open = portraitFrame(donor: donor, heading: heading, sample: sample, rank: module.rank) else { return rest }
+        var bounds = rest.union(open.bounds)
+        if module.part == .legs {
+            for index in 0..<12 {
+                if let step = portraitFrame(donor: donor, heading: heading, stride: Double(index)/12) {
+                    bounds = bounds.union(step.bounds)
+                }
+            }
+        }
+        portraitEnvelopes[key] = bounds
         return bounds
     }
 
@@ -176,13 +189,15 @@ struct ChassisWorkshopModel: View {
     private var usesSpider: Bool { build.hasBranch(.legs, .c) }
 
     private var moduleDemo: WorkshopModuleSample.Subject? {
+        if page == .part(.core) { return .reactor }
         if page == .part(.arms) { return .arms(build[.arms]) }
+        if page == .part(.legs), !build.hasBranch(.legs, .g) { return .drive }
         guard page == .parts || page == .part(.head) else { return nil }
         if build.hasBranch(.head, .a) { return .tactical }
         if build.hasBranch(.head, .c) { return .visor }
         if build.hasBranch(.head, .b) { return .radar(pulses: build.parameters(for: .radarPulse) != nil) }
         if build.hasBranch(.head, .e) { return .hacker }
-        return nil
+        return page == .part(.head) ? .helmet : nil
     }
 
     private var moduleSample: WorkshopModuleSample? {
@@ -199,7 +214,7 @@ struct ChassisWorkshopModel: View {
         switch page {
         case .parts, .forms: nil
         case .part(let part):
-            if part == .head || part == .arms {
+            if part == .head || part == .arms || part == .legs || part == .core {
                 ChassisArt.partImage(robot: robot, module: build[part], heading: heading)
             } else {
                 ChassisArt.partImage(named: partKey(part, heading: heading, sample: sample), module: build[part], robot: robot)
@@ -238,7 +253,7 @@ struct ChassisWorkshopModel: View {
     }
 
     private var fittingPart: ChassisPart? {
-        guard case .part(let part) = page, part == .core || part == .arms || part == .head else { return nil }
+        guard case .part(let part) = page, part == .core || part == .arms || part == .head || part == .legs else { return nil }
         return part
     }
 
@@ -252,11 +267,11 @@ struct ChassisWorkshopModel: View {
         case .part: showsAssembly || onlySerpentine || artwork(heading: heading == 7 ? 3 : 7) != nil
         }
         let walkFrames = motionFrames
-        let inspectingArms = page == .part(.arms)
-        let canWalk = showsSpiderDemo || walkFrames.count == ChassisGait.frameCount
+        let sideControls = page == .part(.arms) || page == .part(.legs) || page == .part(.core)
+        let canWalk = page == .part(.legs) || showsSpiderDemo || walkFrames.count == ChassisGait.frameCount
             || (fittingPart != nil && showsAssembly && build.hovers)
             || (isSerpentine && (showsAssembly || onlySerpentine) && !reduceMotion)
-        let toolLayout = inspectingArms ? AnyLayout(VStackLayout(spacing: 7)) : AnyLayout(HStackLayout(spacing: 7))
+        let toolLayout = sideControls ? AnyLayout(VStackLayout(spacing: 7)) : AnyLayout(HStackLayout(spacing: 7))
         GeometryReader { proxy in
             ZStack {
                 if showsAssembly || onlySerpentine {
@@ -265,7 +280,7 @@ struct ChassisWorkshopModel: View {
                                             serpentinePreviewTime: isSerpentine && !reduceMotion && !playingModule ? previewTime : nil,
                                             onlySerpentine: onlySerpentine, fitsAllHeadings: onlySerpentine,
                                             moduleSample: moduleSample,
-                                            inspectingArms: inspectingArms) { size, projection in
+                                            inspectingArms: page == .part(.arms)) { size, projection in
                         if page == .parts && !dynamicTypeSize.isAccessibilitySize {
                             modelSockets(in: size, projection: projection)
                         } else if let fittingPart, fittingPart != .head, !playingModule {
@@ -292,7 +307,7 @@ struct ChassisWorkshopModel: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: imageID)
             .overlay(alignment: .topLeading) {
-                if !inspectingArms {
+                if !sideControls {
                     Text(label)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(IskraStyle.secondary)
@@ -305,11 +320,12 @@ struct ChassisWorkshopModel: View {
             .overlay(alignment: .bottomTrailing) {
                 toolLayout {
                     if moduleDemo != nil {
-                        WorkshopModuleDemoButton(compact: inspectingArms) { playMotion(module: true) }
+                        WorkshopModuleDemoButton(title: page == .part(.core) ? "Запустить реактор" : "Показать работу узла",
+                                                 compact: sideControls) { playMotion(module: true) }
                     }
                     if showsSpiderDemo && moduleDemo == nil {
                         WorkshopModuleDemoButton(identifier: "chassisCycle") { playMotion() }
-                    } else if canWalk && !inspectingArms {
+                    } else if canWalk && !sideControls {
                         walkButton
                     }
                     if canRotate {
@@ -323,7 +339,7 @@ struct ChassisWorkshopModel: View {
             }
             .overlay(alignment: .bottomLeading) {
                 VStack(spacing: 7) {
-                    if inspectingArms && canWalk { walkButton }
+                    if sideControls && canWalk { walkButton }
                     if fittingPart != nil, current != nil {
                         Button {
                             stopMotion()
@@ -399,15 +415,15 @@ struct ChassisWorkshopModel: View {
             if case .part(let part) = page,
                let donor = LiveMixedHeroFit.portrait(robot: robot, module: build[part]),
                let frame = ChassisArt.portraitFrame(donor: donor, heading: heading,
-                                                    sample: moduleSample, rank: build[part].rank) {
+                                                    sample: moduleSample, rank: build[part].rank,
+                                                    stride: part == .legs && !playingModule
+                                                        ? previewTime.map { reduceMotion ? 0.25 : $0 / 0.60 } : nil) {
                 // Keep a fixed camera while the robot scans or unfolds.
                 let unit = frame.unit
-                let bounds = part == .arms
-                    ? ChassisArt.armEnvelope(donor: donor, heading: heading, module: build[part],
-                                             rest: playingModule ? nil : frame.bounds) ?? frame.bounds
-                    : frame.bounds
+                let bounds = ChassisArt.portraitEnvelope(donor: donor, heading: heading, module: build[part],
+                                                         rest: previewTime != nil ? nil : frame.bounds) ?? frame.bounds
                 Canvas { context, canvas in
-                    let scale = part == .arms
+                    let scale = part == .arms || part == .legs || part == .core
                         ? WorkshopArmFraming.scale(for: bounds, unit: unit, canvas: canvas)
                         : min(canvas.width * 0.75 / (20 * unit), canvas.height * 0.78 / (16 * unit))
                     context.withCGContext { cg in
@@ -495,6 +511,7 @@ struct ChassisWorkshopModel: View {
     }
 
     private func playMotion(module: Bool = false) {
+        if module, page == .part(.core), !playingModule { reverse = false }
         if reduceMotion {
             let staysActive = previewTime == nil || playingModule != module
             previewTime = staysActive ? (module ? 0.30 : 0) : nil
@@ -504,7 +521,9 @@ struct ChassisWorkshopModel: View {
         playback?.cancel()
         previewTime = 0
         playingModule = module
-        let count = module && page == .part(.arms) ? 50 : 36
+        let ignition = module && (moduleDemo == .reactor || moduleDemo == .helmet)
+        let count = ignition ? Int(ceil((ReactorMotion.cycle + WorkshopModuleSample.onset) * 30)) + 1
+            : module && (page == .part(.arms) || page == .part(.legs)) ? 50 : 36
         playback = Task { @MainActor in
             for index in 0..<count {
                 guard !Task.isCancelled else { return }
@@ -765,6 +784,20 @@ private struct ChassisPartEditor: View {
             }
 
             rankPicker
+            if part == .core {
+                let reactor = ReactorDrive(rank: module.rank)
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(reactor.code + " · " + reactor.name.gameLocalized)
+                            .font(.subheadline.weight(.semibold))
+                        Text(reactor.chargeLabel)
+                            .font(.caption.monospacedDigit())
+                    }
+                } icon: { Image(systemName: "bolt.circle") }
+                .foregroundStyle(IskraStyle.cyan)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("reactorRank")
+            }
             if let rank = module.rankDefinition {
                 Text(rank.name.gameLocalized).font(.subheadline.weight(.semibold))
                 Text(rank.summary.gameLocalized)
