@@ -16,12 +16,15 @@ function renderHostileProjectiles() {
   // Match the authored 24-point canvas and trajectory. Deep facets separate
   // a hot tip from the ground and from a second shell crossing behind it.
   function bolt(ctx, id) {
+    // Red leading bevel + dark seam = hostile. Amber hexagons are
+    // reserved for salvage. The payload retains the firing unit's hue.
+    // The local exhaust always trails the velocity, including frost.
     const inks = {
-      shell: ['#ff4a7c','#6a163d'], needle: ['#ff88bb','#761445'],
-      'core-shell': ['#ff5257','#7a1521'], 'core-fan': ['#ffe6e3','#ad3849'],
-      'lieutenant-shell': ['#ffb854','#773213'], 'hive-shell': ['#ffd247','#73450b'],
-      'matriarch-shell': ['#c5f747','#415f0a'], 'reaper-whirl-shell': ['#ff6ad3','#671b61'],
-      venom: ['#90f769','#1c5420'], frost: ['#9de9ff','#20496d'],
+      shell: ['#ff4a70','#881233'], needle: ['#ff5681','#921439'],
+      'core-shell': ['#ff6446','#921c2a'], 'core-fan': ['#ff5178','#9b1533'],
+      'lieutenant-shell': ['#ff5b50','#961622'], 'hive-shell': ['#ff4767','#8d1330'],
+      'matriarch-shell': ['#ff4386','#841442'], 'reaper-whirl-shell': ['#ff55b5','#84104f'],
+      venom: ['#ff5662','#7d1b3d'], frost: ['#ff6384','#8d123e'],
     };
     const [rim,shade] = inks[id];
     const white = '#fff6f1';
@@ -32,50 +35,67 @@ function renderHostileProjectiles() {
     }
     const panel=(path,ink=rim)=>trace(path,null,0,ink);
     function hull(path) {
-      trace(path,'#100e23',9,shade);
-      trace(path,rim,4.8);
+      trace(path,'#100919',11,shade);
+      trace(path,rim,5);
     }
     ctx.lineJoin='round'; ctx.lineCap='round';
+    const penumbra = ctx.createRadialGradient(43,48,10,46,48,43);
+    penumbra.addColorStop(0,rim+'79');
+    penumbra.addColorStop(0.48,rim+'33');
+    penumbra.addColorStop(1,rim+'00');
+    ctx.fillStyle = penumbra;
+    ctx.fillRect(4,4,88,88);
+    // Flat taper baked into the same 24-point sprite so even a full
+    // Hive spiral has one draw item per round. Keep the nose opaque.
+    const exhaust = ctx.createLinearGradient(3,48,43,48);
+    exhaust.addColorStop(0, rim+'00');
+    exhaust.addColorStop(1, rim+'e0');
+    panel('M4 48L42 37V59Z',exhaust);
     switch(id){
       case 'needle':
         hull('M17 33L70 48L17 63L31 48Z');
-        panel('M28 39L70 48L32 48Z'); panel('M43 45L70 48L43 51Z',white); break;
+        panel('M23 37L70 48L32 48Z');
+        panel('M35 42L70 48L35 54L41 48Z',white); break;
       case 'core-shell':
         hull('M25 48L39 30H56L74 48L56 66H39Z');
         panel('M25 48L39 30H56L40 48Z M56 30L74 48L56 66L61 48Z');
-        panel('M39 48L49 38L59 48L49 58Z',white);break;
+        panel('M36 48L49 36L64 48L49 60Z',white);break;
       case 'core-fan':
         hull('M24 33H52L74 48L52 63H24L36 48Z');
         panel('M30 35H52L69 48L42 43Z');
-        panel('M44 39L63 48L44 57L50 48Z',white); break;
+        panel('M40 36L67 48L40 60L47 48Z',white); break;
       case 'lieutenant-shell':
-        hull('M26 30H55L73 48L55 66H26Z');
-        panel('M26 31H55L73 48H57L49 40H26Z M27 55H50V64H27Z');
-        trace('M38 31V65',white,5); panel('M56 37L71 48L56 52Z',white); break;
+        hull('M25 30H55L73 48L55 66H25Z');
+        panel('M25 31H55L73 48H57L49 40H26Z M27 55H50V64H27Z');
+        panel('M34 34H41V62H34Z','#ffb868'); panel('M49 35L69 48L49 55Z',white); break;
       case 'hive-shell':
-        hull('M24 48L35 30H63L74 48L63 66H35Z');
-        panel('M24 48L35 30H63L55 40H40L33 48Z M63 66L74 48H65L55 57Z');
-        panel('M39 48L44 40H55L60 48L55 56H44Z',white); break;
+        // Paired swept fins point away from an incandescent sting. Leave a
+        // small dark notch between them at the scale of a phone.
+        hull('M24 27L57 34L72 48L57 62L24 69L36 48Z');
+        panel('M25 28L57 34L70 48L44 43Z','#ff7084');
+        panel('M25 68L58 61L70 48L44 55Z','#dc183f');
+        panel('M40 37L70 48L40 59L48 48Z','#ffbb86');
+        panel('M41 41L68 48L41 54Z',white); break;
       case 'matriarch-shell':
         hull('M25 30H54L74 48L54 66H25L35 48Z');
-        panel('M27 31H38L50 48L38 65H27L39 48Z');
+        panel('M27 31H38L50 48L38 65H27L39 48Z','#d4fa73');
         panel('M45 32H54L71 48L54 64H45L58 48Z',white);break;
       case 'venom':
         hull('M25 48L48 31L62 32L74 48L62 64L48 65Z');
-        panel('M25 48L48 31H61L49 44Z M45 58L70 48L62 64H48Z');
-        panel('M47 48L55 38H62L67 48L57 53Z',white); break;
+        panel('M31 48L50 36H59L67 48L58 60H50Z','#a0f964');
+        panel('M47 48L55 38H59L66 48L57 53Z',white); break;
       case 'frost':
-        hull('M21 48L35 29H61L75 48L61 67H35Z');
-        panel('M21 48L35 29L44 48L35 67Z M75 48L61 29L52 48L61 67Z');
-        panel('M47 31L54 46L48 65L42 49Z',white);break;
+        hull('M24 48L31 27L59 32L74 48L59 64L31 69Z');
+        panel('M34 36L58 37L70 48L58 59L34 60L41 48Z','#73cdff');
+        panel('M34 36L68 48L35 58L48 48Z',white);break;
       case 'reaper-whirl-shell':
         hull('M24 40L42 30H63L74 56L56 66H35Z');
         panel('M24 40L42 30H63L43 39L33 55Z M35 66L57 56L68 42L74 56L56 66Z');
         panel('M37 53L63 38L54 53L41 58Z',white);break;
       default:
-        hull('M25 48L32 31H57L74 48L57 65H32Z');
-        panel('M25 48L32 31H57L49 41H33Z M57 31L74 48L57 65Z');
-        trace('M36 48H58',white,5.4);break;
+        hull('M24 35L38 29H56L73 48L56 67H38L24 61L30 48Z');
+        panel('M25 35L38 29H56L44 42H30Z M56 29L73 48L56 67L61 48Z');
+        panel('M34 47L53 37L63 48L53 59L34 50Z',white);break;
     }
   }
   const texels = 4;

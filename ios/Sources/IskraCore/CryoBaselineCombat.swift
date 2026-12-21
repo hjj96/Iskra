@@ -468,7 +468,9 @@ struct CryoBaselineResidues {
             let active = time >= entry.begins
             let progress = entry.progress(at: time)
             return TelegraphState(id: entry.id, shape: .circle(center: center.vector, radius: radius), progress: progress,
-                                  isActive: active, kind: entry.residue.kind)
+                                  isActive: active, kind: entry.residue.kind,
+                                  activeTimeRemaining: entry.residue.kind == .tunnelEaterAcid && active
+                                      ? max(0,entry.expires-time) : nil)
         }
     }
 

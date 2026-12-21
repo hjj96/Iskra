@@ -10,6 +10,9 @@ final class BattleEffects: SKNode {
         let ground: CGPoint
         let lift: CGFloat
         let isOverdriven: Bool
+        let turn: CGFloat
+        let wingBearing: CGFloat?
+        let engine: CGPoint?
     }
 
     private enum Artwork {
@@ -87,16 +90,18 @@ final class BattleEffects: SKNode {
     private var active: [Burst] = []
     private var pool: [SKShapeNode] = []
     private var impacts = ImpactFrame()
+    private var enemyBreaks = [DetonationArt]()
     private var contactSprites = [SKSpriteNode]()
     private var contactTextures = [ImpactTextureKey: SKTexture]()
     private var lastEvent = -1
-    private var lastReactionPulse = -1
-    private var shownReactionPools = Set<Int>()
+    private var reactions = [ReactionFlash]()
+    private var slag = [Slag]()
     private var airborneWebGlobs = Set<Int>()
     private var hadProtocolPulse = false
     private var wasInDashPose = false
     private var activePhaseBlink: Double?
     private var lastAssemblyCommit = -1
+    private var trophyOnly = false
     private var activeHammerFissures: Set<Int> = []
     private var assemblyGroundGlow: SKSpriteNode?
     private var assemblyChargeArt: AssemblyChargeArt?
@@ -105,7 +110,7 @@ final class BattleEffects: SKNode {
     private var lastSpiderTouchdown: Double?
     private var landedAsSpider = false
     private var wasOverdriven = false
-    private var wasCharging = false
+    private var overdriveArt: OverdriveArt?
     private var wardenBeamNodes: (sheath: SKShapeNode, core: SKShapeNode)?
     private var wardenBeamAnchor: (id: Int, point: CGPoint)?
     private var hiveCoreSweepNodes: (sheath: SKShapeNode, core: SKShapeNode)?
@@ -140,9 +145,30 @@ final class BattleEffects: SKNode {
                 hammerTelegraphs: [TelegraphState], hammerStrikeOrigin: CGPoint?, visualTime: Double? = nil,
                 bossWreckEventIDs: Set<Int> = [], warnings: GroundWarningCoverage = .init(),
                 contacts: [WeaponEffectState] = [], projections: [Int: ShotCorrection] = [:],
-                heroLift: CGFloat = 0, buildScale: CGFloat = 1) {
+                heroLift: CGFloat = 0, buildScale: CGFloat = 1, heroSockets:[String:CGPoint] = [:],
+               finale: Bool = false) {
         let time = visualTime ?? snapshot.visualTime
+        if finale && !trophyOnly {
+            // Combat stopped on the killing shot. Its contact lights and
+            // shards must not flash a second time when the new lock fires.
+            trophyOnly = true
+            for effect in active { effect.node.removeFromParent() }
+            active.removeAll()
+            for node in children { node.isHidden = true }
+        }
         recycleBursts(at: time, removeShards: reduceMotion)
+        defer {
+            for effect in active {
+                animate(effect, progress: CGFloat(min(1, max(0, (time - effect.start) / effect.duration))))
+            }
+        }
+        if trophyOnly {
+            renderAssemblyCharge(snapshot.chassisAssembly, focus: assemblyAnchor, ground: heroAt,
+                                 viewport: viewport, reduceMotion: reduceMotion)
+            renderAssemblyCommit(snapshot.chassisAssemblyCommit, anchor: assemblyAnchor, time: time,
+                                 viewport: viewport, reduceMotion: reduceMotion)
+            return
+        }
         let body = CGFloat(snapshot.chassis?.form.scale ?? 1) * buildScale
         let safe = CGRect(x: heroAt.x - 26 * body, y: heroAt.y + heroLift - 11 * body,
                           width: 52 * body, height: 74 * body)
@@ -150,6 +176,7 @@ final class BattleEffects: SKNode {
                        viewport: viewport, hero: safe, warnings: warnings, reduceMotion: reduceMotion,
                        projections: projections)
         renderContacts()
+        renderBreaks(snapshot.visualEvents,at:time,in:viewport,avoiding:safe,warnings:warnings,quiet:reduceMotion)
         renderHammerFissures(hammerTelegraphs, strikeOrigin: hammerStrikeOrigin, at: time, viewport: viewport,
                             reduceMotion: reduceMotion, frost: hammerUsesFrost)
         renderAssemblyCharge(snapshot.chassisAssembly, focus: assemblyAnchor, ground: heroAt,
@@ -159,7 +186,8 @@ final class BattleEffects: SKNode {
         renderPhaseBlink(phaseBlink, heroAt: heroAt, time: time, viewport: viewport,
                          reduceMotion: reduceMotion, canEmit: snapshot.result == nil)
         renderOrbitalTrails(orbitals, around: heroAt, reduceMotion: reduceMotion)
-        renderReactions(snapshot.statusReactions, now: time, viewport: viewport, reduceMotion: reduceMotion)
+        renderReactions(snapshot.statusReactions, now: time, viewport: viewport, reduceMotion: reduceMotion,
+                        avoiding:safe,warnings:warnings)
         renderWebLandings(snapshot, viewport: viewport, reduceMotion: reduceMotion)
         renderWardenBeam(snapshot, muzzle: wardenPulseOrigin, viewport: viewport, reduceMotion: reduceMotion)
         renderHiveCoreSweep(snapshot, viewport: viewport, reduceMotion: reduceMotion)
@@ -177,11 +205,14 @@ final class BattleEffects: SKNode {
         }
         hadProtocolPulse = protocolPulse
         let reveal = snapshot.overdriveTransitionElapsed
-        let charging = reveal.map { $0 < 0.55 } ?? false
-        if charging, !wasCharging, !reduceMotion {
-            addShards(at: heroAt, now: time, tint: Self.magenta, count: 10, spread: 97,
-                      duration: 0.50, salt: 3, reverse: true)
+        if reveal != nil, overdriveArt == nil {
+            let item = OverdriveArt(groundScale:groundScale)
+            addChild(item)
+            overdriveArt = item
         }
+        let intro = reveal.map { max(0,$0-(snapshot.visualTime-time)) }
+        overdriveArt?.apply(intro:intro, active:snapshot.isOverdriven, time:time, hero:heroAt,
+                            sockets:heroSockets, quiet:reduceMotion, coverage:warnings)
         if reveal == nil, snapshot.isDashPoseActive, !wasInDashPose { landedAsSpider = false }
         if let touchdown = snapshot.spiderGait?.touchdownAt, touchdown != lastSpiderTouchdown {
             lastSpiderTouchdown = touchdown
@@ -214,26 +245,11 @@ final class BattleEffects: SKNode {
                 }
             }
         }
-        if snapshot.isOverdriven != wasOverdriven {
-            if snapshot.isOverdriven {
-                ring(at: heroAt, now: time, from: 10, to: reduceMotion ? 62 : 260,
-                     duration: reduceMotion ? 0.25 : 0.60, tint: Self.magenta, width: reduceMotion ? 2 : 4)
-                if !reduceMotion {
-                    ring(at: heroAt, now: time, from: 10, to: 180, duration: 0.45, tint: Self.gold, width: 3)
-                    addShards(at: heroAt, now: time, tint: Self.gold, count: 22, spread: 115,
-                              duration: 0.50, salt: 8)
-                }
-            } else if snapshot.phase == .playing {
-                ring(at: heroAt, now: time, from: 10, to: reduceMotion ? 45 : 90,
-                     duration: reduceMotion ? 0.25 : 0.40, tint: Self.magenta, width: 2)
-                if !reduceMotion {
-                    ventOverdrive(at: CGPoint(x: heroAt.x, y: heroAt.y + 10), now: time)
-                }
-            }
+        if !snapshot.isOverdriven, wasOverdriven, snapshot.phase == .playing, !reduceMotion {
+            ventOverdrive(at: CGPoint(x: heroAt.x, y: heroAt.y + 10), now: time)
         }
         if reveal == nil { wasInDashPose = snapshot.isDashPoseActive }
         wasOverdriven = snapshot.isOverdriven
-        wasCharging = charging
 
         for collision in snapshot.visualEvents where collision.id > lastEvent && collision.time <= time {
             lastEvent = collision.id
@@ -294,6 +310,8 @@ final class BattleEffects: SKNode {
             case .enemyBreak, .bossBreak:
                 guard collision.bossBreak != nil || collision.kind == .bossBreak else { continue }
                 let major = collision.kind == .bossBreak
+                // The live wreck already owns its pressure wave and ignition.
+                if major && bossWreckEventIDs.contains(collision.id) { continue }
                 let showsShards = !reduceMotion && !bossWreckEventIDs.contains(collision.id)
                 let tint = major ? Self.gold : Self.plasma
                 let area = major ? radius * 1.6 : radius * 1.35
@@ -313,9 +331,6 @@ final class BattleEffects: SKNode {
                 }
             }
         }
-        for effect in active {
-            animate(effect, progress: CGFloat(min(1, max(0, (time - effect.start) / effect.duration))))
-        }
     }
 
     private struct ImpactTextureKey: Hashable {
@@ -325,6 +340,33 @@ final class BattleEffects: SKNode {
 
     /// Maximum 12 accents and 24 slivers, reusing the same sprites across
     /// frames. Floor reflections sit below the warning edge at scene depth 5.
+    private func renderBreaks(_ events:[BattleVisualEvent], at time:Double, in viewport:CGRect,
+                              avoiding pilot:CGRect, warnings:GroundWarningCoverage, quiet:Bool) {
+        var count=0
+        if !quiet {
+            for event in events.reversed() where event.kind == .enemyBreak && event.bossBreak == nil {
+                let t = (time-event.time)/0.31
+                guard t>=0, t<1 else { continue }
+                let p=CGPoint(x:event.position.x,y:event.position.y*groundScale+event.altitude)
+                guard viewport.insetBy(dx:-18,dy:-18).contains(p), !pilot.insetBy(dx:-4,dy:-4).contains(p) else { continue }
+                let visibility=warnings.opacity(at:p,radius:14)
+                guard visibility > 0.46 else { continue }
+                if count == enemyBreaks.count {
+                    let burst=DetonationArt()
+                    burst.zPosition=0.27
+                    addChild(burst)
+                    enemyBreaks.append(burst)
+                }
+                enemyBreaks[count].sample(.breakdown,at:p,radius:min(31,11+CGFloat(event.radius)*0.82),floor:groundScale,
+                                          life:CGFloat(t),seed:event.id,angle:event.heading,quiet:false,crowded:count>1,
+                                          exposure:visibility,wave:false)
+                count+=1
+                if count == 5 { break }
+            }
+        }
+        for item in enemyBreaks.dropFirst(count) { item.isHidden=true }
+    }
+
     private func renderContacts() {
         var index = 0
         for stamps in [impacts.lights, impacts.fragments] {
@@ -350,7 +392,13 @@ final class BattleEffects: SKNode {
                 node.size = stamp.size
                 node.zRotation = stamp.angle
                 node.zPosition = stamp.shape == .breakup ? 0.3 : stamp.shape == .splinter ? 25 : 31
-                node.alpha = stamp.alpha
+                // A penetrator has a separate pressure front on the floor.
+                // Reserve its tiny surface glint for the actual contact.
+                switch stamp.shape {
+                case .breakup: node.alpha = stamp.alpha * 0.53
+                case .shell, .rocket: node.alpha = stamp.alpha * 0.56
+                default: node.alpha = stamp.alpha
+                }
                 node.isHidden = false
             }
         }
@@ -403,14 +451,18 @@ final class BattleEffects: SKNode {
             case .saw:
                 facet([(-22, -9), (-11, -16), (39, 23), (23, 19)], tint)
                 facet([(-22, 9), (-11, 16), (39, -23), (23, -19)], tint)
-            case .drone, .breakup:
+            case .breakup:
+                // The actual armour fragments are emitted once in renderBreaks.
+                // A wreck leaves only a low reflection underneath them.
+                return
+            case .drone:
                 let points = (0..<6).map { index -> CGPoint in
                     let angle = CGFloat(index) * .pi / 3
                     return CGPoint(x: cos(angle) * 24, y: sin(angle) * 24)
                 }
                 context.addLines(between: points)
                 context.closePath()
-                context.setLineWidth(key.shape == .drone ? 5 : 3)
+                context.setLineWidth(5)
                 context.setStrokeColor(tint.cgColor)
                 context.strokePath()
             case .splinter: return
@@ -720,78 +772,220 @@ final class BattleEffects: SKNode {
         addShards(at: point, now: time, tint: .white, count: 14, spread: area * 1.2, duration: 0.27, salt: id + 3)
     }
 
-    private func renderReactions(_ pulses: [StatusReactionPulse], now: Double, viewport: CGRect, reduceMotion: Bool) {
-        let visible = viewport.insetBy(dx: -150, dy: -100)
-        if !shownReactionPools.isEmpty { shownReactionPools.formIntersection(pulses.map(\.id)) }
-        for pulse in pulses where pulse.impactTime <= now {
-            let origin = project(pulse.origin)
-            let tint = UIColor.iskraHex(pulse.reaction.colorHex) ?? Self.cyan
-            let time = pulse.impactTime
-            if let poolRadius = pulse.poolRadius, let poolDuration = pulse.poolDuration,
-               visible.contains(origin), shownReactionPools.insert(pulse.id).inserted {
-                let radius = CGFloat(poolRadius)
-                let foundation = CGPath(ellipseIn: CGRect(x: -radius, y: -radius * groundScale,
-                                                         width: 2 * radius, height: 2 * radius * groundScale), transform: nil)
-                add(.contour(foundation, expansion: 0, persistent: true), at: origin, now: time, duration: poolDuration,
-                    tint: tint.withAlphaComponent(0.43), width: 1, layer: 0,
-                    fill: tint.withAlphaComponent(0.15))
-                outline(segmentedRing(radius: radius * 0.83, divisions: 9, opening: 0.64), at: origin, now: time,
-                        duration: poolDuration, tint: tint.withAlphaComponent(0.72), width: 1.6, persistent: true)
-            }
-            guard pulse.id > lastReactionPulse else { continue }
-            lastReactionPulse = pulse.id
-            guard visible.contains(origin) || pulse.targetPoints.contains(where: { visible.contains(project($0)) }) else { continue }
-            let spread = min(150, max(20, CGFloat(pulse.radius)))
-            let duration = min(0.43, pulse.duration)
+    /// One slot per *reaction*, never one per fragment or struck enemy.
+    /// The local pressure flash, travelling contact and colored plates share
+    /// the same timeline on every display refresh. Floor edges stay in front.
+    @MainActor private final class ReactionFlash: SKNode {
+        private let core = DetonationArt()
+        private let aura = SKShapeNode()
+        private let line = SKShapeNode()
+        private let glass = SKShapeNode()
+        private let ridges = SKShapeNode()
 
-            switch pulse.reaction {
-            case .plasma, .superconductor:
-                let chain = pulse.reaction == .superconductor
-                let path = lightning(from: origin, through: pulse.targetPoints, chained: chain, smooth: reduceMotion)
-                outline(path, at: origin, now: time, duration: duration, tint: tint.withAlphaComponent(0.50), width: 5)
-                outline(path, at: origin, now: time, duration: duration, tint: chain ? Self.cyan : tint, width: 1.5)
-                if !reduceMotion {
-                    for target in pulse.targetPoints.prefix(5) {
-                        star(at: project(target), now: time, radius: 5, tint: tint, duration: 0.20)
+        override init() {
+            super.init()
+            name="elemental-contact"
+            addChild(core)
+            for (i,p) in [aura,glass,line,ridges].enumerated() {
+                p.zPosition = 0.006+CGFloat(i)*0.001
+                p.lineJoin = .round
+                p.lineCap = .round
+                p.lineWidth = 0
+                p.blendMode = .add
+                addChild(p)
+            }
+            glass.blendMode = .alpha
+            aura.lineWidth=4.0
+            line.lineWidth=1.04
+        }
+
+        required init?(coder:NSCoder) { nil }
+
+        func paint(_ pulse: StatusReactionPulse, time: Double, floor: CGFloat, near: Bool, quiet: Bool,
+                   crowded: Bool, visibility: CGFloat) {
+            let frame=StatusPulseArt(event:pulse,time:time,floor:floor,quiet:quiet,crowded:crowded)
+            let kind=pulse.reaction
+            isHidden=false
+            let frost = kind == .brittle || kind == .superconductor || kind == .thermo
+            let transfer = kind == .plasma || kind == .superconductor
+            let short = kind == .short
+            let hot = kind == .thermo || kind == .thermite || kind == .plasma
+            let tint = UIColor.iskra(frost ? 0x45D7FF : short ? 0xA488FF : 0xFF8421)
+            let face = UIColor.iskra(frost ? 0xC4FBFF : short ? 0xD6CEFF : 0xFFE589)
+            let amount: CGFloat = (near ? 0.68 : 1) * (crowded ? 0.77 : 1)
+            let r = min(CGFloat(pulse.radius),transfer ? 20 : short ? 36 : 43)
+            let style: RadiantBurst.Style = !hot ? .plasma : kind == .thermo ? .grenade : .mine
+            let exposure = visibility*amount
+            core.sample(style, at: frame.origin, radius: r, floor: floor, life: min(1,frame.phase*1.35),
+                        seed:pulse.id, angle: Double(pulse.id%101)*2.39996323,
+                        quiet:quiet, crowded:crowded, exposure:exposure, wave:false)
+            let large=CGMutablePath(), lit=CGMutablePath()
+            let stripe=CGMutablePath(), fringe=CGMutablePath()
+            for item in frame.flakes {
+                large.move(to:item.root)
+                large.addLine(to:item.left)
+                large.addLine(to:item.tip)
+                large.addLine(to:item.right)
+                large.closeSubpath()
+                lit.move(to:item.root)
+                lit.addLine(to:item.left)
+                lit.addLine(to:item.tip)
+                lit.closeSubpath()
+            }
+            var energy: CGFloat = 0
+            var hasLinks=false
+            for arc in frame.links {
+                let v=arc.trace
+                guard !v.conductor.isEmpty else { continue }
+                energy=max(energy,v.energy)
+                hasLinks=true
+                stripe.addLines(between:v.conductor)
+                fringe.addLines(between:v.conductor)
+                for branch in v.forks { fringe.addLines(between:branch) }
+                if arc.damage, v.contact>0 {
+                    let p=arc.target
+                    let size=(quiet ? 2 : 5.2)*v.contact
+                    let twist=frame.phase*0.49
+                    for i in 0..<4 {
+                        let a=twist + .pi/2*CGFloat(i)
+                        let span=size*(i.isMultiple(of:2) ? 1:1.55)
+                        let dx=cos(a),dy=sin(a)
+                        lit.move(to:CGPoint(x:p.x-dy*size*0.28,y:p.y+dx*size*0.28))
+                        lit.addLine(to:CGPoint(x:p.x+span*dx,y:p.y+span*dy))
+                        lit.addLine(to:CGPoint(x:p.x+dy*size*0.28,y:p.y-dx*size*0.28))
+                        lit.closeSubpath()
                     }
-                }
-            case .thermo:
-                ring(at: origin, now: time, from: reduceMotion ? spread : 8, to: spread, duration: duration, tint: tint, width: 2)
-                if !reduceMotion {
-                    outline(segmentedRing(radius: spread * 0.55, divisions: 4, opening: 0.37), at: origin, now: time,
-                            duration: duration, tint: Self.cyan, width: 1.8, expansion: 0.62)
-                    addShards(at: origin, now: time, tint: Self.cyan, count: 8, spread: spread,
-                              duration: duration, salt: pulse.id)
-                    addShards(at: origin, now: time, tint: tint, count: 6, spread: spread * 0.78,
-                              duration: duration, salt: pulse.id + 4)
-                }
-            case .thermite:
-                star(at: origin, now: time, radius: reduceMotion ? 5 : 10, tint: tint, duration: 0.18)
-                if !reduceMotion {
-                    addShards(at: origin, now: time, tint: tint, count: 9, spread: spread,
-                              duration: duration, salt: pulse.id)
-                }
-            case .brittle:
-                outline(segmentedRing(radius: spread * 0.64, divisions: 6, opening: 0.53), at: origin, now: time,
-                        duration: duration, tint: tint, width: 2, expansion: reduceMotion ? 0 : 0.7)
-                if !reduceMotion {
-                    addShards(at: origin, now: time, tint: tint, count: 10, spread: spread,
-                              duration: duration, salt: pulse.id)
-                    star(at: origin, now: time, radius: 12, tint: Self.cyan, duration: 0.17)
-                }
-            case .short:
-                ring(at: origin, now: time, from: reduceMotion ? spread : 8, to: spread, duration: duration, tint: tint, width: 2.2)
-                if !reduceMotion {
-                    let spokes = (0..<4).map { index -> Vector2 in
-                        let angle = Double(index) * .pi / 2 + Double(pulse.id % 17) * 0.14
-                        return Vector2(x: pulse.origin.x + cos(angle) * Double(spread) * 0.77,
-                                       y: pulse.origin.y + sin(angle) * Double(spread) * 0.77)
-                    }
-                    outline(lightning(from: origin, through: spokes, chained: false, smooth: false), at: origin, now: time,
-                            duration: 0.18, tint: tint, width: 1.7)
                 }
             }
+            if hasLinks {
+                aura.path=fringe
+                aura.strokeColor=tint.withAlphaComponent(energy*0.52*exposure)
+                line.path=stripe
+                line.strokeColor=face.withAlphaComponent(energy*0.96*amount)
+            }
+            aura.isHidden = !hasLinks
+            line.isHidden = !hasLinks
+            glass.path=large
+            glass.fillColor=tint.withAlphaComponent(frame.ash*0.95*exposure)
+            ridges.path=lit
+            ridges.fillColor=face.withAlphaComponent(frame.ash*0.94*amount)
         }
+    }
+
+    /// The exact damage radius survives until the pool actually expires.
+    /// Solidified facets recede inside that outline. All are in floor space.
+    @MainActor private final class Slag: SKNode {
+        private let rim=SKShapeNode()
+        private let cells=SKShapeNode()
+        private let cracks=SKShapeNode()
+        private var size:CGFloat = 0
+        private var ageSample = -1
+        private var lastID:Int?
+        override init() {
+            super.init()
+            name="thermite-bed"
+            rim.lineWidth=0.9
+            rim.strokeColor=UIColor.iskra(0xFFA146).withAlphaComponent(0.78)
+            rim.fillColor=UIColor.iskra(0xC23A06).withAlphaComponent(0.24)
+            cells.lineWidth=0
+            cells.fillColor=UIColor.iskra(0xF7660C)
+            cells.zPosition=0.001
+            cracks.lineWidth=0.8
+            cracks.strokeColor=UIColor.iskra(0xFFDD63)
+            cracks.blendMode = .add
+            cracks.zPosition=0.002
+            addChild(rim)
+            addChild(cells)
+            addChild(cracks)
+        }
+        required init?(coder:NSCoder) { nil }
+        func paint(id:Int, age:Double, at p:CGPoint, radius:CGFloat, floor:CGFloat,
+                   quiet:Bool, visibility:CGFloat) {
+            isHidden=false
+            position=p
+            alpha=visibility
+            if radius != size {
+                size=radius
+                rim.path=CGPath(ellipseIn:CGRect(x:-radius,y:-radius*floor,width:radius*2,height:radius*floor*2),transform:nil)
+                lastID=nil
+            }
+            let t=CGFloat(age)
+            let intensity=0.28+0.72*(1-t*t)
+            cells.alpha=0.67*intensity
+            cracks.alpha=intensity
+            let sample=quiet ? 0 : Int(age*36)
+            guard sample != ageSample || lastID != id else {return}
+            ageSample=sample
+            lastID=id
+            let phase=CGFloat(sample)/36
+            let plates=CGMutablePath()
+            let heat=CGMutablePath()
+            func point(_ angle: CGFloat,_ r: CGFloat) -> CGPoint {
+                CGPoint(x:radius*r*cos(angle),y:radius*r*floor*sin(angle))
+            }
+            for i in 0..<7 {
+                let theta=CGFloat(id%53)+CGFloat(i)*2*CGFloat.pi/7
+                let h=0.68+0.13*sin(4*theta+7*phase)
+                let shift=0.21+0.12*cos(theta*1.43)
+                let a=point(theta,shift+0.33*phase)
+                let b=point(theta+0.15,h*0.79)
+                let c=point(theta+0.38,h+0.07)
+                let d=point(theta+0.71,h*0.67)
+                plates.addLines(between:[a,b,c,d])
+                plates.closeSubpath()
+                heat.move(to:c)
+                heat.addLine(to:d)
+                if i.isMultiple(of:2) { heat.addLine(to:a) }
+            }
+            cells.path=plates
+            cracks.path=heat
+        }
+    }
+
+    private func renderReactions(_ pulses: [StatusReactionPulse], now: Double, viewport: CGRect, reduceMotion: Bool,
+                                 avoiding pilot:CGRect, warnings:GroundWarningCoverage) {
+        let visible = viewport.insetBy(dx:-155,dy:-125)
+        var used=0
+        var pools=0
+        var occupied = [CGPoint]()
+        for pulse in pulses.reversed() where pulse.impactTime<=now {
+            let t=now-pulse.impactTime
+            let origin=project(pulse.origin)
+            if let r=pulse.poolRadius, let duration=pulse.poolDuration, t<duration,
+               visible.contains(origin),pools<12 {
+                if slag.count==pools {
+                    let bed=Slag()
+                    bed.zPosition = -1.32
+                    addChild(bed)
+                    slag.append(bed)
+                }
+                let radius=CGFloat(r)
+                slag[pools].paint(id:pulse.id,age:t/duration,at:origin,radius:radius,floor:groundScale,
+                                  quiet:reduceMotion,visibility:warnings.opacity(at:origin,radius:radius))
+                pools+=1
+            }
+            guard t<StatusPulseArt.lifetime,used<5,
+                  visible.contains(origin) || pulse.targetPoints.contains(where:{ visible.contains(project($0)) })
+            else {continue}
+            // In a chain kill keep only one bloom per nearby group, while
+            // retaining transfers to other machines.
+            let close = occupied.contains { abs($0.x-origin.x)<17 && abs($0.y-origin.y)<14 }
+            if close && pulse.targetPoints.isEmpty { continue }
+            if reactions.count==used {
+                let art=ReactionFlash()
+                art.zPosition=0.54
+                addChild(art)
+                reactions.append(art)
+            }
+            let coverage=warnings.opacity(at:origin,radius:min(43,CGFloat(pulse.radius)))
+            reactions[used].paint(pulse,time:now,floor:groundScale,near:pilot.contains(origin),
+                                  quiet:reduceMotion,crowded:used>1 || close,
+                                  visibility:coverage*(close ? 0.6:1))
+            occupied.append(origin)
+            used+=1
+        }
+        for item in reactions.dropFirst(used) { item.isHidden=true }
+        for item in slag.dropFirst(pools) { item.isHidden=true }
     }
 
     private func project(_ point: Vector2) -> CGPoint {
@@ -933,7 +1127,8 @@ final class BattleEffects: SKNode {
         let isForm = commit.kind == .form
         let compact = commit.compact || reduceMotion
         let socket = anchor ?? origin
-        let focus = anchor ?? (isForm ? CGPoint(x: origin.x, y: origin.y + 30) : origin)
+        var focus = anchor ?? (isForm ? CGPoint(x: origin.x, y: origin.y + 30) : origin)
+        if case .module(.head) = commit.kind { focus.y -= 5.2 }
         let accent = UIColor.iskra(isForm ? 0xC5F8FF : 0x78E5FD)
         renderAssemblyLock(at: focus, age: age, isForm: isForm, tint: accent,
                            visible: !compact && viewport.insetBy(dx: -46, dy: -46).contains(focus))
@@ -973,13 +1168,13 @@ final class BattleEffects: SKNode {
                 }
             }
         } else {
-            assemblyRing(at: socket, from: 6, to: compact ? 38 : 65, duration: compact ? 0.17 : 0.42,
-                         tint: cyan, width: 1.7, time: commit.visualTime)
+            // The coupling discharges at the socket, the shock front expands
+            // on the floor. A second wave at helmet height obscures the rig.
+            assemblyRing(at: origin, from: 12, to: compact ? 34 : 92, duration: compact ? 0.21 : 0.52,
+                         tint: cyan, width: compact ? 0.66 : 0.95, time: commit.visualTime)
             if !compact {
-                assemblyRing(at: origin, from: 14, to: 108, duration: 0.48, tint: .iskra(0xB4F7FF), width: 1.1,
-                             time: commit.visualTime, flourish: true)
-                addShards(at: socket, now: commit.visualTime, tint: accent, count: 9, spread: 41,
-                          duration: 0.46, salt: commit.id, layer: BattleAssemblyLayers.fragments)
+                addShards(at: focus, now: commit.visualTime, tint: accent, count: 6, spread: 27,
+                          duration: 0.29, salt: commit.id, layer: BattleAssemblyLayers.fragments)
             }
         }
     }
@@ -993,15 +1188,17 @@ final class BattleEffects: SKNode {
         let art = assemblyLockArt ?? makeAssemblyLockArt()
         let progress = CGFloat(age / duration)
         let fade = 1 - progress
-        let radius: CGFloat = isForm ? 16 : 9
+        let radius: CGFloat = isForm ? 12 : 7
         art.container.position = point
         art.container.isHidden = false
         art.halo.size = CGSize(width: radius * (1.45 + progress), height: radius * (1.06 + progress * 0.7))
         art.halo.color = tint
         art.halo.alpha = 0.48 * fade * fade
-        art.rays.setScale(radius * (0.65 + 0.58 * progress))
-        art.rays.alpha = fade * 0.94
-        art.core.setScale(radius * (0.30 - 0.16 * progress))
+        art.rays.xScale = radius * (0.46 + 0.69 * progress)
+        art.rays.yScale = radius * (0.12 + 0.18 * fade)
+        art.rays.alpha = fade * 0.78
+        art.core.xScale = radius * (0.25 + 0.18 * fade)
+        art.core.yScale = radius * (0.10 + 0.13 * fade)
         art.core.alpha = fade
     }
 
@@ -1015,7 +1212,7 @@ final class BattleEffects: SKNode {
         let rays = SKShapeNode(path: Self.starPath)
         rays.fillColor = .iskra(0xC9F7FF)
         rays.lineWidth = 0
-        rays.zRotation = .pi / 4
+        rays.zRotation = 0
         rays.zPosition = 1
         rays.blendMode = .add
         container.addChild(rays)
@@ -1079,29 +1276,6 @@ final class BattleEffects: SKNode {
         }
     }
 
-    private func lightning(from origin: CGPoint, through targets: [Vector2], chained: Bool, smooth: Bool) -> CGPath {
-        let path = CGMutablePath()
-        var source = CGPoint.zero
-        for (index, target) in targets.prefix(5).enumerated() {
-            let point = project(target)
-            let end = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
-            let dx = end.x - source.x, dy = end.y - source.y
-            let length = hypot(dx, dy)
-            guard length > 2 else { continue }
-            path.move(to: source)
-            if !smooth {
-                let offset = min(7, length * 0.14) * (index.isMultiple(of: 2) ? 1 : -1)
-                path.addLine(to: CGPoint(x: source.x + dx * 0.34 - dy / length * offset,
-                                         y: source.y + dy * 0.34 + dx / length * offset))
-                path.addLine(to: CGPoint(x: source.x + dx * 0.68 + dy / length * offset,
-                                         y: source.y + dy * 0.68 - dx / length * offset))
-            }
-            path.addLine(to: end)
-            if chained { source = end }
-        }
-        return path
-    }
-
     private func segmentedRing(radius: CGFloat, divisions: Int, opening: CGFloat) -> CGPath {
         let path = CGMutablePath()
         let angle = 2 * CGFloat.pi / CGFloat(divisions)
@@ -1151,8 +1325,17 @@ final class BattleEffects: SKNode {
             let orbit = drone.isOverdriven ? 1 : 0
             for segment in 0..<3 {
                 let path = paths[orbit][segment]
+                if let heading = drone.wingBearing, let tail = drone.engine {
+                    // A fixed wing leaves a short jet along its engine, never
+                    // a false circular path around the pilot.
+                    let back:CGFloat=CGFloat(3-segment)*4.8
+                    let dir = CGPoint(x:cos(heading),y:sin(heading)*groundScale)
+                    path.move(to:CGPoint(x:tail.x-dir.x*back,y:tail.y-dir.y*back))
+                    path.addLine(to:CGPoint(x:tail.x-dir.x*(back-4.8),y:tail.y-dir.y*(back-4.8)))
+                    continue
+                }
                 for sample in 0...5 {
-                    let phase = angle - 0.62 + CGFloat(segment) * 0.19 + CGFloat(sample) * 0.034
+                    let phase = angle + drone.turn * (-0.62 + CGFloat(segment) * 0.19 + CGFloat(sample) * 0.034)
                     let point = CGPoint(x: center.x + cos(phase) * radius,
                                         y: center.y + sin(phase) * radius * groundScale + drone.lift)
                     if sample == 0 { path.move(to: point) } else { path.addLine(to: point) }
@@ -1187,8 +1370,8 @@ final class BattleEffects: SKNode {
             let radius = start + (finish - start) * (1 - remaining * remaining * remaining)
             let halfHeight = radius * groundScale
             node.path = CGPath(ellipseIn: CGRect(x: -radius, y: -halfHeight, width: radius * 2, height: halfHeight * 2), transform: nil)
-            node.alpha = remaining * 0.9
-            node.lineWidth = width * (1 - progress * 0.6)
+            node.alpha = remaining * remaining * 0.67
+            node.lineWidth = width * (1 - progress * 0.48)
         case let .star(radius):
             node.setScale(radius * (0.50 + 0.50 * remaining))
             node.alpha = remaining * 0.98
@@ -1456,5 +1639,194 @@ final class DashAfterimagePresentation: SKNode {
             sprite.isHidden = true
             sprite.texture = nil
         }
+    }
+}
+
+/// A single release anchored to the live intake. Charging follows the
+/// machine. Once it fires, the pressure front stays at the impact point.
+@MainActor
+private final class OverdriveArt: SKNode {
+    private let bloom = SKSpriteNode(texture:SKTexture(imageNamed:"hive-core-soft-glow"))
+    private let arcs = SKShapeNode()
+    private let conductor = SKShapeNode()
+    private let fins = SKShapeNode()
+    private let front = SKShapeNode()
+    private let rim = SKShapeNode()
+    private let ground: CGFloat
+    private var releasedAt: Double?
+    private var anchor = CGPoint.zero
+    private var lastRadius: CGFloat = 0
+
+    init(groundScale:CGFloat) {
+        ground = groundScale
+        super.init()
+        // The entire release is below the warning edge and every 3D shell.
+        zPosition = 0.18
+        bloom.color = .iskra(0x7C84FF)
+        bloom.colorBlendFactor = 1
+        bloom.blendMode = .add
+        addChild(bloom)
+        for node in [arcs,conductor,fins,front,rim] {
+            node.fillColor = .clear
+            node.blendMode = .add
+            addChild(node)
+        }
+        arcs.strokeColor = .iskra(0xAE5CFF)
+        arcs.lineWidth = 3.4
+        conductor.strokeColor = .iskra(0xE2FCFF)
+        conductor.lineWidth = 0.85
+        fins.lineWidth = 0
+        fins.fillColor = .iskra(0x93CDFF)
+        front.strokeColor = .iskra(0xB7F6FF)
+        rim.strokeColor = .iskra(0xC184FF)
+        rim.lineWidth = 1
+        isHidden = true
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func apply(intro:Double?, active:Bool, time:Double, hero:CGPoint, sockets:[String:CGPoint],
+               quiet:Bool, coverage:GroundWarningCoverage) {
+        let age:Double
+        if let intro {
+            age = intro - DrivePulse.warmup
+            if age < 0 {
+                releasedAt = nil
+                anchor = hero
+            } else if releasedAt == nil {
+                releasedAt = time-age
+                anchor = hero
+            }
+        } else if let start = releasedAt, active {
+            age = time - start
+        } else {
+            releasedAt = nil
+            isHidden = true
+            return
+        }
+        guard let pulse = DrivePulse(age:age, quiet:quiet) else {
+            isHidden = true
+            return
+        }
+        isHidden = false
+        let strength = CGFloat(pulse.energy)
+        let radius = CGFloat(pulse.radius)
+        let charging = age < 0
+        let source = sockets["reactor"] ?? CGPoint(x:hero.x,y:hero.y+25)
+        let signal = coverage.opacity(at:anchor,radius:36)
+        let gain = 0.49+signal*0.51
+        let activeWave = CGFloat(pulse.wave)
+        func reach(_ angle:Double, _ distance:Double) -> CGPoint {
+            CGPoint(x:anchor.x+CGFloat(cos(angle)*distance), y:anchor.y+ground*CGFloat(sin(angle)*distance))
+        }
+        func ellipse(_ distance: CGFloat) -> CGPath {
+            CGPath(ellipseIn:CGRect(x:anchor.x-distance,y:anchor.y-ground*distance,
+                                     width:distance*2,height:ground*distance*2),transform:nil)
+        }
+        bloom.position = charging ? source : anchor
+        let span = charging ? 85+strength*60 : 134+radius*activeWave
+        bloom.size = CGSize(width:span,height:span*(charging ? 0.83:ground))
+        bloom.alpha = (quiet ? 0.19 : 0.66)*strength*gain
+        front.isHidden = charging
+        rim.isHidden = charging || quiet
+        if !charging {
+            // The outside contact flashes once, neither expanding after
+            // the damage nor suggesting the hazard persists.
+            if rim.isHidden == false, lastRadius == 0 || lastRadius != radius || activeWave < 0.38 {
+                rim.path = ellipse(radius)
+                lastRadius = radius
+            }
+            rim.alpha = max(0,0.58-activeWave*0.94)*gain
+            front.path = ellipse(CGFloat(pulse.crest))
+            front.lineWidth = quiet ? 1:1.75-0.8*activeWave
+            front.alpha = strength*gain*(quiet ? 0.42:0.76)
+        } else {
+            lastRadius = 0
+        }
+        for item in [conductor,arcs,fins] { item.isHidden = quiet }
+        guard !quiet else { return }
+        let line = CGMutablePath(), fringe = CGMutablePath(), facets = CGMutablePath()
+        let count = charging ? 6:11
+        for i in 0..<count {
+            guard let vane = pulse.stroke(index:i,blades:count) else { continue }
+            let a = vane.angle, n = vane.nose
+            if charging {
+                // All intake filaments terminate at the real rotor. A narrow
+                // luminous front travels down a dim, continuous curved path.
+                let stagger = 0.11*Double((i%5)*3%5)/4
+                let t = min(1,max(0,(pulse.charge-stagger)/(1-stagger)))
+                let extent = vane.tail*(i.isMultiple(of:2) ? 0.97:0.76)
+                let pitch = a - 0.65
+                func feed(_ k: Double, _ offset: Double = 0) -> CGPoint {
+                    let distance = extent*(1-k)
+                    let heading = pitch + k*0.88
+                    return CGPoint(x:source.x+cos(heading)*distance-sin(heading)*offset,
+                                   y:source.y+(sin(heading)*distance+cos(heading)*offset)*ground)
+                }
+                let span = max(0.1,min(1,extent/75))
+                var path: [CGPoint] = []
+                for j in 0...10 {
+                    let u = Double(j)*0.1
+                    let shake = (j == 0 || j == 10) ? 0 : (sin(Double(17*j+i*9)+t*8)*3.1*span)
+                    path.append(feed(u,shake))
+                }
+                let head = min(1,0.12+t*1.14)
+                let tail = max(0,head-0.18-0.32*t)
+                func onCurve(_ v:Double) -> CGPoint {
+                    let b = min(9,Int(v*10))
+                    let u = v*10-Double(b)
+                    let p = path[b], q = path[b+1]
+                    return CGPoint(x:p.x+(q.x-p.x)*u,y:p.y+(q.y-p.y)*u)
+                }
+                fringe.addLines(between:path)
+                line.move(to:onCurve(tail))
+                for j in 1...9 where Double(j)*0.1 > tail && Double(j)*0.1 < head {
+                    line.addLine(to:path[j])
+                }
+                line.addLine(to:onCurve(head))
+                let flare = 2.45*span*vane.opacity
+                let peak = max(0,head-0.093)
+                facets.addLines(between:[feed(tail),feed(peak,flare),onCurve(head),feed(peak,-flare)])
+                facets.closeSubpath()
+                continue
+            }
+            let start = reach(a-0.082,vane.tail)
+            let tip = reach(a,n)
+            let mid = reach(a-0.064, (vane.tail+n)*0.51)
+            let wire = DischargeArt(start:start, end:tip, seed:i+36, progress:activeWave,
+                                    strength:0.63,quiet:false,crowded:true)
+            if wire.conductor.count > 1 {
+                line.addLines(between:wire.conductor)
+                fringe.addLines(between:wire.conductor)
+                for twig in wire.forks { fringe.addLines(between:twig) }
+            }
+            let w = CGFloat(vane.opacity) * 2.55
+            let tangent = CGPoint(x:-CGFloat(sin(a))*w, y:CGFloat(cos(a))*w*ground)
+            facets.addLines(between:[start,CGPoint(x:mid.x+tangent.x,y:mid.y+tangent.y),
+                                     tip,CGPoint(x:mid.x-tangent.x,y:mid.y-tangent.y)])
+            facets.closeSubpath()
+        }
+        if charging, strength > 0.28 {
+            // Fork only between real attachments. The mesh itself masks
+            // the section which passes through the body.
+            let ports = ["bearing_shL","bearing_shR","waist"]
+            for (i,key) in ports.enumerated() {
+                guard let end = sockets[key] else { continue }
+                let wire = DischargeArt(start:source,end:end,seed:i+102,progress:strength*0.94,
+                                        strength:1,quiet:false,crowded:true)
+                if wire.conductor.count > 1 {
+                    line.addLines(between:wire.conductor)
+                    fringe.addLines(between:wire.conductor)
+                }
+            }
+        }
+        let hot = charging ? sin(CGFloat(pulse.charge)*CGFloat.pi*0.83) : strength*(1-0.7*activeWave)
+        arcs.path = fringe
+        arcs.lineWidth = charging ? 1.44 : 3.4
+        arcs.alpha = (charging ? 0.55:0.48)*gain*hot
+        conductor.path = line
+        conductor.alpha = hot*gain
+        fins.path = facets
+        fins.alpha = (charging ? 0.68:0.54)*hot*gain
     }
 }

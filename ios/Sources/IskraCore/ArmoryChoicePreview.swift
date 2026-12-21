@@ -2,6 +2,12 @@
 /// branch, consume a level or change a mount on the live robot.
 public struct ArmoryChoicePreview: Equatable, Sendable {
     public let choice: ArmoryChoice
+
+    public var usesPatrolBonus: Bool {
+        guard case .rankUp = choice.kind, let prior = previousWeapon else { return false }
+        return prior.level + 2 == choice.level
+    }
+
     public let previousWeapon: EquippedWeapon?
     public let weapon: EquippedWeapon?
     public let previousModule: ChassisModule?

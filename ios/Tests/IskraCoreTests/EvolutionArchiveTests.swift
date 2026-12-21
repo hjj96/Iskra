@@ -65,7 +65,23 @@ final class EvolutionArchiveTests: XCTestCase {
             let invite = SharedSortie(seed:UInt64.max,robot:agent,goal:.family(.trapper))
             XCTAssertEqual(SharedSortie(url:invite.url),invite)
         }
-        for link in ["iskra://sortie/v1/d/-1","iskra://sortie/v2/d/10","iskra://sortie/v1/d/5?b=1",
+        let current = SharedSortie(seed: 55, robot: .iskra)
+        for link in [current, SharedSortie.daily()] {
+            XCTAssertTrue(link.url.absoluteString.contains("/v2/"))
+            XCTAssertEqual(link.setup.configuration.patrols, true)
+            let v1 = link.url.absoluteString.replacingOccurrences(of: "/v2/", with: "/v1/")
+            let old = try XCTUnwrap(SharedSortie(url: XCTUnwrap(URL(string: v1))))
+            XCTAssertEqual(old.url.absoluteString, v1)
+            XCTAssertNil(old.setup.configuration.patrols)
+            XCTAssertEqual(old.seed, link.seed)
+            XCTAssertEqual(old.goal, link.goal)
+            XCTAssertNotEqual(old, link)
+            if link.day == nil {
+                XCTAssertEqual(SharedSortie(seed: old.seed, robot: old.robot, goal: old.goal,
+                                             configuration: old.setup.configuration), old)
+            }
+        }
+        for link in ["iskra://sortie/v1/d/-1","iskra://sortie/v3/d/10","iskra://sortie/v1/d/5?b=1",
                      "iskra://sortie/v1/s/iskra/10/hack","iskra://user@sortie/v1/d/10",
                      "iskra://sortie/v1/d/01", "iskra://sortie/v1/s/iskra/-50"] {
             XCTAssertNil(SharedSortie(url:try XCTUnwrap(URL(string:link))),link)

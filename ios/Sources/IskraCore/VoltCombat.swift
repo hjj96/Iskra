@@ -35,11 +35,11 @@ extension Battle {
         let range = stats.number("range")
         var candidates = targets(from: position, within: range)
         spreadPairedFire(mount, among: &candidates)
-        guard let index = candidates.first else { return }
+        guard readyDirectFire(mount,state:&state,candidates:&candidates), let index = candidates.first else { return }
         let target = units[index].position
         let forward = armoryAim(at: target)
         let origin = muzzle(for: mount, direction: forward)
-        let axis = (target - origin).normalized(or: forward)
+        let axis = directConvergence(mount,sight:(target-origin).normalized(or:forward))
         state.swivel.track(axis)
         let heading = axis.direction
         let form = VoltPattern(mount: mount, stats: stats, area: armoryArea)

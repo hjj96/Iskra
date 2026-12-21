@@ -190,6 +190,10 @@ public struct TelegraphState: Identifiable, Equatable, Sendable {
     public let progress: Double
     public let isActive: Bool
     public let kind: BattleTelegraphKind
+    /// Retained through the strike so its field can finish even if the
+    /// emitter dies on the next step. It never changes the collision shape.
+    public var vanguard: VanguardKind? = nil
+    public var isEliteBurst: Bool = false
     /// Gameplay seconds remaining for an active field with a visible lifetime.
     public var activeTimeRemaining: Double? = nil
 }
@@ -231,6 +235,8 @@ public struct EnemyState: Identifiable, Equatable, Sendable {
     public var arachnaGait: ArachnaGaitPose? = nil
     public var chargerPose: EnemyChargerPose? = nil
     public var workshopBoss: WorkshopBossPresentation? = nil
+    public var vanguard: VanguardPose? = nil
+    public var magneticCapture: MagneticCapture? = nil
 }
 
 public enum WorkshopBossRole: String, Equatable, Sendable {
@@ -242,6 +248,12 @@ public enum WorkshopTwinWeapon: Equatable, Sendable {
 
     // Both the battle plan and the articulated model use this same local fitting.
     public var muzzleAcross: Double { self == .flame ? 26 : -23 }
+    public var activeDuration: Double { self == .flame ? 0.72 : 0.50 }
+
+    public func heatedFraction(range: Double, progress: Double) -> Double {
+        guard self == .flame else { return 1 }
+        return max(0,min(1,progress * activeDuration / FlameCurrent.flightTime(over:range)))
+    }
     public var muzzleForward: Double { self == .flame ? 34 : 46 }
     public var muzzleHeight: Double { self == .flame ? 30 : 31 }
     public var telegraphKind: BattleTelegraphKind { self == .flame ? .twinFlame : .twinCryo }
@@ -253,6 +265,7 @@ public struct WorkshopBossPartPresentation: Identifiable, Equatable, Sendable {
     public let height: Double
     public let heading: Double
     public var id: Int { side }
+    public var drive = BreakerDrive()
 }
 
 public struct WorkshopBossPresentation: Equatable, Sendable {
@@ -260,6 +273,7 @@ public struct WorkshopBossPresentation: Equatable, Sendable {
     public let stage: BossPoseStage?
     public let progress: Double
     public let parts: [WorkshopBossPartPresentation]
+    public var residualHeat: Double = 0
 }
 
 public struct ProjectileState: Identifiable, Equatable, Sendable {
@@ -362,6 +376,7 @@ public struct BattleHUD: Equatable, Sendable {
     public let bossPhase: Int
     public let bossTransition: BossTransitionState?
     public var playerChilled = false
+    public var patrolBonusReady = false
 }
 
 public struct BattleResult: Equatable, Sendable {
@@ -840,6 +855,8 @@ public struct BattleConfiguration: Codable, Sendable {
     // Absent in checkpoints written before the spider reward was introduced.
     private let spiderSalvageEnabled: Bool?
     var offersSpiderSalvage: Bool { spiderSalvageEnabled == true }
+    // Absent in older journals and fixed friend trials. Do not silently change a replay.
+    let patrols: Bool?
     private(set) var friendChallengeRules: Int?
 
     public static var friendChallenge: Self {
@@ -853,7 +870,7 @@ public struct BattleConfiguration: Codable, Sendable {
                 restBetweenBosses: Double = 12, quickSortie: Bool = false,
                 offersHammerSalvage: Bool = false, offersSnakeSalvage: Bool = false,
                 offersSpiderSalvage: Bool = false, hybridTechniques: Bool? = nil,
-                earnedFirstUpgrade: Bool = false, evolutionRules: Bool = false) {
+                earnedFirstUpgrade: Bool = false, evolutionRules: Bool = false, patrols: Bool = false) {
         self.bossTimeScale = Self.finiteScale(bossTimeScale)
         self.bossHealthScale = Self.finiteScale(bossHealthScale)
         self.waveIntervalScale = Self.finiteScale(waveIntervalScale)
@@ -865,6 +882,7 @@ public struct BattleConfiguration: Codable, Sendable {
         self.earnedFirstUpgrade = earnedFirstUpgrade ? true : nil
         self.uses074Rules = true
         self.evolutionRules = evolutionRules ? true : nil
+        self.patrols = patrols ? true : nil
         self.spiderSalvageEnabled = offersSpiderSalvage ? true : nil
     }
 
@@ -963,6 +981,7 @@ struct Unit {
     var isFieldCache = false
     var fieldElite: CampaignEliteRuntime?
     var variant: EnemyVariantRuntime?
+    var vanguard: VanguardDrive?
     var serpentJoint: SerpentJoint?
     var serpentHitAfter: [SerpentDamageSource: Double] = [:]
 
@@ -1377,7 +1396,7 @@ public final class Battle {
     private static let dashDuration = 0.22
     private static let dashSettleDuration = 0.04
     private static let dashCooldown = 2.6
-    private static let overdriveCommitAt = 0.55
+    private static let overdriveCommitAt = DrivePulse.warmup
     private static let overdriveIntroDuration = 0.85
     private static let visualEventLife = 0.30
     private static let editionEventLife = 3.2
@@ -1402,6 +1421,7 @@ public final class Battle {
     var armory = ArmoryRuntime()
     var reactionCombat = StatusReactionRuntime()
     private var prototypeOverdriveCombat = PrototypeOverdriveCombat()
+    var combatViewport: PrototypeOverdriveViewport? { prototypeOverdriveCombat.viewport }
     var chassisCombat = ChassisRuntime()
     var evolutionCombat = EvolutionCombat()
     private let evolutionRouteSeed: UInt64?
@@ -1479,6 +1499,7 @@ public final class Battle {
     var position = BattlePoint.zero
     var facing = BattlePoint(x: 0, y: -1)
     private var orientationMotion = PlayerOrientationMotion()
+    private var trackedThreat: Int?
     var playerOrientationForMounts: Double { orientationMotion.pose.torsoHeading }
     var lowerChassisHeading: Double { orientationMotion.pose.legsHeading }
     var health: Double
@@ -1486,6 +1507,14 @@ public final class Battle {
     private var phase = BattlePhase.playing
     private var result: BattleResult?
     var units = [Unit]()
+    var walkerFlow = WalkerFlow()
+    var vanguardPattern: VanguardPattern?
+    // One banked rank per boss interval. The player chooses which mount
+    // receives it. Reroll, banish and chassis choices never spend it.
+    private var patrolBonusReady = false
+    private var lastPatrolReward = -1
+    private let usesWalkerFlow: Bool
+    let usesMountTracking: Bool
     private var shots = [Shot]()
     /// Rewire ongoing effects as one permutation, keeping each projectile's
     /// sampled position, damage and age. Returning discs find their new wrist,
@@ -1566,6 +1595,7 @@ public final class Battle {
     private var nextSupply = 28.0
     private var nextBossAt = 0.0
     var nextBossAttack = 0.0
+    private var duelVolley = 0
     private var defeatedBossIDs = [BossID]()
     private var bossesDefeated: Int { defeatedBossIDs.count }
     private var kills = 0
@@ -1600,6 +1630,7 @@ public final class Battle {
                 armoryEnabled: Bool = false, startingLoadout: RobotLoadout? = nil, sandbox: Bool = false,
                 permanentUpgrades: PermanentBonuses = .init(), startingChassis: ChassisBuild? = nil,
                 chassisAchievements: Set<String> = [], startingPracticeScenario: WorkshopPracticeScenario? = nil,
+                startingDuelArmor: WorkshopDuelArmor = .standard,
                 startingOperation: OperationID? = nil, startingBuildGoal: BuildGoal? = nil,
                 startingCampaignProtocol: CampaignProtocol? = nil, unlockedCampaignProtocols: Set<CampaignProtocol> = [],
                 startingAbilityTrial: WorkshopAbilityTrial? = nil, startingSupplementalArena: SupplementalSectorID? = nil,
@@ -1639,6 +1670,13 @@ public final class Battle {
                                                             supplementalExpedition: expedition != nil)
         self.robot = trialBuild?.robot ?? modulePractice?.robot ?? (operation == nil && robot.data.isImplemented ? robot : .iskra)
         self.tuning = configuration
+        let patrols = isCampaign && configuration.patrols == true && configuration.friendChallengeRules == nil
+        self.vanguardPattern = patrols ? VanguardPattern(seed: seed) : nil
+        self.usesWalkerFlow = patrols || practice == .encirclement || practice == .patrol
+        // Recorded player challenges and in-flight campaigns keep their
+        // original hit times. The new practice encounters use live aiming.
+        self.usesMountTracking = (configuration.patrols == true && configuration.friendChallengeRules == nil
+            && friendRules == nil) || practice == .encirclement || practice == .patrol
         self.isQuickSortie = configuration.quickSortieEnabled && isCampaign && selectedMap == .rust
         self.evolutionRouteSeed = self.isQuickSortie && configuration.evolutionRules == true ? seed : nil
         let practiceSeed = friendRules == nil ? modulePractice?.scenario.seed ?? seed : WorkshopFriendChallenge.scenario.seed
@@ -1692,7 +1730,8 @@ public final class Battle {
                 }
                 if radar.parameters(for: .radarPulse) != nil { awaitChassis(.radarPulse, after: 2) }
             }
-            workshopTrial = WorkshopTrialDirector(scenario: practice, seed: practiceSeed, friendChallengeRules: friendRules)
+            workshopTrial = WorkshopTrialDirector(scenario: practice, seed: practiceSeed,
+                                                  friendChallengeRules: friendRules, duelArmor: startingDuelArmor)
             deployWorkshopWaves()
         }
     }
@@ -1735,7 +1774,7 @@ public final class Battle {
             bossesDefeated: bossesDefeated, boss: boss?.boss, bossHealth: boss?.healthFraction ?? 0,
             bossVulnerable: vulnerable, bossCue: boss == nil ? nil : currentBossCue(coreShieldCount: shieldLinks.count),
             bossPhase: lifecycle?.phase ?? workshopPhase ?? 1, bossTransition: lifecycle?.transition(at: time),
-            playerChilled: boss?.boss == .twins && time < coldUntil
+            playerChilled: boss?.boss == .twins && time < coldUntil, patrolBonusReady: patrolBonusReady
         )
         let caches = units.compactMap { unit -> CampaignCacheState? in
             guard unit.isFieldCache, unit.health > 0 else { return nil }
@@ -1748,6 +1787,7 @@ public final class Battle {
         default: nil
         }
         let raidLaneActors = raidPose == nil ? [] : Set(orbitRaid?.lanes.flatMap(\.actors) ?? [])
+        let carrying = magneticCaptures(shots: shots)
         let living = units.filter { !$0.isFieldCache }.map { enemy in
             let linkedHealth = enemy.workshopPartnerOf == boss?.id ? boss?.health : nil
             return EnemyState(id: enemy.id, kind: enemy.kind, boss: enemy.boss, position: enemy.position.vector,
@@ -1761,7 +1801,8 @@ public final class Battle {
                            $0.presentation(at: time, headAssembly: bossAssemblyProgress(actorID: $0.parent))
                        }, variant: enemy.variant?.snapshot(at: time), activeStatuses: enemy.combatStatuses(at: time),
                        arachnaGait: arachnaGait(for: enemy), chargerPose: enemy.charge?.pose(at: time),
-                       workshopBoss: workshopBossPresentation(for: enemy))
+                       workshopBoss: workshopBossPresentation(for: enemy), vanguard: enemy.vanguard?.pose,
+                       magneticCapture: carrying[enemy.id])
         }
         let skyguardTargetLock = armory.skyguardTargetLock.flatMap { lock in
             lock.expiresAt > time && living.contains { $0.id == lock.targetID && $0.health > 0 } ? lock : nil
@@ -1909,12 +1950,14 @@ public final class Battle {
                 WorkshopBossPartPresentation(side: part == 0 ? -1 : 1,
                                              position: pattern.position(of: part, at: attack.time).vector,
                                              height: pattern.height(of: part, at: attack.time),
-                                             heading: pattern.heading(of: part, at: attack.time))
+                                             heading: pattern.heading(of: part, at: attack.time),
+                                             drive: pattern.breakerDrive(of:part, at:attack.time))
             }
         } else {
             parts = []
         }
-        return WorkshopBossPresentation(role: role, stage: body.stage, progress: body.progress, parts: parts)
+        return WorkshopBossPresentation(role:role, stage:body.stage, progress:body.progress, parts:parts,
+                                        residualHeat:pattern.residualHeat(of:index, at:attack.time))
     }
 
     private func hiveCorePose(for core: Unit, laserOn: Bool) -> HiveCorePoseState {
@@ -2564,7 +2607,8 @@ public final class Battle {
         let single = loadout.singleMount(of: weapon) != nil
         return loadout.weapons.compactMap { mount -> ArmoryChoice? in
             guard mount.weapon == weapon, mount.evolution == nil, mount.level < limit else { return nil }
-            return ArmoryChoice(kind: .rankUp(weapon), level: mount.level + 1,
+            let levels = patrolBonusReady && mount.level <= limit - 2 ? 2 : 1
+            return ArmoryChoice(kind: .rankUp(weapon), level: mount.level + levels,
                                  addressedSlot: single ? nil : mount.slot)
         }.sorted { $0.level > $1.level }
     }
@@ -2596,7 +2640,14 @@ public final class Battle {
             guard pendingLevels > 0, armoryProgression.permits(weapon), loadout.equip(weapon, in: slot) else { return }
             pendingLevels -= 1
         case .rankUp(let weapon):
-            guard pendingLevels > 0, loadout.rankUp(weapon, at: choice.slot, progression: armoryProgression) else { return }
+            guard pendingLevels > 0, let original = loadout.resolved(weapon, at: choice.slot) else { return }
+            let ranks = choice.level - original.level
+            guard ranks == 1 || (ranks == 2 && patrolBonusReady) else { return }
+            // Work on the local copy. No partially credited duplicate mount.
+            for _ in 0..<ranks {
+                guard loadout.rankUp(weapon, at: original.slot, progression: armoryProgression) else { return }
+            }
+            if ranks == 2 { patrolBonusReady = false }
             pendingLevels -= 1
         case .module(let module):
             guard pendingLevels > 0, var build = chassisBuild else { return }
@@ -2604,7 +2655,9 @@ public final class Battle {
                 let branches = build.availableBranches(for: module, achievements: chassisAchievements)
                 guard !branches.isEmpty else { return }
                 chassisBranchOffer = (module, armoryChoices)
-                armoryChoices = branches.map { ArmoryChoice(kind: .branch(module, $0.id), level: ChassisBuild.branchRank) }
+                armoryChoices = guidedBranches(branches.map {
+                    ArmoryChoice(kind: .branch(module, $0.id), level: ChassisBuild.branchRank)
+                }, part: module)
                 return
             }
             let before = build
@@ -2905,6 +2958,12 @@ public final class Battle {
             digest.add(bonusBranchBoss ?? 0)
             evolutionCombat.addCheckpointState(to: &digest)
         }
+        if let pattern = vanguardPattern {
+            digest.add("field-patrol-1")
+            digest.add(pattern.index)
+            digest.add(patrolBonusReady ? 1 : 0)
+            digest.add(lastPatrolReward)
+        }
         digest.add(buildGoalDirector.goal?.id ?? "")
         digest.add(armoryChoices.count)
         for choice in armoryChoices { digest.add(choice.id) }
@@ -3173,6 +3232,8 @@ public final class Battle {
 
     private func advancePlayerOrientation(_ dt: Double, movement: BattlePoint) {
         var target: Double?
+        var nextThreat: Int?
+        let guided = usesMountTracking && !replaysPreviousArmory
         var nearest = Double.infinity
         for unit in units where unit.health > 0 && !unit.isFieldCache {
             let inBossIntermission = unit.boss != nil && unit.phaseUntil > time
@@ -3185,31 +3246,74 @@ public final class Battle {
             else if operationDirector != nil, unit.id == orbitRaid?.leader { priority = 0.05 }
             else if unit.isBossActor || unit.fieldElite?.isLieutenant == true || unit.kind == .coreNode { priority = 0.3 }
             else { priority = unit.kind == .nest ? 0.55 : 1 }
-            let score = distance * priority
+            // Nearly equidistant walkers often alternate by less than a
+            // pixel. A small hysteresis keeps the bearings stable without
+            // making a distant/defeated unit win over a real new threat.
+            let score = distance * priority * (guided && unit.id == trackedThreat ? 0.79 : 1)
             if score < nearest {
                 nearest = score
+                nextThreat = unit.id
                 target = offset.direction
             }
         }
-        orientationMotion.advance(seconds: dt, time: time, movement: movement, target: target,
-                                  weaponLock: playerOrientationWeaponLock)
+        trackedThreat = nextThreat
+        let lock = playerOrientationWeaponLock
+        orientationMotion.advance(seconds: dt, time: time, movement: movement,
+                                  target: guided ? lock ?? target : target, weaponLock: lock, articulated:guided)
     }
 
     private var playerOrientationWeaponLock: Double? {
         guard let loadout = armoryLoadout else { return nil }
+        // Keep the torso behind a live pair of nozzles, even when the
+        // nearest enemy changes sides or the pilot backpedals.
+        if usesMountTracking, !replaysPreviousArmory {
+            var pending: (until: Double, aim: Double)?
+            for mount in loadout.weapons where mount.weapon == .blaster || mount.weapon == .beltgun || mount.weapon == .volt || mount.weapon == .saw {
+                guard let state=armory.weapons[mount.slot],state.evolution==mount.evolution,
+                      let expiry=state.primedUntil,expiry<(pending?.until ?? .infinity) else { continue }
+                pending=(expiry,state.aim.direction)
+            }
+            // An active jet has first refusal, but it cannot indefinitely
+            // starve an opposite barrel when its own target has escaped.
+            if let pending,pending.until<=time {return pending.aim}
+            for mount in loadout.weapons where mount.weapon == .flamer && mount.evolution == nil {
+                if let state = armory.weapons[mount.slot], state.evolution == nil,
+                   state.active > 0 || state.primedUntil != nil { return state.aim.direction }
+            }
+            for mount in loadout.weapons where mount.weapon == .cryo {
+                if let state = armory.weapons[mount.slot], state.evolution == mount.evolution,
+                   state.active > 0 || state.primedUntil != nil { return state.aim.direction }
+            }
+            if let pending {return pending.aim}
+        }
         for mount in loadout.weapons {
             guard let state = armory.weapons[mount.slot], state.evolution == mount.evolution else { continue }
             switch mount.weapon {
             case .beltgun, .cannon:
                 if state.shots > 0 { return state.aim.direction }
+            case .rail where usesMountTracking && !replaysPreviousArmory && state.shots > 0:
+                return state.aim.direction
+            case .saw where usesMountTracking && !replaysPreviousArmory && state.shots > 0:
+                return state.aim.direction
             case .shock where mount.evolution == .faultline && state.shots > 0:
                 return state.aim.direction
-            case .magnet where mount.evolution == .magRail && !state.held.isEmpty:
+            case .magnet where !state.held.isEmpty && (mount.evolution == .magRail ||
+                (mount.evolution == nil && usesMountTracking && !replaysPreviousArmory)):
                 if units.contains(where: { $0.health > 0 && state.held.contains($0.id) }) {
                     return state.aim.direction
                 }
             default:
                 break
+            }
+        }
+        if usesMountTracking && !replaysPreviousArmory {
+            // Keep the gunner braced through the last round. This uses the
+            // same clock as the piston, including time dilation and pauses.
+            for signal in armory.mountSignals.reversed() where signal.weapon == .cannon || signal.weapon == .beltgun || signal.weapon == .blaster || signal.weapon == .volt || signal.weapon == .rail {
+                guard case .recoil = signal.action, signal.progress(at: visualTime) < 0.88,
+                      let mount = loadout[signal.slot], mount.weapon == signal.weapon,
+                      mount.evolution == signal.evolution else { continue }
+                return signal.heading
             }
         }
         return nil
@@ -3392,7 +3496,9 @@ public final class Battle {
                 guard !options.isEmpty else { return false }
                 chassisBranchOffer = (part, [])
                 bonusBranchBoss = boss
-                armoryChoices = options.map { ArmoryChoice(kind: .branch(part, $0.id), level: ChassisBuild.branchRank) }
+                armoryChoices = guidedBranches(options.map {
+                    ArmoryChoice(kind: .branch(part, $0.id), level: ChassisBuild.branchRank)
+                }, part: part)
                 phase = .choosingUpgrade
                 return true
             }
@@ -3467,6 +3573,21 @@ public final class Battle {
         buildGoalDirector = roll.director
     }
 
+    // A first run has no explicit build target. Let the player see the
+    // branch in the blueprint before the alternates, without hiding any.
+    private var openingGuide: EvolutionGuide? {
+        guard isQuickSortie, vanguardPattern != nil, buildGoalDirector.goal == nil else { return nil }
+        return currentEvolutionGuide
+    }
+
+    private func guidedBranches(_ branches: [ArmoryChoice], part: ChassisPart) -> [ArmoryChoice] {
+        guard let id = openingGuide?.branch(for: part),
+              let i = branches.firstIndex(where: { $0.chassisBranch == id }), i > 0 else { return branches }
+        var result = branches
+        result.insert(result.remove(at: i), at: 0)
+        return result
+    }
+
     private func makeArmoryRoll(for loadout: RobotLoadout) -> ArmoryRoll {
         var random = self.random
         var buildGoalDirector = self.buildGoalDirector
@@ -3497,6 +3618,22 @@ public final class Battle {
         let available = (ranks + newWeapons + modules).filter { !banishedChoices.contains($0.banishKey) }
         let goal = buildGoalDirector.goal.flatMap { buildGoalProgress(for: $0) }
         if isQuickSortie && level - pendingLevels + 1 == 2 {
+            // New short runs open on three actual parts of the robot.
+            // One helps with the selected recipe. A reroll should open
+            // another path if an unseen part is still available.
+            if vanguardPattern != nil, let chassisBuild {
+                let fresh = available.filter { $0.chassisPart != nil }
+                if fresh.count >= 3 {
+                    let guide = currentEvolutionGuide
+                    let recommended = fresh.filter { choice in
+                        if let goal { return goal.matches(choice) }
+                        return guide?.recommends(choice, in: chassisBuild) == true
+                    }
+                    let choices = SortieOpening.draw(parts:fresh, recommended:recommended,
+                                                     previous:armoryChoices, random:&random)
+                    return ArmoryRoll(choices:choices, random:random, director:buildGoalDirector)
+                }
+            }
             let firstModules = available.filter { offer in
                 if case .module(let part) = offer.kind { return [.legs, .arms, .head].contains(part) }
                 return false
@@ -3514,6 +3651,8 @@ public final class Battle {
         let boostTarget: Bool
         if let goal, case .weapon = goal.goal { boostTarget = goal.rank > 0 }
         else { boostTarget = false }
+        let guide = openingGuide
+        let lead = guide == nil ? nil : ranks.max { $0.level < $1.level }
         let pool = available.map { choice in
             let weight: Int
             switch choice.kind {
@@ -3522,7 +3661,16 @@ public final class Battle {
             default: weight = 9
             }
             let priority = (boostTarget || nextPart != nil) && choice == target
-            return LevelChoices.Candidate(choice: choice, weight: priority ? weight * 2 : weight)
+            let factor: Int
+            if priority { factor = 2 }
+            else if choice == lead, choice.level >= 4 {
+                // Bias one rank slot in favour of a tool the pilot has
+                // already invested in. A reroll can still offer another.
+                factor = patrolBonusReady ? 6 : (choice.level >= 8 ? 4 : 2)
+            } else if let guide, let chassisBuild, choice.chassisPart != nil,
+                      guide.recommends(choice, in: chassisBuild) { factor = 2 }
+            else { factor = 1 }
+            return LevelChoices.Candidate(choice: choice, weight: weight * factor)
         }
         let fallback = progression == .expedition
             ? SupplementalExpeditionFiller.allCases.map { ArmoryChoice(kind: .expeditionFiller($0), level: 0) }
@@ -3533,7 +3681,24 @@ public final class Battle {
                                       random: { random.next() })
         buildGoalDirector.finishOffer(hasTarget: target != nil, includedTarget: offers.contains { matching.contains($0) },
                                       isNewLevel: isNewLevel)
-        let choices = offers.isEmpty ? [ArmoryChoice(kind: .upgrade(.repair), level: 0)] : offers
+        var choices = offers.isEmpty ? [ArmoryChoice(kind: .upgrade(.repair), level: 0)] : offers
+        if patrolBonusReady, !buildGoalDirector.isGuaranteed {
+            // Surface a real, already-rolled bonus. Keep all other cards,
+            // the copy picker and the RNG stream exactly as rolled.
+            if let i = choices.firstIndex(where: { choice in
+                guard case .rankUp(let weapon) = choice.kind,
+                      let current = loadout.resolved(weapon, at: choice.slot) else { return false }
+                return current.level + 2 == choice.level
+            }), i > 0 {
+                let bonus = choices.remove(at: i)
+                choices.insert(bonus, at: 0)
+            }
+        } else if let guide, let chassisBuild, (level - pendingLevels).isMultiple(of: 2),
+                  let i = choices.firstIndex(where: {
+                      $0.chassisPart != nil && guide.recommends($0, in: chassisBuild)
+                  }), i > 0 {
+            choices.insert(choices.remove(at: i), at: 0)
+        }
         return ArmoryRoll(choices: choices, random: random, director: buildGoalDirector)
     }
 
@@ -3710,6 +3875,15 @@ extension Battle {
                                       bossActive: bossOnField, allowEliteAffixes: fieldRewards.hasAnnouncedFirstAffixedElite,
                                       actorCeiling: CampaignEncounterDirector.campaignCeiling, hurtPlayer: { self.hurt($0) })
         }
+        if vanguardPattern != nil, time >= supplyFreezeUntil, time >= (vanguardPattern?.arrival ?? .infinity) {
+            var nextBoss = Double.infinity
+            if bossesDefeated < scheduledBosses.count {
+                let due = isQuickSortie ? BattleConfiguration.quickSortieArrivals[bossesDefeated]
+                    : map.bossDefinition(scheduledBosses[bossesDefeated]).appearsAt
+                nextBoss = max(nextBossAt, due * tuning.bossTimeScale)
+            }
+            advanceVanguardDirector(bossPresent: bossOnField, bossDueIn: nextBoss - time)
+        }
         if usesAuthoredLateWaves {
             let alive = units.lazy.filter { !$0.isFieldCache && $0.health > 0 }.count + chassisAllyVisuals.count
             let lateElapsed = time - 180
@@ -3729,9 +3903,15 @@ extension Battle {
             let capacity = min(72, 22 + Int(time / 14))
             let available = max(0, capacity - units.lazy.filter { !$0.isFieldCache }.count)
             for index in 0 ..< min(groupSize, available) {
-                let offset = BattlePoint(angle: aim + .pi / 2) * (Double(index) * 22 - Double(groupSize - 1) * 11)
+                let pitch = vanguardPattern != nil ? (time < 32 ? 50.0 : 35.0) : 22
+                let offset = BattlePoint(angle: aim + .pi / 2) * ((Double(index) - Double(groupSize - 1) / 2) * pitch)
                 let kind = nextEnemy()
                 deployEnemy(kind, at: center + offset)
+            }
+            if let opening = vanguardPattern, time < 32, !bossOnField, units.count < 7,
+               available > groupSize, Int(time / 4).isMultiple(of: 2), time >= supplyFreezeUntil {
+                let side = opening.flank * (1.24 + 0.2 * sin(opening.angle))
+                deployEnemy(.skitter, at: spawnPoint(angle: aim + side))
             }
             let pace = max(0.82, 2.45 - time * 0.0025)
             let bossReduction = activeBoss ? 1.65 : 1
@@ -4105,6 +4285,7 @@ extension Battle {
                 }
             } else {
                 if units[index].stun > 0 || time < units[index].freezeUntil {
+                    if units[index].vanguard != nil { units[index].vanguard?.interrupt() }
                     units[index].needleTarget = nil
                     continue
                 }
@@ -4121,67 +4302,79 @@ extension Battle {
                     units[index].fieldElite = elite
                 }
                 if units[index].kind == .blinker, advanceBlinker(at: index, distance: distance, dt: dt) { continue }
-                if units[index].charge == nil, advanceChassisBait(at: index, dt: dt) {
+                if units[index].charge == nil, units[index].vanguard?.anchored != true, advanceChassisBait(at: index, dt: dt) {
                     units[index].needleTarget = nil
                     continue
                 }
-                var movementSpeed = units[index].movementSpeed(at: time)
-                var stride: BattlePoint
-                if units[index].kind == .charger {
-                    stride = steerCharger(at: index, toward: direction, distance: distance, dt: dt)
-                    if units[index].charge != nil {
-                        movementSpeed = units[index].movementSpeed(at: time, baseSpeed: ChargerAttack.dashSpeed)
-                    }
+                if units[index].vanguard != nil {
+                    let visible = prototypeOverdriveCombat.viewport.map {
+                        abs(origin.x - $0.center.x) <= $0.halfExtent.x - 8 &&
+                        abs(origin.y - $0.center.y) <= $0.halfExtent.y - 8
+                    } ?? true
+                    advanceVanguard(at: index, dt: dt, movementStep: movementStep, toward: direction,
+                                    distance: distance, visible: visible) { _ = self.hurt($0, attacker: index) }
+                    if phase != .playing { return }
                 } else {
-                    units[index].heading = direction.direction
-                    stride = direction
-                }
-                if units[index].waveRushUntil > time {
-                    stride = units[index].waveRushDirection * 1.6
-                    units[index].heading = units[index].waveRushDirection.direction
-                    units[index].needleTarget = nil
-                } else {
-                    switch units[index].kind {
-                    case .gunner, .wingdrone, .saucer:
-                        stride = steerNeedleEnemy(at: index, toward: direction, distance: distance, dt: dt)
-                    case .drone where map == .orbit:
-                        stride = steerNeedleEnemy(at: index, toward: direction, distance: distance, dt: dt)
-                    case .medic:
-                        stride = steerMedic(at: index, toward: direction, distance: distance, dt: dt)
-                    case .shielder:
-                        stride = stride * 0.9
-                        pulseShielder(at: index, dt: dt)
-                    case .eater:
-                        stride = steerHiveEater(at: index, toward: direction)
-                    case .spitter:
-                        stride = steerHiveSpitter(at: index, direction: direction, distance: distance, dt: dt)
-                    case .swarm:
-                        if let remaining = units[index].kamikazeRemaining {
-                            let fuse = remaining - dt
-                            if fuse <= 1e-8 {
-                                detonated.insert(units[index].id)
-                                units[index].health = 0
-                                recordKamikazeBlast(at: origin)
-                                if distance < Self.kamikazeBlastRadius { _ = hurt(units[index].damage) }
-                                if phase != .playing { return }
-                                continue
-                            }
-                            units[index].kamikazeRemaining = fuse
-                            stride = .zero
-                        } else if distance < 36 {
-                            units[index].kamikazeRemaining = Self.kamikazeFuse
+                    var movementSpeed = units[index].movementSpeed(at: time)
+                    var stride: BattlePoint
+                    if units[index].kind == .charger {
+                        stride = steerCharger(at: index, toward: direction, distance: distance, dt: dt)
+                        if units[index].charge != nil {
+                            movementSpeed = units[index].movementSpeed(at: time, baseSpeed: ChargerAttack.dashSpeed)
                         }
-                    default: break
+                    } else {
+                        units[index].heading = direction.direction
+                        stride = direction
                     }
-                }
-                let canRetreat = units[index].kind == .gunner || units[index].kind == .medic
-                    || units[index].kind?.isAirborne == true
-                advanceEnemyVariant(at: index, dt: dt, viewport: prototypeOverdriveCombat.viewport)
-                if stride != .zero && (distance > units[index].radius * 0.6 || canRetreat || units[index].charge != nil) {
-                    let next = units[index].position + stride * (movementSpeed * movementStep)
-                    let radius = units[index].radius
-                    units[index].position = units[index].kind?.isAirborne == true ? clampToArena(next, clearance: radius)
-                        : resolveWorldPosition(next, radius: radius * 0.85, arenaRadius: radius)
+                    if units[index].waveRushUntil > time {
+                        stride = units[index].waveRushDirection * 1.6
+                        units[index].heading = units[index].waveRushDirection.direction
+                        units[index].needleTarget = nil
+                    } else {
+                        switch units[index].kind {
+                        case .gunner, .wingdrone, .saucer:
+                            stride = steerNeedleEnemy(at: index, toward: direction, distance: distance, dt: dt)
+                        case .drone where usesMountTracking && map != .orbit:
+                            stride = steerInterceptor(at: index, toward: direction, distance: distance, dt: dt)
+                        case .drone where map == .orbit:
+                            stride = steerNeedleEnemy(at: index, toward: direction, distance: distance, dt: dt)
+                        case .medic:
+                            stride = steerMedic(at: index, toward: direction, distance: distance, dt: dt)
+                        case .shielder:
+                            stride = stride * 0.9
+                            pulseShielder(at: index, dt: dt)
+                        case .eater:
+                            stride = steerHiveEater(at: index, toward: direction)
+                        case .spitter:
+                            stride = steerHiveSpitter(at: index, direction: direction, distance: distance, dt: dt)
+                        case .swarm:
+                            if let remaining = units[index].kamikazeRemaining {
+                                let fuse = remaining - dt
+                                if fuse <= 1e-8 {
+                                    detonated.insert(units[index].id)
+                                    units[index].health = 0
+                                    recordKamikazeBlast(at: origin)
+                                    if distance < Self.kamikazeBlastRadius { _ = hurt(units[index].damage) }
+                                    if phase != .playing { return }
+                                    continue
+                                }
+                                units[index].kamikazeRemaining = fuse
+                                stride = .zero
+                            } else if distance < 36 {
+                                units[index].kamikazeRemaining = Self.kamikazeFuse
+                            }
+                        default: break
+                        }
+                    }
+                    let canRetreat = units[index].kind == .gunner || units[index].kind == .medic
+                        || units[index].kind?.isAirborne == true
+                    advanceEnemyVariant(at: index, dt: dt, viewport: prototypeOverdriveCombat.viewport)
+                    if stride != .zero && (distance > units[index].radius * 0.6 || canRetreat || units[index].charge != nil) {
+                        let next = units[index].position + stride * (movementSpeed * movementStep)
+                        let radius = units[index].radius
+                        units[index].position = units[index].kind?.isAirborne == true ? clampToArena(next, clearance: radius)
+                            : resolveWorldPosition(next, radius: radius * 0.85, arenaRadius: radius)
+                    }
                 }
             }
             resolveSupplementalShutter(at: index, frame: supplementalHazard)
@@ -4237,13 +4430,14 @@ extension Battle {
         // Preserve the swept attack and touch tests above. Correct positions only
         // after movement, knockback, conveyor belts and scripted boss paths.
         if phase == .playing {
+            if usesWalkerFlow, !fieldFrozen, units.count > 1 { separateWalkers(dt: dt, carried: magnetized) }
             resolveGroundContacts(playerStep: playerVelocity * dt, carried: magnetized, padding: padding)
         }
     }
 
     // Scale ground support with the model. Projectiles and floor hazards still
     // use the original player radius. Even the widest tracks can reach a ram.
-    private var chassisPadding: Double {
+    var chassisPadding: Double {
         let scale = robot.prototype.buildScale * (chassisBuild?.form.scale ?? 1)
         let halfWidth = chassisBuild?.hasBranch(.legs, .a) == true ? 20 : Self.playerRadius
         return max(0, min(27, halfWidth * scale) - Self.playerRadius)
@@ -4267,7 +4461,7 @@ extension Battle {
                       unit.kind?.isAirborne != true,
                       unit.id != workshopTrial?.movingTarget, !carried.contains(unit.id) else { continue }
                 let solid = unit.isBossActor || unit.kind == .nest || unit.kind == .coreNode ||
-                    unit.kind == .egg || unit.kamikazeRemaining != nil || unit.charge != nil
+                    unit.kind == .egg || unit.kamikazeRemaining != nil || unit.charge != nil || unit.vanguard?.anchored == true
                 guard solid == (pass == .fixedBodies) else { continue }
                 // Passive target props in the module range allow drive-by trials.
                 if isSandbox && !solid && unit.speed == 0 && unit.damage == 0 { continue }
@@ -4277,6 +4471,8 @@ extension Battle {
                     // Finish the soft joint correction after head and pilot move.
                     guard !serpentSuppressesSegments, bossAssemblyProgress(actorID: joint.parent) == nil else { continue }
                     reach = unit.contactRadius - 3
+                } else if let axis = unit.vanguard?.rush {
+                    rush = axis
                 } else if let charge = unit.charge, charge.pose(at: time) == .dash {
                     rush = BattlePoint(angle: charge.heading)
                 } else if unit.isBossActor, let attack, attack.boss == unit.boss,
@@ -4342,18 +4538,39 @@ extension Battle {
 
     private func moveWorkshopBoss(at index: Int, direction: BattlePoint, distance: Double, peer: BattlePoint?, step: Double) {
         let unit = units[index]
-        let preferred = (unit.boss ?? .twins).data.preferredRange
-        var motion = direction * max(-0.45, min(1, (distance - preferred) / 55))
+        let spec = (unit.boss ?? .twins).data
+        let travel = duelVolley == 0 ? 0.65 : spec.attackCooldown
+        let progress = min(1, max(0, 1 - (nextBossAttack-time)/travel))
+        let speed = max(0,sin(.pi*progress))
+        let side = duelVolley.isMultiple(of:2) ? 1.0 : -1.0
+        let closing = max(-0.75,min(1.0,(distance-spec.preferredRange)/42))
+        // Opening and recovery steps are crosswise even at the preferred
+        // distance. Both bodies take the same orbit and leave each other
+        // room to lift a long barrel. A breaker takes a wider boxing step.
+        let circle = side * (peer == nil ? 1 : 0.88) * (1 - 0.52*abs(closing))
+        var motion = direction * closing + direction.perpendicular * circle
         if let peer {
             let separation = unit.position - peer
-            motion = motion + separation.normalized(or: direction.perpendicular) * max(0, 1 - separation.length / 140)
+            let outward = separation.normalized(or:direction.perpendicular)
+            motion = motion + outward * max(0, 1 - separation.length / 138)
+            if separation.length < 99 {
+                motion = motion - outward * min(0, motion.dot(outward))
+            }
         }
-        let point = unit.position + motion.clamped(radius: 1) * (unit.movementSpeed(at: time) * step)
+        let point = unit.position + motion.clamped(radius: 1) * (unit.movementSpeed(at:time) * step * speed)
         let clearance = unit.radius
         let x = WorkshopPracticeScenario.halfWidth - clearance
         let y = WorkshopPracticeScenario.halfHeight - clearance
         units[index].position = BattlePoint(x: min(x, max(-x, point.x)), y: min(y, max(-y, point.y)))
-        units[index].heading = direction.direction
+        let offset: Double
+        if peer != nil {
+            let weapon: WorkshopTwinWeapon = unit.workshopPartnerOf == nil ? .flame : .cryo
+            offset = distance > abs(weapon.muzzleAcross) ? asin(weapon.muzzleAcross/distance) : 0
+        } else { offset = 0 }
+        let bearing = direction.direction + offset
+        let delta = atan2(sin(bearing-unit.heading), cos(bearing-unit.heading))
+        let turn = min(1,step*9/max(0.01,abs(delta)))
+        units[index].heading = unit.heading + delta*turn
     }
 
     private func advanceFieldBursts() {
@@ -4405,6 +4622,9 @@ extension Battle {
         } else if units[index].shieldedUntil > time {
             scale *= 0.5
         }
+        if let specialist = units[index].vanguard {
+            scale *= specialist.multiplier(from: (position - units[index].position).normalized())
+        }
         if units[index].fieldElite?.armorActive == true { scale *= 0.55 }
         if units[index].fieldElite?.isLieutenant == true {
             let lieutenantPace = lieutenantDamageMultiplier(for: units[index], rawDamage: amount * scale)
@@ -4430,8 +4650,9 @@ extension Battle {
             else if armoryLoadout != nil && !isSandbox { campaignAlert.recordDamage(realized) }
         }
         units[index].health -= applied
-        if units[index].health > 0, units[index].healthFraction < 0.55 {
+        if units[index].health > 0, units[index].healthFraction < 0.55, units[index].fieldElite?.armorActive == true {
             units[index].fieldElite?.armorActive = false
+            units[index].fieldElite?.breachedAt = time
         }
         if applied > 0 {
             units[index].lastStatusHitAt = time
@@ -4610,6 +4831,14 @@ extension Battle {
                 }
                 drop(.experience, at: enemy.position,
                      value: Double(kind.data.experience) * sectorExperience * experienceMultiplier + enemy.eatenExperience * 1.5)
+                if enemy.vanguard != nil {
+                    drop(.scrap, at: enemy.position, value: 2, sectorScaledScrap: true)
+                    if enablesEvolution, vanguardPattern != nil, armoryLoadout != nil,
+                       bossesDefeated < 3, lastPatrolReward != bossesDefeated, !patrolBonusReady {
+                        patrolBonusReady = true
+                        lastPatrolReward = bossesDefeated
+                    }
+                }
                 let fortune = 1 + permanentUpgrades.luck
                 if let elite {
                     if random.next() < 0.018 * fortune {
@@ -5507,7 +5736,7 @@ private extension Battle {
     func battleTelegraphs() -> [TelegraphState] {
         var marks = seams.map {
             let kind = $0.warning.kind
-            let remaining = kind == .gravityWell || kind == .shutter ? $0.remaining : nil
+            let remaining = kind == .gravityWell || kind == .shutter || kind == .hotTrack ? $0.remaining : nil
             return TelegraphState(id: $0.warning.id, shape: $0.warning.shape.rendered,
                                   progress: 1, isActive: true, kind: kind, activeTimeRemaining: remaining)
         }
@@ -6259,6 +6488,7 @@ private extension Battle {
             let age = current.time
             current.advance(dt, movementScale: 1)
             if current.complete {
+                duelVolley += 1
                 nextBossAttack = time + current.boss.data.attackCooldown
                 attack = nil
                 return
@@ -6662,7 +6892,7 @@ private extension Battle {
                 units[index].tunnelEaterAcidCooldown -= max(0, elapsed - previous)
                 if units[index].tunnelEaterAcidCooldown <= 0 {
                     units[index].tunnelEaterAcidCooldown = interval
-                    addBossResidue(.init(shape: .circle(center: boss.position, radius: 14), kind: .tunnelEaterAcid, delay: 0, duration: 3),
+                    addBossResidue(.init(shape: .circle(center: boss.position, radius: 14), kind: .tunnelEaterAcid, delay: 0, duration: TrailHeat.acidLifetime),
                                    damage: boss.damage * 0.35)
                 }
             }
@@ -7113,7 +7343,7 @@ private extension Battle {
                     addBossResidue(.init(shape: shape, kind: .cryoField, delay: 0, duration: 1.7, chill: 0.7), damage: damage * 0.35)
                 } else {
                     seams.append(LingeringSeam(warning: warning(shape, kind: .hotTrack), damage: damage * 0.35,
-                                              remaining: 1.7, nextHit: 0))
+                                              remaining: TrailHeat.hotLifetime, nextHit: 0))
                 }
             }
             if current.time + 1e-8 >= recoveryAt {

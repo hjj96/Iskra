@@ -42,6 +42,8 @@ def portable_renderer():
         section(assembly, "enum HeroAttachmentMotion {", "@MainActor"),
         section((APP / "ArmoryRigModel.swift").read_text(),
                 "struct WorkshopModuleSample:", "struct WorkshopAssemblyProjection:"),
+        section((APP / "ArmoryRigModel.swift").read_text(),
+                "struct HangarStagePose: Equatable {", "@MainActor"),
         "enum BattleArmoryPresentation {",
         section(battle, "    static func requiredLiveSockets(", "    @discardableResult"),
         "}",
@@ -53,7 +55,8 @@ def portable_renderer():
         section(mesh, "        struct Asset: Decodable", "        private static var fittedMeshes"),
         "    }",
         section(mesh, "    final class Mesh:", "        func wreckFragments(limit:"),
-        section(mesh, "        struct Occlusion {", "        private func exclude("),
+        section(mesh, "        private var colors: PaintColors", "        private func exclude("),
+        section(mesh, "        func paintFacets(", "        func draw(in context:"),
         "    }\n}",
         mesh[mesh.index("private extension LiveHeroMeshPresentation.Geometry {"):],
     ])
@@ -72,6 +75,7 @@ def main():
     parser.add_argument("--mechanisms", action="store_true", help="check the 6-arm deployment and 3D saw throw")
     parser.add_argument("--starters", action="store_true", help="check the six starter models through one full turn")
     parser.add_argument("--showcase", action="store_true", help="check the six workshop frames, ignition and moving poses")
+    parser.add_argument("--installation", action="store_true", help="test folding tools and cinematic camera fit")
     parser.add_argument("--style", action="store_true", help="check the field silhouettes, actors, creases and equipment marks")
     parser.add_argument("--world", action="store_true", help="check the articulated map fixtures and hazard timing")
     args = parser.parse_args()
@@ -100,6 +104,8 @@ def main():
             command.append("--starters")
         if args.showcase:
             command.append("--showcase")
+        if args.installation:
+            command.append("--installation")
         if args.style:
             command.append("--style")
         if args.movie:

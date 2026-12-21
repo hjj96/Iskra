@@ -1,6 +1,105 @@
 {
   "sourceLanguage": "ru",
   "strings": {
+    "Сборка из конструктора · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workshop build · %@"
+          }
+        }
+      }
+    },
+    "На время испытания вы получите бластер МК-I.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The range will lend you a MK-I blaster for this trial."
+          }
+        }
+      }
+    },
+    "Прочность босса": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boss health"
+          }
+        }
+      }
+    },
+    "Прочность босса ×%lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boss health ×%lld"
+          }
+        }
+      }
+    },
+    "Нужен золотой трофей": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gold trophy needed"
+          }
+        }
+      }
+    },
+    "Трофей собран": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trophy collected"
+          }
+        }
+      }
+    },
+    "Откроется выбор эволюции": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocks evolution selection"
+          }
+        }
+      }
+    },
+    "Остался золотой трофей": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only a gold trophy left"
+          }
+        }
+      }
+    },
+    "Путь к эволюции": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evolution progress"
+          }
+        }
+      }
+    },
     "+%lld лома": {
       "extractionState": "manual",
       "localizations": {
@@ -9655,6 +9754,105 @@
           "stringUnit": {
             "state": "translated",
             "value": "Serpent"
+          }
+        }
+      }
+    },
+    "Ударный патруль": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strike patrol"
+          }
+        }
+      }
+    },
+    "Вилка": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork"
+          }
+        }
+      }
+    },
+    "Ротор": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotor"
+          }
+        }
+      }
+    },
+    "Сначала сорок врагов, затем три волны с командирами. Уходите по диагонали и атакуйте после их залпа.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forty enemies, then three waves led by patrols. Slip through diagonally and counter after each attack."
+          }
+        }
+      }
+    },
+    "Обойдите Таран, проскользните между выстрелами Вилки и выйдите из круга Ротора. После атаки их броня раскрывается.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sidestep Ram, dodge between Fork’s shots and leave Rotor’s circle. Their armor opens after each attack."
+          }
+        }
+      }
+    },
+    "Патруль разбит · Орудие +2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrol down · Weapon +2"
+          }
+        }
+      }
+    },
+    "Орудие +2 · Бонус сохранён": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weapon +2 · Bonus saved"
+          }
+        }
+      }
+    },
+    "Две ступени за одно улучшение": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two levels in one upgrade"
+          }
+        }
+      }
+    },
+    "Патруль +2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrol +2"
           }
         }
       }

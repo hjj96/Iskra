@@ -5,31 +5,42 @@ import UIKit
 @MainActor
 struct WorkshopAbilityTrialsView: View {
     let duelRobot: RobotID
-    let usesTrainingBlaster: Bool
+    let duelLoadout: RobotLoadout
     let back: () -> Void
     let launch: (WorkshopAbilityTrial) -> Void
-    let launchDuel: (WorkshopPracticeScenario) -> Void
+    let launchPractice: (WorkshopPracticeScenario, WorkshopDuelArmor) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var selectedArmor: WorkshopDuelArmor?
+    private var armor: WorkshopDuelArmor { selectedArmor ?? .suggested(for: duelLoadout) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
             WorkshopPageTitle(title: "Быстрые испытания", previous: "В конструктор", action: back)
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
+                    currentBuild
+                    fieldDrills
                     sectionTitle("Парные сборки")
+                        .padding(.top, 6)
                     ForEach(WorkshopAbilityTrial.batteries) { trial in
                         trialCard(trial)
                     }
                     sectionTitle("Дуэли с боссами")
                         .padding(.top, 6)
-                    Text("Сборка из конструктора · \(duelRobot.data.name)")
-                        .font(.subheadline)
-                        .foregroundStyle(IskraStyle.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if usesTrainingBlaster {
-                        Text("На время дуэли полигон выдаст бластер МК-I.")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(IskraStyle.gold)
-                            .fixedSize(horizontal: false, vertical: true)
+                    currentBuild
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Прочность босса")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(IskraStyle.secondary)
+                        Picker("Прочность босса", selection: Binding(
+                            get: { armor }, set: { selectedArmor = $0 }
+                        )) {
+                            ForEach(WorkshopDuelArmor.allCases, id: \.self) { strength in
+                                Text(verbatim: "×\(strength.rawValue)").tag(strength)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("duelArmor")
                     }
                     ForEach(WorkshopPracticeScenario.bossDuels) { scenario in
                         if let boss = scenario.duelBoss {
@@ -60,11 +71,50 @@ struct WorkshopAbilityTrialsView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
+    @ViewBuilder private var currentBuild: some View {
+        Text("Сборка из конструктора · \(duelRobot.data.name.gameLocalized)")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(IskraStyle.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        if duelLoadout.weapons.isEmpty {
+            Text("На время испытания вы получите бластер МК-I.")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(IskraStyle.gold)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var fieldDrills: some View {
+        let layout = dynamicTypeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            ForEach(WorkshopPracticeScenario.fieldDrills) { scenario in
+                Button {
+                    launchPractice(scenario, .standard)
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(IskraStyle.elapsed(scenario.duration), systemImage: "play.fill")
+                            .font(.caption.weight(.bold).monospacedDigit())
+                            .foregroundStyle(IskraStyle.cyan)
+                        Text(scenario.displayName.gameLocalized)
+                            .font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                }
+                .buttonStyle(PanelAction())
+                .accessibilityLabel(scenario.displayName.gameLocalized)
+                .accessibilityHint(scenario.summary.gameLocalized)
+                .accessibilityIdentifier("launchFieldDrill-\(scenario.rawValue)")
+            }
+        }
+    }
+
     private func duelCard(_ scenario: WorkshopPracticeScenario, boss: BossID) -> some View {
         let tint = Color(hex: boss.data.accentHex)
         return practiceCard(title: scenario.displayName, subtitle: "\(scenario.map.data.name.gameLocalized) · \(IskraStyle.elapsed(scenario.duration))",
                             hint: scenario.summary, tint: tint, identifier: "launchBossDuel-\(scenario.rawValue)",
-                            action: { launchDuel(scenario) }) {
+                            action: { launchPractice(scenario, armor) }) {
             Image(systemName: boss == .twins ? "square.on.square" : "square.split.2x2")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(tint)

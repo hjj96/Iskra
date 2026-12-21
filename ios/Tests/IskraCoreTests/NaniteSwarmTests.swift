@@ -9,6 +9,30 @@ final class NaniteSwarmTests: XCTestCase {
                       startingLoadout: loadout, sandbox: true)
     }
 
+    func testSwarmOrientsEveryEmitterAlongItsOwnProjectedOrbit() throws {
+        for slot:MountSlot in [.back, .chest] {
+            for paired in [true,false] {
+                let mount = try XCTUnwrap(fixture(.goo,slot:slot).snapshot.loadout?[slot])
+                let swarm = NaniteSwarm(stats:mount.stats,area:1,evolution:.goo,slot:slot,paired:paired)
+                for i in 0..<swarm.count(reduceMotion:false) {
+                    for j in 0..<34 {
+                        let time=Double(j)*0.103
+                        func point(_ t:Double) -> NaniteSwarm.Particle {
+                            swarm.particle(i,at:t,groundScale:0.72,reduceMotion:false)
+                        }
+                        let a=point(time-0.001), p=point(time), b=point(time+0.001)
+                        let x=b.offset.x-a.offset.x, y=b.offset.y-a.offset.y
+                        let dot = (cos(p.spin)*x + sin(p.spin)*y)/hypot(x,y)
+                        XCTAssertEqual(dot,1,accuracy:1e-6)
+                        XCTAssertEqual(p.front,p.facingDepth>0)
+                        XCTAssertLessThanOrEqual(abs(p.facingDepth),1.00001)
+                        XCTAssertTrue((0...1).contains(p.foreshortening))
+                    }
+                }
+            }
+        }
+    }
+
     func testDashAndDirectionChangeKeepOneContinuousSwarmBetweenDamageTicks() throws {
         for slot in [MountSlot.chest, .back] {
             for path in [EvolutionID?.none, .goo, .repairSwarm] {

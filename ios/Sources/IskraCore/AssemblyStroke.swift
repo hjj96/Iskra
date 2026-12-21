@@ -51,7 +51,7 @@ public struct AssemblyStroke: Sendable, Equatable {
         }
         // Release outside-in. On return the shoe docks first, followed by
         // the barrel, the two rails and the latch. A rank-only calibration
-        // seats the collar without tearing a gap into the mounted weapon.
+        // slides the collimator on its rails and keeps the receiver seated.
         let opening = opens ? gain : 0
         shoe = opening * rise(swap*0.77, swap) * (1-rise(swap, swap+gap*0.34))
         nearRail = opening * rise(swap*0.52, swap*0.91) * (1-rise(swap+gap*0.27, swap+gap*0.76))
@@ -68,7 +68,7 @@ public struct AssemblyStroke: Sendable, Equatable {
     public static func installation(_ fitting: WeaponFitting) -> Self? {
         guard !fitting.quiet else { return nil }
         return Self(target: .tool(fitting.mount.slot), phase: fitting.progress, swap: 0.39, lock: 0.57,
-                    size: fitting.replacesPayload ? 1 : 0.37, opens: fitting.replacesPayload)
+                    size: fitting.replacesPayload ? 1 : 0.47)
     }
 
     public static func chassis(_ stage: ChassisAssembly, elapsed: Double) -> Self {
@@ -87,7 +87,7 @@ public struct AssemblyStroke: Sendable, Equatable {
     }
 
     public static func showcase(_ transition: Double) -> Self {
-        Self(target: .form, phase: transition, swap: 0.43, lock: 0.74, size: 0.87)
+        Self(target: .form, phase: transition, swap: RigAssembly.swap, lock: 0.74, size: 0.87)
     }
 
     public func opens(_ component: String) -> Bool {

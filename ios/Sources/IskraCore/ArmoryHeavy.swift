@@ -1,5 +1,18 @@
 import Foundation
 
+/// The weapon clock can run faster than the effects clock. The rail sight,
+/// muzzle charge and warning share the live barrel, including during haste.
+struct RailPrimer {
+    let id:Int
+    let range:Double
+    let width:Double
+    let duration:Double
+
+    func elapsed(_ pulse:Double) -> Double {
+        min(duration,max(0,duration-pulse))
+    }
+}
+
 public struct SiegeAimCue: Equatable, Sendable {
     public let slot: MountSlot
     public let origin: Vector2
@@ -12,11 +25,12 @@ public struct SiegeAimCue: Equatable, Sendable {
 extension Battle {
     var weaponEffectsForPresentation: [WeaponEffectState] {
         let orbital = armory.fields.filter { $0.mount.evolution == .lance && $0.behavior == .timedBlast }
-        guard !orbital.isEmpty else { return armory.effects }
+        let sights = railWarnings()
+        guard !orbital.isEmpty else { return sights.isEmpty ? armory.effects : armory.effects + sights }
         // The effect clock can run during a transformation. Use the actual field
         // clock for these targeting marks so they hold until their own impacts.
         let ordinary = armory.effects.filter { !($0.kind == .warning && $0.evolution == .lance) }
-        return ordinary + orbital.map { field in
+        return ordinary + sights + orbital.map { field in
             WeaponEffectState(id: field.id, weapon: .rail, slot: field.mount.slot, evolution: .lance,
                               usesMountedOrigin: false, kind: .warning, position: field.center.vector,
                               target: field.center.vector, heading: 0, radius: field.radius,
@@ -55,8 +69,34 @@ extension Battle {
         return candidates.first
     }
 
+    private func calibratedRail(_ mount: EquippedWeapon, target:BattlePoint) -> BattlePoint {
+        let gap = target - position
+        let direct = gap.normalized(or:facing)
+        let offset = muzzle(for:mount,direction:direct)-position
+        let lateral = offset.dot(direct.perpendicular)
+        let correction = asin(max(-0.49,min(0.49,lateral/max(1,gap.length))))
+        return BattlePoint(angle:direct.direction-correction)
+    }
+
+    private func railWarnings() -> [WeaponEffectState] {
+        guard let loadout = armoryLoadout else { return [] }
+        var result = [WeaponEffectState]()
+        for mount in loadout.weapons where mount.weapon == .rail {
+            guard let state = armory.weapons[mount.slot], let coil = state.railPrimer,
+                  state.pulse > 0, mount.evolution == state.evolution else { continue }
+            let point = muzzle(for:mount,direction:state.aim)
+            result.append(WeaponEffectState(id:coil.id, weapon:.rail, slot:mount.slot, evolution:mount.evolution,
+                                          usesMountedOrigin:true, kind:.warning, position:point.vector,
+                                          target:(point+state.aim*coil.range).vector, heading:state.aim.direction,
+                                          radius:coil.width/2, time:visualTime-coil.elapsed(state.pulse),
+                                          duration:coil.duration))
+        }
+        return result
+    }
+
     func fireHeavy(_ mount: EquippedWeapon, _ stats: WeaponStats, _ state: inout MountedWeaponRuntime) {
         let rail = mount.weapon == .rail
+        let tracking = rail && usesMountTracking && !replaysPreviousArmory
         let range = stats.number("reach", default: stats.number("range", default: stats.number("length")))
         let windup = stats.number("windup", default: mount.weapon == .rail && mount.evolution == nil ? 0.22 : 0)
         if state.shots == 0 {
@@ -67,20 +107,44 @@ extension Battle {
             state.aim = armoryAim(at: units[target].position)
             state.cooldown = stats.number("cd") + windup
             state.pulse = windup
-            if windup > 0 {
+            if windup > 0, tracking {
+                state.railPrimer = RailPrimer(id:issueID(),range:range,width:stats.number("width")*armoryArea,duration:windup)
+            } else if windup > 0 {
                 let origin = muzzle(for: mount, direction: state.aim)
                 animateMount(mount, action: .charge(0), heading: state.aim.direction, duration: windup)
                 emitWeapon(.warning, mount, from: origin, to: origin + state.aim * range,
                            radius: rail ? stats.number("width") / 2 : 2, duration: windup, mountedOrigin: true)
             }
         }
-        if state.pulse > stats.number("lockTime"), let target = state.targetID,
-           let tracked = units.first(where: { $0.id == target && $0.health > 0 }) {
+        if tracking {
+            if let tracked = units.first(where: { $0.id == state.targetID && $0.health > 0 && $0.phaseUntil <= time }) {
+                state.aim = calibratedRail(mount,target:tracked.position)
+            } else if let next = heavyTarget(mount,range:range) {
+                state.targetID = units[next].id
+                state.aim = calibratedRail(mount,target:units[next].position)
+            }
+            state.swivel.track(state.aim,for:0.14)
+        } else if state.pulse > stats.number("lockTime"), let target = state.targetID,
+                  let tracked = units.first(where: { $0.id == target && $0.health > 0 }) {
             state.aim = (tracked.position - position).normalized(or: state.aim)
         }
-        if mount.weapon == .cannon { state.swivel.track(state.aim) }
+        if mount.weapon == .cannon {
+            state.swivel.track(state.aim)
+            if state.fired == 0, mount.evolution != .siegeSlug,
+               let index = armory.effects.lastIndex(where: { $0.slot == mount.slot && $0.weapon == .cannon && $0.kind == .warning }) {
+                // Both the pilot and the target can move during wind-up.
+                // Keep the ground sight on the actual line of fire.
+                let origin = muzzle(for:mount,direction:state.aim)
+                armory.effects[index].position = origin.vector
+                armory.effects[index].target = (origin + state.aim*range).vector
+                armory.effects[index].heading = state.aim.direction
+            }
+        }
         guard state.pulse <= 0 else { return }
-        if state.fired > 0 && rail, let next = heavyTarget(mount, range: range) { state.aim = armoryAim(at: units[next].position) }
+        state.railPrimer = nil
+        if state.fired > 0 && rail && !tracking, let next = heavyTarget(mount, range: range) {
+            state.aim = armoryAim(at: units[next].position)
+        }
         let origin = muzzle(for: mount, direction: state.aim)
         if rail {
             let lance = mount.evolution == .lance

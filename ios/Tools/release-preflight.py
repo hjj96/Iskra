@@ -139,10 +139,14 @@ def check_workshop_receivers(catalog):
                         # Measure the receiver itself, independent of any moving effects.
                         # The raised rail clears the helmet with both shoulders full.
                         side = -1 if suffix == "-left" else 1
-                        expected = [side * 3, -8.4, 33.3] if item == "empty" else [side * 3.8, -14.3, 36.5]
-                        if item.startswith("rail-"):
-                            expected = [0, -13.65, 54.45] if suffix == "-centre" else [side * 15.55, -10.35, 43.85]
+                        # The longer walking rig raises both ends of the mount by 4.2.
+                        # Verify the pelvis datum separately from the receiver's offset.
                         rest = model["idle"]["sockets"]
+                        require(math.dist(rest["waist"], [0, 0, 19.35]) < .001, f"{key}: incorrect pelvis datum")
+                        offset = [side * 3, -8.4, 18.15] if item == "empty" else [side * 3.8, -14.3, 21.35]
+                        if item.startswith("rail-"):
+                            offset = [0, -13.65, 39.3] if suffix == "-centre" else [side * 15.55, -10.35, 28.7]
+                        expected = [a + b for a, b in zip(rest["waist"], offset)]
                         require(math.dist(rest["socket_back"], expected) < .001, f"{key}: incorrect rear seat")
                         require(abs(math.dist(port, seat) - math.dist(expected, rest["waist"])) < .001,
                                 f"{key}: moving rear stand-off")
@@ -294,7 +298,7 @@ def check_wrist_alignment(model, key, side, weapon, stage):
 
 
 def check_bastion(catalog):
-    """Keep stock outlines, clear shoulder joints and one roof per track."""
+    """Keep the three track levels distinct and the shoulder pivots inside the stock silhouette."""
     def mesh(asset, filename="LiveMixedHeroMesh"):
         return json.loads((catalog / f"{filename}-{asset}.dataset" / f"{filename}.json").read_text())["model"]
 
@@ -327,7 +331,7 @@ def check_bastion(catalog):
     idle = tank["idle"]
     for side in ("L", "R"):
         x, y, _ = idle["sockets"]["track" + side]
-        roofs = 0
+        roofs = []
         for index in tank["components"]["part_legs"]["faces"]:
             points = [idle["vertices"][i] for i in tank["faces"][index]["indices"]]
             xs, ys, zs = zip(*points)
@@ -336,8 +340,18 @@ def check_bastion(catalog):
             # The underside of the guard faces down. Only upward faces can
             # fight for depth as the track turns away from the camera.
             area = sum(a[0]*b[1] - b[0]*a[1] for a,b in zip(points, points[1:] + points[:1]))
-            roofs += area > 0
-        require(roofs == 1, f"Bastion: {roofs} exposed roofs on track {side}")
+            if area > 0:
+                roofs.append((zs[0], index, max(ys)-min(ys)))
+        # The MK-V belt, fender and central cover overlap only in plan.
+        # Each successive plate is shorter and has its own depth.
+        roofs.sort()
+        require(len(roofs) == 3, f"Bastion: {len(roofs)} surfaces on track {side}")
+        for (z, _, _), datum in zip(roofs, (12.36, 14.15, 15.30)):
+            require(abs(z-datum) < .001, f"Bastion: incorrect track {side} height {z}")
+        require(roofs[0][2] > roofs[1][2] > roofs[2][2], f"Bastion: buried track return on {side}")
+        moving = {d["face"] for d in tank["decals"] if d.get("role") == "trackSeam"}
+        require([i in moving for _, i, _ in roofs] == [True, False, False],
+                f"Bastion: return seams must move under the two fixed guards on {side}")
 
         # Measure in the arm's own frame. The sleeve tapers under the disk,
         # and a world-X bounding box misses the small outward shoulder yaw.
@@ -480,6 +494,15 @@ def check_sources():
             f"Swift source membership mismatch: {sorted(set(listed_sources) ^ actual_sources)}")
 
     scheme = ElementTree.parse(PROJECT / "xcshareddata/xcschemes/Iskra.xcscheme")
+    debug_scheme = ElementTree.parse(PROJECT / "xcshareddata/xcschemes/Iskra-Debug.xcscheme")
+    for plan, run in ((scheme, "Release"), (debug_scheme, "Debug")):
+        for action, config in (("LaunchAction", run), ("TestAction", "Debug"), ("ArchiveAction", "Release")):
+            item = plan.find(f"./{action}")
+            require(item is not None and item.get("buildConfiguration") == config,
+                    f"Expected {config} for {action} in the {run} scheme")
+        runnable = plan.find("./LaunchAction/BuildableProductRunnable/BuildableReference")
+        require(runnable is not None and runnable.get("BlueprintName") == "Iskra",
+                f"The {run} scheme must launch the actual app")
     enabled_tests = [
         target.find("BuildableReference")
         for target in scheme.findall("./TestAction/Testables/TestableReference")
@@ -605,6 +628,7 @@ def main():
     try:
         check_sources()
         run(sys.executable, "-B", "-m", "unittest", "discover", "-s", "services/iskra-gallery")
+        run(sys.executable, "-B", "-m", "unittest", "discover", "-s", "ios/Tools", "-p", "test_frame_report.py")
         if args.native:
             native_checks(args.results.resolve())
     except (OSError, ValueError, KeyError, IndexError, struct.error, subprocess.CalledProcessError, ElementTree.ParseError) as error:

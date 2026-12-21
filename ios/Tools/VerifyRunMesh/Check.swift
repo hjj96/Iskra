@@ -205,7 +205,7 @@ func run(_ sample: Sample, cache: inout [String: Asset]) throws {
         let before = try renderMesh(unarmed, base: unarmedBase, label: unarmedFit.renderKey)
         try checkWristHandoff(sample, slot: slot, bare: bare.loadout, before: before, after: mesh)
     }
-    if fit.replacements.isEmpty {
+    if fit.isStock {
         // Presets bypass composition in the app. Check both paths agree.
         let direct = try checkMotion(sample, model: base.model, mesh: renderer(base.model), required: required)
         for marker in required {
@@ -230,6 +230,10 @@ if CommandLine.arguments.contains("--starters") {
 if CommandLine.arguments.contains("--showcase") {
     do { try checkShowcase(cache: &cache); exit(0) }
     catch { print("FAIL frame gallery: \(error)"); exit(1) }
+}
+if CommandLine.arguments.contains("--installation") {
+    do { try checkInstallation(cache: &cache); exit(0) }
+    catch { print("FAIL installation: \(error)"); exit(1) }
 }
 if CommandLine.arguments.contains("--style") {
     do { try checkVisualStyle(cache: &cache); exit(0) }

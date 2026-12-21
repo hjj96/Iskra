@@ -3,7 +3,7 @@
 // +Y points through the visor, +Z goes up. All versions use the same head
 // joint, face occlusion, module fitting and damage/assembly paths.
 (() => {
-  const recess = '#0a1421', lens = '#aff4ff', white = '#edffff';
+  const recess = '#0a1421', lens = '#e0f9ff', white = '#edffff';
 
   // Horizontal slices: height, half width, front, rear and the two corner
   // cuts. Parallel ring edges keep every cheek planar even when it tapers.
@@ -13,7 +13,7 @@
     for(let i=first;i<m.prims.length;i++)m.prims[i].motor=key;
     return result;
   }
-  function casing(m,rows,tone='m',visorOpening=false){
+  function casing(m,rows,tone='m',visorOpening=false,swept=0){
     const points = rows.flatMap(([z,w,f,b,u,v = u]) => [
       [-w+v,b,z], [w-v,b,z], [w,b+v,z], [w,f-u,z],
       [w-u,f,z], [-w+u,f,z], [-w,f-u,z], [-w,b+v,z],
@@ -25,7 +25,14 @@
       // Its opening is backed by the recessed optical bench.
       if(visorOpening && row===0 && i===4)continue;
       const a = row*8+i, b = row*8+(i+1)%8;
-      sides.push([a,b,b+8,a+8]);
+      if (swept && row===1 && (i===2 || i===6)) {
+        // Form each fin from the side wall itself. The four edges of the
+        // former panel remain welded into the crown, with no second shell.
+        const side=i===2?1:-1, crest=points.length;
+        points.push([side*(5.68+.21*swept),-7.22,10.43+.4*swept]);
+        const wall=[a,b,b+8,a+8];
+        for(let j=0;j<4;j++)sides.push([wall[j],wall[(j+1)%4],crest]);
+      }else sides.push([a,b,b+8,a+8]);
     }
     if(visorOpening){
       // Return the three edges of the cutout into the visor well, sharing
@@ -51,7 +58,7 @@
   // Three independently cast pieces on one optical bench. The centre
   // block continues inside both sliding covers, so the neck is never
   // visible through the mask on an oblique view.
-  function shell(m,rows,band=1) {
+  function shell(m,rows,band=1,swept=0) {
     const rim=rows[band], brow=rows[band+1];
     const inside=([z,w,f,b,u,v=u])=>[z,w-.46,f-.52,b+.47,Math.max(.32,u-.46),Math.max(.38,v-.46)];
     const lower=inside(rim), upper=inside(brow);
@@ -71,7 +78,7 @@
     m.mark('helmetBrow',0,brow[2],brow[0]);
     m.mark('helmetChin',0,rim[2],rim[0]);
     motor(m,'jaw',()=>casing(m,rows.slice(0,band+1)));
-    motor(m,'crown',()=>casing(m,rows.slice(band),'m',true));
+    motor(m,'crown',()=>casing(m,rows.slice(band),'m',true,swept));
     const mid=(lower[0]+upper[0])/2;
     const surface=z=>lerp(lower[2],upper[2],(z-lower[0])/(upper[0]-lower[0]));
     const at=(x,dz)=>[x,surface(mid+dz),mid+dz];
@@ -110,7 +117,7 @@
   // scale the player can recognise the mass and the light pattern alone.
   function starter(m,style,r) {
     if(style==='box') {
-      // Iskra: keep the original cuboid, its square rear and single slit.
+      // Iskra: one broad cabin with two parallel light bars in a shared recess.
       const w=5.61+r*.46, c=1.04+.22*r;
       const a=shell(m,[
         [0,w-1.26,4.16,-3.69,1.12,1.07],
@@ -118,17 +125,20 @@
         [6.49+.12*r,w,5.16,-4.84,c,1.24],
         [8.11+.43*r,w-.89,4.19-r*.54,-4.46,.86,1.04],
       ]);
-      slit(a,3.98+r*.20,.65,.26);
+      const width=3.78+r*.24;
+      a.fill(oct(width+.41,1.98,.37),recess);
+      for(const row of [-1,1])a.fill(oct(width,.55,.13,0,row*.96),lens);
+      a.glow(0,0,width*1.14,.42);
     } else if(style==='low') {
       // Goliath: low mantlet around a single reinforced range finder.
-      const w=7.17+r*.29;
+      const w=7.54+r*.29;
       const a=shell(m,[
         [0,w-1.39,4.36,-4.06,1.19],
         [1.36,w,5.84,-5.07,1.47,1.71],
-        [4.66,w-.16,6.17,-5.07,1.47,1.71],
-        [6.65+r*.46,w-2.48-.18*r,2.94,-4.51,1.31,1.71],
+        [5.32,w-.18,6.19,-5.07,1.64,1.71],
+        [7.89+r*.46,w-1.77-.18*r,3.56,-4.66,1.32,1.71],
       ]);
-      slit(a,4.71+r*.12,.72,.16);
+      slit(a,5.03+r*.12,.88,.23);
     } else if(style==='mask') {
       // Pepel: broad iron jaw and a single squared thermal aperture.
       const w=5.74+.49*r;
@@ -138,33 +148,38 @@
         [7.72,w,5.68,-5.12,1.17,1.79],
         [9.18+r*.51,w-1.93+.11*r,2.09,-4.56,.85,1.41],
       ]);
-      scope(a,2.13+.16*r,1.64);
+      // A square-cornered bore is deliberately distinct from Razryad.
+      a.fill(oct(2.57+r*.16,2.14,.24),recess);
+      a.fill(oct(2.04+r*.16,1.88,.18),lens);
+      a.fill(oct(1.12+r*.16,.98,.12),'#112135');
+      a.glow(0,0,2.91,.37);
     } else if(style==='dome') {
       // Razryad: a tall induction head with a single ring aperture.
-      const w=5.73+.41*r;
+      const w=5.26+.38*r;
       const a=shell(m,[
-        [0,w-1.46,3.34,-3.81,1.75,2.12],
-        [1.25,w,5.65,-4.75,2.55,2.62],
-        [7.11,w,5.23,-4.75,2.55,2.62],
-        [8.52+r*.61,w-1.61+.56*r,3.51,-3.56,1.74,1.92],
+        [0,w-1.10,3.34,-3.81,1.02,1.07],
+        [1.01,w,5.65,-4.75,1.15,1.28],
+        [7.03,w,5.23,-4.75,1.15,1.28],
+        [8.52+r*.41,w-.99,3.51,-3.56,.84,.91],
       ]);
-      a.fill(oct(2.69,2.62,1.44),recess);
-      a.fill(oct(1.95+.09*r,1.92+.09*r,1.11),lens);
-      a.fill(oct(1.07,.98,.59),'#152838');
-      a.glow(0,0,3.24,.34);
+      const optic=radius=>Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8)*radius,Math.sin(i*Math.PI/8)*radius]);
+      a.fill(oct(3.47,2.80,.71),recess);
+      a.fill(optic(2.17+.12*r),lens);
+      a.fill(optic(1.21+.08*r),'#102233');
+      a.glow(0,0,3.06,.40);
     } else if(style==='wedge') {
       // Osa: the whole helmet is a swept wedge. The narrow front protects
       // the tip of a needle-shaped sensor and opens into a broad rear.
-      const w=5.22+.49*r;
+      const w=5.49+.41*r;
       const a=shell(m,[
-        [0,w-2.27,5.04,-3.43,1.07,1.22],
-        [1.44,w-.73,6.64,-5.42,1.68,1.08],
-        [5.18,w,7.23,-5.53,2.10,1.18],
-        [9.11+r*.39,w-2.37,-3.04,-6.27,1.18,.79],
-      ]);
-      a.fill(oct(2.72,1.45,.62),recess);
-      a.fill(oct(2.36,.74,.29),lens);
-      a.glow(0,0,2.89,.50);
+        [0,w-2.46,4.55,-3.32,1.07,1.22],
+        [1.19,w-.91,6.35,-4.55,1.14,1.21],
+        [5.31,w,7.04,-5.23,1.58,1.27],
+        [9.19+r*.19,w-2.73,-2.46,-6.57,.82,1.06],
+      ],1,r+1);
+      a.fill(oct(3.24,1.57,.52),recess);
+      a.fill(oct(2.92,.82,.29),lens);
+      a.glow(0,0,3.45,.49);
     } else {
       // Omega: crown flares up to a wide T, the chin stops close to the
       // neck to leave both upper arms legible when the fan opens.

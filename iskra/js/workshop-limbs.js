@@ -289,7 +289,7 @@ function workshopArms(m, L, ly, ps, casting = null) {
     // On the spider carriage free forearms hang in front of the chest.
     // Its leg ring can then turn independently beneath both wrists.
     const spider = ly.spider;
-    const aimingPitch = heavy ? .98 : 1.24;
+    const aimingPitch = casting?.aimPitch ?? (heavy ? .98 : 1.24);
     const pitch = aiming ? aimingPitch - fire * 0.12 : occupied ? .55 + walk * .2 :
       spider ? 0.42 + walk * 0.36 : 0.13 + walk;
     const yaw = aiming ? -side * (siege ? 0.17 : 0.05) : 0;
@@ -336,7 +336,7 @@ function workshopArms(m, L, ly, ps, casting = null) {
     else if (heavy) workshopLimbPivot(m,2.62,2.83);
     else workshopLimbPivot(m, 1.85 + Math.min(rank, 2) * 0.13, Math.max(1.85, upperWidth + .08));
     // The long claw tips need a little more lift above the spider's outside knees.
-    const restingElbow = occupied ? .79 - walk * .14 : spider ? (family==='D'?1.22:1.04)-walk*.14 : .32-walk*.28;
+    const restingElbow = occupied ? .79 - walk * .14 : spider ? (family==='D'?1.22:1.04)-walk*.14 : (casting?.elbowBend ?? .32)-walk*.28;
     // Keep a level line from elbow to tip above the track guard.
     m.rx(aiming ? Math.PI / 2 - aimingPitch : restingElbow);
     if (casting) casting.forearm(m, side, variant, ps, fire);
@@ -961,19 +961,23 @@ function workshopSpider(m, L, ly, ps, rank, profile = null) {
       m.mark('hip' + label, ...hip);
       m.mark('knee' + label, ...knee);
       m.mark('ankle' + label, ...toe);
-      // The dark knuckle carries both links. Their sleeves stop short of its axis.
-      const hipSleeveStart = knee.map((n,i)=>lerp(hip[i],n,.11));
-      const hipSleeveEnd = knee.map((n,i)=>lerp(n,hip[i],.10));
-      const shinSleeveStart = knee.map((n,i)=>lerp(n,ankle[i],.10));
-      m.strut(hip,hipSleeveStart,1.93,1.9,8,'d');
-      m.strut(hipSleeveStart,hipSleeveEnd,1.78*girth,1.42*girth,8,'m');
-      m.push();
-      m.t(...knee);
-      m.rz(Math.atan2(ankle[1] - hip[1], ankle[0] - hip[0]));
-      m.rx(Math.PI / 2);
-      m.cyl(1.73*girth,1.73*girth,-1.80*girth,1.80*girth,8,'d');
-      m.pop();
-      m.strut(shinSleeveStart,ankle,1.68*girth,.70*girth,8,'l');
+      if (profile?.castLeg) {
+        profile.castLeg(m, {hip,knee,ankle,high,rank});
+      } else {
+        // The dark knuckle carries both links. Their sleeves stop short of its axis.
+        const hipSleeveStart = knee.map((n,i)=>lerp(hip[i],n,.11));
+        const hipSleeveEnd = knee.map((n,i)=>lerp(n,hip[i],.10));
+        const shinSleeveStart = knee.map((n,i)=>lerp(n,ankle[i],.10));
+        m.strut(hip,hipSleeveStart,1.93,1.9,8,'d');
+        m.strut(hipSleeveStart,hipSleeveEnd,1.78*girth,1.42*girth,8,'m');
+        m.push();
+        m.t(...knee);
+        m.rz(Math.atan2(ankle[1] - hip[1], ankle[0] - hip[0]));
+        m.rx(Math.PI / 2);
+        m.cyl(1.73*girth,1.73*girth,-1.80*girth,1.80*girth,8,'d');
+        m.pop();
+        m.strut(shinSleeveStart,ankle,1.68*girth,.70*girth,8,'l');
+      }
       if (rank === 3) {
         m.strut(ankle, toe, 1.13, 0.56, 5, 'd');
       } else {

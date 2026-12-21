@@ -54,12 +54,7 @@ public struct ImpactFrame: Sendable {
                   shot.evolution != .annihilator else { continue } // Own plasma detonation.
             let tint = shot.link?.colorHex ?? shot.evolution?.colorHex ?? shot.weapon.colorHex
             let correction = shot.impactProjectileID.flatMap { projections[$0] }
-            let shift = correction?.offset(at: shot.impactAge) ?? .zero
-            // The first visible frame may already be a contact. Use the
-            // authored height only if we never observed the flying round.
-            let lift = correction?.aim == nil ? shot.altitude : 0
-            let point = CGPoint(x: shot.position.x + shift.x,
-                                y: shot.position.y * groundScale + lift + shift.y)
+            let point = shot.projectedImpact(correction:correction,floor:groundScale)
             guard visible.contains(point) else { continue }
             let diameter: CGFloat = switch shape {
             case .tracer: 17
@@ -134,5 +129,49 @@ public struct ImpactFrame: Sendable {
                                    size: CGSize(width: span, height: debris ? 2.8 : 1.8),
                                    angle: atan2(dy, dx), alpha: (0.88 - overlap * 0.6) * remaining * opacity))
         }
+    }
+}
+
+public extension WeaponEffectState {
+    /// The impact sparkle and the end of the tracer share this exact point,
+    /// even when the first rendered frame already contains the collision.
+    func projectedImpact(correction: ShotCorrection?, floor: CGFloat) -> CGPoint {
+        let shift = correction?.offset(at: impactAge) ?? .zero
+        // A terminal lift from the projectile solver already includes height.
+        let lift = correction?.aim == nil ? altitude : 0
+        return CGPoint(x: position.x + shift.x, y: position.y*floor + lift + shift.y)
+    }
+}
+
+/// A tiny residual trail makes even single-tick hits legible. Both endpoints
+/// are fixed at impact. A subsequent turn, dash or new target can't drag it
+/// across the arena. Only the part behind the contact fades and contracts.
+public struct ShotAfterglow: Sendable {
+    public let tail: CGPoint
+    public let contact: CGPoint
+    public let energy: CGFloat
+    public let thickness: CGFloat
+
+    public init?(_ hit: WeaponEffectState, time: Double, origin: CGPoint, correction: ShotCorrection?,
+                 floor: CGFloat, quiet: Bool) {
+        let belt = hit.weapon == .beltgun
+        let needle = hit.evolution == .needleline
+        guard !quiet, hit.kind == .impact, hit.impactProjectileID != nil,
+              belt || (hit.weapon == .blaster && hit.evolution != .annihilator)
+        else { return nil }
+        let length = min(hit.duration,belt ? 0.132 : needle ? 0.112 : 0.093)
+        let age = time-hit.time
+        guard age >= 0, age<length else { return nil }
+        let end = hit.projectedImpact(correction:correction,floor:floor)
+        let dx=origin.x-end.x, dy=origin.y-end.y, span=hypot(dx,dy)
+        guard span.isFinite,span>3 else { return nil }
+        let life=CGFloat(age/length)
+        let taper=(1-life)*(1-life*0.45)
+        let budget:CGFloat = needle ? 119 : belt ? 84 : 56
+        let reach=min(budget,span)*(1-life*life*0.96)
+        tail=CGPoint(x:end.x+dx*reach/span,y:end.y+dy*reach/span)
+        contact=end
+        energy=min(1,span/13)*taper*(belt ? 0.98 : needle ? 0.78 : 0.59)
+        thickness=belt ? 1.22 : needle ? 1.08 : 1.31
     }
 }

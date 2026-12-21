@@ -401,9 +401,9 @@ private struct GameRoot: View {
                 back: { workshopPage = .library }, launch: startComparison
             )
         case .abilityTrials:
-            WorkshopAbilityTrialsView(duelRobot: editingRobot, usesTrainingBlaster: editingLoadout.weapons.isEmpty,
+            WorkshopAbilityTrialsView(duelRobot: editingRobot, duelLoadout: editingLoadout,
                                       back: { workshopPage = .editor }, launch: startAbilityTrial,
-                                      launchDuel: startBossDuel)
+                                      launchPractice: startSoloPractice)
         case .friendChallenge:
             if let friendChallenge {
                 WorkshopFriendChallengeView(
@@ -600,11 +600,20 @@ private struct GameRoot: View {
         activeRun = RunRequest(map: trial.map, robot: trial.blueprint.robot, startingAbilityTrial: trial)
     }
 
-    private func startBossDuel(_ scenario: WorkshopPracticeScenario) {
-        guard activeRun == nil, scenario.duelBoss != nil else { return }
-        activeRun = RunRequest(map: scenario.map, robot: editingRobot, loadout: editingLoadout,
-                               startingChassis: editingChassis, startingPracticeScenario: scenario)
+    private func startSoloPractice(_ scenario: WorkshopPracticeScenario, armor: WorkshopDuelArmor) {
+        guard activeRun == nil, scenario.duelBoss != nil || scenario.isFieldDrill else { return }
+        // The range loans one barrel without modifying the saved draft or
+        // changing the rules of comparisons and friend challenges.
+        var kit = editingLoadout
+        if kit.weapons.isEmpty { kit.equip(.blaster) }
+        activeRun = RunRequest(map: scenario.map, robot: editingRobot, loadout: kit,
+                               startingChassis: editingChassis, startingPracticeScenario: scenario, startingDuelArmor: armor)
     }
+}
+
+extension WorkshopPracticeScenario {
+    static let fieldDrills: [Self] = [.encirclement, .patrol]
+    var isFieldDrill: Bool { Self.fieldDrills.contains(self) }
 }
 
 struct RunRequest: Identifiable {
@@ -617,6 +626,7 @@ struct RunRequest: Identifiable {
     let startingChassis: ChassisBuild?
     let chassisAchievements: Set<String>
     let startingPracticeScenario: WorkshopPracticeScenario?
+    let startingDuelArmor: WorkshopDuelArmor
     let comparisonAttempt: WorkshopComparisonAttempt?
     let startingOperation: OperationID?
     let startingBuildGoal: BuildGoal?
@@ -635,10 +645,16 @@ struct RunRequest: Identifiable {
     private(set) var evolutionTrial: EvolutionEntry?
     private var restoredConfiguration: BattleConfiguration?
 
+    var soloFieldDrill: WorkshopPracticeScenario? {
+        guard comparisonAttempt == nil, friendAttempt == nil, startingModulePractice == nil,
+              readyBuild == nil, evolutionTrial == nil, let scenario = startingPracticeScenario,
+              scenario.isFieldDrill else { return nil }
+        return scenario
+    }
     var earnsProgress: Bool { isCampaign && invitation == nil }
     var shareStart: SharedSortie? {
         guard isQuickSortie else { return nil }
-        return invitation ?? SharedSortie(seed: seed, robot: robot, goal: startingBuildGoal)
+        return invitation ?? SharedSortie(seed: seed, robot: robot, goal: startingBuildGoal, configuration: configuration)
     }
 
     var isCampaign: Bool { !isPractice && startingOperation == nil && startingSupplementalExpedition == nil }
@@ -646,10 +662,11 @@ struct RunRequest: Identifiable {
     var configuration: BattleConfiguration {
         if let restoredConfiguration { return restoredConfiguration }
         if friendAttempt != nil { return .friendChallenge }
+        if let invitation { return invitation.setup.configuration }
         if isQuickSortie { return SharedSortie.configuration }
         return .init(offersHammerSalvage: isCampaign && map == .rust, offersSnakeSalvage: isCampaign,
                      offersSpiderSalvage: isCampaign, hybridTechniques: true, earnedFirstUpgrade: isCampaign,
-                     evolutionRules: isCampaign || isPractice)
+                     evolutionRules: isCampaign || isPractice, patrols: true)
     }
 
     init(
@@ -662,6 +679,7 @@ struct RunRequest: Identifiable {
         chassisAchievements: Set<String> = [],
         fixedSeed: UInt64? = nil,
         startingPracticeScenario: WorkshopPracticeScenario? = nil,
+        startingDuelArmor: WorkshopDuelArmor = .standard,
         comparisonAttempt: WorkshopComparisonAttempt? = nil,
         startingOperation: OperationID? = nil,
         startingBuildGoal: BuildGoal? = nil,
@@ -709,6 +727,7 @@ struct RunRequest: Identifiable {
         self.startingChassis = isOperation ? nil : preset?.chassis ?? module?.chassis ?? startingChassis
         self.chassisAchievements = usesPresetRules ? [] : chassisAchievements
         self.startingPracticeScenario = scenario
+        self.startingDuelArmor = scenario?.duelBoss != nil && comparisonAttempt == nil ? startingDuelArmor : .standard
         self.comparisonAttempt = usesPresetRules || isSupplemental ? nil : comparisonAttempt
         self.startingOperation = operation
         self.startingBuildGoal = isCampaign ? startingBuildGoal : nil
@@ -761,7 +780,8 @@ struct RunRequest: Identifiable {
         return RunRequest(map: map, robot: robot, loadout: loadout, isPractice: isPractice,
                    startingBonuses: startingBonuses, startingChassis: startingChassis,
                    chassisAchievements: chassisAchievements, fixedSeed: fixedSeed,
-                   startingPracticeScenario: startingPracticeScenario, comparisonAttempt: comparisonAttempt,
+                   startingPracticeScenario: startingPracticeScenario, startingDuelArmor: startingDuelArmor,
+                   comparisonAttempt: comparisonAttempt,
                    startingOperation: startingOperation, startingBuildGoal: startingBuildGoal,
                    startingCampaignProtocol: startingCampaignProtocol, unlockedCampaignProtocols: unlockedCampaignProtocols,
                    startingAbilityTrial: startingAbilityTrial, startingSupplementalArena: startingSupplementalArena,

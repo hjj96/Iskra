@@ -100,6 +100,59 @@ final class RegularEnemyCombatTests: XCTestCase {
         XCTAssertTrue(battle.snapshot.projectiles.isEmpty)
     }
 
+    func testMicrodroneMissesAnEvadingPilotAfterLock() throws {
+        let game = Battle(seed: 131, configuration: .init(patrols: true))
+        let entry = BattlePoint(x: -135, y: 30)
+        game.units = [enemy(81, .drone, at: entry, speed: 130, cooldown: Battle.needleWarning)]
+        advance(game)
+        let signal = try XCTUnwrap(game.snapshot.telegraphs.first { $0.id == 81 && $0.kind == .needle })
+        XCTAssertFalse(signal.isActive)
+        XCTAssertEqual(game.units[0].needleTarget, .zero)
+        game.position = BattlePoint(x: 0, y: 103)
+        advance(game, steps: 22)
+        XCTAssertEqual(game.units[0].position, entry)
+        XCTAssertEqual(game.units[0].needleTarget, .zero)
+        advance(game, steps: 2)
+        XCTAssertNil(game.units[0].needleTarget)
+        let needle = try XCTUnwrap(game.snapshot.projectiles.first { $0.side == .hostile })
+        XCTAssertEqual(needle.hostileVisual, .needle)
+        XCTAssertEqual(needle.heading, (BattlePoint.zero-entry).direction, accuracy: 1e-8)
+        XCTAssertNotEqual(game.units[0].position, entry)
+        XCTAssertFalse(game.snapshot.telegraphs.contains { $0.kind == .needle })
+    }
+
+    func testDashBreaksNeedleLockAndDronesBankAwayFromPilot() {
+        let game = Battle(seed: 131, configuration: .init(patrols: true))
+        let entry = BattlePoint(x: 104, y: 16)
+        game.units = [enemy(20, .drone, at: entry, speed: 130, cooldown: Battle.needleWarning)]
+        advance(game)
+        XCTAssertNotNil(game.units[0].needleTarget)
+        let health = game.health
+        game.position = entry
+        advance(game, steps: 34)
+        XCTAssertEqual(game.position, entry)
+        XCTAssertEqual(game.health, health)
+        XCTAssertNil(game.units[0].needleTarget)
+        XCTAssertTrue(game.snapshot.projectiles.isEmpty)
+        XCTAssertGreaterThan((game.units[0].position-entry).length, 55)
+        for _ in 0..<240 {
+            advance(game)
+            XCTAssertGreaterThan((game.units[0].position-entry).length, 54)
+        }
+    }
+
+    func testLegacyFlightRulesAndAerialWarningsAreIndependent() {
+        let old = Battle(seed: 131)
+        let modern = Battle(seed: 131, configuration: .init(patrols: true))
+        for game in [old,modern] {
+            game.units = [enemy(91, .wingdrone, at: BattlePoint(x: 195, y: 26), cooldown: Battle.needleWarning)]
+            advance(game)
+        }
+        XCTAssertFalse(old.snapshot.telegraphs.contains { $0.kind == .needle })
+        XCTAssertTrue(modern.snapshot.telegraphs.contains { $0.kind == .needle })
+        XCTAssertEqual(old.units[0].needleTarget, modern.units[0].needleTarget)
+    }
+
     func testIndependentWingdroneUsesNeedlesAndNeverHurtsOnContact() {
         let battle = Battle(seed: 2)
         battle.units = [enemy(100, .wingdrone, at: BattlePoint(x: 8, y: 0), cooldown: Battle.needleWarning)]

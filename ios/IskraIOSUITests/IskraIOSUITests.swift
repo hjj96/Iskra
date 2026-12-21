@@ -1175,6 +1175,41 @@ final class IskraIOSUITests: XCTestCase {
         }
     }
 
+    func testWorkshopRunsBothFieldDrillsAndReturnsToCurrentBuild() {
+        let app = isolatedApp()
+        app.launch()
+        let editor = app.buttons["home-workshop"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        editor.tap()
+        app.buttons["openAbilityTrials"].tap()
+        for (scenario, title) in [("encirclement", "Окружение"), ("patrol", "Ударный патруль")] {
+            let launch = app.buttons["launchFieldDrill-\(scenario)"]
+            XCTAssertTrue(launch.waitForExistence(timeout: 5))
+            launch.tap()
+            for attempt in 1...2 {
+                let pause = app.buttons["pauseRun"]
+                XCTAssertTrue(pause.waitForExistence(timeout: 8))
+                if attempt == 1 { recordScreen(app, "range-\(scenario)") }
+                pause.tap()
+                XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
+                let quit = app.buttons["quitRun"]
+                for _ in 0..<3 where !quit.isHittable { app.scrollViews.firstMatch.swipeUp() }
+                quit.tap()
+                let confirm = app.alerts.firstMatch.buttons["Закончить"]
+                XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+                confirm.tap()
+                let retry = app.buttons["retryRun"]
+                XCTAssertTrue(retry.waitForExistence(timeout: 5))
+                XCTAssertEqual(retry.label, "Повторить испытание")
+                if attempt == 1 { retry.tap() }
+            }
+            let exit = app.buttons["returnHangar"]
+            XCTAssertEqual(exit.label, "К испытаниям")
+            exit.tap()
+            XCTAssertTrue(launch.waitForExistence(timeout: 5))
+        }
+    }
+
     func testBossDuelsOpenFromWorkshopAndReturnToThePicker() {
         let app = isolatedApp()
         app.launch()

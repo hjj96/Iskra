@@ -854,15 +854,15 @@ private struct WorkshopShowcaseModel: View {
         let build = choice.blueprint
         let reduced = motion.reducesMotion(system: systemReducesMotion) || voiceOver
         let play = Playback(selection: build.id, replay: replay,
-                            active: choice.id.isFrame && !turned && !reduced && scenePhase == .active)
+                            active: !turned && !reduced && scenePhase == .active)
         let movingSample: Double? = play.active ? (sampleOwner == build.id ? sampleTime : 0) : nil
         let time: Double? = reduced ? (lit == build.id ? 1.08 : nil) : movingSample
-        let sample = choice.id.isFrame ? time.map {
+        let sample = time.map {
             WorkshopModuleSample(subject: .reactor, time: $0, reduceMotion: reduced,
-                                 fullRack: choice.hasFullRack ? build.loadout : nil)
-        } : nil
+                                 fullRack: build.loadout, assembling: true)
+        }
         WorkshopAssemblySurface(robot: build.robot, chassis: build.chassis, loadout: build.loadout,
-                                heading: heading, fitsAllHeadings: choice.id.isFrame, moduleSample: sample) { _, _ in EmptyView() }
+                                heading: heading, fitsAllHeadings: true, moduleSample: sample) { _, _ in EmptyView() }
             .accessibilityLabel("Модель «\(build.name.gameLocalized)»")
             .accessibilityIdentifier("readyBuildModel")
             .overlay(alignment: .topTrailing) {
@@ -876,21 +876,19 @@ private struct WorkshopShowcaseModel: View {
                     .padding(8)
             }
             .overlay(alignment: .topLeading) {
-                if choice.id.isFrame {
-                    Button {
-                        if reduced { lit = lit == build.id ? nil : build.id }
-                        else {
-                            turned = false
-                            replay += 1
-                        }
-                    } label: {
-                        Image(systemName: reduced ? (lit == build.id ? "lightbulb.fill" : "lightbulb") : "play.fill")
+                Button {
+                    if reduced { lit = lit == build.id ? nil : build.id }
+                    else {
+                        turned = false
+                        replay += 1
                     }
-                    .buttonStyle(IconAction())
-                    .accessibilityLabel(reduced && lit == build.id ? Text("Выключить реактор") : Text("Запустить реактор"))
-                    .accessibilityIdentifier("igniteReadyFrame")
-                    .padding(8)
+                } label: {
+                    Image(systemName: reduced ? (lit == build.id ? "lightbulb.fill" : "lightbulb") : "play.fill")
                 }
+                .buttonStyle(IconAction())
+                .accessibilityLabel(reduced && lit == build.id ? Text("Выключить реактор") : Text("Запустить реактор"))
+                .accessibilityIdentifier("igniteReadyFrame")
+                .padding(8)
             }
             .onChange(of: build.id) { _, _ in
                 turned = false
@@ -903,12 +901,12 @@ private struct WorkshopShowcaseModel: View {
                 let start = ProcessInfo.processInfo.systemUptime
                 while !Task.isCancelled {
                     let elapsed = ProcessInfo.processInfo.systemUptime - start
-                    if elapsed >= ReactorMotion.cycle + WorkshopModuleSample.onset {
+                    if elapsed >= RigAssembly.unveiling + ReactorMotion.cycle + WorkshopModuleSample.onset {
                         sampleTime = nil
                         return
                     }
                     sampleTime = elapsed
-                    do { try await Task.sleep(for: .milliseconds(32)) } catch { return }
+                    do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
                 }
             }
     }
@@ -1903,10 +1901,10 @@ private struct RobotHubModel: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !playing)) { tick in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !playing)) { tick in
             let time = max(0, tick.date.timeIntervalSince(began))
             // Use only the locking half of the same assembly motion as the hangar.
-            let lock = playing ? min(1.0, 0.47 + time * 0.52) : 1.0
+            let lock = playing ? (RigAssembly.arrival(at: time, quiet: false)?.phase ?? 1) : 1
             let frame = tour.frame(at: HangarShowcase.hold + HangarShowcase.change * lock)
             let angle = Double(turn) * Double.pi / 4 + (playing ? sin(time * 0.61) * 0.39 : 0)
             let stage = HangarStagePose(frame: frame, heading: angle, moving: playing,

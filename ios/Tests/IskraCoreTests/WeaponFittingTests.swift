@@ -7,6 +7,95 @@ final class WeaponFittingTests: XCTestCase {
         return try XCTUnwrap(RobotLoadout(weapons: [item]))
     }
 
+    func testEveryGunTestsItsOwnCircuitOnlyAfterItIsSeated() throws {
+        var seen = Set<WeaponFitting.Startup.Signature>()
+        for gun in WeaponID.allCases {
+            for port in MountSlot.allCases where gun.canMount(in: port) {
+                let new = try loadout(gun, port, level: 4)
+                for rate in [30, 60, 120] {
+                    var stage = try XCTUnwrap(WeaponFitting(before: .init(), after: new, weapon: gun, quiet: false))
+                    var previous = 0.0
+                    var frames = 0
+                    while !stage.isComplete {
+                        stage.advance(seconds: 1 / Double(rate), cinematic: true)
+                        guard let check = stage.startup else { continue }
+                        seen.insert(check.signature)
+                        XCTAssertEqual(stage.loadout, new)
+                        XCTAssertEqual(stage.focus, 1, accuracy: 1e-10)
+                        XCTAssertEqual(stage.lockProgress, 1, accuracy: 1e-10)
+                        XCTAssertLessThan(abs(stage.extensionAmount), 0.05)
+                        XCTAssertTrue((0...1).contains(check.brightness))
+                        XCTAssertTrue((0...1).contains(check.pressure))
+                        XCTAssertGreaterThan(check.rotation, previous)
+                        previous = check.rotation
+                        frames += 1
+                    }
+                    XCTAssertGreaterThanOrEqual(frames, rate / 4)
+                    XCTAssertNil(stage.startup)
+                }
+                let old = try loadout(gun, port, level: 2)
+                let rank = try loadout(gun, port, level: 3)
+                for quiet in [true, false] {
+                    var stage = try XCTUnwrap(WeaponFitting(before: old, after: rank, weapon: gun, quiet: quiet))
+                    stage.advance(seconds: stage.duration * 0.69, cinematic: true)
+                    XCTAssertEqual(stage.startup == nil, quiet)
+                    XCTAssertEqual(stage.loadout, rank)
+                    XCTAssertEqual(stage.extensionAmount, 0)
+                }
+            }
+        }
+        XCTAssertEqual(seen, Set(WeaponFitting.Startup.Signature.allCases))
+    }
+
+    func testCinematicClockHoldsTheExplodedViewAtAnyRefreshRate() throws {
+        for rate in [30, 60, 120] {
+            for (gun, seat) in [(WeaponID.cryo, MountSlot.armL), (.missiles, .shR), (.nanites, .back)] {
+                let rig = try loadout(gun, seat)
+                var fit = try XCTUnwrap(WeaponFitting(before: .init(), after: rig, weapon: gun, quiet: false))
+                var visible = 0
+                var previous = 0.0
+                var lock = 0
+                let base = ReactorMotion.active(time: 1, charge: 0.25, impact: 0, boost: 0)
+                for _ in 0...Int(ceil(fit.duration*Double(rate))) {
+                    fit.advance(seconds: 1/Double(rate), cinematic: true)
+                    XCTAssertGreaterThanOrEqual(fit.progress, previous)
+                    if fit.progress >= 0.57 && previous < 0.57 { lock += 1 }
+                    if fit.loadout == rig && fit.extensionAmount > 0.28 && fit.materialProgress > 0.85 {
+                        visible += 1
+                        XCTAssertGreaterThan(fit.power(base).output, base.output)
+                    }
+                    previous = fit.progress
+                }
+                XCTAssertTrue(fit.isComplete)
+                XCTAssertEqual(lock, 1)
+                XCTAssertGreaterThanOrEqual(Double(visible)/Double(rate), 0.25)
+                XCTAssertEqual(fit.power(base), base)
+                XCTAssertEqual(fit.focus, 0)
+                XCTAssertEqual(fit.loadout, rig)
+            }
+        }
+    }
+
+    func testCinematicPlaybackReturnsExactlyToTheCombatAngle() throws {
+        let rig = try loadout(.blaster, .armR)
+        let base = ReactorMotion.active(time: 33.25, charge: 0.5, impact: 0, boost: 0)
+        let initial = try XCTUnwrap(WeaponFitting(before: .init(), after: rig, weapon: .blaster, quiet: false))
+        for fraction in [0.0, 0.25, 0.32, 0.5, 0.66, 0.84, 0.99999, 1] {
+            var a = initial, b = initial
+            a.advance(seconds: fraction * a.duration, cinematic: true)
+            for _ in 0..<72 { b.advance(seconds: fraction*b.duration/72, cinematic: true) }
+            XCTAssertEqual(a.progress, b.progress, accuracy: 1e-8)
+            XCTAssertEqual(cos(a.power(base).wheel), cos(b.power(base).wheel), accuracy: 1e-8)
+            if fraction >= 0.99999 {
+                XCTAssertEqual(sin(a.power(base).wheel), sin(base.wheel), accuracy: 1e-6)
+            }
+        }
+        var quiet = try XCTUnwrap(WeaponFitting(before: .init(), after: rig, weapon: .blaster, quiet: true))
+        quiet.advance(seconds: quiet.duration * 0.5, cinematic: true)
+        XCTAssertEqual(quiet.progress, 0.5)
+        XCTAssertEqual(quiet.power(base), base)
+    }
+
     func testNewCopyWakesEveryMatchingSocketOnceAfterLockAndBeforeZoomOut() throws {
         for weapon in WeaponID.allCases {
             var loadout = RobotLoadout()

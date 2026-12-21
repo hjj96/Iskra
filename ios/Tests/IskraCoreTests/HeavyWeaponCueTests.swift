@@ -2,6 +2,47 @@ import XCTest
 @testable import IskraCore
 
 final class HeavyWeaponCueTests: XCTestCase {
+    func testRecoilKeepsTheGunnerOnAxisBeforeReacquiringBehindIt() throws {
+        var kit = RobotLoadout()
+        XCTAssertTrue(kit.equip(.cannon, in: .armL, level: 8))
+        let game = Battle(seed: 77, configuration: .init(bossTimeScale: 1000, waveIntervalScale: 1000, patrols: true),
+                          startingLoadout: kit, sandbox: true)
+        game.units = [enemy(81, x: 0, y: -127)]
+        for _ in 0..<90 where game.snapshot.projectiles.isEmpty { step(game) }
+        let bearing = try XCTUnwrap(game.snapshot.projectiles.first?.heading)
+        game.units = [enemy(83, x: -27, y: 121)]
+        for _ in 0..<9 {
+            step(game)
+            let pose = game.snapshot.playerOrientation
+            XCTAssertLessThan(abs(pose.torsoHeading - bearing), 0.09)
+            XCTAssertLessThan(abs(pose.headHeading - bearing), 0.17)
+        }
+        for _ in 0..<21 { step(game) }
+        XCTAssertGreaterThan(abs(game.snapshot.playerOrientation.torsoHeading - bearing), 1.1)
+    }
+
+    func testFieldCannonSightAndDetonationFollowTheFlyingShell() throws {
+        var kit = RobotLoadout()
+        XCTAssertTrue(kit.equip(.cannon, in:.armL, level:8))
+        let game = Battle(seed:57,configuration:.init(bossTimeScale:1000, waveIntervalScale:1000),
+                          startingLoadout:kit,sandbox:true)
+        game.units = [enemy(81,x:170,y:12)]
+        step(game)
+        let first = try XCTUnwrap(game.snapshot.weaponEffects.first(where: { $0.kind == .warning }))
+        game.units[0].position.y = 126
+        step(game)
+        let updated = try XCTUnwrap(game.snapshot.weaponEffects.first(where: { $0.id == first.id }))
+        XCTAssertGreaterThan(abs(first.heading-updated.heading),0.3)
+        let axis = BattlePoint(x:updated.target.x-updated.position.x,y:updated.target.y-updated.position.y)
+        XCTAssertEqual(axis.direction,updated.heading,accuracy:0.001)
+        for _ in 0..<24 where game.snapshot.projectiles.isEmpty { step(game) }
+        let shot = try XCTUnwrap(game.snapshot.projectiles.first)
+        game.facing = BattlePoint(angle:-2.2)
+        for _ in 0..<50 where !game.snapshot.weaponEffects.contains(where:{ $0.kind == .blast }) { step(game) }
+        let impact = try XCTUnwrap(game.snapshot.weaponEffects.first(where:{ $0.kind == .blast }))
+        XCTAssertEqual(cos(impact.heading-shot.heading),1,accuracy:0.0001)
+    }
+
     func testSiegeGuideTracksThenLocksToTheShellBearing() throws {
         let battle = try fixture(.cannon, .siegeSlug, slot: .armR)
         battle.units = [enemy(81, x: 200, y: 0)]

@@ -7,9 +7,30 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
     let scale: Double
     let restLift: Double
 
+    enum Retrofit: String, Hashable, Sendable {
+        case hammerArms, hammerLegs, snakeLegs, snakeBack, spiderLegs, spiderBack
+
+        init?(_ build: ChassisBuild) {
+            if let hammer = build.hammerDrive { self = hammer == .arms ? .hammerArms : .hammerLegs }
+            else if let snake = build.snakeDrive { self = snake == .back ? .snakeBack : .snakeLegs }
+            else if let spider = build.spiderDrive { self = spider == .back ? .spiderBack : .spiderLegs }
+            else { return nil }
+        }
+    }
+
+    var retrofit: Retrofit?
+    var isStock: Bool { replacements.isEmpty && retrofit == nil }
+
     private static let templates: [(id: String, blueprint: WorkshopBlueprint)] =
         WorkshopReadyBuild.catalog.map { ($0.id.rawValue, $0.blueprint) }
             + [("bastion-snake", WorkshopReadyBuild.bastionSnake.blueprint)]
+
+    /// The height contributed by the physical drive, in model units.
+    static func datum(_ chassis:ChassisBuild) -> Double {
+        let leg = chassis[.legs].branch
+        let walking = leg == nil || leg == .f || leg == .d
+        return ChassisGait.hoverHeight(build:chassis,time:nil) ?? (walking ? 4.2:0)
+    }
 
     static func match(robot: RobotID, chassis: ChassisBuild?, loadout: RobotLoadout?,
                       displayForm: ChassisForm? = nil, isolating wrist: MountSlot? = nil) -> Self? {
@@ -24,7 +45,7 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
         // packed until the separate form stage is committed.
         let visibleForm = displayForm ?? chassis.form
         let scale = ChassisGait.modelScale(robot: robot, formScale: chassis.form.scale)
-        let restLift = ChassisGait.hoverHeight(build: chassis, time: nil) ?? 0
+        let restLift = datum(chassis)
         var nearest: Self?
         for (name, blueprint) in templates where blueprint.robot == robot {
             guard visibleForm == blueprint.chassis.form,
@@ -98,7 +119,7 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
                 if !supported { break }
             }
             guard supported else { continue }
-            let fit = Self(baseModel: name, replacements: replacements, scale: scale, restLift: restLift)
+            let fit = Self(baseModel: name, replacements: replacements, scale: scale, restLift: restLift, retrofit: Retrofit(chassis))
             if replacements.isEmpty { return fit }
             if replacements.count < (nearest?.replacements.count ?? Int.max) {
                 nearest = fit
@@ -144,7 +165,7 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
                 }
             }
         }
-        return Self(baseModel: "run-base-" + robot.rawValue, replacements: parts, scale: scale, restLift: restLift)
+        return Self(baseModel: "run-base-" + robot.rawValue, replacements: parts, scale: scale, restLift: restLift, retrofit: Retrofit(chassis))
     }
 
     /// Workshop castings keep the heavy, swept and induction profiles when
@@ -219,7 +240,7 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
 
     var renderKey: String {
         ([baseModel, String(scale), String(restLift)] + replacements.keys.sorted().map { "\($0)=\(replacements[$0] ?? "")" })
-            .joined(separator: "/")
+            .joined(separator: "/") + (retrofit.map { "/drive-" + $0.rawValue } ?? "")
     }
 
     private static func sameMesh(_ left: EquippedWeapon?, _ right: EquippedWeapon?) -> Bool {

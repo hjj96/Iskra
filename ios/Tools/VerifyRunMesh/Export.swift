@@ -287,7 +287,15 @@ func checkSilhouettes(cache: inout [String:Asset]) throws {
                     }
                     let travel = abs(fitted.x) / mesh.scale - abs(rest[0])
                     if !isLoaded { try require(abs(travel)<0.008,"empty shoulder changed \(hand)") }
-                    let rise = (fitted.y / mesh.scale + rest[1] * sin(base.pitch)) / cos(base.pitch) - rest[2]
+                    // The entire monofan chassis floats above its export datum.
+                    // Measure vertical rail travel in the chassis frame so neither
+                    // lift nor recoil can disguise a clip through the launcher.
+                    guard let waist = view.sockets["waist"], let datum = geometry.idle.sockets["waist"] else {
+                        throw Failure("rack lost waist \(key)")
+                    }
+                    let local = (fitted.y - waist.y) / mesh.scale
+                    let rise = (local + (rest[1] - datum[1]) * sin(base.pitch)) / cos(base.pitch)
+                        - (rest[2] - datum[2])
                     if !isLoaded {
                         try require(abs(rise-3.25)<0.02,"unloaded rail rose \(rise)")
                     }
@@ -340,6 +348,7 @@ func checkThrownDiscs() throws {
                 try require(zip(zip(p,pivot),local).allSatisfy { abs(($0.0.0 - $0.0.1) - $0.1) < 0.00001 }, "detached \(name)")
             }
             var docking = FlyingSawPose.Catch()
+            var tips = Set<Int>()
             for step in 0...48 {
                 let t = Double(step)/48
                 let turn = FlyingSawPose(heading:t*2 * .pi, dock:0.31, returning:t>0.5,left:side=="L",
@@ -361,10 +370,14 @@ func checkThrownDiscs() throws {
                 pose.mixedSawAngle = turn.spin
                 pose.sawBank = turn.bank
                 let view = mesh.project(pose)
+                guard let tip = view.sockets["flightTooth"] else { throw Failure("no tip \(name)") }
+                try require(abs(tip.x) < 14.5 && abs(tip.y) < 14.5, "tip outside disc \(name)")
+                tips.insert(Int((tip.x * 10).rounded()))
                 try require(!view.visible.isEmpty && view.vertices.allSatisfy { abs($0.x)<14.5 && abs($0.y)<14.5 } &&
                             view.sockets["arm\(side)SawPivot"] == .zero, "clipped \(name) at \(step)")
                 count += 1
             }
+            try require(tips.count > 16, "stationary flight marker \(name)")
         }
     }
     // Cross the revolution rounding threshold and the angle seam while

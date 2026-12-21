@@ -273,7 +273,10 @@ final class LiveHeroMeshPresentation: SKNode {
         }
 
         var blueprint = false
+        var armorLight = ArmorLight.unlit
         var assemblyStroke: AssemblyStroke? = nil
+        var exchange: ChassisExchange? = nil
+        var rig: RigAssembly? = nil
         var fieldMove: EvolutionMove? = nil
         var fieldStrength = 0.0
         var auxiliaryGuns: [ChassisGunPose] = []
@@ -315,7 +318,12 @@ final class LiveHeroMeshPresentation: SKNode {
         var attachmentRotations: [String: SIMD4<Double>] = [:]
         var attachmentMargin = 0.0
         var dashLean = 0.0
+        var articulation = ChassisDynamics.Articulation()
         var driveBoost = 0.0
+        var jetTravel = 0.0
+        var sleeveLock = 1.0
+        var sleeveLoad = 0.0
+        var sleeveSweep = 0.0
         var spiderFold = 0.0
     }
 
@@ -357,7 +365,7 @@ final class LiveHeroMeshPresentation: SKNode {
     private var rim: SKSpriteNode?
     private var rimStep: SKUniform?
 
-    /// One local, additive pass over the already occluded combat texture. A
+    /// One local pass behind the already occluded combat texture. A
     /// separate sprite keeps the sharp mesh independent of the light pass.
     /// No world render target, per-frame image copies or per-face shadows.
     func enableCombatRim() {
@@ -369,25 +377,29 @@ final class LiveHeroMeshPresentation: SKNode {
                 vec2 uv = v_tex_coord;
                 vec2 dx = vec2(u_rimStep.x, 0.0);
                 vec2 dy = vec2(0.0, u_rimStep.y);
-                vec3 a = texture2D(u_texture, uv + dx).rgb;
-                vec3 b = texture2D(u_texture, uv - dx).rgb;
-                vec3 c = texture2D(u_texture, uv + dy).rgb;
-                vec3 d = texture2D(u_texture, uv - dy).rgb;
+                vec4 a = texture2D(u_texture, uv + dx);
+                vec4 b = texture2D(u_texture, uv - dx);
+                vec4 c = texture2D(u_texture, uv + dy);
+                vec4 d = texture2D(u_texture, uv - dy);
                 vec2 u = 1.65 * (dx + dy);
                 vec2 v = 1.65 * (dx - dy);
                 vec3 farLight = texture2D(u_texture, uv + u).rgb + texture2D(u_texture, uv - u).rgb
                               + texture2D(u_texture, uv + v).rgb + texture2D(u_texture, uv - v).rgb;
-                // Keep reflected light outside the plates. Blooming across
-                // two adjacent faces used to fill the dark gap in a hinge.
-                float coverage = texture2D(u_texture, uv).a;
-                float spill = 1.0 - 0.78 * smoothstep(0.08, 0.84, coverage);
-                vec3 glow = (a*a + b*b + c*c + d*d) * 0.101 + farLight * farLight * 0.016;
-                glow *= vec3(0.58, 0.88, 1.0) * spill * v_color_mix.a;
-                gl_FragColor = vec4(glow, max(glow.b, max(glow.r, glow.g)));
+                // Mask the hand or helmet against a dense pack with a dark
+                // half-tone just outside its silhouette. Reuse the four rim
+                // taps for coverage. The mesh itself is always drawn on top.
+                float cover = max(max(a.a,b.a), max(c.a,d.a));
+                float separation = 0.79 * smoothstep(0.10, 0.91, cover);
+                vec3 glow = (a.rgb*a.rgb + b.rgb*b.rgb + c.rgb*c.rgb + d.rgb*d.rgb) * 0.086;
+                glow += farLight * farLight * 0.017;
+                glow *= vec3(0.50, 0.82, 1.0) * (1.0 - 0.46*separation);
+                vec3 color = glow + vec3(0.015,0.038,0.079)*separation;
+                float alpha = max(separation, max(color.b, max(color.r,color.g)));
+                gl_FragColor = vec4(color, alpha) * v_color_mix.a;
             }
             """, uniforms: [step])
-        light.blendMode = .add
-        light.zPosition = 0.001
+        light.blendMode = .alpha
+        light.zPosition = -0.001
         light.texture = sprite.texture
         light.size = sprite.size
         light.anchorPoint = sprite.anchorPoint
@@ -430,7 +442,7 @@ final class LiveHeroMeshPresentation: SKNode {
             return "flight-" + key
         }
         if !blades.isEmpty { MeshCatalog.prepareModels(blades, family: .mixedHero) }
-        if fit.replacements.isEmpty {
+        if fit.isStock {
             MeshCatalog.prepareModels([fit.baseModel], family: .mixedHero)
         } else {
             MeshCatalog.prepareMixedHero(fit)
@@ -441,8 +453,12 @@ final class LiveHeroMeshPresentation: SKNode {
         MeshCatalog.mesh(for: key, family: .mixedHero)?.motionKeys ?? []
     }
 
+    static func warmEnemyModels(_ models: [String]) {
+        MeshCatalog.prepareModels(models, family: .enemy)
+    }
+
     static func enemyReferenceRadius(for key: String) -> Double? {
-        MeshCatalog.mesh(for: key, family: .enemy)?.referenceRadius
+        MeshCatalog.mesh(for: key, family: .enemy, allowPending: true)?.referenceRadius
     }
 
     static func enemyCyclePeriod(for key: String) -> Double? {
@@ -450,7 +466,7 @@ final class LiveHeroMeshPresentation: SKNode {
     }
 
     static func hammerReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
-        guard let mesh = MeshCatalog.mesh(for: key, family: .hammer),
+        guard let mesh = MeshCatalog.mesh(for: key, family: .hammer, allowPending: true),
               !requiresParts || mesh.canAnimatePieces else { return nil }
         return mesh.referenceRadius
     }
@@ -460,7 +476,7 @@ final class LiveHeroMeshPresentation: SKNode {
     }
 
     static func serpentReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
-        guard let mesh = MeshCatalog.mesh(for: key, family: .serpent),
+        guard let mesh = MeshCatalog.mesh(for: key, family: .serpent, allowPending: true),
               !requiresParts || mesh.canAnimatePieces else { return nil }
         return mesh.referenceRadius
     }
@@ -470,7 +486,7 @@ final class LiveHeroMeshPresentation: SKNode {
     }
 
     static func wardenReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
-        guard let mesh = MeshCatalog.mesh(for: key, family: .warden),
+        guard let mesh = MeshCatalog.mesh(for: key, family: .warden, allowPending: true),
               !requiresParts || mesh.canAnimatePieces else { return nil }
         return mesh.referenceRadius
     }
@@ -480,7 +496,7 @@ final class LiveHeroMeshPresentation: SKNode {
     }
 
     static func sluiceReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
-        guard let mesh = MeshCatalog.mesh(for: key, family: .sluice),
+        guard let mesh = MeshCatalog.mesh(for: key, family: .sluice, allowPending: true),
               !requiresParts || mesh.canAnimatePieces else { return nil }
         return mesh.referenceRadius
     }
@@ -490,7 +506,7 @@ final class LiveHeroMeshPresentation: SKNode {
     }
 
     static func dockkeeperReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
-        guard let mesh = MeshCatalog.mesh(for: key, family: .dockkeeper),
+        guard let mesh = MeshCatalog.mesh(for: key, family: .dockkeeper, allowPending: true),
               !requiresParts || mesh.canAnimatePieces else { return nil }
         return mesh.referenceRadius
     }
@@ -500,7 +516,7 @@ final class LiveHeroMeshPresentation: SKNode {
     }
 
     static func hiveReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
-        guard let mesh = MeshCatalog.mesh(for: key, family: .hive),
+        guard let mesh = MeshCatalog.mesh(for: key, family: .hive, allowPending: true),
               !requiresParts || mesh.canAnimatePieces else { return nil }
         return mesh.referenceRadius
     }
@@ -510,13 +526,20 @@ final class LiveHeroMeshPresentation: SKNode {
     }
 
     static func reaperReferenceRadius(for key: String, requiresParts: Bool = false) -> Double? {
-        guard let mesh = MeshCatalog.mesh(for: key, family: .reaper),
+        guard let mesh = MeshCatalog.mesh(for: key, family: .reaper, allowPending: true),
               !requiresParts || mesh.canAnimatePieces else { return nil }
         return mesh.referenceRadius
     }
 
     static func prepareReaperModel(_ key: String) {
         MeshCatalog.prepareModels([key], family: .reaper)
+    }
+
+    func setFrostCast(_ active: Bool) {
+        let opacity: CGFloat = active ? 0.225 : 0
+        guard sprite.colorBlendFactor != opacity else { return }
+        sprite.color = active ? .iskra(0x7FE7FF) : .white
+        sprite.colorBlendFactor = opacity
     }
 
     func setHitFlash(_ intensity: CGFloat) {
@@ -588,7 +611,7 @@ final class LiveHeroMeshPresentation: SKNode {
                         requiredSockets: Set<String>, preview: Bool, fit: LiveMixedHeroFit? = nil) -> Bool {
         var pose = requestedPose
         pose.blueprint = family == .mixedHero || family == .hero
-        let composed = fit.flatMap { $0.replacements.isEmpty ? nil : $0 }
+        let composed = fit.flatMap { $0.isStock ? nil : $0 }
         let fittedKey = composed?.renderKey ?? key
         guard pose.torsoHeading.isFinite, pose.legsHeading.isFinite, pose.headHeading.isFinite,
               pose.stridePhase.isFinite, pose.strideWeight.isFinite, pose.recoil.isFinite,
@@ -667,11 +690,16 @@ final class LiveHeroMeshPresentation: SKNode {
             return true
         }
         if currentPose != pose {
-            if family == .mixedHero, paintedFrame == nil,
+            // SpriteKit may not call modifyPixelData until the following
+            // render pass. Give every new actor one complete 3D pose now,
+            // including the boss as it enters and all of the serpent links.
+            // Submit only the next *different* pose to the mutable surface.
+            if paintedFrame == nil,
                let (texture, frame) = surface.paintNow(mesh, pose: pose, visibility: visibility) {
                 takeImmediate(texture, frame: frame, bounds: surface.bounds)
+            } else {
+                surface.submit(mesh, pose: pose, visibility: visibility)
             }
-            surface.submit(mesh, pose: pose, visibility: visibility)
             currentPose = pose
         }
         // Hold the last painted facing while a taller arrival canvas is exchanged.
@@ -778,7 +806,7 @@ final class LiveHeroMeshPresentation: SKNode {
     }
 
     func hiveBaySocket(matchingHeading heading: Double) -> CGPoint? {
-        guard heading.isFinite, !isHidden, let frame = displayedSurface?.paintedFrame, frame.hiveCanLaunch else { return nil }
+        guard heading.isFinite, !isHidden, let frame = paintedFrame, frame.hiveCanLaunch else { return nil }
         let firstBay = frame.headHeading - .pi / 2
         let delta = heading - firstBay
         let step = Double.pi / 3
@@ -812,6 +840,7 @@ private extension LiveHeroMeshPresentation {
         static func socket(_ name: String) -> Group {
             let isLower = name == "legs" || name == "part_legs" || name == "pelvis" || name == "gimbal"
                 || name.hasPrefix("hip") || name.hasPrefix("knee") || name.hasPrefix("ankle")
+                || name.hasPrefix("toe") || name.hasPrefix("heel") || name.hasPrefix("sole") || name.hasPrefix("reverse")
                 || name.hasPrefix("snake") || name.hasPrefix("track") || name.hasPrefix("jet") || name.hasPrefix("interrupt")
             if isLower { return .legs }
             if name.hasPrefix("hiveBay") || name.hasPrefix("helmet") { return .head }
@@ -888,7 +917,7 @@ private extension LiveHeroMeshPresentation {
                 case shellLight, reactor, turret, wardenLensLine, wardenLensGlow, wardenCoreGlow, sluiceOutletLine, sluiceDriveGlow
                 case radarCursor, visorFlash, visorLight, visorShutter, hackerBlade
                 case reactorGlass, reactorGlow, reactorLip, reactorMetal, reactorEdge, reactorPlenum, reactorCorona
-                case dockDriveLine, turbinePlume
+                case dockDriveLine, turbinePlume, trackSeam
                 case hiveEngine, hiveCoreGlow, hiveRing, hiveBayBar, hiveLidInner
             }
             let kind: Kind
@@ -1006,10 +1035,34 @@ private extension LiveHeroMeshPresentation {
             // face in this component. Joint indices survive donor remapping.
             let armJoints: [String: [Int]]?
             let actuators: [String: [Int]]?
+
+            /// An unused saddle has a flush key below the shoulder axle.
+            /// Any weapon has a bearing or receiver at or above its axis.
+            func flushKey(side: String, on frame: Geometry.Frame) -> Bool {
+                guard let height = frame.sockets["bearing_sh"+side]?.last,
+                      let vertices, !vertices.isEmpty else { return false }
+                return vertices.allSatisfy { frame.vertices[$0][2] < height - 0.62 }
+            }
         }
 
         let visibilityGroups: [VisibilityGroup]?
         let components: [String: Component]?
+        struct Sleeve: Decodable {
+            let vertices: Range<Int>
+            let faces: Range<Int>
+            let marks: Range<Int>
+            let stage: Int
+            let anchor: String
+            let axis: SIMD3<Double>
+            let stroke: Double
+            let lower: Bool
+
+            func lock(_ fraction:Double) -> Double {
+                let t = max(0,min(1,(fraction-0.22*Double(stage))/0.56))
+                return t*t*(3-2*t)
+            }
+        }
+        var sleeves: [Sleeve]?
         var mountPalette: [String: String]? = nil
     }
 
@@ -1029,6 +1082,44 @@ private extension LiveHeroMeshPresentation {
         private static var fittedOrder: [LiveMixedHeroFit] = []
         private static var fittedPending: Set<LiveMixedHeroFit> = []
         private static var unsupportedFits: [LiveMixedHeroFit] = []
+
+        private enum ComponentSource: Sendable {
+            case decoded(Asset)
+            case catalog(Data)
+        }
+
+        // Common to a run, the fitting preview, and the next selection.
+        // NSCache is thread-safe. Only immutable geometry crosses the task
+        // boundary, never nodes, SpriteKit textures or a shared JSONDecoder.
+        // The cost is measured in asset bytes. The OS may evict on pressure.
+        private final class ComponentShelf: @unchecked Sendable {
+            private final class Entry {
+                let asset: Asset
+                init(_ asset: Asset) { self.asset = asset }
+            }
+            private let items = NSCache<NSString,Entry>()
+
+            init() {
+                items.countLimit = 28
+                items.totalCostLimit = 6 * 1024 * 1024
+            }
+
+            func find(_ name: String) -> Asset? {
+                items.object(forKey:name as NSString)?.asset
+            }
+
+            func read(_ source:ComponentSource, for name:String) -> Asset? {
+                switch source {
+                case let .decoded(asset): return asset
+                case let .catalog(data):
+                    if let existing = find(name) { return existing }
+                    guard let asset = try? JSONDecoder().decode(Asset.self,from:data) else { return nil }
+                    items.setObject(Entry(asset),forKey:name as NSString,cost:data.count)
+                    return asset
+                }
+            }
+        }
+        private nonisolated static let components = ComponentShelf()
 
         static func prepareMixedHero(_ fit: LiveMixedHeroFit) {
             guard fittedMeshes[fit] == nil, !fittedPending.contains(fit), !unsupportedFits.contains(fit) else { return }
@@ -1053,11 +1144,17 @@ private extension LiveHeroMeshPresentation {
             return nil
         }
 
-        private static func fittedSources(_ fit: LiveMixedHeroFit) -> [String: Data] {
+        private static func fittedSources(_ fit: LiveMixedHeroFit) -> [String: ComponentSource] {
             let keys = Set(fit.replacements.values.filter { !$0.isEmpty } + [fit.baseModel])
-            return Dictionary(uniqueKeysWithValues: keys.compactMap { id in
-                NSDataAsset(name: "LiveMixedHeroMesh-\(id)").map { (id, $0.data) }
-            })
+            var inputs = [String: ComponentSource]()
+            for id in keys {
+                if let ready = components.find(id) {
+                    inputs[id] = .decoded(ready)
+                } else if let file = NSDataAsset(name:"LiveMixedHeroMesh-\(id)") {
+                    inputs[id] = .catalog(file.data)
+                }
+            }
+            return inputs
         }
 
         private static func storeFit(_ fit: LiveMixedHeroFit, mesh: Mesh?) {
@@ -1072,8 +1169,9 @@ private extension LiveHeroMeshPresentation {
             }
         }
 
-        private nonisolated static func fitMesh(_ fit: LiveMixedHeroFit, sources: [String: Data]) -> Mesh? {
-            let assets = sources.compactMapValues { try? JSONDecoder().decode(Asset.self, from: $0) }
+        private nonisolated static func fitMesh(_ fit: LiveMixedHeroFit, sources: [String: ComponentSource]) -> Mesh? {
+            var assets = [String:Asset]()
+            for (id,source) in sources { assets[id] = components.read(source, for:id) }
             guard let base = assets[fit.baseModel], let light = Mesh.point(base.light),
                   let geometry = Geometry.compose(fit: fit, assets: assets) else { return nil }
             return Mesh(geometry, pitch: base.pitch, light: light, family: .mixedHero,
@@ -1089,7 +1187,20 @@ private extension LiveHeroMeshPresentation {
         private static var pending: Set<String> = []
         private static var preparationQueue: [(key: String, family: AssetFamily)] = []
         private static var preparing = false
-        private static let enemyCacheLimit = 32
+        private static let enemyCacheLimit = 44
+
+        // Officer fittings are shared by all sectors. A malformed kit may
+        // lose its decoration, but the actor always keeps the original hull.
+        private static func sourceData(_ name: String, family: AssetFamily) -> (hull: Data, kit: Data?)? {
+            if family == .enemy, let split = name.firstIndex(of: "+") {
+                let base = String(name[..<split]), kind = name[name.index(after: split)...]
+                guard let hull = NSDataAsset(name: base)?.data else { return nil }
+                let kit = NSDataAsset(name: "LiveEnemyMesh-kit-" + kind)?.data
+                return (hull, kit)
+            }
+            guard let data = NSDataAsset(name: name)?.data else { return nil }
+            return (data, nil)
+        }
 
         static func mesh(for model: String, family: AssetFamily, allowPending: Bool = false) -> Mesh? {
             let key = "Live\(family.rawValue)Mesh-\(model)"
@@ -1097,8 +1208,8 @@ private extension LiveHeroMeshPresentation {
             guard !missing.contains(key), allowPending || !pending.contains(key) else { return nil }
             let blade = family == .mixedHero && model.hasPrefix("flight-tool-arm")
             let source = blade ? key.replacingOccurrences(of: "-flight-tool-", with: "-tool-") : key
-            guard let data = NSDataAsset(name: source)?.data,
-                  let mesh = decode(data, family: family, blade: blade) else {
+            guard let data = sourceData(source, family: family),
+                  let mesh = decode(data.hull, family: family, blade: blade, kit: data.kit) else {
                 missing.insert(key)
                 return nil
             }
@@ -1126,8 +1237,10 @@ private extension LiveHeroMeshPresentation {
                 }
                 let blade = family == .mixedHero && key.contains("-flight-tool-arm")
                 let source = blade ? key.replacingOccurrences(of: "-flight-tool-", with: "-tool-") : key
-                if let data = NSDataAsset(name: source)?.data,
-                   let mesh = await Task.detached(priority: .utility, operation: { decode(data, family: family, blade: blade) }).value {
+                if let data = sourceData(source, family: family),
+                   let mesh = await Task.detached(priority: .utility, operation: {
+                       decode(data.hull, family: family, blade: blade, kit: data.kit)
+                   }).value {
                     if prepared[key] == nil { remember(mesh, for: key, family: family) }
                 } else {
                     missing.insert(key)
@@ -1137,7 +1250,7 @@ private extension LiveHeroMeshPresentation {
             preparing = false
         }
 
-        private nonisolated static func decode(_ data: Data, family: AssetFamily, blade: Bool) -> Mesh? {
+        private nonisolated static func decode(_ data: Data, family: AssetFamily, blade: Bool, kit: Data?) -> Mesh? {
             guard let asset = try? JSONDecoder().decode(Asset.self, from: data),
                   let light = Mesh.point(asset.light) else { return nil }
             if blade {
@@ -1145,6 +1258,11 @@ private extension LiveHeroMeshPresentation {
                 return Mesh(rotor, pitch: asset.pitch, light: light, family: family,
                             referenceRadius: nil, framePeriod: nil, projectionCenter: 0, canvas: [-15,-15,30,30])
             }
+            if let kit, let rig = try? JSONDecoder().decode(Asset.self, from: kit),
+               let radius = rig.referenceRadius, let fitted = asset.model.fittingOfficer(rig.model, reference: radius),
+               let result = Mesh(fitted, pitch: asset.pitch, light: light, family: family,
+                                 referenceRadius: asset.referenceRadius, framePeriod: asset.framePeriod,
+                                 projectionCenter: asset.projectionCenter, canvas: asset.canvas) { return result }
             return Mesh(asset.model, pitch: asset.pitch, light: light, family: family,
                         referenceRadius: asset.referenceRadius, framePeriod: asset.framePeriod,
                         projectionCenter: asset.projectionCenter, canvas: asset.canvas)
@@ -1255,11 +1373,20 @@ private extension LiveHeroMeshPresentation {
         let screenCosine: Double
         let light: Point3
         let materials: [[CGColor]]
+        // Keep the byte-scale shader palette immutable with its geometry.
+        // CGColor.components otherwise bridges an array for every visible fold.
+        let rampInk: [[SIMD4<Float>]]
+        let rimInk: [SIMD4<Float>]
+        let foldInk: [SIMD4<Float>]
+        let decalInk: [SIMD4<Float>]
         let faces: [Face]
         let decals: [Decal]
         let faceDecals: [[Int]]
         let floorDecals: [Int]
         let foregroundDecals: [Int]
+        fileprivate let fanJets: [Int]
+        private let beltRuns: [Geometry.Decal]
+        private let sleeves: [Geometry.Sleeve]
         let automaticDecals: [Int]
         let lineWidth: CGFloat
         let referenceRadius: Double?
@@ -1290,6 +1417,8 @@ private extension LiveHeroMeshPresentation {
             enum Kind: String {
                 case reactorVaneUpper, reactorVaneLower, reactorFlankL, reactorFlankR, reactorPosts
                 case crown, jaw, aerial, reactorDuct, reactorWheel, reactorCell, reactorPlateL, reactorPlateR
+                case deckL, deckR, skirtL, skirtR
+                case packWell, packWheel, packCap, packCellL, packCellR
                 case reactorClampL, reactorClampR, reactorSupportL, reactorSupportR, reactorBallastL, reactorBallastR
             }
             let kind: Kind
@@ -1299,7 +1428,7 @@ private extension LiveHeroMeshPresentation {
             static func prepare(_ geometry: Geometry) -> [Self] {
                 guard let parts = geometry.components else { return [] }
                 var result: [Self] = []
-                for key in ["part_head","part_core"] {
+                for key in ["part_head","part_core","part_back"] {
                     guard let part = parts[key], let groups = part.actuators else { continue }
                     for (name, members) in groups {
                         guard let kind = Kind(rawValue:name.hasPrefix("reactorSeat") ? "reactorDuct" : name)
@@ -1309,13 +1438,25 @@ private extension LiveHeroMeshPresentation {
                         for i in part.decals where faces.contains(geometry.decals[i].face) {
                             indices.formUnion(geometry.decals[i].points)
                         }
+                        if kind == .deckL || kind == .deckR {
+                            let side = kind == .deckL ? "L":"R"
+                            if let cover = parts["slot_sh"+side], cover.flushKey(side:side, on:geometry.idle) {
+                                indices.formUnion(cover.vertices ?? [])
+                            }
+                        }
                         let ports: [String] = switch kind {
                         case .crown: ["helmetBrow"]
                         case .jaw: ["helmetChin"]
                         case .aerial: ["helmetSweep"]
                         case .reactorWheel: ["reactorRim","reactorBearing"]
                         case .reactorDuct: ["reactorDuct"]
+                        case .packWell: []
+                        case .packWheel: ["coolerPivot","coolerAxis","coolerTip"]
+                        case .packCap: ["part_back"]
+                        case .packCellL: ["packCellL"]
+                        case .packCellR: ["packCellR"]
                         case .reactorVaneUpper, .reactorVaneLower: []
+                        case .deckL, .deckR, .skirtL, .skirtR: []
                         case .reactorCell: ["reactor","core"]
                         case .reactorFlankL, .reactorFlankR, .reactorPosts: []
                         case .reactorPlateL: ["reactorSlideL"]
@@ -1382,6 +1523,21 @@ private extension LiveHeroMeshPresentation {
                     group = .head
                     let sweep = pose.radarSweep == 0 ? pose.reactor.antenna : pose.radarSweep
                     turn = Turn(center:pivot,offset:lid,axis:up,angle:sweep*0.57)
+                case .deckL, .deckR, .skirtL, .skirtR:
+                    // The payload remains on its axle as the upper fairing
+                    // and the outboard skirt unlock in two separate steps.
+                    guard let change = pose.rig?.chassis ?? pose.exchange, change.part == .core,
+                          change.presence < 1 else { continue }
+                    let side = motor.kind.rawValue.hasSuffix("L") ? "L":"R"
+                    let flange = motor.kind == .skirtL || motor.kind == .skirtR
+                    guard let anchor = point("bearing_sh" + side) ?? point("armSeat" + side) else { continue }
+                    let s: Double = anchor.x < 0 ? -1:1
+                    let lift = 1 - change.reveal(flange ? 3:1)
+                    let lateral = lift * (flange ? 6.35 : 4.81)
+                    let offset = Point3(s*lateral,0,lift*(flange ? 1.22 : 0.85))
+                    group = .upper
+                    turn = Turn(center:anchor, offset:offset, axis:Point3(0,1,0),
+                                angle:-s*lift*(flange ? 0.58:0.19))
                 case .reactorPosts:
                     // The rear electrodes rise vertically inside their sleeves.
                     // Independent shoulder payloads stay on the standard axis.
@@ -1403,6 +1559,32 @@ private extension LiveHeroMeshPresentation {
                     let radial = Point3(0,0,upper ? slide : -slide)
                     turn = Turn(center:pivot, offset:(axis-hub) * (carriage + 0.17*unseat) + radial,
                                 axis:Point3(1,0,0), angle:(upper ? 1.31 : -1.19)*arc)
+                case .packWell, .packWheel, .packCap, .packCellL, .packCellR:
+                    // The rear shoe carries a separate shaft. It turns in the
+                    // opposite direction and stays independent of the rear gun.
+                    guard let hub = point("coolerPivot"), let end = point("coolerAxis"), hub != end else { continue }
+                    let opening = stroke?.opens("part_back") == true
+                    let split = opening ? stroke?.extensionAmount ?? 0 : 0
+                    // A completed stroke still names the rear carrier. Leave
+                    // its seated parts on their exact rest vertices, just as
+                    // on the next (ordinary gait) frame.
+                    guard split > 0 || motor.kind == .packWheel else { continue }
+                    let shaft = end - hub
+                    let turnAngle = motor.kind == .packWheel ? -pose.reactor.wheel : 0
+                    var offset: Point3
+                    switch motor.kind {
+                    case .packWell: offset = shaft * (1.72 * split)
+                    case .packWheel: offset = shaft * (4.38 * split)
+                    case .packCap: offset = shaft * (7.31 * split)
+                    default:
+                        let side = motor.kind == .packCellL ? "L":"R"
+                        guard let anchor = point("packCell"+side) else { continue }
+                        // Pull the two capacitors away from the aperture
+                        // before the wheel clears the mounting flange.
+                        offset = shaft * (1.9 * split) + (anchor-hub) * (0.86 * split)
+                    }
+                    group = .upper
+                    turn = Turn(center:hub,offset:offset,axis:shaft,angle:turnAngle)
                 case .reactorWheel, .reactorDuct:
                     if motor.kind == .reactorDuct && carriage == 0 { continue }
                     guard let hub = point("reactor"), let end = point("reactorAxis"), hub != end else { continue }
@@ -1480,6 +1662,8 @@ private extension LiveHeroMeshPresentation {
             struct Panels {
                 var left = [Int]()
                 var right = [Int]()
+                var top = [Int]()
+                var bottom = [Int]()
                 var tip = [Int]()
                 var shoe = [Int]()
                 var latch = [Int]()
@@ -1523,6 +1707,318 @@ private extension LiveHeroMeshPresentation {
                     for i in group { world[i] = rotation.apply(world[i]) - retreat }
                     for key in sockets.dropFirst(depth) {
                         if let point = ports[key] { ports[key] = rotation.apply(point) - retreat }
+                    }
+                }
+            }
+            /// A drive is split once, while loading the rig. All vertices of
+            /// a connected casting, its lights and its mounting pins receive
+            /// one rigid transform. No per-frame search or geometry slicing.
+            private struct Link {
+                enum Section: Int { case axle, bearing, piston, shoe, cap }
+                let section: Section
+                let radial: Point3
+                var vertices = [Int]()
+                var sockets = [String]()
+            }
+            private var drive: [Link] = []
+
+            /// One list per assembly depth. The mask is built with the rig,
+            /// before animation. A plate and its reverse always arrive at
+            /// the same moment, including when a component has many faces.
+            private var sections = [ChassisPart:[[Int]]]()
+            private var fitted = [String:Geometry.Component]()
+            private var intake = [Int]()
+            private mutating func indexExchange(_ key:String, component:Geometry.Component, geometry:Geometry,
+                                               parent:[Int], centers:[Point3], rest:Frame) {
+                let part:ChassisPart
+                switch key {
+                case "part_legs": part = .legs
+                case "part_head": part = .head
+                case "slot_armL","slot_armR": part = .arms
+                case "part_back": part = .back
+                case "part_core": part = .core
+                default: return
+                }
+                var groups = sections[part] ?? Array(repeating:[Int](),count:5)
+                var layers = [Int:Int]()
+                func register(_ list:[Int], at layer:Int) {
+                    for i in list where component.faces.indices.contains(i) {
+                        guard let j = geometry.faces[component.faces[i]].indices.first else { continue }
+                        layers[parent[j]]=layer
+                    }
+                }
+                switch part {
+                case .legs:
+                    for link in drive {
+                        for i in link.vertices { layers[parent[i]] = link.section.rawValue }
+                    }
+                case .arms:
+                    for (motor,list) in component.armJoints ?? [:] {
+                        // The normal arm carries the existing gun while the
+                        // auxiliary arms unfold from the lower side rails.
+                        if motor.hasPrefix("auxShoulder") { register(list,at:1) }
+                        else if motor.hasPrefix("auxElbow") { register(list,at:2) }
+                        else if motor.hasPrefix("aux") { register(list,at:4) }
+                        else if motor.hasPrefix("feed") || motor.hasPrefix("shovePad") { register(list,at:3) }
+                    }
+                case .core:
+                    for side in ["L","R"] {
+                        if component.actuators?["deck"+side] != nil,
+                           let cover = geometry.components?["slot_sh"+side],
+                           cover.flushKey(side:side, on:geometry.idle) {
+                            groups[1].append(contentsOf:cover.faces)
+                        }
+                    }
+                    for (motor,list) in component.actuators ?? [:] {
+                        // The backbone and its two main connections stay put.
+                        switch motor {
+                        case "deckL", "deckR": register(list,at:1)
+                        case "skirtL", "skirtR": register(list,at:3)
+                        case "reactorWheel": register(list,at:1)
+                        case "reactorCell": register(list,at:2)
+                        case "reactorPlateL","reactorPlateR": register(list,at:3)
+                        case "reactorVaneUpper","reactorVaneLower": register(list,at:4)
+                        default:
+                            if motor.hasPrefix("reactorFlank") || motor.hasPrefix("reactorSupport")
+                                || motor.hasPrefix("reactorClamp") || motor.hasPrefix("reactorBallast") {
+                                register(list,at:3)
+                            }
+                        }
+                    }
+                case .back where component.actuators?["packWheel"] != nil:
+                    for (motor,list) in component.actuators ?? [:] {
+                        switch motor {
+                        case "packSeat": register(list,at:0)
+                        case "packCase": register(list,at:1)
+                        case "packWell": register(list,at:2)
+                        case "packWheel","packCellL","packCellR": register(list,at:3)
+                        case "packCap": register(list,at:4)
+                        default: break
+                        }
+                    }
+                case .head, .back:
+                    let bounds = component.vertices ?? []
+                    var low = Double.infinity, high = -Double.infinity
+                    for i in bounds {
+                        let p = rest.vertices[i]
+                        let depth = part == .head ? p.z : -p.y
+                        low = min(depth,low); high = max(depth,high)
+                    }
+                    for i in bounds {
+                        let center=centers[parent[i]]
+                        let depth = part == .head ? center.z : -center.y
+                        layers[parent[i]] = min(4,max(0,Int(5*(depth-low)/max(0.1,high-low))))
+                    }
+                }
+                for face in component.faces {
+                    guard let i = geometry.faces[face].indices.first else { continue }
+                    if let lane = layers[parent[i]] { groups[lane].append(face) }
+                    else if part == .legs { groups[0].append(face) }
+                }
+                sections[part] = groups
+            }
+
+            func sequence(_ cue:ChassisExchange, faces:inout [Double], light:inout [Double]) {
+                guard let stages = sections[cue.part] else { return }
+                for (i, section) in stages.enumerated() {
+                    let k = cue.reveal(i)
+                    let flash = 4*k*(1-k)
+                    for f in section {
+                        faces[f] = k
+                        light[f] = flash
+                    }
+                }
+            }
+
+            /// A hand-off keeps the fan on screen. Assemble each casting on
+            /// its own bearing. Reuse the precomputed tool and limb groups.
+            func assemble(_ rig: RigAssembly, faces: inout [Double], light: inout [Double],
+                          hidden: inout Set<Int>) {
+                guard !intake.isEmpty else { return }
+                for (key, part) in fitted {
+                    let amount = rig.material(key)
+                    guard amount < 1 else { continue }
+                    if amount < 0.53, key != "part_core" { hidden.formUnion(part.decals) }
+                    if let lanes = halves[key], !lanes.casts.isEmpty {
+                        for (face, offset) in lanes.casts {
+                            let t = min(1, max(0, (amount-offset)/0.49))
+                            let deposit = t*t*(3-2*t)
+                            faces[face] = min(faces[face], deposit)
+                            light[face] = 4*deposit*(1-deposit)
+                        }
+                    } else {
+                        for face in part.faces {
+                            faces[face] = min(faces[face], amount)
+                            light[face] = 4*amount*(1-amount)
+                        }
+                    }
+                }
+                sequence(rig.drive, faces: &faces, light: &light)
+                for face in intake {
+                    faces[face] = 1
+                    light[face] = 0.76*rig.focus
+                }
+            }
+
+            private mutating func indexDrive(_ indices: [Int], parent: [Int], centers: [Point3],
+                                             sockets: [String:Point3]) {
+                let leftRight = ["L","R"]
+                let hips = sockets.keys.filter { $0.hasPrefix("hip") }.sorted()
+                let serpentine = sockets.keys.filter { $0.hasPrefix("snakeJoint") }.sorted()
+                let single = sockets["jet"] != nil
+                let tracked = sockets["trackL"] != nil
+                func direction(_ v: Point3) -> Point3 {
+                    let distance = max(0.001, hypot(v.x,v.y))
+                    return Point3(v.x / distance, v.y / distance, 0)
+                }
+                func distance(_ a: Point3, _ b: Point3) -> Double {
+                    let d = a - b
+                    return d.x*d.x + d.y*d.y + d.z*d.z
+                }
+                typealias Section = Link.Section
+                typealias Piece = (number: Int, section: Section, axis: Point3)
+                func assign(_ p: Point3, _ marker: String = "") -> Piece? {
+                    let side = p.x < 0 ? 0 : 1
+                    let out = Point3(side == 0 ? -1 : 1,0,0)
+                    if single {
+                        // The casing petals hinge out. The concentric hub,
+                        // nozzle and aperture separate along the thrust axis.
+                        let radius = hypot(p.x,p.y)
+                        if radius > 1.4 {
+                            let wedge = Int(round(atan2(p.y,p.x) * 4 / .pi)) + 4
+                            return (wedge+1, .piston, direction(p))
+                        }
+                        if p.z > (sockets["gimbal"]?.z ?? 13.7) + 0.6 { return nil }
+                        let lip = sockets["jet"]?.z ?? 9
+                        return (0, p.z <= lip+0.19 ? .cap : p.z <= lip+1.6 ? .shoe : .bearing, .zero)
+                    }
+                    if tracked {
+                        guard let axle = sockets["track"+leftRight[side]], abs(p.x) > 3 else { return nil }
+                        if abs(p.x) > abs(axle.x) + 2.5 {
+                            return (side*2+(p.y<0 ? 0:1), .piston, out)
+                        }
+                        if abs(p.y)>12 { return (side*2+(p.y<0 ? 0:1),.shoe,out) }
+                        return (side, p.z > axle.z + 4 ? .cap : .bearing, out)
+                    }
+                    if !serpentine.isEmpty {
+                        guard p.z < (sockets["snakeSocket"]?.z ?? 12.3) else { return nil }
+                        var j = 0, nearest = Double.greatestFiniteMagnitude
+                        for (i,key) in serpentine.enumerated() {
+                            if let spot = sockets[key], distance(p,spot)<nearest {
+                                nearest = distance(p,spot)
+                                j = i
+                            }
+                        }
+                        let ratio = 5 * j / max(1,serpentine.count)
+                        let segment = Section(rawValue: min(4, ratio)) ?? .cap
+                        return (j,segment,Point3(0,-1,0))
+                    }
+                    if hips.count > 2 {
+                        // Each spider femur has its own radial rail. A rear
+                        // leg never opens along the front leg's diagonal.
+                        guard hypot(p.x,p.y) > 3.6 else { return nil }
+                        var best: Piece?, nearest = Double.greatestFiniteMagnitude
+                        for (n,key) in hips.enumerated() {
+                            let end = String(key.dropFirst(3))
+                            guard let h = sockets[key], let k = sockets["knee"+end],
+                                  let a = sockets["ankle"+end] else { continue }
+                            for (center,section) in [(h,Section.axle),((h+k)*0.5,.bearing),(k,.piston),
+                                                     ((k+a)*0.44 + a*0.12,.shoe),(a,.cap)] {
+                                let d = distance(p,center)
+                                if d < nearest {
+                                    nearest = d
+                                    best = (n,section,direction(a-h))
+                                }
+                            }
+                        }
+                        return best
+                    }
+                    guard let hip = sockets["hip"+leftRight[side]], abs(p.x) > 1.95 else { return nil }
+                    if let k = sockets["knee"+leftRight[side]], let a = sockets["ankle"+leftRight[side]] {
+                        let slice: Section
+                        if marker.hasPrefix("toe") || marker.hasPrefix("reverseToe") || marker.hasPrefix("sole")
+                            || marker.hasPrefix("heel") || marker.hasPrefix("interrupt") || p.z < a.z+0.03 {
+                            slice = .cap
+                        } else if p.z < k.z-1.42 { slice = .shoe }
+                        else if p.z < k.z+1.32 { slice = .piston }
+                        else if p.z < hip.z-1.3 { slice = .bearing }
+                        else { slice = .axle }
+                        return (side,slice,out)
+                    }
+                    let nozzle = sockets["jet"+leftRight[side]]?.z ?? 5
+                    let f = (p.z-nozzle) / max(1,hip.z-nozzle)
+                    return (side, f < 0.08 ? .cap : f < 0.3 ? .shoe : f < 0.61 ? .piston : f < 0.90 ? .bearing : .axle, out)
+                }
+                func label(_ piece: Piece) -> Int { piece.number * 8 + piece.section.rawValue }
+                var perSolid = [Int:Int]()
+                var slots = [Int:Int]()
+                for index in indices {
+                    let id = parent[index]
+                    if perSolid[id] == nil {
+                        guard let piece = assign(centers[id]) else { perSolid[id] = -1; continue }
+                        let k = label(piece)
+                        if slots[k] == nil {
+                            slots[k] = drive.count
+                            drive.append(Link(section: piece.section, radial: piece.axis))
+                        }
+                        perSolid[id] = slots[k]
+                    }
+                    if let j = perSolid[id], j >= 0 { drive[j].vertices.append(index) }
+                }
+                for (key,p) in sockets where Group.socket(key) == .legs {
+                    guard key != "part_legs", key != "legs", key != "gimbal", key != "pelvis",
+                          let piece = assign(p,key) else { continue }
+                    // Feet and nozzles can end at an empty marker just
+                    // beyond the nearest solid. Follow that solid's stop.
+                    if let j = slots[label(piece)] ?? slots[piece.number*8+Section.shoe.rawValue] {
+                        drive[j].sockets.append(key)
+                    }
+                }
+            }
+
+            private func unfoldDrive(_ stroke: AssemblyStroke, lateral: Point3, exchange: ChassisExchange?,
+                                     world: inout [Point3], ports: inout [String:Point3]) {
+                let ahead = Point3(-lateral.y,lateral.x,0)
+                let up = Point3(0,0,1)
+                let a = stroke.shoe
+                let b = stroke.extensionAmount
+                let c = stroke.nearRail
+                let d = stroke.farRail
+                let e = stroke.latch
+                for piece in drive {
+                    let radial = lateral * piece.radial.x + ahead * piece.radial.y
+                    let shift: Point3
+                    let turn: Double
+                    switch piece.section {
+                    case .axle: shift = radial * (1.36*a) - up*(0.6*a); turn = 0
+                    case .bearing: shift = radial*(2.64*b) - up*(1.71*a); turn = -0.19*b
+                    case .piston: shift = radial*(4.88*c) - up*(2.61*b); turn = 0.37*c
+                    case .shoe: shift = radial*(4.53*d) - up*(2.92*b+1.89*c); turn = -0.43*d
+                    case .cap:
+                        shift = radial*(4.76*d) - up*(2.6*b+2.32*c+2.42*e) + ahead*(1.17*e*abs(piece.radial.x))
+                        turn = 0.34*e
+                    }
+                    guard !piece.vertices.isEmpty else { continue }
+                    var center = Point3.zero
+                    for i in piece.vertices { center += world[i] }
+                    center /= Double(piece.vertices.count)
+                    let axis = abs(piece.radial.x) + abs(piece.radial.y) < 0.01 ? up : Point3(-radial.y,radial.x,0)
+                    var withdrawal = Point3.zero, fold = 0.0
+                    if let cue = exchange, cue.part == .legs, cue.travel > 0 {
+                        // Retract on a real link, then fold the next section
+                        // into its socket. On the way out the order reverses.
+                        let layer = piece.section.rawValue
+                        let opened = cue.reveal(layer)
+                        let t = (1-opened)*(cue.changesDrive ? 1:0.55)
+                        let sign = layer.isMultiple(of:2) ? -1.0:1.0
+                        let stow = min(1,0.12*cue.travel+0.88*t)
+                        withdrawal = up*((1.5+Double(layer)*1.12)*stow) - radial*((1.1+0.63*Double(layer))*stow)
+                        fold = sign*(0.30+0.17*Double(layer))*stow
+                    }
+                    let move = LiveMeshPieceAnimation.Transform(center:center, offset:shift+withdrawal, axis:axis, angle:turn+fold)
+                    for i in piece.vertices { world[i] = move.apply(world[i]) }
+                    for key in piece.sockets {
+                        if let p = ports[key] { ports[key] = move.apply(p) }
                     }
                 }
             }
@@ -1581,6 +2077,7 @@ private extension LiveHeroMeshPresentation {
 
             init(_ geometry: Geometry, rest: Frame) {
                 guard let parts = geometry.components, !parts.isEmpty else { return }
+                fitted = parts
                 let points = rest.vertices
                 var parent = Array(points.indices)
                 func root(_ index: Int) -> Int {
@@ -1621,16 +2118,28 @@ private extension LiveHeroMeshPresentation {
                 for i in amounts.indices where amounts[i] > 0 { totals[i] /= Double(amounts[i]) }
                 for (key, part) in parts {
                     guard let vertices = part.vertices, !vertices.isEmpty else { continue }
+                    if key == "part_legs" {
+                        indexDrive(vertices, parent: parent, centers: totals, sockets: rest.sockets)
+                    }
+                    indexExchange(key,component:part,geometry:geometry,parent:parent,centers:totals,rest:rest)
                     // Hardware with authored joints already moved on its own
                     // axes. The generic left/right split would cut a rotating
                     // impeller apart as blades cross the centre line.
-                    if key == "part_core", let motors = part.actuators, motors["reactorCell"] != nil {
+                    if let motors = part.actuators,
+                       (key == "part_core" && motors["reactorCell"] != nil)
+                        || (key == "part_back" && motors["packWheel"] != nil) {
                         var linked = Panels()
                         var delays = [Int:Double]()
                         for (name, members) in motors {
+                            if name.hasPrefix("reactorSeat") || name == "reactorWheel" || name == "reactorCell" {
+                                for i in members where part.faces.indices.contains(i) { intake.append(part.faces[i]) }
+                            }
                             let delay: Double = switch name {
-                            case "reactorWheel": 0.25
-                            case "reactorCell": 0.49
+                            case "deckL", "deckR": 0.22
+                            case "skirtL", "skirtR": 0.39
+                            case "reactorWheel", "packWheel": 0.25
+                            case "reactorCell", "packCap": 0.49
+                            case "packCellL", "packCellR": 0.38
                             case "reactorPlateL", "reactorPlateR": 0.35
                             case "reactorFlankL", "reactorFlankR": 0.47
                             default: 0.12
@@ -1745,14 +2254,34 @@ private extension LiveHeroMeshPresentation {
                     let threshold = max(0.65, (hi.x - lo.x) * (isHand ? 0.145 : 0.19))
                     var lanes = Panels()
                     let axialSize = max(0.01, forward ? hi.y - lo.y : hi.z - lo.z)
+                    // Classify wrist solids in the authored tool frame. A
+                    // bounding box is off-centre for a belt feed, and would
+                    // merge a cryo gun's opposed jaws into a single piece.
+                    let seat = isHand ? rest.sockets["socket_arm" + side] : nil
+                    let across = rest.sockets["wristAcross" + side]
+                    let normal = rest.sockets["wristUp" + side]
+                    func distance(_ v: Point3, on axis: Point3) -> Double {
+                        let length = sqrt(axis.x*axis.x + axis.y*axis.y + axis.z*axis.z)
+                        return (v.x*axis.x + v.y*axis.y + v.z*axis.z) / max(0.001, length)
+                    }
                     for i in vertices {
                         // One trajectory per connected solid. Inlays share the
                         // motion of their owner, even across a centre line.
                         let offset = totals[parent[i]] - mid
                         let along = (forward ? offset.y : offset.z) / axialSize
-                        if offset.x < -threshold { lanes.left.append(i) }
-                        else if offset.x > threshold { lanes.right.append(i) }
-                        else if along > 0.27 { lanes.latch.append(i) }
+                        if let seat, let across, let normal {
+                            let local = totals[parent[i]] - seat
+                            let u = distance(local, on: across-seat)
+                            let v = distance(local, on: normal-seat)
+                            if u < -1.02 { lanes.left.append(i); continue }
+                            if u > 1.02 { lanes.right.append(i); continue }
+                            if v < -0.62 { lanes.bottom.append(i); continue }
+                            if v > 0.62 { lanes.top.append(i); continue }
+                        } else {
+                            if offset.x < -threshold { lanes.left.append(i); continue }
+                            if offset.x > threshold { lanes.right.append(i); continue }
+                        }
+                        if along > 0.27 { lanes.latch.append(i) }
                         else if along > 0.008 { lanes.tip.append(i) }
                         else if along < -0.07 { lanes.shoe.append(i) }
                     }
@@ -1765,11 +2294,66 @@ private extension LiveHeroMeshPresentation {
                             let center = totals[parent[i]]
                             let along = forward ? center.y - lo.y : center.z - lo.z
                             let length = forward ? hi.y - lo.y : hi.z - lo.z
-                            let delay = 0.51 * max(0, min(1, along / max(0.1, length)))
+                            // The outline must lead the fill even if a wide
+                            // disc and its hub share almost the same centre.
+                            let delay = 0.085 + 0.425 * max(0, min(1, along / max(0.1, length)))
                             return (face, delay)
                         }
                     }
                     halves[key] = lanes
+                }
+            }
+
+            /// A tread occupies the space where a hanging hand or the
+            /// lower pair on the carousel normally travels. Set the guard
+            /// pose once on each authored keyframe, before interpolation.
+            /// Keep both arms rigid and move all their socket bases with them.
+            func guardTreads(_ frame: Frame) -> Frame {
+                var world = frame.vertices
+                var ports = frame.sockets
+                raiseGuards(weight: 1, lateral: Point3(1,0,0), forward: Point3(0,1,0),
+                            world: &world, ports: &ports)
+                return Frame(vertices: world, sockets: ports, alpha: frame.alpha, radius: frame.radius)
+            }
+
+            /// Take the weight on the shoulder before the bogies unfold.
+            /// Both poses use the same local axes even during a camera turn.
+            private func raiseGuards(weight: Double, lateral: Point3, forward: Point3,
+                                     world: inout [Point3], ports: inout [String: Point3]) {
+                typealias Turn = LiveMeshPieceAnimation.Transform
+                func move(_ indices: [Int], _ sockets: [String], with turn: Turn) {
+                    for i in indices { world[i] = turn.apply(world[i]) }
+                    for key in sockets {
+                        if let p = ports[key] { ports[key] = turn.apply(p) }
+                    }
+                }
+                func pitch(_ v: Point3) -> Double {
+                    let along = v.x * forward.x + v.y * forward.y + v.z * forward.z
+                    return atan2(along, -v.z)
+                }
+                for (side, arm) in arms {
+                    // A weapon already has its horizontal firing stance.
+                    guard let wrist = ports["wr" + side], wrist == ports["dock" + side],
+                          let shoulder = ports["j" + side], let elbow = ports["e" + side] else { continue }
+                    let a = pitch(elbow - shoulder)
+                    let b = pitch(wrist - elbow)
+                    let raised = Turn(center: shoulder, offset: .zero, axis: lateral,
+                                      angle: (0.68 + 0.25 * (a-0.13) - a) * weight)
+                    let bend = Turn(center: elbow, offset: raised.apply(elbow)-elbow, axis: lateral,
+                                    angle: (1.65 + 0.07 * (b-0.86) - b) * weight)
+                    move(arm.upper, arm.upperSockets.filter { $0 != "armSeat"+side }, with: raised)
+                    move(arm.lower, arm.lowerSockets, with: bend)
+                }
+                // Rotate around the barrel direction. The muzzle remains
+                // parallel to the sights even on the opposite firing bank.
+                for links in auxiliaries.values {
+                    for link in links where link.sleeve.isEmpty {
+                        guard let joint = ports[link.pivot], let wrist = ports[link.sockets[1]],
+                              let tip = ports[link.sockets[2]], abs(tip.y - wrist.y) > 1 else { continue }
+                        let roll = (wrist.x < joint.x ? 1.0 : -1.0) * (link.id < 2 ? 0.76 : 0.66)
+                        move(link.vertices, link.sockets,
+                             with: Turn(center: joint, offset: .zero, axis: tip-wrist, angle: roll * weight))
+                    }
                 }
             }
 
@@ -1855,20 +2439,50 @@ private extension LiveHeroMeshPresentation {
                 for index in trim.latch { world[index] += lift * (1.1*t) }
             }
 
+            /// Upper arm and forearm are separate rigid links. A muzzle and
+            /// its effects always go through exactly the same two turns.
+            func swing(_ body: ChassisDynamics.Articulation, lateral: Point3,
+                       world: inout [Point3], ports: inout [String:Point3]) {
+                typealias Turn = LiveMeshPieceAnimation.Transform
+                for (side, arm) in arms {
+                    let bend = side == "L" ? body.left : body.right
+                    guard abs(bend.shoulder)+abs(bend.elbow)>0.00001,
+                          let shoulder = ports["j"+side], let elbow = ports["e"+side] else { continue }
+                    let upper = Turn(center: shoulder, offset: .zero, axis:lateral, angle:bend.shoulder)
+                    let lower = Turn(center: elbow, offset: .zero, axis:lateral, angle:bend.elbow)
+                    for i in arm.upper { world[i] = upper.apply(world[i]) }
+                    for i in arm.lower { world[i] = upper.apply(lower.apply(world[i])) }
+                    for key in arm.upperSockets where key != "armSeat"+side {
+                        if let point = ports[key] { ports[key] = upper.apply(point) }
+                    }
+                    for key in arm.lowerSockets {
+                        if let point = ports[key] { ports[key] = upper.apply(lower.apply(point)) }
+                    }
+                }
+            }
+
             func apply(_ motion: AssemblyStroke, lateral: Point3, forward: Point3,
-                       lower: Point3, helmet: Point3, receivingPitch: Double?,
+                       lower: Point3, helmet: Point3, receivingPitch: Double?, exchange: ChassisExchange?,
                        portStrokes: [String: AssemblyStroke],
                        world: inout [Point3], ports: inout [String: Point3]) {
                 typealias Turn = LiveMeshPieceAnimation.Transform
                 let up = Point3(0,0,1)
+                if let exchange, exchange.tracks > 0, ports["trackL"] == nil {
+                    raiseGuards(weight: exchange.tracks, lateral: lateral, forward: forward,
+                                world: &world, ports: &ports)
+                }
                 if !portStrokes.isEmpty || motion.latch > 0 || motion.panels > 0 || motion.extensionAmount > 0 {
                     for (key, lanes) in halves where portStrokes[key] != nil || motion.opens(key) {
                         let motion = portStrokes[key] ?? motion
+                        if key == "part_legs", !drive.isEmpty {
+                            unfoldDrive(motion, lateral: lower, exchange:exchange, world: &world, ports: &ports)
+                            continue
+                        }
                         let tool = key.hasPrefix("tool_") || (key.hasPrefix("slot_") && !key.hasPrefix("slot_arm"))
                         let along = key.hasPrefix("tool_") || key.hasPrefix("slot_arm") || key == "slot_chest"
                         let across = key == "part_legs" ? lower : key == "part_head" ? helmet : lateral
                         let axis = along ? forward : up
-                        let distance = tool ? 2.45 : 1.94
+                        let distance = tool ? 3.65 : 2.11
                         func open(_ indices: [Int], sign: Double) {
                             guard !indices.isEmpty else { return }
                             var center = Point3.zero
@@ -1882,9 +2496,23 @@ private extension LiveHeroMeshPresentation {
                         }
                         open(lanes.left, sign: -1)
                         open(lanes.right, sign: 1)
-                        let travel = axis * ((tool ? 3.9 : 2.4) * motion.extensionAmount)
-                        let front = travel + axis * ((tool ? 1.65 : 1.4) * motion.latch)
-                        let dock = axis * (-(tool ? 1.44 : 1.02) * motion.shoe)
+                        // Unfold the jacket above the shaft, a counter-jaw
+                        // below it. The lower jaw seats one beat sooner. The
+                        // muzzle and the wafer inset in it travel together.
+                        func jaw(_ indices: [Int], rise: Double, power: Double) {
+                            guard power > 0, !indices.isEmpty else { return }
+                            var center = Point3.zero
+                            for vertex in indices { center += world[vertex] }
+                            center /= Double(indices.count)
+                            let shift = up * (rise*power*3.65) + axis * (2.12 * power)
+                            let turn = Turn(center: center, offset: shift, axis: across, angle: rise*power*0.43)
+                            for vertex in indices { world[vertex] = turn.apply(world[vertex]) }
+                        }
+                        jaw(lanes.top, rise: 1, power: motion.farRail)
+                        jaw(lanes.bottom, rise: -1, power: motion.nearRail)
+                        let travel = axis * ((tool ? 4.55 : 2.65) * motion.extensionAmount)
+                        let front = travel + axis * ((tool ? 3.75 : 1.4) * motion.latch)
+                        let dock = axis * (-(tool ? 3.82 : 1.02) * motion.shoe)
                         for vertex in lanes.tip { world[vertex] += travel }
                         for vertex in lanes.latch { world[vertex] += front }
                         for vertex in lanes.shoe { world[vertex] += dock }
@@ -1989,6 +2617,7 @@ private extension LiveHeroMeshPresentation {
                 }
                 && pose.mixedTreadPhase?.isFinite != false && pose.mixedHeadLift.isFinite && pose.mixedSawAngle.isFinite && pose.sawBank.isFinite
                 && pose.feedAngle.isFinite && pose.shoveTravel.isFinite
+                && pose.jetTravel.isFinite && pose.sleeveLock.isFinite && pose.sleeveLoad.isFinite && pose.sleeveSweep.isFinite
                 && pose.drumAngles.values.allSatisfy(\.isFinite)
                 && pose.mountSwivels.values.allSatisfy { $0.isFinite && abs($0) <= 0.41 }
                 && (pose.mixedTailJoints.isEmpty || (!tailLinks.isEmpty && pose.mixedTailJoints.count == tailLinks.count + 1
@@ -2018,7 +2647,7 @@ private extension LiveHeroMeshPresentation {
                   tracks.count <= 12, Set(tracks.map(\.slot)).count == tracks.count,
                   geometry.materials.allSatisfy({ $0.count == 16 }) else { return nil }
             func vertexIndex(_ index: Int) -> Bool { (0..<vertexCount).contains(index) }
-            let builtFrames = allFrames.compactMap { source -> Frame? in
+            var builtFrames = allFrames.compactMap { source -> Frame? in
                 guard source.vertices.count == vertexCount else { return nil }
                 let vertices = source.vertices.compactMap(Self.point)
                 guard vertices.count == vertexCount else { return nil }
@@ -2026,12 +2655,17 @@ private extension LiveHeroMeshPresentation {
                              alpha: source.decalAlpha, radius: source.decalRadius)
             }
             guard builtFrames.count == allFrames.count else { return nil }
-            idle = builtFrames[0]
-            fire = builtFrames[moveFrames.count - 1]
-            walk = Array(builtFrames[1..<(moveFrames.count - 1)])
             socketNames = Set(builtFrames[0].sockets.keys)
+            fanJets = geometry.decals.indices
+                .filter { geometry.decals[$0].role == .turbinePlume && geometry.decals[$0].kind == .flame }
+                .sorted { geometry.decals[$0].width > geometry.decals[$1].width }
+            sleeves = geometry.sleeves ?? []
+            for part in sleeves {
+                guard part.vertices.lowerBound >= 0,part.vertices.upperBound <= vertexCount,
+                      part.faces.lowerBound >= 0,part.faces.upperBound <= geometry.faces.count,
+                      part.marks.lowerBound >= 0,part.marks.upperBound <= geometry.decals.count else { return nil }
+            }
             isMixedHero = family == .mixedHero
-            weaponTracks = Dictionary(uniqueKeysWithValues: zip(tracks.map(\.slot), builtFrames.dropFirst(moveFrames.count)))
             scale = geometry.scale
             screenSine = sin(pitch)
             screenCosine = cos(pitch)
@@ -2174,6 +2808,15 @@ private extension LiveHeroMeshPresentation {
             actuators = Actuator.prepare(geometry)
             faces = builtFaces
             decals = builtDecals
+            rampInk = materials.map { $0.map(LiveDepthCanvas.rgba) }
+            rimInk = builtFaces.map { LiveDepthCanvas.rgba($0.contour) }
+            foldInk = builtFaces.map { LiveDepthCanvas.rgba($0.crease) }
+            decalInk = builtDecals.map { LiveDepthCanvas.rgba($0.color) }
+            beltRuns = builtDecals.compactMap { record in
+                let strip = record.data
+                return strip.role == .trackSeam && strip.points.count == 4 &&
+                    strip.width > 0.001 && strip.phase != nil ? strip : nil
+            }
             faceDecals = byFace
             floorDecals = under
             foregroundDecals = foreground
@@ -2194,6 +2837,13 @@ private extension LiveHeroMeshPresentation {
             }
             attachments = movable
             mechanics = family == .mixedHero ? MechanicalGroups(geometry, rest: builtFrames[0]) : nil
+            if let mechanics, socketNames.contains("trackL") {
+                builtFrames = builtFrames.map(mechanics.guardTreads)
+            }
+            idle = builtFrames[0]
+            fire = builtFrames[moveFrames.count - 1]
+            walk = Array(builtFrames[1..<(moveFrames.count - 1)])
+            weaponTracks = Dictionary(uniqueKeysWithValues: zip(tracks.map(\.slot), builtFrames.dropFirst(moveFrames.count)))
 
             var parts: [Primitive] = []
             var envelope = PieceEnvelope()
@@ -2475,12 +3125,20 @@ private extension LiveHeroMeshPresentation {
             let reaper = pose.reaperMotion
             let reaperRig = reaper.map(ReaperRig.init)
             let scytheMask = reaper?.scytheMask ?? 0
-            let lean = min(1, max(0, pose.dashLean)) * 0.20
+            let lean = min(1, max(0, pose.dashLean)) * 0.20 + pose.articulation.pitch
             let leanSine = sin(lean), leanCosine = cos(lean)
+            let bank = pose.articulation.bank
+            let bankSine = sin(bank), bankCosine = cos(bank)
+            let articulated = pose.articulation != ChassisDynamics.Articulation()
             func upper(_ point: Point3) -> Point3 {
-                guard lean > 0 else { return torso.apply(point) }
+                if pose.armorLight.pitch != 0 { return pose.armorLight.recoil(torso.apply(point)) }
+                guard lean != 0 || bank != 0 else { return torso.apply(point) }
                 let d = point - waist
-                return torso.apply(waist + Point3(d.x, d.y * leanCosine + d.z * leanSine, d.z * leanCosine - d.y * leanSine))
+                let h = d.z * leanCosine - d.y * leanSine
+                let leveled = Point3(d.x * bankCosine + h * bankSine,
+                                     d.y * leanCosine + d.z * leanSine,
+                                     h * bankCosine - d.x * bankSine)
+                return torso.apply(waist + leveled)
             }
             let fold = min(1, max(0, pose.spiderFold))
             let pelvis = idle.sockets["pelvis"] ?? waist
@@ -2513,6 +3171,24 @@ private extension LiveHeroMeshPresentation {
             }
 
             var movingSockets: [String: Point3] = [:]
+            if !sleeves.isEmpty && (pose.sleeveLock < 1 || pose.sleeveLoad > 0) {
+                for arm in sleeves {
+                    let lock = arm.lock(pose.sleeveLock)
+                    let scale = (1-lock)*3.2 + arm.stroke * pose.sleeveLoad
+                    let yaw = arm.stroke > 0 ? pose.sleeveSweep * 0.5 * Double(arm.stage) : 0
+                    guard scale != 0 || yaw != 0, let rest = idle.sockets[arm.anchor] else { continue }
+                    let about = animatedSocket(arm.anchor,rest) + Point3(0,-4,0)
+                    let s = sin(yaw), c = cos(yaw)
+                    for i in arm.vertices {
+                        var v = animatedVertex(i) + arm.axis * scale
+                        if yaw != 0 {
+                            let p = v - about
+                            v = about + Point3(p.x*c-p.y*s,p.x*s+p.y*c,p.z)
+                        }
+                        world[i] = rotate(v,arm.lower ? .legs:.upper)
+                    }
+                }
+            }
             let opticalPulse = max(0, min(1, pose.helmetSignal))
             driveMechanisms(pose: pose, optical: opticalPulse, vertex: animatedVertex, port: animatedSocket,
                             rotate: rotate, world: &world, moving: &movingSockets)
@@ -2590,7 +3266,7 @@ private extension LiveHeroMeshPresentation {
             // Spin every independent axle, including a pair of discs. Muzzle
             // sockets and their attached lights follow the very same transform.
             for rotor in rotors where !pose.hiddenMountParts.contains(rotor.part) {
-                let angle = rotor.kind == .saw ? pose.mixedSawAngle : (pose.drumAngles[rotor.slot] ?? 0)
+                let angle = (rotor.kind == .saw ? pose.mixedSawAngle : 0) + (pose.drumAngles[rotor.slot] ?? 0)
                 guard angle != 0 || (rotor.kind == .saw && pose.sawBank != 0), let vertices = rotor.vertices, let pivotKey = rotor.pivotSocket, let axisKey = rotor.axisSocket,
                       let base = idle.sockets[pivotKey], let end = idle.sockets[axisKey] else { continue }
                 let pivot = animatedSocket(pivotKey, base)
@@ -2604,11 +3280,20 @@ private extension LiveHeroMeshPresentation {
                         world[vertex] = rotate(bank.apply(spin.apply(animatedVertex(vertex))), vertexGroups[vertex])
                     }
                     movingSockets[axisKey] = rotate(bank.apply(pivot + rotorAxis), .upper)
+                    if let tip = idle.sockets["flightTooth"] {
+                        movingSockets["flightTooth"] = rotate(bank.apply(spin.apply(tip)), .upper)
+                    }
                 } else {
                     for vertex in vertices { world[vertex] = rotate(spin.apply(animatedVertex(vertex)), vertexGroups[vertex]) }
+                    if rotor.kind == .saw, let tip = idle.sockets["flightTooth"] {
+                        movingSockets["flightTooth"] = rotate(spin.apply(tip), .upper)
+                    }
                 }
                 if rotor.kind == .rotary {
-                    for key in [rotor.slot, rotor.slot + "Belt0", rotor.slot + "Belt1"] {
+                    let outlets = idle.sockets[rotor.slot + "Jet1"] == nil
+                        ? [rotor.slot, rotor.slot + "Belt0", rotor.slot + "Belt1"]
+                        : [rotor.slot, rotor.slot + "Jet1", rotor.slot + "Jet2"]
+                    for key in outlets {
                         guard let rest = idle.sockets[key] else { continue }
                         movingSockets[key] = rotate(spin.apply(animatedSocket(key, rest)), Group.socket(key))
                     }
@@ -2659,6 +3344,28 @@ private extension LiveHeroMeshPresentation {
             let bob: Double
             if let reaper {
                 bob = 2 * sin(reaper.time * 2) - 7.5 * recoil
+            } else if !fanJets.isEmpty {
+                // In the monofan rig the intake, arms and every socket rise as
+                // one object. Keep the two thrust cells tied to the floor while
+                // the whole vehicle bobs above it, including a reverse dash.
+                // A tool firing up may brighten the exhaust. Only a change
+                // of thrust can lift the chassis or displace its shoulder pins.
+                let thrust = min(1,max(0,pose.driveBoost,pose.dashLean))
+                let load = min(1,max(thrust,pose.reactor.open*0.52))
+                let ignition = pose.rig?.drive.ignition ?? pose.exchange?.ignition ?? 1
+                bob = (3.24 + 0.72*thrust)*ignition
+                for index in fanJets {
+                    let points = decals[index].data.points
+                    let lip = world[points[0]]
+                    let ray = world[points[1]] - lip
+                    guard ray.z < -0.5 else { continue }
+                    let beat = 0.5 + 0.5*sin(pose.reactor.wheel*7+0.91)
+                    let lift = lip.z+bob+pose.jetTravel
+                    let pressure = (0.92+0.05*beat+0.03*load)*ignition
+                    let core = index == fanJets.first ? 1 : 0.76+0.09*load+0.045*beat
+                    let extent = max(0.1,lift-0.16)*pressure*core
+                    world[points[1]] = lip+ray*min(2.44,extent/(-ray.z*0.65))
+                }
             } else {
                 bob = pose.hiveMotion.map { 2 * sin($0.time * 1.4) } ?? 0
             }
@@ -2713,6 +3420,9 @@ private extension LiveHeroMeshPresentation {
                 // A bolted-on rack shares the parent pivot during a phase
                 // split, but uses its own pivot when it is being fitted.
                 var moving = attachments
+                // The gun follows the full phase split but stays bolted to
+                // its bracket while the neighbouring service pack changes.
+                if pose.assemblyStroke?.target == .module(.back) { moving.removeValue(forKey:"slot_back") }
                 for (child, parent) in [("slot_shL", "part_core"), ("slot_shR", "part_core"),
                                         ("slot_chest", "part_core"), ("slot_back", "part_back")] {
                     if let turn = pose.attachmentRotations[child], turn.w != 0,
@@ -2761,16 +3471,20 @@ private extension LiveHeroMeshPresentation {
                 mechanics.apply(stroke, lateral: upper(Point3(1,0,0)) - zero, forward: upper(Point3(0,1,0)) - zero,
                                 lower: legs.apply(Point3(1,0,0)),
                                 helmet: Rotation(pose.headHeading).apply(Point3(1,0,0)),
-                                receivingPitch: pose.receivingArmPitch, portStrokes: pose.portStrokes,
+                                receivingPitch: pose.receivingArmPitch, exchange: pose.rig?.drive ?? pose.exchange,
+                                portStrokes: pose.portStrokes,
                                 world: &world, ports: &ports)
                 if let move = pose.fieldMove, pose.fieldStrength > 0 {
                     mechanics.deploy(move, strength: pose.fieldStrength, lateral: upper(Point3(1,0,0)) - zero,
                                      forward: upper(Point3(0,1,0)) - zero, world: &world, ports: &ports)
                 }
                 sockets = ports.mapValues(screen)
-            } else if let mechanics, (pose.fieldMove != nil && pose.fieldStrength > 0) || !pose.auxiliaryGuns.isEmpty {
+            } else if let mechanics, articulated || (pose.fieldMove != nil && pose.fieldStrength > 0) || !pose.auxiliaryGuns.isEmpty {
                 var ports = Dictionary(uniqueKeysWithValues: idle.sockets.map { ($0.key, port($0.key, $0.value)) })
                 let zero = upper(.zero)
+                if articulated {
+                    mechanics.swing(pose.articulation, lateral: upper(Point3(1,0,0)) - zero, world: &world, ports: &ports)
+                }
                 if let move = pose.fieldMove, pose.fieldStrength > 0 {
                     mechanics.deploy(move, strength: pose.fieldStrength, lateral: upper(Point3(1,0,0)) - zero,
                                      forward: upper(Point3(0,1,0)) - zero, world: &world, ports: &ports)
@@ -2796,6 +3510,25 @@ private extension LiveHeroMeshPresentation {
                 sockets = ports.mapValues(screen)
             } else {
                 sockets = Dictionary(uniqueKeysWithValues: idle.sockets.map { ($0.key, screen(port($0.key, $0.value))) })
+            }
+            if !beltRuns.isEmpty {
+                // Both edge pairs live on the same carrier as the track.
+                // Sample after articulation so the seams stay on the belt
+                // throughout a drive change, landing or assembly spread.
+                let turns = pose.mixedTreadPhase ?? pose.stridePhase * stride
+                let phase = turns - floor(turns)
+                for section in beltRuns {
+                    let at = (section.phase ?? 0) - phase
+                    let lo = max(0, min(1, (at - 0.087) / section.width))
+                    let hi = max(0, min(1, (at + 0.087) / section.width))
+                    let v = section.points
+                    let a = world[v[0]], b = world[v[1]]
+                    let da = world[v[3]] - a, db = world[v[2]] - b
+                    world[v[0]] = a + da * lo
+                    world[v[1]] = b + db * lo
+                    world[v[2]] = b + db * hi
+                    world[v[3]] = a + da * hi
+                }
             }
             let drawing = world.map(screen)
 
@@ -2829,15 +3562,43 @@ private extension LiveHeroMeshPresentation {
                 casting = values
             }
             var contact: [Double]?
+            if let rig = pose.rig, let mechanics {
+                var deposit = casting ?? Array(repeating:1.0,count:faces.count)
+                var flash = Array(repeating:0.0,count:faces.count)
+                mechanics.assemble(rig, faces:&deposit, light:&flash, hidden:&hiddenDecals)
+                casting=deposit
+                contact=flash
+            } else if let exchange = pose.exchange, exchange.presence < 1, let mechanics {
+                var deposit = casting ?? Array(repeating:1.0,count:faces.count)
+                var flash = Array(repeating:0.0,count:faces.count)
+                mechanics.sequence(exchange,faces:&deposit,light:&flash)
+                casting=deposit
+                contact=flash
+            }
+            if !sleeves.isEmpty && (pose.sleeveLock < 1 || pose.sleeveLoad > 0) {
+                var deposit = casting ?? Array(repeating:1.0,count:faces.count)
+                var flash = contact ?? Array(repeating:0.0,count:faces.count)
+                for arm in sleeves {
+                    let lock = arm.lock(pose.sleeveLock)
+                    let shine = arm.stage == 0 ? 0 : 0.82 * pose.sleeveLoad
+                    for i in arm.faces {
+                        deposit[i] = min(deposit[i],lock)
+                        flash[i] = max(flash[i],shine,1-abs(lock-0.8)*5)
+                    }
+                    if lock < 0.62 { hiddenDecals.formUnion(arm.marks) }
+                }
+                casting = deposit
+                contact = flash
+            }
             let primaryPulse = pose.assemblyStroke?.lightFront ?? 0
             if let mechanics, (primaryPulse > 0 && primaryPulse < 1) || !pose.portStrokes.isEmpty {
-                var pulses = Array(repeating: 0.0, count: faces.count)
+                var pulses = contact ?? Array(repeating: 0.0, count: faces.count)
                 for (key, group) in mechanics.halves {
                     guard let stroke = pose.portStrokes[key] ?? pose.assemblyStroke,
                           stroke.opens(key), stroke.lightFront > 0, stroke.lightFront < 1 else { continue }
                     for (face, delay) in group.casts {
                         let distance = abs(stroke.lightFront * 0.86 - 0.175 - delay)
-                        pulses[face] = max(0, 1-distance / 0.175)
+                        pulses[face] = max(pulses[face], 1-distance / 0.175)
                     }
                 }
                 contact = pulses
@@ -2869,8 +3630,21 @@ private extension LiveHeroMeshPresentation {
                 if visibleFace { visible.append(index) }
                 let lit = normal.x * light.x + normal.y * light.y + normal.z * light.z
                 // A soft skylight separates upper bevels as the rig turns.
-                let sky = usesGraphite ? max(0, normal.z) * 0.24 : 0
-                let shade = Int((max(0, min(1, lit + sky)) * 15).rounded())
+                let sky = usesGraphite ? max(0, normal.z) * 0.15 : 0
+                // A red deck has to remain distinct from the darker side of
+                // the same plate even when both face the key light.
+                // A narrow reflection travels over the chamfers as they
+                // turn. Horizontal plates keep the darker graphite finish.
+                let daylight: Double
+                if usesGraphite {
+                    let reflection = max(0,-0.36*normal.x-0.64*normal.y+0.677*normal.z)
+                    let fourth = reflection*reflection*reflection*reflection
+                    let glint = fourth*fourth
+                    daylight = lit*0.89 + sky + 0.19*glint*glint
+                } else {
+                    daylight = isBoss ? lit : 0.63*lit + 0.53*max(0,normal.z)
+                }
+                let shade = Int((max(0, min(1, daylight)) * 15).rounded())
                 let area = magnitude * 0.5 * facing * scale * scale
                 let sortDepth = depth / Double(face.indices.count) + (face.beltCover ? beltDepth : 0)
                 // Fade the finest bevels first. A continuous weight avoids a
@@ -2879,9 +3653,12 @@ private extension LiveHeroMeshPresentation {
                 let edge = usesGraphite
                     ? 0.11 + 0.29 * min(1, pixels / 1.8) + 0.60 * min(1, pixels / 16)
                     : (isBoss ? 0.50 + 0.50 * min(1, pixels / 12) : 0.75 + 0.25 * min(1, pixels / 3))
+                // Temporarily lift the fine bevels while casting. Ease
+                // back to the area-based line weight before metal locks.
+                let outline = deposit < 1 ? max(edge, 0.81 * min(1, (1-deposit)*5)) : edge
                 let ink = deposit < 1 ? min(1, deposit * 2.3) : 1
                 return ProjectedFrame.Face(normal: normal, visible: visibleFace, depth: sortDepth,
-                                           shade: shade, edgeAlpha: edge * ink, opacity: opacity,
+                                           shade: shade, edgeAlpha: outline * ink, opacity: opacity,
                                            casting: deposit < 1, contact: contact?[index] ?? 0)
             }
             visible.sort {
@@ -2910,27 +3687,33 @@ private extension LiveHeroMeshPresentation {
                     alpha *= 0.78 + 0.22 * pose.reactor.output
                 case .reactorLip:
                     alpha *= 0.64 + 0.36 * pose.reactor.output
-                case .reactorMetal: break
+                case .reactorMetal, .trackSeam: break
                 case .turbinePlume:
-                    radius *= 1 + 0.12 * max(0, min(1, pose.driveBoost))
+                    alpha *= pose.rig?.drive.ignition ?? pose.exchange?.ignition ?? 1
+                    // The nozzle has a pressure wave, synchronised with
+                    // the physical impeller rather than a random flicker.
+                    let wave = 0.5+0.5*sin(pose.reactor.wheel*7+0.91)
+                    let thrust = min(1,max(0,pose.driveBoost,pose.dashLean,pose.reactor.open*0.52))
+                    alpha *= 0.82+0.10*wave+0.08*thrust
+                    radius *= 0.91+0.07*wave+0.16*thrust
                 case .reactorEdge:
                     // The bevel on each blade catches a fixed key light.
                     guard decal.data.points.count >= 2 else { alpha = 0; break }
                     let a = world[decal.data.points[0]], b = world[decal.data.points[1]]
                     let ray = b - a
                     let glint = min(1, max(0, 0.5 + 0.27 * ray.z - 0.14 * ray.x))
-                    alpha *= 0.42 + 0.45 * glint + 0.13 * pose.reactor.output
+                    alpha *= 0.28 + 0.57 * glint + 0.14 * pose.reactor.output
                 case .reactorPlenum, .reactorCorona:
                     let face = projected[decal.data.face]
                     let facing = -face.normal.y * screenCosine + face.normal.z * screenSine
                     let t = min(1, max(0, (facing - 0.05) / 0.49))
                     let intensity = decal.data.role == .reactorPlenum
-                        ? 0.49 + 0.46 * pose.reactor.output : 0.13 + 0.33 * pose.reactor.output
+                        ? 0.17 + 0.19 * pose.reactor.output : 0.08 + 0.22 * pose.reactor.output
                     alpha *= face.visible ? intensity * t * t * (3 - 2 * t) : 0
                 case .shellLight, .visorLight, .reactorGlow:
                     if decal.data.role == .reactorGlow {
-                        alpha = 0.48 + 0.38 * pose.reactor.output
-                        radius *= 1.04 + 0.29 * pose.reactor.output
+                        alpha = 0.71 + 0.28 * pose.reactor.output
+                        radius *= 0.92 + 0.32 * pose.reactor.output
                     }
                     if decal.data.role == .visorLight { alpha = 0.79 * opticalPulse }
                     // The emitting strip is flush with the shell. At grazing
@@ -2975,6 +3758,12 @@ private extension LiveHeroMeshPresentation {
                 }
                 if let casting, decal.data.face >= 0 {
                     alpha *= casting[decal.data.face]
+                } else if let rig = pose.rig {
+                    if decal.data.group == .legs { alpha *= rig.drive.reveal(4) }
+                    if decal.data.group == .head { alpha *= rig.material("part_head") }
+                } else if let exchange = pose.exchange {
+                    if exchange.part == .legs && decal.data.group == .legs { alpha *= exchange.reveal(4) }
+                    if exchange.part == .head && decal.data.group == .head { alpha *= exchange.reveal(3) }
                 }
                 if pieces?.mutedDecals[index] == true || hiddenDecals.contains(index)
                     || (scytheMask != 0 && (decal.data.group.scytheBit & scytheMask) != 0) {
@@ -3030,11 +3819,14 @@ private extension LiveHeroMeshPresentation {
                     }
                 }
             }
-            let depths = pose.blueprint ? world.map { (-$0.y * screenCosine + $0.z * screenSine) * scale } : nil
+            // Fitted brackets and the original hull intersect at a real
+            // socket. Preserve the visibility of both sides of that joint.
+            let masked = pose.blueprint || socketNames.contains("officerStem")
+            let depths = masked ? world.map { (-$0.y * screenCosine + $0.z * screenSine) * scale } : nil
             return ProjectedFrame(mesh: self, vertices: drawing, depths: depths, faces: projected, visible: visible,
                                   accents: accents, automaticUnder: under, automaticOver: over,
                                   signal: signal, hoistSignal: hoistSignal, baySignals: baySignals, barTint: barTint,
-                                  sockets: sockets)
+                                  sockets: sockets, armorLight: pose.armorLight)
         }
     }
 
@@ -3054,18 +3846,18 @@ private extension LiveHeroMeshPresentation {
     /// (bearings and recesses), never a donor part's hue. Resolve it once
     /// when a mesh is built, before walking, aiming or swapping attachments.
     private struct Graphite {
-        private let plate = Ink("#f2f8ff").color
+        private let plate = Ink("#f4f9ff").color
         private let joint = Ink("#92acc5").color
-        let fold = Ink("#b8d5ea").color
+        let fold = Ink("#b9cddd").color
         let ramps: [[CGColor]]
         private let shadow: [Bool]
 
         init(_ source: [[String]]) {
             let paint = [
-                "#08121e", "#0b1522", "#101d2d", "#152233",
-                "#19283c", "#1d2d42", "#233349", "#293950",
-                "#2f4157", "#35485f", "#3d5068", "#455973",
-                "#4f627b", "#5c6e87", "#6b7e96", "#8092aa"
+                "#07101d", "#0a1422", "#101a29", "#142030",
+                "#1a2636", "#202c3e", "#263447", "#2a394d",
+                "#303e51", "#344457", "#3a485a", "#404f62",
+                "#475569", "#4e5e72", "#58677d", "#65768c"
             ].map { Ink($0).color }
             // All surfaces index the same paint. A lowered exposure keeps a
             // socket legible even when the adjoining module faces the light.
@@ -3211,6 +4003,7 @@ private extension LiveHeroMeshPresentation {
         let baySignals: [Signal]
         let barTint: Point3?
         let sockets: [String: CGPoint]
+        let armorLight: ArmorLight
 
         struct BlueprintLine {
             let outer: CGFloat
@@ -3228,8 +4021,8 @@ private extension LiveHeroMeshPresentation {
             if !mesh.usesGraphite {
                 // A quiet internal fold, one clean silhouette. Keep outlines
                 // crisp on moving bosses without a blur pass over the scene.
-                let rim: CGFloat = mesh.isBoss ? 1.24 : 1.04
-                let fold: CGFloat = mesh.isBoss ? 0.64 : 0.74
+                let rim: CGFloat = mesh.isBoss ? 1.13 : 0.90
+                let fold: CGFloat = mesh.isBoss ? 0.58 : 0.55
                 return BlueprintLine(outer: mesh.lineWidth * (0.60 + (rim - 0.60) * weight),
                                      crease: mesh.lineWidth * fold,
                                      opacity: weight, creaseOpacity: weight * (mesh.isBoss ? 0.72 : 0.85))
@@ -3257,8 +4050,10 @@ private extension LiveHeroMeshPresentation {
                                      opacity: rimOpacity, creaseOpacity: 0.35 * weight)
             }
             let opacity = helmet && !face.casting ? max(weight, 0.66 * CGFloat(face.opacity)) : weight
-            let outer = graphite ? 0.56 + (helmet ? 0.43 : 0.56) * weight : 1.01 + 0.34 * weight
-            let crease = graphite ? 0.31 + (helmet ? 0.16 : 0.24) * weight : 0.86
+            // Keep a structural edge on the smallest playable carriers,
+            // without thickening the internal folds or the turbine blades.
+            let outer = graphite ? 0.56 + (helmet ? 0.41 : 0.51) * weight : 1.01 + 0.34 * weight
+            let crease = graphite ? 0.29 + (helmet ? 0.14 : 0.17) * weight : 0.86
             let pulse = CGFloat(face.contact) * (graphite ? 0.34 : 0.58)
             return BlueprintLine(outer: mesh.lineWidth * (depths == nil ? 1 : outer + pulse),
                                  crease: mesh.lineWidth * (depths == nil ? 1 : crease),
@@ -3476,6 +4271,152 @@ private extension LiveHeroMeshPresentation {
                 context.closePath()
                 context.clip()
             }
+        }
+
+        /// Pointwise visibility replaces polygon subtraction in the live
+        /// renderer. The reference path remains available for individual
+        /// detached boss shards and for comparing model samples.
+        func paintFacets(_ bytes: UnsafeMutableRawPointer, width: Int, height: Int, bounds: CGRect) -> Bool {
+            typealias Canvas = LiveDepthCanvas
+            typealias P = Canvas.Point
+            guard width > 0, height > 0, width <= 2048, height <= 2048,
+                  bounds.width > 0, bounds.height > 0 else { return false }
+            let count = width*height
+            let row = Float(width)/Float(bounds.width)
+            let column = Float(height)/Float(bounds.height)
+            let density = min(row,column)
+            var screen = [P]()
+            screen.reserveCapacity(vertices.count)
+            for i in vertices.indices {
+                let x = Float(vertices[i].x-bounds.minX)*row - 0.5
+                let y = Float(vertices[i].y-bounds.minY)*column - 0.5
+                let z = Float(depths?[i] ?? 0)
+                guard abs(x)<1.0e6, abs(y)<1.0e6, abs(z)<1.0e6 else { return false }
+                screen.append(P(x,y,z))
+            }
+            let pixel = UnsafeMutableBufferPointer(start:bytes.bindMemory(to:Canvas.Pixel.self,capacity:count),
+                                                   count:count)
+            pixel.initialize(repeating:.zero)
+            // The compact enemy rigs carry a painter-sorted face list, with no
+            // per-vertex depth. They never need an ownership plane.
+            let owners = depths == nil ? 0 : count
+            withUnsafeTemporaryAllocation(of:Canvas.Sample.self,capacity:owners) { plane in
+                plane.initialize(repeating:Canvas.Sample())
+                let canvas = Canvas(pixels:pixel,plane:plane,width:width,height:height,
+                                    density:density,points:screen,sortedOnly:depths == nil)
+                renderFacets(on:canvas)
+            }
+            return true
+        }
+
+        private func renderFacets(on canvas: LiveDepthCanvas) {
+            typealias Canvas = LiveDepthCanvas
+            typealias RGBA = Canvas.RGBA
+            typealias P = Canvas.Point
+            let palette = colors
+            let illuminated = armorLight.power > 0.001
+            let rgb = armorLight.tint
+            let bounce = RGBA(Float(rgb.x),Float(rgb.y),Float(rgb.z),0)
+            let white = RGBA(255,255,255,0)
+            let graphite = depths != nil && mesh.usesGraphite
+            let points = canvas.points
+            func decal(_ id: Int) {
+                let marker = mesh.decals[id], d = marker.data
+                let light = accents[id]
+                let amount = Float(light.alpha)
+                guard amount > 0.001 else { return }
+                let p = points[d.points[0]]
+                let ink = mesh.decalInk[id]
+                let size = Float(light.radius) * canvas.density
+                switch d.kind {
+                case .inlay,.armorPanel:
+                    if d.kind == .armorPanel && d.group == .head { return }
+                    let color = d.material.map { mesh.rampInk[$0][faces[d.face].shade] } ?? ink
+                    canvas.fill(d.points, face:d.face, ink:color, opacity:amount, overlay:true)
+                case .line,.ring:
+                    let tint = d.role == .hiveBayBar ? palette.bar.map(Canvas.rgba) ?? ink : ink
+                    let weight = Float(d.width) * (d.role == .shellLight ? 0.92 : 1.3)
+                    for i in 1..<d.points.count {
+                        canvas.line(points[d.points[i-1]],points[d.points[i]],face:d.face,ink:tint,
+                                    diameter:weight,opacity:amount,add:true)
+                    }
+                case .glow:
+                    guard size > 0 else { return }
+                    if d.role == .reactorPlenum || d.role == .reactorCorona {
+                        canvas.glow(p,x:points[d.points[1]]-p,y:points[d.points[2]]-p,face:d.face,
+                                    ink:ink,opacity:amount,kind:d.role == .reactorPlenum ? .plenum : .corona,
+                                    clip:d.role == .reactorPlenum)
+                    } else {
+                        let masked = graphite && (d.role == .shellLight || d.role == .visorLight)
+                        canvas.glow(p,x:P(size,0,0),y:P(0,size,0),face:d.face,ink:ink,opacity:amount,
+                                    kind:mesh.isBoss ? .hull : .bulb,clip:masked)
+                    }
+                case .flame:
+                    let mono = d.role == .turbinePlume
+                    let phase = mono ? Float(max(-0.09,min(0.09,(light.radius/d.width-0.96)*0.66))) : 0
+                    canvas.exhaust(p,points[d.points[1]],radius:size,color:ink,opacity:amount,tapered:mono,
+                                   jacket:mono && id == mesh.fanJets.first,phase:phase)
+                }
+            }
+            for i in mesh.floorDecals { decal(i) }
+            for i in automaticUnder { decal(i) }
+            for index in visible {
+                let part = mesh.faces[index], face = faces[index]
+                let override: CGColor?
+                if index == signal?.face { override = palette.signal }
+                else if index == hoistSignal?.face { override = palette.hoist }
+                else { override = palette.bays[index] }
+                var color = override.map(Canvas.rgba) ?? mesh.rampInk[part.material][face.shade]
+                let amount = illuminated ? Float(armorLight.exposure(on:face.normal)) : 0
+                // Reflect a local source on the facets facing it, preserving
+                // the premultiplied alpha, dark outline and emissive inlays.
+                if illuminated { color += (white-color)*bounce*amount }
+                canvas.fill(part.indices,face:index,ink:color,opacity:Float(face.opacity))
+                for i in mesh.faceDecals[index] where mesh.decals[i].data.kind == .armorPanel { decal(i) }
+                let style = lineStyle(at:index)
+                let highlight = face.contact > 0.2 ? RGBA(209,250,255,1) : override.map(Canvas.rgba)
+                var rim = highlight ?? mesh.rimInk[index]
+                var seam = highlight ?? (depths != nil && !graphite ? mesh.rimInk[index] : mesh.foldInk[index])
+                if illuminated {
+                    rim += (white-rim)*bounce*amount
+                    seam += (white-seam)*bounce*(amount*0.68)
+                }
+                if part.edges.isEmpty {
+                    var previous = part.indices[part.indices.count-1]
+                    for current in part.indices {
+                        canvas.line(points[previous],points[current],face:index,ink:rim,
+                                    diameter:Float(style.outer),opacity:Float(style.opacity))
+                        previous=current
+                    }
+                } else {
+                    for edge in part.edges {
+                        if !edge.fixedFold && (edge.neighbor < 0 || !faces[edge.neighbor].visible) {
+                            canvas.line(points[edge.start],points[edge.end],face:index,ink:rim,
+                                        diameter:Float(style.outer),opacity:Float(style.opacity))
+                            continue
+                        }
+                        if edge.contourOnly { continue }
+                        if !edge.fixedFold {
+                            guard edge.neighbor>=0 else { continue }
+                            let next = faces[edge.neighbor]
+                            guard next.visible,face.depth > next.depth || (face.depth == next.depth && index >= edge.neighbor) else { continue }
+                            let a=face.normal,b=next.normal
+                            let cosine = a.x*b.x+a.y*b.y+a.z*b.z
+                            if let depths {
+                                let p=vertices[edge.start],q=vertices[edge.end]
+                                let dx=p.x-q.x,dy=p.y-q.y,dz=depths[edge.start]-depths[edge.end]
+                                let diagonal = dx*dx+dy*dy+dz*dz
+                                guard Self.drawsCrease(lengthSquared:diagonal,cosine:cosine,helmet:graphite && part.group == .head) else { continue }
+                            } else if cosine > 0.58 { continue }
+                        }
+                        canvas.line(points[edge.start],points[edge.end],face:index,adjacent:edge.neighbor,
+                                    ink:seam,diameter:Float(style.crease),opacity:Float(style.creaseOpacity))
+                    }
+                }
+                for i in mesh.faceDecals[index] where mesh.decals[i].data.kind != .armorPanel { decal(i) }
+            }
+            for i in mesh.foregroundDecals { decal(i) }
+            for i in automaticOver { decal(i) }
         }
 
         func draw(in context: CGContext) {
@@ -3739,9 +4680,9 @@ private extension LiveHeroMeshPresentation {
             case .hero, .mixedHero:
                 // Preserve fine shoulder edges on Retina. Bound the total
                 // upload even for the wider split and serpentine poses.
-                detailedHero ? min(6, 768 / longestSide)
+                detailedHero ? min(8.5, 976 / longestSide)
                     : movingParts ? min(5, 640 / longestSide) : min(3.5, 448 / longestSide)
-            case .enemy: min(2, 128 / longestSide)
+            case .enemy: detailedHero ? min(10, 640 / longestSide) : min(2.7, 152 / longestSide)
             case .hammer: min(2.5, (animation == .arrival ? 672 : 448) / longestSide)
             case .serpent: Self.serpentDensity(longestSide: longestSide, head: isSerpentHead, animation: animation)
             case .warden, .sluice, .dockkeeper, .reaper: Self.bossDensity(longestSide: longestSide, animation: animation)
@@ -3775,10 +4716,9 @@ private extension LiveHeroMeshPresentation {
         func submit(_ mesh: Mesh, pose: Pose, visibility: MountVisibility?) {
             guard mailbox.replace(with: TextureUpdates.Request(mesh: mesh, pose: pose, visibility: visibility)) else { return }
             texture.modifyPixelData { [mailbox, bounds, width, height] bytes, count in
-                guard let request = mailbox.take(), let bytes, count >= width * height * 4,
-                      let context = Self.makeContext(bytes: bytes, width: width, height: height) else { return }
-                let frame = Self.paint(request.mesh, pose: request.pose, visibility: request.visibility,
-                                       in: context, bounds: bounds, width: width, height: height, measureBounds: false)
+                guard let request = mailbox.take(), let bytes, count >= width * height * 4 else { return }
+                guard let frame = Self.paint(request.mesh, pose: request.pose, visibility: request.visibility,
+                                       into: bytes, bounds: bounds, width: width, height: height, measureBounds: false) else { return }
                 mailbox.didPaint(frame)
             }
         }
@@ -3786,9 +4726,8 @@ private extension LiveHeroMeshPresentation {
         func paintNow(_ mesh: Mesh, pose: Pose, visibility: MountVisibility?, measureBounds: Bool = false) -> (SKTexture, PaintedFrame)? {
             var pixels = Data(count: width * height * 4)
             let frame = pixels.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) -> PaintedFrame? in
-                guard let address = bytes.baseAddress,
-                      let context = Self.makeContext(bytes: address, width: width, height: height) else { return nil }
-                return Self.paint(mesh, pose: pose, visibility: visibility, in: context, bounds: bounds,
+                guard let address = bytes.baseAddress else { return nil }
+                return Self.paint(mesh, pose: pose, visibility: visibility, into: address, bounds: bounds,
                                   width: width, height: height, measureBounds: measureBounds)
             }
             guard let frame else { return nil }
@@ -3822,11 +4761,14 @@ private extension LiveHeroMeshPresentation {
         }
 
         private nonisolated static func paint(_ mesh: Mesh, pose: Pose, visibility: MountVisibility?,
-                                             in context: CGContext, bounds: CGRect, width: Int, height: Int,
-                                             measureBounds: Bool) -> PaintedFrame {
+                                             into bytes: UnsafeMutableRawPointer, bounds: CGRect, width: Int, height: Int,
+                                             measureBounds: Bool) -> PaintedFrame? {
             let frame = mesh.project(pose)
-            prepareCanvas(context, bounds: bounds, width: width, height: height)
-            frame.draw(in: context)
+            if !frame.paintFacets(bytes,width:width,height:height,bounds:bounds) {
+                guard let context = makeContext(bytes:bytes,width:width,height:height) else { return nil }
+                prepareCanvas(context,bounds:bounds,width:width,height:height)
+                frame.draw(in:context)
+            }
             return PaintedFrame(headHeading: pose.headHeading, sockets: frame.sockets,
                                 hiveCanLaunch: pose.hiveMotion?.launching == true && pose.strideWeight > 0.04,
                                 visibility: visibility, geometryBounds: measureBounds ? frame.geometryBounds : nil,
@@ -3938,6 +4880,7 @@ private extension LiveHeroMeshPresentation.Geometry {
         let materialStart: Int
         var mountPalette: [String: String]?
         var wristSlot: String?
+        var railShift = 0.0
         let recoil: [String: Frame]
         let lift: Double
 
@@ -4034,7 +4977,7 @@ private extension LiveHeroMeshPresentation.Geometry {
         }
 
         func offset(source: Frame, target: Frame) -> SIMD3<Double>? {
-            let rise = SIMD3(0.0, 0.0, lift)
+            let rise = SIMD3(railShift, 0.0, lift)
             guard let anchor else { return rise }
             guard let source = source.sockets[anchor].flatMap(LiveHeroMeshPresentation.Mesh.point),
                   let target = target.sockets[anchor].flatMap(LiveHeroMeshPresentation.Mesh.point) else { return nil }
@@ -4058,13 +5001,278 @@ private extension LiveHeroMeshPresentation.Geometry {
         func local(_ point: [Double]) -> [Double] {
             [point[0]-center[0],point[1]-center[1],point[2]-center[2]]
         }
+        var sockets = [pivot:[0.0,0,0], axis:local(direction)]
+        if let ring = idle.sockets[item.slot + "SawEdge"], ring.count == 3 {
+            sockets["flightTooth"] = local(ring)
+        }
         let frame = Frame(vertices: piece.vertexIndices.map { local(idle.vertices[$0]) },
-                          sockets: [pivot:[0,0,0], axis:local(direction)], decalAlpha: [], decalRadius: [])
+                          sockets: sockets, decalAlpha: [], decalRadius: [])
         return Self(scale: 1, materials: piece.materials, faces: piece.faces, decals: [],
                     idle: frame, walk: [frame], fire: frame, primitives: nil, secondaryCycle: nil,
                     ventFaces: nil, lensFace: nil, driveFace: nil, driveOpenColor: nil,
                     hoistFaces: nil, linkages: nil, hinges: nil, hiveSpokes: nil, hiveBayFaces: nil,
                     reaperCloaks: nil, weaponRecoil: [], snakeLinks: [], visibilityGroups: piece.groups, components: nil)
+    }
+
+    /// Seat a campaign modifier once at load time. The two sockets on each
+    /// pose are authored on the enemy's upper deck. Their distance gives
+    /// the size and their slope gives the pitch in a dive or charge.
+    func fittingOfficer(_ kit: Self, reference: Double) -> Self? {
+        typealias Rig = LiveHeroMeshPresentation.Mesh
+        guard reference.isFinite, reference > 0, !kit.walk.isEmpty, !walk.isEmpty,
+              kit.idle.sockets["officerStem"] != nil, idle.sockets["officerStem"] == nil,
+              kit.faces.allSatisfy({ $0.edges.count.isMultiple(of: 3) && !$0.edges.contains(Int.min) }) else { return nil }
+
+        let part = Slice(geometry: kit, anchor: nil, faces: Array(kit.faces.indices),
+                         decals: Array(kit.decals.indices), sockets: Set(kit.idle.sockets.keys), recoil: [:],
+                         faceStart: faces.count, decalStart: decals.count, vertexStart: idle.vertices.count,
+                         materialStart: materials.count, lift: 0)
+
+        func mount(_ frame: Frame) -> (origin: SIMD3<Double>, right: Double, forward: Double, rise: Double)? {
+            guard let o = frame.sockets["officerBase"].flatMap(Rig.point),
+                  let rail = frame.sockets["officerRail"].flatMap(Rig.point) else { return nil }
+            let axis = (rail - o) / reference
+            let length = hypot(axis.y,axis.z)
+            guard abs(axis.x) < 0.0001, (0.05...10).contains(length) else { return nil }
+            return (o,length,axis.y,axis.z)
+        }
+        guard let size = mount(idle)?.right else { return nil }
+
+        func joined(_ body: Frame, _ hardware: Frame) -> Frame? {
+            guard let pin = mount(body), abs(pin.right-size) < 0.001,
+                  body.vertices.count == idle.vertices.count,
+                  let a = body.decalAlpha, let b = hardware.decalAlpha,
+                  let r = body.decalRadius, let t = hardware.decalRadius,
+                  a.count == decals.count, r.count == decals.count,
+                  b.count == kit.decals.count, t.count == kit.decals.count else { return nil }
+            func place(_ xyz: [Double]) -> [Double]? {
+                guard let p = Rig.point(xyz) else { return nil }
+                let y = pin.forward*p.y - pin.rise*p.z
+                let z = pin.rise*p.y + pin.forward*p.z
+                return [pin.origin.x + p.x*pin.right, pin.origin.y + y, pin.origin.z + z]
+            }
+            var vertices = body.vertices
+            var sockets = body.sockets
+            vertices.reserveCapacity(vertices.count + part.vertexIndices.count)
+            for i in part.vertexIndices {
+                guard hardware.vertices.indices.contains(i), let point = place(hardware.vertices[i]) else { return nil }
+                vertices.append(point)
+            }
+            for name in part.socketNames {
+                guard sockets[name] == nil, let point = hardware.sockets[name].flatMap(place) else { return nil }
+                sockets[name] = point
+            }
+            return Frame(vertices: vertices, sockets: sockets, decalAlpha: a + b,
+                         decalRadius: r + t.map { $0 * pin.right })
+        }
+        guard let rest = joined(idle, kit.idle), let burst = joined(fire, kit.fire) else { return nil }
+        var steps = [Frame]()
+        for (i,frame) in walk.enumerated() {
+            let item = kit.walk[i * kit.walk.count / walk.count]
+            guard let step = joined(frame, item) else { return nil }
+            steps.append(step)
+        }
+        let marks = part.decals.map { d in
+            Decal(kind:d.kind,face:d.face,group:d.group,color:d.color,points:d.points,alpha:d.alpha,
+                  width:d.width*size,radius:d.radius*size,material:d.material,automaticDepth:d.automaticDepth,
+                  role:d.role,phase:d.phase,depthPoint:d.depthPoint)
+        }
+        return Self(scale: scale, materials: materials + part.materials, faces: faces + part.faces,
+                    decals: decals + marks, idle: rest, walk: steps, fire: burst,
+                    primitives: nil, secondaryCycle: nil, ventFaces: nil, lensFace: nil, driveFace: nil,
+                    driveOpenColor: nil, hoistFaces: nil, linkages: nil, hinges: nil, hiveSpokes: nil,
+                    hiveBayFaces: nil, reaperCloaks: nil, weaponRecoil: nil, snakeLinks: nil,
+                    visibilityGroups: nil, components: nil)
+    }
+
+    // Boss drives are small, articulated castings on the existing skeleton.
+    // Append them before posing so the same light, depth, occlusion, recoil,
+    // part exchange and out-of-plane movement apply as for the stock armour.
+    private struct CastStock {
+        typealias V = SIMD3<Double>
+        let v0: Int
+        let f0: Int
+        let d0: Int
+        var vertices = [V]()
+        var faces = [Face]()
+        var decals = [Decal]()
+        var joints = [Int]()
+        var sleeves = [Sleeve]()
+        let group: LiveHeroMeshPresentation.Group
+        let socket: String
+        var latch = V.zero
+
+        /// Loft two bevelled rings. The caps and all eight sides share
+        /// adjacency, so there is no seam visible through the housing.
+        mutating func sleeve(_ center:V, direction:V, reach:Double, width:Double, height:Double,
+                             bevel:Double = 0.26, taper:Double = 1, metal:Int,
+                             stage:Int, luminous:Bool = false, stroke:Double = 0) {
+            let count = vertices.count, base = v0+count
+            let firstFace = faces.count
+            let start = f0+firstFace
+            let firstDecal = decals.count
+            let u = direction.z == 0 ? V(-direction.y,direction.x,0) : V(1,0,0)
+            let v = direction.z == 0 ? V(0,0,1) : V(0,direction.z,0)
+            let x = width/2, y = height/2
+            let k = min(width,height)*bevel
+            let ring = [(-x+k,-y),(x-k,-y),(x,-y+k),(x,y-k),(x-k,y),(-x+k,y),(-x,y-k),(-x,-y+k)]
+            let end = center+direction*(reach/2)
+            for i in 0...1 {
+                let t = i == 0 ? 1 : taper
+                let p = center + direction*(i == 0 ? -reach/2 : reach/2)
+                for (a,b) in ring { vertices.append(p + u*(a*t) + v*(b*t)) }
+            }
+            var loops = [Array((0..<8).reversed()),Array(8..<16)]
+            for i in 0..<8 {
+                let next = (i+1)%8
+                loops.append([i,next,next+8,i+8])
+            }
+            for (f,indices) in loops.enumerated() {
+                var border = [Int]()
+                for (a,b) in zip(indices, indices.dropFirst()+[indices[0]]) {
+                    let neighbor:Int
+                    if f == 0 { neighbor = b+2 }
+                    else if f == 1 { neighbor = a-8+2 }
+                    else if a < 8 && b < 8 { neighbor = 0 }
+                    else if a >= 8 && b >= 8 { neighbor = 1 }
+                    else if b >= 8 { neighbor = 2+((f-1)%8) }
+                    else { neighbor = 2+((f+5)%8) }
+                    border += [base+a,base+b,start+neighbor]
+                }
+                faces.append(Face(indices:indices.map { base+$0 },group:group,material:metal,contour:"#ddeaf4",
+                                  crease:"rgba(221,234,244,0.32)",edges:border,beltCover:nil))
+            }
+            if luminous {
+                let n = v0+vertices.count
+                let center = end + direction*0.055
+                let span = u * (width*taper*0.31)
+                vertices += [center-span,center+span,center]
+                let band = Decal(kind:.line,face:start+1,group:group,color:"#dffaff",points:[n,n+1],
+                                 alpha:1,width:0.66,radius:0,material:nil,automaticDepth:nil,
+                                 role:.shellLight,phase:nil,depthPoint:nil)
+                let glow = Decal(kind:.glow,face:start+1,group:group,color:"#78dcff",points:[n+2],
+                                 alpha:0.67,width:0,radius:1.75,material:nil,automaticDepth:nil,
+                                 role:.shellLight,phase:nil,depthPoint:nil)
+                decals.append(band)
+                decals.append(glow)
+                latch = center
+            }
+            joints.append(firstFace)
+            sleeves.append(Sleeve(vertices:base..<(v0+vertices.count), faces:start..<(f0+faces.count),
+                                  marks:(d0+firstDecal)..<(d0+decals.count), stage:stage,
+                                  anchor:socket,axis:direction,stroke:stroke,lower:group == .legs))
+        }
+    }
+
+    private func mounting(_ kind: LiveMixedHeroFit.Retrofit) -> Self? {
+        typealias V = SIMD3<Double>
+        guard var parts = components, materials.count > 3 else { return nil }
+        var plates = faces, marks = decals, rigs = [CastStock]()
+        var joints = [Sleeve]()
+        var count = idle.vertices.count
+        let back = kind == .spiderBack || kind == .snakeBack
+        let arms = kind == .hammerArms
+        let lower = !back && !arms
+        let tail = V(0,-1,0), up = V(0,0,1)
+        for side in arms ? ["L","R"] : [""] {
+            let key = arms ? "slot_arm"+side : back ? "part_back" : "part_legs"
+            let origin = arms ? "e"+side : back ? "part_back" : "pelvis"
+            guard let part = parts[key], let points = part.vertices, let bearing = idle.sockets[origin] else { return nil }
+            var rig = CastStock(v0:count,f0:plates.count,d0:marks.count,
+                                group:lower ? .legs:.upper,socket:origin)
+            switch kind {
+            case .hammerArms:
+                // The two pressure locks share the transverse elbow axle.
+                // Measure the real housing: Goliath and the six-arm robot
+                // have very different radii even at the same elbow angle.
+                let sign = side == "L" ? -1.0:1.0
+                let axis = V(sign,0,0)
+                let collar = points.compactMap { i -> Double? in
+                    let v = idle.vertices[i]
+                    let out = (v[0]-bearing[0])*sign
+                    guard out < 5.8, hypot(v[1]-bearing[1],v[2]-bearing[2]) < 3.9 else { return nil }
+                    return out
+                }.max() ?? 2.45
+                let rim = min(5.3,max(2.48,collar))
+                rig.sleeve(axis*(rim*0.50),direction:axis,reach:rim,width:3.88,height:3.88,metal:1,stage:0)
+                rig.sleeve(axis*(rim+0.54),direction:axis,reach:1.33,width:5.25,height:5.25,
+                           bevel:0.23,taper:0.88,metal:2,stage:1)
+                rig.sleeve(axis*(rim+1.39),direction:axis,reach:0.88,width:3.6,height:2.86,
+                           bevel:0.14,metal:3,stage:2,luminous:true,stroke:0.55)
+            case .hammerLegs:
+                // A short double hydraulic ram along the rear of the axle.
+                rig.sleeve(V(0,-3.45,0),direction:tail,reach:3.2,width:9.66,height:3.7,metal:1,stage:0)
+                for x in [-3.34,3.34] {
+                    rig.sleeve(V(x,-4.95,0.72),direction:up,reach:4.89,width:3.36,height:3.45,
+                               bevel:0.20,metal:2,stage:1)
+                    rig.sleeve(V(x,-4.95,-2.14),direction:-up,reach:2.79,width:2.30,height:2.42,
+                               metal:1,stage:2,stroke:1.5)
+                    rig.sleeve(V(x,-6.59,0.72),direction:tail,reach:0.53,width:2.68,height:2.07,
+                               bevel:0.12,metal:3,stage:2,luminous:true)
+                }
+            case .snakeLegs:
+                // Three overlapping, progressively narrower tail links.
+                rig.sleeve(V(0,-3.9,0.28),direction:tail,reach:4.93,width:6.48,height:4.35,
+                           taper:0.77,metal:1,stage:0)
+                rig.sleeve(V(0,-7.42,0.07),direction:tail,reach:4.08,width:5.52,height:4.32,
+                           taper:0.72,metal:2,stage:1,stroke:0.7)
+                rig.sleeve(V(0,-10.65,-0.23),direction:tail,reach:4.63,width:3.58,height:3.68,
+                           taper:0.36,metal:0,stage:2,luminous:true,stroke:1.62)
+            case .snakeBack:
+                // Shielded twin pressure tanks behind the original back rail.
+                rig.sleeve(V(0,-1.23,0),direction:tail,reach:4.5,width:6.60,height:4.60,metal:1,stage:0)
+                for x in [-1.82,1.82] {
+                    rig.sleeve(V(x,-3.21,0.2),direction:up,reach:8.21,width:3.28,height:3.61,metal:0,stage:1)
+                    rig.sleeve(V(x,-3.21,4.76),direction:up,reach:2.58,width:2.89,height:3.18,
+                               taper:0.58,metal:2,stage:2,luminous:true,stroke:1.22)
+                }
+            case .spiderBack, .spiderLegs:
+                // One drum with two solid guide forks and an inset eye.
+                let base = tail*(back ? 2.5:5.1)
+                rig.sleeve(base-tail*2.0,direction:tail,reach:4.18,width:8.96,height:3.58,metal:1,stage:0)
+                for x in [-3.86,3.86] {
+                    rig.sleeve(base+V(x,0,0),direction:tail,reach:4.05,width:2.05,height:4.8,
+                               taper:0.75,metal:2,stage:1,stroke:0.93)
+                }
+                rig.sleeve(base,direction:tail,reach:3.46,width:5.91,height:5.91,metal:0,stage:1)
+                rig.sleeve(base+tail*1.93,direction:tail,reach:0.75,width:3.65,height:3.65,
+                           metal:3,stage:2,luminous:true,stroke:0.35)
+            }
+            let port = lower ? "hipDrive" : side == "R" ? "armDriveR" : "armDrive"
+            var links = part.armJoints
+            if var groups = links, arms {
+                groups[origin,default:[]] += rig.joints.map { part.faces.count+$0 }
+                links = groups
+            }
+            count += rig.vertices.count
+            plates += rig.faces
+            marks += rig.decals
+            joints += rig.sleeves
+            rigs.append(rig)
+            parts[key] = Component(vertices:points+Array(rig.v0..<count),faces:part.faces+Array(rig.f0..<plates.count),
+                                   decals:part.decals+Array(rig.d0..<marks.count),sockets:part.sockets+[port],
+                                   anchor:part.anchor,armJoints:links,actuators:part.actuators)
+        }
+
+        func attach(_ frame: Frame) -> Frame {
+            var points = frame.vertices, sockets = frame.sockets
+            points.reserveCapacity(count)
+            for (index, rig) in rigs.enumerated() {
+                let v = sockets[rig.socket] ?? idle.sockets[rig.socket]!
+                func point(_ local:V) -> [Double] { [v[0]+local.x, v[1]+local.y, v[2]+local.z] }
+                for p in rig.vertices { points.append(point(p)) }
+                sockets[lower ? "hipDrive" : index == 0 ? "armDrive" : "armDriveR"] = point(rig.latch)
+            }
+            let extra = marks.dropFirst(decals.count)
+            return Frame(vertices:points,sockets:sockets,decalAlpha:frame.decalAlpha.map { $0 + extra.map(\.alpha) },
+                         decalRadius:frame.decalRadius.map { $0 + extra.map(\.radius) })
+        }
+        let recoil = weaponRecoil?.map { WeaponRecoil(slot:$0.slot,frame:attach($0.frame)) }
+        return Self(scale:scale,materials:materials,faces:plates,decals:marks,idle:attach(idle),
+                    walk:walk.map(attach),fire:attach(fire),primitives:nil,secondaryCycle:nil,ventFaces:nil,
+                    lensFace:nil,driveFace:nil,driveOpenColor:nil,hoistFaces:nil,linkages:nil,hinges:nil,hiveSpokes:nil,
+                    hiveBayFaces:nil,reaperCloaks:nil,weaponRecoil:recoil,snakeLinks:snakeLinks,
+                    visibilityGroups:visibilityGroups,components:parts,sleeves:joints)
     }
 
     static func compose(fit: LiveMixedHeroFit, assets: [String: LiveHeroMeshPresentation.MeshCatalog.Asset]) -> Self? {
@@ -4080,6 +5288,16 @@ private extension LiveHeroMeshPresentation.Geometry {
                               "bearing_shL", "bearing_shR", "chestSeat",
                               "socket_shL", "socket_shR", "socket_chest"])
         var placements = fit.replacements
+        // The back gun and the service pack live on separate rails. Isolated
+        // donors are baked without shoulders. Restore their handedness from
+        // the actual installed boom, moving the entire casting and its pins.
+        var railShift = 0.0
+        if let pack = assets[placements["part_back"] ?? fit.baseModel]?.model.idle.sockets["packSocket"]?.first,
+           let boom = assets[placements["slot_back"] ?? fit.baseModel]?.model.idle.sockets["socket_back"]?.first,
+           pack * boom > 0.0001 {
+            railShift = -2 * pack
+            placements["part_back"] = placements["part_back"] ?? fit.baseModel
+        }
         if placements["part_core"] != nil {
             // These are still the owner's original parts, but their seating
             // follows the replacement torso during rest, gait and recoil.
@@ -4145,6 +5363,7 @@ private extension LiveHeroMeshPresentation.Geometry {
                                 materialStart: materialStart, lift: lift))
             if model.hasPrefix("mount-") { slices[slices.count - 1].mountPalette = base.mountPalette }
             if isTool { slices[slices.count - 1].wristSlot = slot }
+            if key == "part_back" { slices[slices.count - 1].railShift = railShift }
         }
 
         func frame(target original: Frame, sample: (Slice) -> Frame) -> Frame? {
@@ -4232,10 +5451,336 @@ private extension LiveHeroMeshPresentation.Geometry {
         for ((key, _), slice) in zip(replacements.filter({ !$0.value.isEmpty }), slices.dropFirst()) {
             if let part = slice.geometry.components?[key] { register(key, part, slice) }
         }
-        return Self(scale: fit.scale, materials: slices.flatMap(\.materials), faces: slices.flatMap(\.faces),
+        let baseFrame = Self(scale: fit.scale, materials: slices.flatMap(\.materials), faces: slices.flatMap(\.faces),
                     decals: slices.flatMap(\.decals), idle: idle, walk: walk, fire: fire,
                     primitives: nil, secondaryCycle: nil, ventFaces: nil, lensFace: nil, driveFace: nil, driveOpenColor: nil,
                     hoistFaces: nil, linkages: nil, hinges: nil, hiveSpokes: nil, hiveBayFaces: nil, reaperCloaks: nil,
                     weaponRecoil: recoil, snakeLinks: snake, visibilityGroups: groups, components: assembled)
+        guard let kind = fit.retrofit else { return baseFrame }
+        return baseFrame.mounting(kind)
+    }
+}
+
+// Orthographic depth buffer for the moving steel shells. Pixel centers
+// are integers. The first row in a SpriteKit texture is the bottom row.
+// The canvas is scoped to one modifyPixelData callback, so concurrent
+// surfaces never share scratch state or retain the caller's pixel pointer.
+struct LiveDepthCanvas {
+    typealias Point = SIMD3<Float>
+    typealias RGBA = SIMD4<Float>
+    typealias Pixel = SIMD4<UInt8>
+    struct Sample {
+        var z: Float = -.infinity
+        var owner: Int32 = -1
+    }
+    let pixels: UnsafeMutableBufferPointer<Pixel>
+    let plane: UnsafeMutableBufferPointer<Sample>
+    let width: Int
+    let height: Int
+    let density: Float
+    let points: [Point]
+    let sortedOnly: Bool
+
+    @inline(__always) static func rgba(_ color: CGColor) -> RGBA {
+        guard let values = color.components, values.count >= 4 else { return RGBA(117,134,158,1) }
+        return RGBA(Float(values[0])*255,Float(values[1])*255,Float(values[2])*255,Float(values[3]))
+    }
+
+    /// Keep the vector arithmetic, but narrow each channel directly. The generic
+    /// SIMD float-to-integer initializer dispatches a rounding witness per pixel.
+    /// Input already includes the half-unit bias used for nearest-byte rounding.
+    @inline(__always) private func packed(_ c: RGBA) -> Pixel {
+        @inline(__always) func byte(_ f: Float) -> UInt8 { UInt8(clamping: Int32(f)) }
+        return Pixel(byte(c.x), byte(c.y), byte(c.z), byte(c.w))
+    }
+
+    /// Integer channels are always premultiplied. Keep the additive bloom
+    /// inside the same alpha envelope even outside the armour silhouette.
+    @inline(__always) private func paint(_ offset: Int, _ ink: RGBA, _ amount: Float, add: Bool) {
+        let a = min(1, amount * ink.w)
+        guard a > 0.001 else { return }
+        var c = ink
+        c.w = 255
+        let prior = RGBA(pixels[offset])
+        let combined = prior * (add ? 1 : (1-a)) + c * a
+        pixels[offset] = packed(combined + 0.5)
+    }
+
+    @inline(__always) private func span(_ left: SIMD2<Float>, _ right: SIMD2<Float>,
+                                       row: Int, face: Int32, color: RGBA, opacity: Float,
+                                       fill: Pixel, opaque: Bool) {
+        let start = max(0,Int(left.x.rounded(.up)))
+        let end = min(width,Int(right.x.rounded(.up)))
+        guard start < end else { return }
+        let base = row*width
+        let offsets = (base+start)..<(base+end)
+        if sortedOnly {
+            if opaque {
+                for offset in offsets { pixels[offset] = fill }
+            } else {
+                for offset in offsets { paint(offset,color,opacity,add:false) }
+            }
+            return
+        }
+        let dz = (right.y-left.y)/max(0.00001,right.x-left.x)
+        var z = left.y + (Float(start)-left.x)*dz
+        for offset in offsets {
+            let item = plane[offset]
+            if item.z < z+0.025 {
+                if opaque { pixels[offset] = fill }
+                else { paint(offset,color,opacity,add:false) }
+                if opacity >= 0.999 || item.owner < 0 { plane[offset] = Sample(z:z,owner:face) }
+            }
+            z += dz
+        }
+    }
+
+    /// Intersect a half-open scan line with each polygon. The common case
+    /// has two hits. Paired intersections also preserve the negative spaces
+    /// in concave castings and frames without diagonals across their gaps.
+    func fill(_ indices: [Int], face: Int, ink: RGBA, opacity: Float, overlay: Bool = false) {
+        guard opacity > 0, indices.count >= 3, let first = indices.first else { return }
+        var lo = points[first].y, hi = lo
+        for index in indices {
+            let y = points[index].y
+            lo = min(lo,y)
+            hi = max(hi,y)
+        }
+        if overlay {
+            inlay(indices, face: Int32(face), ink: ink, opacity: opacity, bottom: lo, top: hi)
+            return
+        }
+        let y0 = max(0,Int(lo.rounded(.up))), y1 = min(height,Int(hi.rounded(.up)))
+        guard y0<y1 else { return }
+        let opaque = ink.w * opacity >= 0.999
+        let pixel = packed(RGBA(ink.x,ink.y,ink.z,255) + 0.5)
+        withUnsafeTemporaryAllocation(of: SIMD2<Float>.self, capacity:indices.count) { hits in
+            for y in y0..<y1 {
+                var a = points[indices[indices.count-1]], count = 0
+                let t = Float(y)
+                for k in indices {
+                    let b = points[k]
+                    if (a.y > t) != (b.y > t) {
+                        let u = (t-a.y)/(b.y-a.y)
+                        let x = a.x+(b.x-a.x)*u
+                        var i = count
+                        while i > 0 && hits[i-1].x>x {
+                            hits[i] = hits[i-1]
+                            i -= 1
+                        }
+                        hits[i] = SIMD2(x,a.z+(b.z-a.z)*u)
+                        count += 1
+                    }
+                    a = b
+                }
+                var i = 0
+                while i+1 < count {
+                    span(hits[i], hits[i+1], row:y, face:Int32(face), color:ink, opacity:opacity,
+                         fill:pixel, opaque:opaque)
+                    i += 2
+                }
+            }
+        }
+    }
+
+    /// The two visor strips and the turbine lens can be thinner than
+    /// one texel. Integrate their area instead of snapping both edges
+    /// to the same scan line. The four samples share one narrow row.
+    private func inlay(_ indices:[Int], face:Int32, ink:RGBA, opacity:Float, bottom:Float, top:Float) {
+        let start = max(0, Int((bottom-0.5).rounded(.up)))
+        let end = min(height, Int((top+0.5).rounded(.up)))
+        guard start < end else { return }
+        var x0=width, x1=0
+        for index in indices {
+            let px=points[index].x
+            x0=min(x0,Int((px-0.5).rounded(.up)))
+            x1=max(x1,Int((px+0.5).rounded(.up)))
+        }
+        x0=max(0,x0)
+        x1=min(width,x1)
+        guard x0 < x1 else { return }
+        withUnsafeTemporaryAllocation(of: Float.self, capacity:x1-x0) { coverage in
+            withUnsafeTemporaryAllocation(of: SIMD2<Float>.self, capacity:indices.count) { hits in
+                for y in start..<end {
+                    coverage.initialize(repeating:0)
+                    for subrow in 0..<4 {
+                        var a=points[indices[indices.count-1]], count=0
+                        let t=Float(y) + (Float(subrow)-1.5)*0.25
+                        for i in indices {
+                            let b=points[i]
+                            if (a.y>t) != (b.y>t) {
+                                let u=(t-a.y)/(b.y-a.y)
+                                let x=a.x+(b.x-a.x)*u
+                                var j=count
+                                while j>0 && hits[j-1].x>x {
+                                    hits[j]=hits[j-1]
+                                    j-=1
+                                }
+                                hits[j]=SIMD2(x,a.z+(b.z-a.z)*u)
+                                count+=1
+                            }
+                            a=b
+                        }
+                        var j=0
+                        while j+1<count {
+                            let left=hits[j],right=hits[j+1]
+                            j+=2
+                            let l=max(x0,Int((left.x-0.5).rounded(.up)))
+                            let r=min(x1,Int((right.x+0.5).rounded(.up)))
+                            guard l<r else { continue }
+                            let slope=(right.y-left.y)/max(0.00001,right.x-left.x)
+                            for x in l..<r {
+                                let center=Float(x)
+                                if !sortedOnly && face>=0 {
+                                    let sample=plane[y*width+x]
+                                    if sample.owner != face && sample.z >= left.y+(center-left.x)*slope+0.16 { continue }
+                                }
+                                let w=min(right.x,center+0.5)-max(left.x,center-0.5)
+                                coverage[x-x0]+=max(0,w)*0.25
+                            }
+                        }
+                    }
+                    for x in x0..<x1 where coverage[x-x0]>0 {
+                        paint(y*width+x,ink,opacity*coverage[x-x0],add:false)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Analytic round-capped line. Visit just the narrow strip on the
+    /// major axis. The depth test applies to the physical edge, not the
+    /// center of the triangle it borders.
+    func line(_ p: Point, _ q: Point, face: Int, adjacent: Int = -1, ink: RGBA,
+              diameter: Float, opacity: Float, add: Bool = false) {
+        guard diameter>0,opacity>0 else { return }
+        let d = q-p
+        let inverted = abs(d.y) > abs(d.x)
+        let a = inverted ? Point(p.y,p.x,p.z) : p
+        let b = inverted ? Point(q.y,q.x,q.z) : q
+        let dx=b.x-a.x,dy=b.y-a.y
+        let slope = abs(dx)<0.00001 ? 0 : dy/dx
+        let recip = 1/max(0.00001,dx*dx+dy*dy)
+        let r = max(0.49,diameter*density*0.5)+0.5
+        let outer = r*sqrt(1+slope*slope)
+        let x0 = max(0,Int((min(a.x,b.x)-r).rounded(.up)))
+        let x1 = min(inverted ? height:width,Int((max(a.x,b.x)+r).rounded(.up)))
+        let alpha = opacity*min(1,diameter*density)
+        guard x0 < x1 else { return }
+        let index = Int32(face), neighbor = Int32(adjacent)
+        for x in x0..<x1 {
+            let u = Float(x)-a.x
+            let cy = a.y + min(max(0,dy),max(min(0,dy),u*slope))
+            let y0 = max(0, Int((cy-outer).rounded(.up)))
+            let y1 = min(inverted ? width:height, Int((cy+outer).rounded(.up)))
+            guard y0<y1 else { continue }
+            for y in y0..<y1 {
+                let v = Float(y)-a.y
+                let t = min(1,max(0,(u*dx+v*dy)*recip))
+                let da = u-dx*t,db = v-dy*t
+                let squared = da*da+db*db
+                guard squared<r*r else { continue }
+                let offset = inverted ? x*width+y : y*width+x
+                if !sortedOnly && index >= 0 {
+                    let behind = plane[offset]
+                    guard behind.owner == index || behind.owner == neighbor ||
+                          behind.z <= a.z+t*(b.z-a.z)+0.18 else { continue }
+                }
+                paint(offset,ink,alpha*min(1,r-sqrt(squared)),add:add)
+            }
+        }
+    }
+
+    enum Light { case bulb, plenum, corona, blade, hull }
+    /// A projected ellipse uses the actual two axes of the moving fan.
+    /// Faint light can spill around a lip. A blocked source cannot shine
+    /// through a shoulder or the back of a helmet.
+    func glow(_ p:Point, x:Point, y:Point, face:Int, ink:RGBA, opacity:Float,
+              kind:Light, clip:Bool) {
+        let determinant = x.x*y.y - x.y*y.x
+        guard abs(determinant)>0.001,opacity>0 else { return }
+        let rx = sqrt(x.x*x.x+y.x*y.x), ry = sqrt(x.y*x.y+y.y*y.y)
+        let x0 = max(0,Int((p.x-rx).rounded(.up))),x1 = min(width,Int((p.x+rx).rounded(.up)))
+        let y0 = max(0,Int((p.y-ry).rounded(.up))),y1 = min(height,Int((p.y+ry).rounded(.up)))
+        guard x1>x0,y1>y0 else { return }
+        let dx = SIMD2(y.y,-x.y)/determinant,dy = SIMD2(-y.x,x.x)/determinant
+        for py in y0..<y1 {
+            var xy = dx*(Float(x0)-p.x) + dy*(Float(py)-p.y)
+            for px in x0..<x1 {
+                let u=xy.x, v=xy.y
+                xy += dx
+                let r2=u*u+v*v
+                guard r2<1 else { continue }
+                let offset = py*width+px
+                if !sortedOnly && face >= 0 {
+                    let item = plane[offset]
+                    if item.owner != Int32(face) && (clip || item.z > p.z+u*x.z+v*y.z+0.24) { continue }
+                }
+                let r = sqrt(r2)
+                let light: Float
+                switch kind {
+                case .bulb: light = r<0.38 ? 1-1.947*r : 0.419*(1-r)
+                case .plenum:
+                    if r<0.28 { light = 0.20+r*2.715 }
+                    else if r<0.70 { light = 0.96-(r-0.28)*1.57 }
+                    else { light = 0.30+(r-0.70)*2.1 }
+                case .corona:
+                    let rim = max(0,1-abs(r-0.60)*4.6)
+                    light = (1-r)*(0.28+rim*0.86)+0.095*rim
+                case .blade: light = (1-r2)*(1-r)*0.82
+                case .hull: light = (1-r)*(1-r)
+                }
+                paint(offset,ink,opacity*light,add:true)
+            }
+        }
+    }
+
+    func exhaust(_ p: Point, _ q: Point, radius: Float, color: RGBA, opacity: Float, tapered: Bool, jacket:Bool, phase:Float) {
+        let d = q-p
+        let len = sqrt(d.x*d.x+d.y*d.y)
+        guard len > 0.05, radius>0 else { return }
+        let dx=d.x/len,dy=d.y/len
+        let end = p+d*0.65
+        let x0=max(0,Int((min(p.x,end.x)-radius).rounded(.down)))
+        let y0=max(0,Int((min(p.y,end.y)-radius).rounded(.down)))
+        let x1=min(width,Int((max(p.x,end.x)+radius).rounded(.up)))
+        let y1=min(height,Int((max(p.y,end.y)+radius).rounded(.up)))
+        guard x1>x0,y1>y0 else { return }
+        for y in y0..<y1 {
+            for x in x0..<x1 {
+                let u=Float(x)-p.x,v=Float(y)-p.y
+                let t = (dx*u+dy*v)/(len*0.65)
+                guard t>=0,t<1 else { continue }
+                let shoulder = max(0,1-abs(t-0.52)*6.25)
+                let broad: Float = jacket ? 1.0 : 0.73
+                let diameter = tapered ? min(broad-0.52*t+shoulder*0.085,1.58*(1-t)) : sqrt(1-t)
+                let edge = abs(dy*u-dx*v)
+                let amount = min(1,max(0,diameter*radius+0.5-edge))
+                guard amount > 0 else { continue }
+                if tapered {
+                    // A denser white inner flow and a longer ice-blue cone.
+                    // Leave the terminal diamond visible below the vanes.
+                    let cross = min(1,edge/max(0.5,diameter*radius))
+                    let cell = max(0,1-abs(t-0.67+phase)*7.4-cross)
+                    let flare = min(1,max(0,1-t*1.63)+0.87*cell)
+                    let tint = jacket ? RGBA(61,163,251,1):RGBA(213,247,255,1)
+                    let c = tint+(RGBA(255,255,255,1)-tint)*flare
+                    let envelope = jacket ? 0.56-0.19*t+0.32*cell:0.97-0.26*t
+                    paint(y*width+x,c,opacity*amount*envelope,add:true)
+                } else {
+                    let c = color+(RGBA(255,255,255,1)-color)*max(0,1-t*2.1)
+                    paint(y*width+x,c,opacity*amount*(1-0.76*t*t),add:true)
+                }
+            }
+        }
+        if tapered {
+            // Light the jet as far as the second compression cell. This
+            // decal is drawn underneath the solid collar and the gimbal.
+            let side = Point(-dy,dx,0)*radius
+            glow(p+d*0.31,x:side*1.72,y:d*0.40,face:-1,ink:RGBA(138,208,255,1),
+                 opacity:opacity*(jacket ? 0.44:0.14),kind:.bulb,clip:false)
+        }
+        let size = radius*2.2
+        glow(p,x:Point(size,0,0),y:Point(0,size,0),face:-1,ink:color,opacity:opacity*(tapered ? 0.37:0.60),kind:.bulb,clip:false)
     }
 }

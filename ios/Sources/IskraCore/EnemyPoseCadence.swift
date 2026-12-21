@@ -8,6 +8,12 @@ public struct EnemyPoseCadence: Sendable {
     public init() {}
 
     public mutating func recordFrame(at time: Double) {
+        guard time.isFinite, abs(time) < 1.0e12 else {
+            lastTime = nil
+            misses = 0
+            isConstrained = false
+            return
+        }
         defer { lastTime = time }
         guard let lastTime, time > lastTime, time - lastTime < 0.25 else {
             // Foregrounding or returning from menus starts a new sample.
@@ -26,5 +32,25 @@ public struct EnemyPoseCadence: Sendable {
     public func strideSample(for actor: Int) -> Int? {
         guard let lastTime else { return nil }
         return Int((lastTime * (isConstrained ? 24 : 60) + Double(actor % 6) / 6 + 1e-8).rounded(.down))
+    }
+
+    /// The frame rate of a distant actor's *joints*. Travel, impact flashes,
+    /// heading changes during an attack and the collision hull stay full-rate.
+    /// This keeps the same mesh on both sides of the distance boundary.
+    public func crowdSample(for actor: Int, foreground: Bool, visibleCount: Int) -> Int? {
+        guard let lastTime else { return nil }
+        if visibleCount <= 6 { return strideSample(for: actor) }
+        let rate: Double
+        if foreground {
+            rate = isConstrained ? 24 : visibleCount <= 14 ? 60 : 30
+        } else if visibleCount <= 16 {
+            rate = isConstrained ? 15 : 30
+        } else if visibleCount <= 32 {
+            rate = isConstrained ? 10 : 20
+        } else {
+            rate = isConstrained ? 8 : visibleCount <= 48 ? 15 : 10
+        }
+        let slot = (actor &* 37) & 127
+        return Int((lastTime * rate + Double(slot) / 128 + 1e-8).rounded(.down))
     }
 }

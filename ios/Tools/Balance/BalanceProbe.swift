@@ -9,10 +9,10 @@ private enum Mode: String, CaseIterable {
         case .quick:
             .init(bossHealthScale: 0.82, waveIntervalScale: 0.84, restBetweenBosses: 10,
                   quickSortie: true, offersHammerSalvage: true, hybridTechniques: true,
-                  earnedFirstUpgrade: pacing != .legacy, evolutionRules: pacing == .release)
+                  earnedFirstUpgrade: pacing != .legacy, evolutionRules: pacing == .release || pacing == .classic, patrols: pacing == .release)
         case .campaign:
             .init(offersHammerSalvage: true, offersSnakeSalvage: true, offersSpiderSalvage: true,
-                  hybridTechniques: true, earnedFirstUpgrade: pacing != .legacy, evolutionRules: pacing == .release)
+                  hybridTechniques: true, earnedFirstUpgrade: pacing != .legacy, evolutionRules: pacing == .release || pacing == .classic, patrols: pacing == .release)
         }
     }
 
@@ -20,7 +20,7 @@ private enum Mode: String, CaseIterable {
 }
 
 private enum Pacing: String, CaseIterable {
-    case legacy, previous, release
+    case legacy, previous, classic, release
 }
 
 private enum Strategy: String {
@@ -130,7 +130,17 @@ private struct EditionSample: Encodable {
     let installed: Bool
 }
 
+private struct PatrolSample: Encodable {
+    let kind: String
+    let arrival: Double
+    var firstWarning: Double?
+    var firstStrike: Double?
+    var firstOpening: Double?
+    var lastSeen: Double
+}
+
 private struct Run: Encodable {
+    var patrols = [PatrolSample]()
     let mode: String
     let pacing: String
     let prototype: String
@@ -352,7 +362,7 @@ private struct Options {
 
 private struct InvalidArguments: LocalizedError {
     var errorDescription: String? {
-        "Usage: run.sh [--mode quick,campaign] [--pacing legacy,previous,release] [--prototypes iskra,razryad,goliath,osa,pepel,omega] [--seeds 7,28,74] [--goals stock,none,starter,<goal-id>] [--strategy stock|focus|adaptive|guided|pair|battery|first|hint|brake|pair-hint|pair-guided|form-first|pair-form]"
+        "Usage: run.sh [--mode quick,campaign] [--pacing legacy,previous,classic,release] [--prototypes iskra,razryad,goliath,osa,pepel,omega] [--seeds 7,28,74] [--goals stock,none,starter,<goal-id>] [--strategy stock|focus|adaptive|guided|pair|battery|first|hint|brake|pair-hint|pair-guided|form-first|pair-form]"
     }
 }
 
@@ -400,6 +410,7 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
     let starterShell = state.chassis
     var demonstrationUntil = -1.0
 
+    var patrolIndices = [Int:Int]()
     // 0.1s decisions drive the 60 Hz simulation. Game time freezes while choices and assemblies run.
     // The limit counts decisions as well so a broken menu cannot stall the release check indefinitely.
     while decision < Int((mode.timeLimit + 200) * 10) {
@@ -415,6 +426,22 @@ private func simulate(mode: Mode, pacing: Pacing, robot: RobotID, seed: UInt64,
         run.peakProjectiles = max(run.peakProjectiles, state.projectiles.count)
         run.peakWeaponEffects = max(run.peakWeaponEffects, state.weaponEffects.count)
         run.peakEnemies = max(run.peakEnemies, state.enemies.count)
+        for unit in state.enemies {
+            guard let patrol = unit.vanguard else { continue }
+            let now = state.hud.elapsed
+            let index = patrolIndices[unit.id] ?? run.patrols.count
+            if index == run.patrols.count {
+                patrolIndices[unit.id] = index
+                run.patrols.append(PatrolSample(kind: patrol.kind.rawValue, arrival: now, lastSeen: now))
+            }
+            run.patrols[index].lastSeen = now
+            switch patrol.phase {
+            case .aim where run.patrols[index].firstWarning == nil: run.patrols[index].firstWarning = now
+            case .strike where run.patrols[index].firstStrike == nil: run.patrols[index].firstStrike = now
+            case .vent where run.patrols[index].firstOpening == nil: run.patrols[index].firstOpening = now
+            default: break
+            }
+        }
         if let boss = state.hud.boss, observedBosses.insert(boss).inserted {
             run.bosses.append(BossSample(id: boss.rawValue, arrivedAt: state.hud.elapsed))
         }

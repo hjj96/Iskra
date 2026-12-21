@@ -25,8 +25,10 @@ for (const folder of fs.readdirSync(root).sort()) {
   near(base.pelvis[2],14.8+lift,id+' drive seat');
   stats.drives++;
   const isFoot = base.soleL != null;
+  const grounded=isFoot && lift!==9;
+  if(grounded)near(lift,4.2,id+' walking ride height');
   let left = 0, right = 0;
-  if (isFoot && lift===0) assert.equal(model.walk.length,12,id);
+  if (grounded) assert.equal(model.walk.length,12,id);
   for (const [i,frame] of [model.idle,...model.walk,model.fire].filter(Boolean).entries()) {
     const s = frame.sockets;
     assert.equal(frame.vertices.length,model.idle.vertices.length,id);
@@ -39,21 +41,21 @@ for (const folder of fs.readdirSync(root).sort()) {
     for (const side of ['L','R']) {
       const [hip,knee,ankle,sole] = ['hip','knee','ankle','sole'].map(name=>s[name+side]);
       const mark = id+' '+side+' frame '+i;
-      near(length(hip,knee),6.72,mark+' upper link');
-      near(length(knee,ankle),6.62,mark+' lower link');
+      near(length(hip,knee),8.82,mark+' upper link');
+      near(length(knee,ankle),8.72,mark+' lower link');
       near(ankle[2]-sole[2],1.90,mark+' boot');
       near(ankle[1],sole[1],mark+' pitch');
-      if (lift===0) assert.ok(sole[2]>=-.001,mark+' below floor');
+      if (grounded) assert.ok(sole[2]>=-.001,mark+' below floor');
       stats.soles++;
     }
-    if (lift===0) {
+    if (grounded) {
       near(Math.min(s.soleL[2],s.soleR[2]),0,id+' lost floor contact');
       left = Math.max(left,s.soleL[2]);
       right = Math.max(right,s.soleR[2]);
     }
     stats.steps++;
   }
-  if (lift===0 && isFoot) {
+  if (grounded) {
     near(left,2.92,id+' left lift');
     near(right,2.92,id+' right lift');
   }

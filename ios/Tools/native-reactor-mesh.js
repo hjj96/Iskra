@@ -259,7 +259,7 @@
       case 'A':return [[u,30.53],[u+1.25,32.86],[w-1.42,32.45],[w-.4,30.34],
                       [w-1.04,25.16],[u+.28,21.69]];
       case 'B':return [[u-.68,31.43],[w+.21,33.1],[w-.45,30.52],[u+.78,23.35],[u,24.6]];
-      case 'C':return [[u+1.01,33.13],[w-1.28,33.13],[w-.24,31.41],[w-.24,16.56],[u+1.01,16.56]];
+      case 'C':return [[u+1.01,33.13],[w-1.28,33.13],[w-.24,31.41],[w-.24,12.42],[u+1.01,12.42]];
       case 'D':return [[u+.21,31.2],[w-1.57,31.94],[w-.76,22.04],[u,20.44]];
       default: return [[u-2.41,31.97],[u-.86,33.18],[w-.73,29.33],[w-.73,26.4],[w-2.52,26.4],[u-2.41,31.42]];
       }
@@ -295,27 +295,29 @@
                   -.49,(x,z)=>depth+.71-.16*(x-radius)+.05*(z-24),'m',.18);
         });
       }
-      if(b==='A'||style==='wide'){
-        // Split prow. A swept lip wraps under the rotor, leaving the
-        // lower receiver exposed even on a compact aerial chassis.
+      if(b==='B'||style==='box'||b==='A'||style==='wide'){
+        // A single continuous keel. The two leaves meet below the intake,
+        // outside its rotating and sliding hardware even at maximum rank.
         actuate(m,'reactorFlank'+suffix,()=>{
-          // Different load paths retain the monochrome surface. The
-          // brace rises higher, the damper sits proud, the return sweeps down.
-          const toe=variant==='counterplate' ? .64 : variant==='brace-plate' ? -.42 : 0;
-          const lift=variant==='shock-mount' ? .76 : 0;
-          const l=radius-2.29,u=w-.92;
-          const z=20.24-toe;
-          casting(m,[[l,z+1.29],[radius+.43,24.17],[u,26.37+(variant==='brace-plate' ? .86 : 0)],[u-1.62,22.07],
-            [l+.56,z-.32],[l,z-.25]],-1.1,(x,h)=>depth+1.75+lift-.24*(x-l)+.14*(h-23),'m',.29);
+          const toe=variant==='counterplate'?.48:variant==='brace-plate'?-.33:0;
+          const lift=variant==='shock-mount'?.46:0;
+          const end=w-(slim?.50:.22);
+          const z=wide?28.04:slim?29.87:27.14;
+          const chin=(slim?16.56:wide?16.44:18.13)-toe;
+          const outline=[[.13,chin],[.13,20.48],[end,z],[end-.97,z-(wide?3.23:2.74)],[wide?1.82:1.04,chin-.29]];
+          casting(m,outline,-.94,(x,h)=>depth+(wide?3.47:slim?2.61:2.03)+lift-.17*(h-22)-.081*x,'m',.13);
         });
       }
       if(b==='C'){
         const l=radius+1.09, u=w-.24, mid=(l+u)/2, half=(u-l)*.31;
         const trace=(z0,z1,a,b,col)=>m.dec(wing,{k:'inlay',col,motorLight:'reactorMetal',
           pts:[[a,z0],[b,z0],[b,z1],[a,z1]].map(([x,z])=>m.P(x,surface(x,z),z))});
-        trace(17.16,31.22,mid-half,mid+half,'#07101b');
-        trace(17.66,31.14,mid-.35,mid+.35,'#69839c');
-        if(sign<0||r===5){
+        trace(13.16,31.22,mid-half,mid+half,'#07101b');
+        trace(13.66,31.14,mid-.35,mid+.35,'#69839c');
+        const lowY=surface(mid,14.01);
+        casting(m,[[l,12.99],[l,15.10],[u,15.10],[u,13.4],[u-.44,12.99]],
+                lowY-.68,()=>lowY+1.11,'l',.17);
+        if(sign<0||r>=4){
           actuate(m,'reactorClamp'+suffix,()=>{
             const z=21.93+Math.max(0,4-r),y=surface(mid,z);
             casting(m,[[l,z-1.68],[l,z+1.68],[u-.91,z+1.68],[u,z+.62],[u,z-1.68]],
@@ -326,8 +328,8 @@
       }else if(b==='D'){
         // The two counterweights move on opposite sides of the bearing.
         actuate(m,'reactorBallast'+suffix,()=>{
-          const center=(radius+w)*.5, width=(w-radius)*.493;
-          const z=25.37,y=depth+3.03;
+          const width=3.97+.39*(r-3),center=radius+width-.08;
+          const z=25.87,y=depth+3.03;
           m.push();m.t(center,0,z);
           m.barrel(width*.94,width,-3.68,y-.68,10,'m');
           m.barrel(width,width*.82,y-.68,y,10,'l');
@@ -342,9 +344,9 @@
         m.prism([[shaft-.76,23],[shaft-.76,29.23],[shaft+.76,29.23],[shaft+.76,23]],0,depth-2.81,'y','l');
         actuate(m,'reactorSupport'+suffix,()=>{
           const toe=variant==='deep-brace'?-.42:variant==='fast-brace'?.42:0;
-          const z=18.65+toe,l=radius-2.86;
+          const z=18.65+toe,l=radius-3.74;
           const y=depth+(variant==='brace-release'?.91:.57);
-          casting(m,[[l,z+1.29],[outer-2.88,24.57],[outer,24.57],[outer,22.47],
+          casting(m,[[l,z+1.29],[outer-3.64,24.57],[outer,24.57],[outer,22.47],
                        [l+2.1,z],[l,z]],-.77,(x,h)=>y-.10*(x-l),'m',.16);
           m.mark('stabilizerPad'+suffix,outer-1.39,y-.71,23.49);
         });
@@ -355,10 +357,80 @@
 
   // The unupgraded equipment case hangs from one rail, opposite the
   // weapon mount. Its lower cut keeps the new open waist visible.
+  // This is the cooling unit, on the *opposite* rail to the rear gun.
+  // WorkshopBack has already applied a .71/.72/.80 scale. Undo the
+  // difference on the rotor so a spinning tip cannot scrape its lip.
+  function packCooler(m,rank,heavy){
+    const dual=rank===2, width=heavy?5.39:4.84;
+    const lip=heavy?-10.62:-9.46, rear=lip+.55, z=26.87;
+    const radius=heavy?4.56:4.20, bore=radius*.853;
+    m.mark('back',0,lip-.82,z);
+    m.mark('packHeel',0,-2.9,z);
+    // Stagger the machined seat, recessed fan, spindle and cap. Each is
+    // keyed to one depth in a fitting, even when the rails change sides.
+    actuate(m,'packSeat',()=>{
+      const x=width-.62;
+      m.prism([[-x,29.3],[-x+.78,31.54],[x-.78,31.54],[x,29.3],[x,24.3],
+               [x-1.42,22.58],[-x+1.42,22.58],[-x,24.3]],rear+.76,-2.9,'y','d');
+    });
+    actuate(m,'packCase',()=>{
+      const x=width;
+      m.prism([[-x,29.42],[-x+1.63,31.42],[x-1.63,31.42],[x,29.42],
+               [x,24.4],[x-1.7,22.34],[-x+1.7,22.34],[-x,24.4]],rear,rear+2.55,'y','m');
+    });
+    m.push();m.t(0,lip,z);m.rz(Math.PI);m.sc(1,1,.71/.80);
+    m.mark('coolerPivot',0,.43,0);
+    m.mark('coolerAxis',0,1.43,0);
+    m.mark('coolerTip',0,.43,bore*.90);
+    actuate(m,'packWell',()=>inlet(m,radius,bore,8,rank));
+    const hub=bore*.32;
+    actuate(m,'packWheel',()=>{
+      const total=dual?6:5, pitch=TAU/total;
+      for(let j=0;j<total;j++){
+        const point=(a,r)=>[Math.sin(a+pitch*j)*r,Math.cos(a+pitch*j)*r];
+        const blade=[point(.0,hub*.85),point(.44,bore*.891),
+                     point(.44+.58*pitch,bore*.891),point(pitch*.68,hub*.85)];
+        // A broad white edge and a graphite return are legible at battle scale.
+        const side=m.prism(blade,.24,.46,'y','d').t;
+        glass(m,side,.46,blade,'#4e657d','reactorMetal');
+        glass(m,side,.46,[blade[0],blade[1],point(.44+.19*pitch,bore*.891),
+                          point(.23*pitch,hub*.85)],'#e5f3ff','reactorEdge');
+      }
+    });
+    actuate(m,'packCap',()=>{
+      const cap=m.barrel(hub,hub*.84,-.07,.72,8,'d').cap1;
+      glass(m,cap,.72,circle(hub*.73,8,0),'#e7f7ff','reactorGlass');
+      const dot=m.glow(cap,0,.72,0,hub*1.72,'#b4e8ff',.60);
+      dot.motorLight='reactorGlow';
+    });
+    m.pop();
+    if(!dual)return;
+    for(const sign of [-1,1]){
+      const key=sign<0?'L':'R';
+      const inset=width-.24, x=inset+1.37;
+      m.push();m.sc(sign,1,1);
+      m.mark('packCell'+key,x,lip+.45,27);
+      actuate(m,'packCell'+key,()=>{
+        const cap=heavy?3.05:2.56;
+        m.prism([[inset,30.62],[inset+cap*.36,32],[inset+cap,32],
+                 [inset+cap,23],[inset+cap*.47,21.82],[inset,21.82]],lip-.19,rear+3.46,'y','d');
+        for (const [a,b] of [[22.48,24.09],[29.76,31.52]]) {
+          m.prism([[inset,a],[inset,b],[inset+cap+.18,b],[inset+cap+.18,a]],
+                  lip-.66,rear+3.6,'y','m');
+        }
+        const glassFace=m.box(inset+.41,lip-.43,24.09,inset+cap-.41,lip-.15,29.76,'r')[2];
+        glass(m,glassFace,lip-.43,[[inset+.78,24.38],[inset+cap-.78,24.38],
+            [inset+cap-.78,29.47],[inset+.78,29.47]],'#e5f4ff','reactorGlass');
+      });
+      m.pop();
+    }
+  }
   const stockPack=workshopBaseBack;
   workshopBaseBack=(m,L,rank,ps)=>{
     const kind=styleOf(L).pack;
-    if(rank || !['box','block'].includes(kind))return stockPack(m,L,rank,ps);
+    if(!['box','block'].includes(kind) || (kind==='block' && rank===2 && L.parts.back.finish==='tank'))
+      return stockPack(m,L,rank,ps);
+    if(rank) return packCooler(m,rank,kind==='block');
     m.mark('back',0,-9.8,27);
     const x=kind==='box'?4.68:5.74;
     const rear=kind==='box'?-9.9:-11.6;

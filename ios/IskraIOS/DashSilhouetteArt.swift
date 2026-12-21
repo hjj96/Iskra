@@ -28,7 +28,7 @@ final class DashSilhouetteArt {
 
     func capture(in view: SKView, build: ChassisBuild?, loadout: RobotLoadout?, heading: Int,
                  legsHeading: Int?, headFacing: BattleChassisPresentation.HeadFacing?, legsAngle: Double? = nil,
-                 overdriven: Bool, trianglesAway: [MountSlot: Set<Int>] = [:],
+                 overdriven: Bool,
                  sawCradlesAway: Set<MountSlot> = [],
                  texture: (String) -> SKTexture?) -> Snapshot? {
         let build = build ?? ChassisBuild(robot: robot)
@@ -43,7 +43,7 @@ final class DashSilhouetteArt {
         let body = ArmoryArt.bodyKey(robot: robot, heading: heading)
         armory.renderLoadout(loadout, heroAt: rig.upperOrigin, bodyPose: body, heading: heading, time: 0,
                             depth: 0, reduceMotion: true, modelScale: rig.scale, seatOffsets: rig.offsets,
-                            customArms: rig.customArms, customWeapons: rig.weapons, trianglesAway: trianglesAway,
+                            customArms: rig.customArms, customWeapons: rig.weapons,
                             sawCradlesAway: sawCradlesAway,
                             texture: texture)
 

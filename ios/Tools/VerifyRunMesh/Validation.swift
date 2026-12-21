@@ -89,6 +89,7 @@ func checkGeometry(_ model: Geometry, sample: Sample, required: Set<String>) thr
         switch item.weapon {
         case .saw: expected.insert(.saw(slot: slot))
         case .beltgun: expected.insert(.rotary(slot: slot))
+        case .flamer where item.evolution == .supernova: expected.insert(.rotary(slot: slot))
         case .missiles:
             let count = item.evolution == .skyguard ? 2 : [1, 2, 2, 3][item.stage - 1]
             for i in 0..<count { expected.insert(.rocket(slot: slot, port: i)) }
@@ -310,12 +311,17 @@ func checkMotion(_ sample: Sample, model: Geometry, mesh: Hero.Mesh, required: S
         }
         pose = ordinaryPose
     }
-    for item in sample.loadout.weapons where item.weapon == .beltgun {
+    for item in sample.loadout.weapons where item.weapon == .beltgun || item.evolution == .supernova {
         let slot = item.slot.rawValue
         pose.drumAngles = [slot: 1.17]
         let spin = try project(pose)
         try require(spin.sockets[slot] != gait.sockets[slot] && spin.vertices != gait.vertices,
                     "stationary drum at " + slot)
+        if item.evolution == .supernova {
+            for key in [slot,slot+"Jet1",slot+"Jet2"] {
+                try require(spin.sockets[key] != nil && spin.sockets[key] != gait.sockets[key], "stationary outlet " + key)
+            }
+        }
         for key in ["DrumPivot", "DrumAxis"] {
             try require(spin.sockets[slot + key] != nil && spin.sockets[slot + key] == gait.sockets[slot + key],
                         "moving axle at " + slot)

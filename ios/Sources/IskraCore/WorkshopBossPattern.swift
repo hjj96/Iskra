@@ -53,14 +53,26 @@ struct WorkshopBossPattern {
             return .lane(start: origin, end: destination, width: width)
         }
 
+        // Preserve the full warning perimeter. Inside it, heat advances
+        // with the visible flame. A player near the far cap has time to move.
+        func hitShape(from startAge: Double, to endAge: Double) -> AttackShape {
+            guard weapon == .flame, case let .fan(a,b,near,far) = warningShape else {
+                return sweptShape(from:startAge,to:endAge)
+            }
+            let axis = b-a
+            let q = WorkshopTwinWeapon.flame.heatedFraction(range:axis.length,
+                                                            progress:(endAge-activeStart)/duration)
+            return .fan(start:a,end:a+axis*q,nearWidth:near,farWidth:near+(far-near)*q)
+        }
+
         func sweptShape(from startAge: Double, to endAge: Double) -> AttackShape {
             if weapon != nil { return warningShape }
             // A detached arm can touch a short segment on either side of its ground pivot.
             let path = destination - origin
             let length = path.length
             let axis = path.normalized()
-            let front = min(length, (position(at: endAge) - origin).length + 13)
-            let back = max(0, (position(at: startAge) - origin).length - 13)
+            let front = min(length, (position(at: endAge) - origin).length + BreakerDrive.reach)
+            let back = max(0, (position(at: startAge) - origin).length - BreakerDrive.reach)
             return .lane(start: origin + axis * back, end: origin + axis * front, width: width)
         }
     }
@@ -172,7 +184,7 @@ struct WorkshopBossPattern {
         guard endAge >= startAge else { return [] }
         return passes.enumerated().compactMap { index, pass in
             guard endAge >= pass.activeStart, startAge < pass.end,
-                  pass.sweptShape(from: startAge, to: endAge).contains(point) else { return nil }
+                  pass.hitShape(from: startAge, to: endAge).contains(point) else { return nil }
             return index
         }
     }
@@ -180,14 +192,42 @@ struct WorkshopBossPattern {
     func position(of part: Int, at age: Double) -> BattlePoint {
         guard let pass = passes.first(where: { $0.part == part }) else { return anchors[part] }
         let anchor = anchors[part]
+        if boss == .twins {
+            // Keep a planted stance from the start of the warning through
+            // the last damaging frame. The spent emitter then sidesteps
+            // away from the second lane before both drives are exposed.
+            guard age > pass.end else { return anchor }
+            let separation = (anchor - anchors[1-part]).normalized()
+            let backward = BattlePoint(angle:pass.heading) * -1
+            let direction = (backward + separation*0.86).normalized(or:separation)
+            let travel: Double = pass.weapon == .flame ? 38:28
+            let step = Self.inset(anchor + direction * travel, margin:boss.data.radius)
+            let advance = Self.ease((age - pass.end) / (pass.weapon == .flame ? 0.89:0.73))
+            return anchor + (step - anchor) * advance
+        }
         guard boss == .breaker else { return anchor }
         if age < Self.splitDuration {
             return anchor + (pass.origin - anchor) * Self.ease(age / Self.splitDuration)
         }
-        if age >= finishAge {
-            return pass.destination + (anchor - pass.destination) * Self.ease((age - finishAge) / Self.assemblyDuration)
+        guard age > pass.end else { return pass.position(at:age) }
+        // The returning motor is harmless. It coasts onto the flank on
+        // its own side instead of parking on the crosshair until pass two.
+        let side = (anchor-anchors[1-part]).normalized()
+        let front = BattlePoint(angle:aim)
+        let guide = Self.inset(anchor + side*68 + front*48,margin:24)
+        let lift = pass.end + 0.045
+        if age < lift { return pass.destination }
+        let first = pass.end < finishAge
+        if first {
+            let up = Self.ease((age-lift)/0.70)
+            let dock = Self.ease((age-finishAge)/Self.assemblyDuration)
+            let toward = pass.destination + (guide-pass.destination)*up
+            return toward + (anchor-toward)*dock
         }
-        return pass.position(at: age)
+        let u = Self.ease((age-lift)/(Self.assemblyDuration-0.045))
+        let firstLeg = pass.destination + (guide-pass.destination)*u
+        let lastLeg = guide + (anchor-guide)*u
+        return firstLeg + (lastLeg-firstLeg)*u
     }
 
     func heading(of part: Int, at age: Double) -> Double {
@@ -197,10 +237,29 @@ struct WorkshopBossPattern {
         return aim + turn * separation(at: age)
     }
 
+    func breakerDrive(of part: Int, at age: Double) -> BreakerDrive {
+        guard boss == .breaker else { return BreakerDrive() }
+        let cycle = bodyFrame(of:part, at:age)
+        var drive = BreakerDrive(phase:cycle.stage,progress:cycle.progress,separation:separation(at:age))
+        if let pass = passes.first(where:{ $0.part == part }), age >= pass.end, age < pass.end+0.29 {
+            drive.contact = .init(position:pass.destination.vector,fraction:(age-pass.end)/0.29)
+        }
+        return drive
+    }
+
     func height(of part: Int, at age: Double) -> Double {
-        let active = passes.first { $0.part == part && $0.isActive(at: age) }
-        let dip = active.map { 11 * sin(.pi * $0.progress(at: age)) } ?? 0
-        return Self.shoulderHeight + 14 * separation(at: age) - dip
+        let hover = Self.shoulderHeight + 14 * separation(at:age)
+        guard boss == .breaker, let pass = passes.first(where:{ $0.part == part }),
+              age >= pass.activeStart else { return hover }
+        let landing = 11.6
+        if age < pass.end {
+            let glide = pass.progress(at:age)
+            // Reach armour height mid-pass and plant the fist on the
+            // floor at the end, before hauling it back to the carrier.
+            return hover - (hover-landing)*glide*glide
+        }
+        let rise = Self.ease((age-pass.end-0.025)/0.27)
+        return landing + (hover-landing)*rise
     }
 
     func partsAreDetached(at age: Double) -> Bool {
@@ -210,6 +269,13 @@ struct WorkshopBossPattern {
     func exposesBreakerDrive(at age: Double) -> Bool {
         guard boss == .breaker, passes.count == 2, let first = passes.first else { return false }
         return age >= first.end && age < finishAge + recoveryDuration
+    }
+
+    /// One twin may already be cooling while the other still aims.
+    func residualHeat(of part: Int, at age: Double) -> Double {
+        guard boss == .twins, let pass = passes.first(where: { $0.part == part }),
+              age >= pass.end else { return 0 }
+        return 1 - Self.ease((age - pass.end) / (pass.weapon == .flame ? 0.96 : 0.80))
     }
 
     func bodyFrame(of part: Int, at age: Double) -> (stage: BossPoseStage?, progress: Double) {
@@ -244,7 +310,7 @@ struct WorkshopBossPattern {
         let axis = BattlePoint(angle: bearing + aimCorrection)
         let muzzle = body + axis * weapon.muzzleForward - axis.perpendicular * weapon.muzzleAcross
         let reach = weapon == .flame ? 163.0 : 218.0
-        return Pass(part: part, start: start, warning: warning, duration: weapon == .flame ? 0.72 : 0.50,
+        return Pass(part: part, start: start, warning: warning, duration: weapon.activeDuration,
                     origin: muzzle, destination: muzzle + axis * reach, width: weapon == .flame ? 86 : 28,
                     weapon: weapon)
     }

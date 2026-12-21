@@ -28,7 +28,7 @@ struct PlayerOrientationMotion {
     }
 
     mutating func advance(seconds dt: Double, time: Double, movement: BattlePoint,
-                          target: Double?, weaponLock: Double?) {
+                          target: Double?, weaponLock: Double?, articulated: Bool = false) {
         let magnitude = movement.length
         let moving = magnitude > 0.1
         let movementHeading = movement.direction
@@ -38,7 +38,12 @@ struct PlayerOrientationMotion {
 
         let desired = weaponLock ?? target ?? idleAim
         let turnRate = moving || weaponLock != nil || target != nil ? 14.0 : 3.0
-        torso = Self.turn(torso, toward: desired, fraction: min(1, dt * turnRate))
+        if articulated {
+            // Cap the first step of a reversal. Otherwise a 180° change snaps
+            // through 42° in one tick, before the muzzle can catch up.
+            let turn=Self.wrap(desired-torso)*min(1,dt*turnRate)
+            torso+=max(-dt*21,min(dt*21,turn))
+        } else { torso = Self.turn(torso,toward:desired,fraction:min(1,dt*turnRate)) }
 
         if moving {
             let gap = abs(Self.wrap(movementHeading - torso))

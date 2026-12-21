@@ -24,6 +24,30 @@ public enum CampaignEliteAffix: String, CaseIterable, Equatable, Sendable {
 public struct CampaignEliteStatus: Equatable, Sendable {
     public let affix: CampaignEliteAffix?
     public let armorActive: Bool
+    public var breachedAt: Double? = nil
+    public var broodRemaining: Double? = nil
+
+    /// A single pose control shared by all of the officer's moving plates.
+    /// The release is sampled in simulation time so an upgrade, pause or a
+    /// dropped display frame cannot replay a hit.
+    public func deployment(at seconds: Double, integrity: Double, quiet: Bool) -> Double {
+        switch affix {
+        case .armored:
+            if armorActive { return 0 }
+            guard !quiet, let breachedAt else { return 1 }
+            let t = min(1,max(0,(seconds-breachedAt)/0.31))
+            return t*t*(3-2*t)
+        case .brood:
+            guard let remaining = broodRemaining else { return 0 }
+            let t = min(1,max(0,1-remaining/0.75))
+            return t*t*(3-2*t)
+        case .volatile:
+            let heat = min(1,max(0,1-integrity))
+            return quiet ? heat : heat*(0.68+0.32*cos(seconds*11))
+        case .overclock, nil:
+            return 0
+        }
+    }
 }
 
 struct CampaignEliteSpawn {
@@ -55,6 +79,7 @@ struct CampaignEliteRuntime {
     let affix: CampaignEliteAffix?
     let isLieutenant: Bool
     var armorActive: Bool
+    var breachedAt: Double?
     var broodRemaining = 2.5
 
     init(affix: CampaignEliteAffix?, isLieutenant: Bool = false) {
@@ -64,7 +89,10 @@ struct CampaignEliteRuntime {
         if isLieutenant { broodRemaining = 3 }
     }
 
-    var status: CampaignEliteStatus { CampaignEliteStatus(affix: affix, armorActive: armorActive) }
+    var status: CampaignEliteStatus {
+        CampaignEliteStatus(affix: affix, armorActive: armorActive, breachedAt: breachedAt,
+                            broodRemaining: affix == .brood ? broodRemaining : nil)
+    }
     var speedMultiplier: Double { affix == .armored && !armorActive ? 1.25 : 1 }
     var experienceMultiplier: Double { CampaignFieldRewards.eliteExperienceMultiplier * (isLieutenant ? 2 : 1) }
 }
@@ -88,8 +116,10 @@ struct CampaignFieldBurst {
 
     func telegraph(at time: Double) -> TelegraphState {
         TelegraphState(id: id, shape: .circle(center: center.vector, radius: Self.radius),
-                       progress: min(1, max(0, (time - starts) / Self.warningDuration)),
-                       isActive: fired, kind: .attack)
+                       progress: fired ? min(1,max(0,(time-impact)/Self.impactDuration))
+                                       : min(1,max(0,(time-starts)/Self.warningDuration)),
+                       isActive: fired, kind: .attack, isEliteBurst: true,
+                       activeTimeRemaining: fired ? max(0,expires-time) : nil)
     }
 }
 

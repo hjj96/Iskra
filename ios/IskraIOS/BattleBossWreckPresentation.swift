@@ -1,3 +1,4 @@
+import IskraCore
 import SpriteKit
 import UIKit
 
@@ -75,7 +76,7 @@ struct BossWreckPiece {
 @MainActor
 final class BattleBossWreckPresentation: SKNode {
     static let duration = 1.9
-    static let endingHold = 0.85
+    static let endingHold = ReactorBreak.hold
     static let maximumPieces = 32
     private static let maximumActivePieces = 64
     private static let maximumActiveWrecks = 18
@@ -83,6 +84,7 @@ final class BattleBossWreckPresentation: SKNode {
     private struct Fragment {
         let sprite: SKSpriteNode
         let position: CGPoint
+        let depth: CGFloat
         let travel: CGPoint
         let gravity: CGFloat
         let delay: CGFloat
@@ -90,15 +92,26 @@ final class BattleBossWreckPresentation: SKNode {
         let reach: CGFloat
     }
 
+    private struct Blast {
+        let plan: ReactorBreak
+        let art: ReactorBreakArt
+        let ground: CGPoint
+        let center: CGPoint
+        let depth: CGFloat
+        let contacts: [Int]
+    }
+
     private struct Wreck {
+        let blast: Blast?
         let id: Int
-        let start: Double
+        var start: Double
         let duration: Double
         let fragments: [Fragment]
     }
 
     private var active: [Wreck] = []
     private var idleSprites: [SKSpriteNode] = []
+    private var idleBursts: [ReactorBreakArt] = []
 
     override init() {
         super.init()
@@ -112,8 +125,8 @@ final class BattleBossWreckPresentation: SKNode {
 
     @discardableResult
     func begin(id: Int, pieces: [BossWreckPiece], origin: CGPoint, radius: CGFloat, time: Double,
-               duration: Double? = nil) -> Bool {
-        let lifespan = duration ?? Self.duration
+               duration: Double? = nil, reactor: ReactorBreak? = nil) -> Bool {
+        let lifespan = duration ?? (reactor == nil ? Self.duration : ReactorBreak.lifetime)
         guard time.isFinite, lifespan.isFinite, lifespan > 0, radius.isFinite, radius > 0,
               origin.x.isFinite, origin.y.isFinite else { return false }
         if active.contains(where: { $0.id == id }) { return true }
@@ -121,7 +134,7 @@ final class BattleBossWreckPresentation: SKNode {
             [piece.position.x, piece.position.y, piece.size.width, piece.size.height, piece.depth].allSatisfy(\.isFinite)
                 && piece.size.width > 0 && piece.size.height > 0
         }
-        guard !drawable.isEmpty else { return false }
+        guard reactor != nil || !drawable.isEmpty else { return false }
         var activePieces = active.reduce(0) { $0 + $1.fragments.count }
         while active.count >= Self.maximumActiveWrecks || activePieces + drawable.count > Self.maximumActivePieces {
             let oldest = active.removeFirst()
@@ -131,11 +144,47 @@ final class BattleBossWreckPresentation: SKNode {
         let fragments = drawable.enumerated().map { index, piece in
             makeFragment(piece, id: id, index: index, origin: origin, radius: radius)
         }
-        active.append(Wreck(id: id, start: time, duration: lifespan, fragments: fragments))
+        let blast: Blast?
+        if let plan = reactor {
+            // Derive the height from the last visible chest, ignoring detached
+            // tools and low track plates. Off-screen deaths may have no mesh.
+            let r = plan.radius
+            let local = fragments.filter { abs($0.position.x-origin.x) < r * 1.15 && abs($0.position.y-origin.y) < r * 2.2 }
+            let heights = local.map { $0.position.y - origin.y }.sorted()
+            let lift = heights.isEmpty ? r*0.72 : min(r*1.35, max(r*0.35, heights[heights.count/2]))
+            let center = CGPoint(x: origin.x, y: origin.y + lift)
+            let depth = (local.map(\.depth).max() ?? 12) + 0.025
+            var sides = [Int?](repeating: nil, count: 4)
+            var scores = [CGFloat](repeating: 0, count: 4)
+            for (i,piece) in fragments.enumerated() {
+                let x = piece.position.x - center.x, y = piece.position.y - center.y
+                let score = hypot(x,y)
+                let sector = abs(x) > abs(y) ? (x < 0 ? 0 : 1) : (y > 0 ? 2 : 3)
+                if score > scores[sector], score < 1.82*r {
+                    sides[sector] = i
+                    scores[sector] = score
+                }
+            }
+            let art = idleBursts.popLast() ?? ReactorBreakArt()
+            addChild(art)
+            addChild(art.pressure)
+            blast = Blast(plan: plan, art: art, ground: origin, center: center,
+                          depth: depth, contacts: sides.compactMap { $0 })
+        } else {
+            blast = nil
+        }
+        active.append(Wreck(blast: blast, id: id, start: time, duration: lifespan, fragments: fragments))
         return true
     }
 
-    func render(time: Double, viewport: CGRect, reduceMotion: Bool) {
+    /// A weapon reveal can freeze combat time. Age existing debris, and
+    /// leave later kills on their own untouched simulation timestamps.
+    func advanceHeldClock(by seconds: Double) {
+        guard seconds.isFinite, seconds > 0 else { return }
+        for i in active.indices { active[i].start -= seconds }
+    }
+
+    func render(time: Double, viewport: CGRect, floor: CGFloat, heroDepth: CGFloat, reduceMotion: Bool) {
         if reduceMotion {
             clear()
             return
@@ -144,9 +193,11 @@ final class BattleBossWreckPresentation: SKNode {
         for wreck in active where time - wreck.start >= wreck.duration { recycle(wreck) }
         active.removeAll { time - $0.start >= $0.duration }
         for wreck in active {
-            let age = CGFloat(max(0, time - wreck.start) / wreck.duration)
+            let state = wreck.blast?.plan.sample(at: time - wreck.start)
+            let age = state?.ejection ?? CGFloat(max(0, time - wreck.start) / wreck.duration)
             for fragment in wreck.fragments {
-                let progress = min(1, max(0, (age - fragment.delay) / (1 - fragment.delay)))
+                let delay = fragment.delay * (state == nil ? 1 : 0.37)
+                let progress = min(1, max(0, (age - delay) / (1 - delay)))
                 let ease = 1 - pow(1 - progress, 3)
                 let x = fragment.position.x + fragment.travel.x * ease
                 let y = fragment.position.y + fragment.travel.y * ease - fragment.gravity * progress * progress
@@ -157,8 +208,22 @@ final class BattleBossWreckPresentation: SKNode {
                 sprite.zRotation = rotation
                 sprite.xScale = size * (0.62 + 0.38 * abs(cos(rotation * 0.65)))
                 sprite.yScale = size
-                sprite.alpha = 1 - progress * progress
+                sprite.zPosition = min(fragment.depth, heroDepth - 0.08)
+                sprite.alpha = (1 - progress * progress) * (state?.fade ?? 1)
+                sprite.colorBlendFactor = (state?.charge ?? 0) * 0.33
                 sprite.isHidden = !viewport.insetBy(dx: -fragment.reach, dy: -fragment.reach).contains(sprite.position)
+            }
+            if let blast = wreck.blast, let state {
+                let margin = blast.plan.radius * 3.2
+                let art = blast.art
+                guard viewport.insetBy(dx: -margin, dy: -margin).contains(blast.center) else {
+                    art.isHidden = true
+                    art.pressure.isHidden = true
+                    continue
+                }
+                art.zPosition = min(blast.depth, heroDepth - 0.055)
+                art.render(plan: blast.plan, frame: state, seed: wreck.id, at: blast.center, ground: blast.ground,
+                           floor: floor, contacts: blast.contacts.map { wreck.fragments[$0].sprite.position })
             }
         }
     }
@@ -183,6 +248,8 @@ final class BattleBossWreckPresentation: SKNode {
         let sprite = idleSprites.popLast() ?? SKSpriteNode()
         sprite.name = "boss-wreck-piece-\(id)-\(index)"
         sprite.texture = piece.texture
+        sprite.color = .white
+        sprite.colorBlendFactor = 0
         sprite.size = piece.size
         sprite.position = piece.position
         sprite.zPosition = piece.depth
@@ -193,12 +260,17 @@ final class BattleBossWreckPresentation: SKNode {
         sprite.isHidden = false
         addChild(sprite)
         // Keep the starting pose intact, then stagger the rotation and drop like the web model.
-        return Fragment(sprite: sprite, position: piece.position, travel: travel, gravity: spread * 1.6,
+        return Fragment(sprite: sprite, position: piece.position, depth: piece.depth, travel: travel, gravity: spread * 1.6,
                         delay: third * 0.22, turn: (4 + first * 6) * (second < 0.5 ? -1 : 1),
                         reach: hypot(piece.size.width, piece.size.height) / 2 + 1)
     }
 
     private func recycle(_ wreck: Wreck) {
+        if let art = wreck.blast?.art {
+            art.pressure.removeFromParent()
+            art.removeFromParent()
+            if idleBursts.count < 2 { idleBursts.append(art) }
+        }
         for fragment in wreck.fragments {
             fragment.sprite.removeFromParent()
             fragment.sprite.texture = nil
@@ -211,5 +283,115 @@ final class BattleBossWreckPresentation: SKNode {
         code = (code ^ (code >> 30)) &* 0xBF58476D1CE4E5B9
         code = (code ^ (code >> 27)) &* 0x94D049BB133111EB
         return CGFloat((code ^ (code >> 31)) & 0xFFFF) / 65535
+    }
+}
+
+/// A discharge follows actual departing plates. Pressure stays on the floor,
+/// while the ignition, sparks and cooling shards stay at reactor height.
+@MainActor
+private final class ReactorBreakArt: SKNode {
+    private let core = DetonationArt()
+    private let echo = DetonationArt()
+    private let charge = SKSpriteNode(texture: DetonationArt.bloom)
+    private let wire = SKShapeNode()
+    private let sheath = SKShapeNode()
+    let pressure = SKShapeNode()
+
+    override init() {
+        super.init()
+        name = "reactor-rupture"
+        pressure.name = "reactor-ground-wave"
+        pressure.zPosition = -9.32
+        charge.blendMode = .add
+        charge.colorBlendFactor = 1
+        for (i, node) in [charge, core, echo, sheath, wire].enumerated() {
+            node.zPosition = CGFloat(i) * 0.003
+            addChild(node)
+        }
+        for node in [wire, sheath, pressure] {
+            node.blendMode = .add
+            node.fillColor = .clear
+            node.lineCap = .round
+            node.lineJoin = .round
+        }
+        wire.strokeColor = .white
+        wire.lineWidth = 0.96
+        sheath.lineWidth = 3.65
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func render(plan: ReactorBreak, frame: ReactorBreak.Frame, seed: Int, at center: CGPoint,
+                ground: CGPoint, floor: CGFloat, contacts: [CGPoint]) {
+        let r = plan.radius
+        let cool = plan.fuel != .combustion
+        let hue: UIColor = switch plan.fuel {
+        case .frost: .iskra(0x38CFFF)
+        case .combustion: .iskra(0xFF9441)
+        case .induction: .iskra(0xAD78FF)
+        }
+        charge.isHidden = frame.charge <= 0
+        if !charge.isHidden {
+            charge.position = center
+            charge.color = hue
+            charge.alpha = 0.68 * frame.charge
+            let flare = r * (0.32 + 2.45 * frame.charge)
+            charge.size = CGSize(width: flare, height: flare * 0.88)
+        }
+        let current = frame.arc
+        let connected = current > 0 && current < 1 && !contacts.isEmpty
+        wire.isHidden = !connected
+        sheath.isHidden = !connected
+        if connected {
+            let path = CGMutablePath()
+            for (index, point) in contacts.enumerated() {
+                let arc = DischargeArt(start: center, end: point, seed: seed &+ index &* 7, progress: current,
+                                       strength: cool ? 1.04 : 0.73, quiet: false, crowded: true)
+                guard arc.conductor.count >= 2 else { continue }
+                path.addLines(between: arc.conductor)
+                if plan.fuel == .induction {
+                    for side in arc.forks where side.count > 1 { path.addLines(between: side) }
+                }
+            }
+            wire.path = path
+            sheath.path = path
+            sheath.strokeColor = hue
+            wire.alpha = min(1, current*13) * min(1, (1-current)*2.1)
+            sheath.alpha = wire.alpha * 0.56
+        }
+        let bearing = Double(seed % 347) * 0.123
+        pressure.isHidden = frame.shock <= 0 || frame.shock >= 0.999
+        if !pressure.isHidden {
+            let edge = CGMutablePath()
+            let a = frame.shock
+            let radius = r * (0.28 + 2.12*a)
+            let base = CGFloat(bearing)
+            for segment in 0..<6 {
+                for step in 0...8 {
+                    let axis = base + CGFloat(segment) * .pi / 3 + CGFloat(step) * (0.125-0.059*a)
+                    let p = CGPoint(x: ground.x + radius * cos(axis), y: ground.y + floor * radius * sin(axis))
+                    if step == 0 { edge.move(to: p) } else { edge.addLine(to: p) }
+                }
+            }
+            pressure.path = edge
+            pressure.lineWidth = 0.7 + (1-a) * 1.67
+            pressure.strokeColor = hue
+            pressure.alpha = 0.73 * sqrt(1-a)
+        }
+        core.isHidden = frame.burn <= 0 || frame.burn >= 1
+        if !core.isHidden {
+            core.sample(.reactor, at: center, radius: r*1.59, floor: floor, life: frame.burn,
+                        seed: seed, angle: bearing, quiet: false, crowded: false,
+                        exposure: 0.96, cool: cool, wave: false)
+        }
+        echo.isHidden = frame.echo <= 0 || frame.echo >= 1
+        if !echo.isHidden {
+            let foot = contacts.first ?? center
+            let point = CGPoint(x: center.x + (foot.x-center.x)*0.63, y: center.y + (foot.y-center.y)*0.63)
+            echo.sample(cool ? .plasma : .rocket, at: point, radius: r*0.83, floor: floor, life: frame.echo,
+                        seed: seed &+ 31, angle: bearing + 1.2, quiet: false, crowded: true,
+                        exposure: 0.78, cool: cool, wave: false)
+        }
+        isHidden = frame.echo >= 1
     }
 }

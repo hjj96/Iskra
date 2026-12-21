@@ -581,6 +581,15 @@ struct RunView: View {
                     fieldTrophyNotice(trophy, title: "Трофей элиты", accessibilityID: "operationTrophyNotice")
                 } else if let edition = presentation.recentEdition {
                     editionNotice(edition)
+                } else if presentation.showsPatrolBonus {
+                    Label("Патруль разбит · Орудие +2".gameLocalized, systemImage: "chevron.up.2")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(IskraStyle.cyan)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(IskraStyle.background.opacity(0.94), in: Capsule())
+                        .accessibilityIdentifier("patrolBonusNotice")
+                        .allowsHitTesting(false)
                 } else if presentation.recentHammerDrive == nil, let pulse = presentation.recentStatusReaction {
                     Label(pulse.reaction.displayName.gameLocalized, systemImage: "sparkles")
                         .font(.footnote.weight(.semibold))
@@ -608,7 +617,7 @@ struct RunView: View {
                 } else if let arena = presentation.scene.currentSnapshot.supplementalArena {
                     supplementalArenaHUD(arena)
                 } else if presentation.recentHammerDrive == nil && presentation.recentEdition == nil
-                            && presentation.recentWeaponLink == nil && presentation.recentStatusReaction == nil
+                            && !presentation.showsPatrolBonus && presentation.recentWeaponLink == nil && presentation.recentStatusReaction == nil
                             && (presentation.beaconIsNewlyLinked || !presentation.campaignRouteObjectives.isEmpty) {
                     campaignRouteHUD
                 }
@@ -1139,14 +1148,14 @@ struct RunView: View {
                         .accessibilityFocused($focus, equals: .pauseBuildSave)
                 }
             }
-            Text((supplementalLocationName ?? bossDuel?.displayName ?? (request.isPractice ? "Полигон" : request.map.data.name)).gameLocalized)
+            Text((supplementalLocationName ?? (bossDuel ?? request.soloFieldDrill)?.displayName ?? (request.isPractice ? "Полигон" : request.map.data.name)).gameLocalized)
                 .font(.subheadline)
                 .foregroundStyle(IskraStyle.secondary)
         } actions: {
             resumeButton
         } details: {
-            if let bossDuel {
-                Text(bossDuel.summary.gameLocalized)
+            if let scenario = bossDuel ?? request.soloFieldDrill {
+                Text(scenario.summary.gameLocalized)
                     .font(.footnote)
                     .foregroundStyle(IskraStyle.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1677,12 +1686,16 @@ struct RunView: View {
         return VStack(alignment: .leading, spacing: 10) {
             upgradeHeading(part: part, evolution: evolution, tint: accent)
                 .id(part)
+            if !isChoosingBanish, part == nil, !evolution, presentation.hud.patrolBonusReady {
+                patrolHint(offers)
+            }
             if let pair, let chassis = presentation.chassis, let loadout = presentation.loadout {
                 openingPairCard(pair, chassis: chassis, loadout: loadout)
             } else if !isChoosingBanish, let guide = presentation.evolutionGuide,
                       let chassis = presentation.chassis, let loadout = presentation.loadout {
                 EvolutionFittingView(robot: request.robot, offers: offers, chassis: chassis,
-                                     loadout: loadout, guide: guide, motion: settings.motion)
+                                     loadout: loadout, guide: guide, motion: settings.motion,
+                                     snapshot: presentation.scene.currentSnapshot)
                     .id(offers.map(\.choice.id))
             }
             ForEach(offers, id: \.choice.id) { offer in
@@ -1694,7 +1707,7 @@ struct RunView: View {
                     else { presentation.choose(offer.choice) }
                 } label: {
                     if sockets.count > 1, let family = offer.choice.weapon {
-                        rankGroup(family, count: sockets.count, tint: accent)
+                        rankGroup(family, options: sockets, tint: accent)
                     } else {
                         armoryChoiceCard(offer, tint: accent)
                     }
@@ -1757,8 +1770,27 @@ struct RunView: View {
         .blueprintPanel(tint: accent, radius: 16)
     }
 
-    private func rankGroup(_ family: WeaponID, count: Int, tint: Color) -> some View {
-        upgradeRow {
+    private func hasPatrolBonus(_ options: [ArmoryChoice]) -> Bool {
+        options.contains {
+            ArmoryChoicePreview(choice: $0, loadout: presentation.loadout, chassis: presentation.chassis).usesPatrolBonus
+        }
+    }
+
+    private func patrolHint(_ offers: [ArmoryChoicePreview]) -> some View {
+        let ready = offers.contains {
+            $0.usesPatrolBonus || hasPatrolBonus(presentation.scene.rankOptions(for: $0.choice))
+        }
+        let title = ready ? "Две ступени за одно улучшение" : "Орудие +2 · Бонус сохранён"
+        return Label(title.gameLocalized, systemImage: "chevron.up.2")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(IskraStyle.cyan)
+            .accessibilityIdentifier("patrolUpgradeHint")
+    }
+
+    private func rankGroup(_ family: WeaponID, options: [ArmoryChoice], tint: Color) -> some View {
+        let count = options.count
+        let bonus = hasPatrolBonus(options)
+        return upgradeRow {
             upgradePortrait(tint: tint) {
                 WeaponThumbnail(name: family.iconName(stage: 1), size: 66)
             }
@@ -1768,6 +1800,7 @@ struct RunView: View {
                     Text("Скрыть улучшения всех копий до конца боя").font(.subheadline).foregroundStyle(tint)
                 } else {
                     HStack(spacing: 5) {
+                        if bonus { Text("Патруль +2".gameLocalized) }
                         Text("Выбрать крепление")
                         Image(systemName: "chevron.right").font(.caption.weight(.bold))
                     }
@@ -1879,6 +1912,7 @@ struct RunView: View {
     private func armoryChoiceCard(_ offer: ArmoryChoicePreview, tint: Color) -> some View {
         let choice = offer.choice
         let accent = isChoosingBanish ? tint : offer.rarity.map { Color(hex: $0.colorHex) } ?? tint
+        let route = isChoosingBanish ? nil : offer.evolutionStep(in: presentation.scene.currentSnapshot)
         return upgradeRow {
             upgradePortrait(tint: accent) {
                 upgradeModel(offer, previous: offer.opensBranch, size: 72)
@@ -1896,10 +1930,17 @@ struct RunView: View {
                 if let rarity = offer.rarity, rarity != .standard {
                     upgradeRarity(rarity)
                 }
-                if let guide = presentation.evolutionGuide, let chassis = presentation.chassis, let family = guide.family,
+                if let route, route.assembled {
+                    Label(route.outcome, systemImage: route.hasTrophy ? "sparkles" : "trophy")
+                        .font(.caption.weight(.bold)).foregroundStyle(IskraStyle.gold)
+                } else if let guide = presentation.evolutionGuide, let chassis = presentation.chassis, let family = guide.family,
                    choice.chassisPart != nil, guide.recommends(choice, in: chassis), !isChoosingBanish {
                     Label(family.displayName.gameLocalized, systemImage: "point.3.connected.trianglepath.dotted")
                         .font(.caption.weight(.bold)).foregroundStyle(IskraStyle.cyan)
+                } else if let route, route.suppliesPart, choice.chassisBranch == nil,
+                          presentation.buildGoal?.matches(choice) != true {
+                    Label(route.weapon.displayName.gameLocalized, systemImage: "link")
+                        .font(.caption.weight(.semibold)).foregroundStyle(IskraStyle.cyan)
                 } else if let progress = presentation.buildGoal {
                     if progress.matches(choice) {
                         let label = progress.isGuaranteed && choice.chassisBranch == nil
@@ -1926,6 +1967,9 @@ struct RunView: View {
             let slot = slotLabel(weapon.slot).gameLocalized
             guard let prior = offer.previousWeapon else { return String(localized: "Новое · \(slot)") }
             if offer.choice.isEvolution { return slot + " · " + prior.displayName.gameLocalized }
+            if offer.usesPatrolBonus {
+                return slot + " · " + "Патруль +2".gameLocalized + " · \(prior.level) → \(weapon.level)"
+            }
             let nextMark = String(localized: "МК-\(stageLabel(weapon.stage))")
             let change = prior.stage == weapon.stage
                 ? String(localized: "Уровень \(prior.level) → \(weapon.level)")
@@ -2055,7 +2099,7 @@ struct RunView: View {
                 .accessibilityFocused($focus, equals: .resultTitle)
                 .onAppear { focus = .resultTitle }
         } actions: {
-            if bossDuel != nil {
+            if bossDuel != nil || request.soloFieldDrill != nil {
                 practiceActions {
                     Button(retryTitle.gameLocalized, action: retryRun)
                         .buttonStyle(PrimaryAction())
@@ -2102,6 +2146,11 @@ struct RunView: View {
                 Text((request.startingOperation?.data.name ?? supplementalLocationName ?? result.abilityTrial?.trial.title
                       ?? request.startingPracticeScenario?.displayName ?? (request.isPractice ? "Полигон" : result.map.data.name)).gameLocalized)
                     .font(.subheadline)
+                    .foregroundStyle(IskraStyle.secondary)
+            }
+            if bossDuel != nil, request.comparisonAttempt == nil {
+                Label("Прочность босса ×\(request.startingDuelArmor.rawValue)", systemImage: "shield")
+                    .font(.subheadline.monospacedDigit())
                     .foregroundStyle(IskraStyle.secondary)
             }
             if let item = request.evolutionTrial {
@@ -2231,7 +2280,7 @@ struct RunView: View {
                 .accessibilityFocused($focus, equals: .resultBuildSave)
             }
             if !isSavingAvailable && !request.isPractice { TemporaryProgressNotice() }
-            if !returnsToEditor && bossDuel == nil {
+            if !returnsToEditor && bossDuel == nil && request.soloFieldDrill == nil {
                 if nextMap != nil {
                     Button(retryTitle.gameLocalized, action: retryRun)
                         .buttonStyle(PanelAction())
@@ -2719,6 +2768,7 @@ private final class RunPresentation: ObservableObject {
     @Published private(set) var dashCharges = 1
     @Published private(set) var dashCapacity = 1
     @Published private(set) var recentEdition: CampaignEditionEvent?
+    @Published private(set) var showsPatrolBonus = false
     @Published private(set) var recentOperationTrophy: BattleTrophyReceipt?
     @Published private(set) var recentExpeditionTrophy: BattleTrophyReceipt?
     @Published private(set) var recentWeaponLink: WeaponLinkPulse?
@@ -2734,6 +2784,7 @@ private final class RunPresentation: ObservableObject {
     @Published private(set) var moduleActivationObserved = false
     @Published private var overdriveTransition: Double?
     @Published private(set) var chassisAssembly: ChassisAssembly?
+    @Published private(set) var holdingWreck = false
     @Published private(set) var fittingMount: EquippedWeapon?
     @Published private(set) var hammerSalvagePending = false
     @Published private(set) var hammerSalvageReady = false
@@ -2774,6 +2825,7 @@ private final class RunPresentation: ObservableObject {
     private var knownMilestones = Set<PrototypeMilestone>()
     private var nextRouteObjectiveUpdate = 0.0
     private var fieldTrophyNotice: (id: Int, remaining: Double)?
+    private var patrolNoticeRemaining: Double?
     private var queuedEditionNotice: (event: CampaignEditionEvent, remaining: Double)?
     private var lastNoticeUpdate: Double?
     private var hammerSalvageRevealedAt: Double?
@@ -2803,6 +2855,7 @@ private final class RunPresentation: ObservableObject {
                                 permanentUpgrades: request.startingBonuses, startingChassis: request.startingChassis,
                                 chassisAchievements: request.chassisAchievements,
                                 startingPracticeScenario: request.startingPracticeScenario,
+                                startingDuelArmor: request.startingDuelArmor,
                                 startingOperation: request.startingOperation, startingBuildGoal: request.startingBuildGoal,
                                 startingCampaignProtocol: request.startingCampaignProtocol,
                                 unlockedCampaignProtocols: request.unlockedCampaignProtocols,
@@ -2874,12 +2927,12 @@ private final class RunPresentation: ObservableObject {
     var hasChoices: Bool { !armoryChoices.isEmpty || !upgrades.isEmpty }
 
     var dashState: CombatAction.State {
-        if fittingMount != nil || chassisAssembly != nil || overdriveTransition != nil || pendingCommands.contains(.dash) { return .locked }
+        if holdingWreck || fittingMount != nil || chassisAssembly != nil || overdriveTransition != nil || pendingCommands.contains(.dash) { return .locked }
         return hud.dashProgress >= 1 ? .ready : .charging(hud.dashProgress)
     }
 
     var overdriveState: CombatAction.State {
-        if fittingMount != nil || chassisAssembly != nil { return .locked }
+        if holdingWreck || fittingMount != nil || chassisAssembly != nil { return .locked }
         if let overdriveTransition { return .transforming(overdriveTransition) }
         if hud.overdriveRemaining > 0 { return .active(hud.overdriveProgress) }
         if pendingCommands.contains(.overdrive) { return .locked }
@@ -2922,7 +2975,7 @@ private final class RunPresentation: ObservableObject {
         guard gamepadEnabled, result == nil else { return .zero }
         let snapshot = scene.currentSnapshot
         let isFighting = snapshot.phase == .playing && !hasChoices && !snapshot.bossSalvagePending
-        let controlsRobot = isFighting && !isPaused && snapshot.chassisAssembly == nil && fittingMount == nil
+        let controlsRobot = isFighting && !isPaused && !holdingWreck && snapshot.chassisAssembly == nil && fittingMount == nil
         let frame = gamepadInput.poll(movementAllowed: controlsRobot)
         if isPaused {
             if !frame.pressed.isDisjoint(with: [.b, .menu]) { resume() }
@@ -3082,7 +3135,9 @@ private final class RunPresentation: ObservableObject {
         if relaySurgeSeconds != surgeSeconds { relaySurgeSeconds = surgeSeconds }
         let transition = snapshot.overdriveTransitionElapsed.map { _ in snapshot.overdrivePoseProgress }
         if overdriveTransition != transition { overdriveTransition = transition }
-        if chassisAssembly != snapshot.chassisAssembly { chassisAssembly = snapshot.chassisAssembly }
+        if holdingWreck != scene.showsTrophyWreck { holdingWreck = scene.showsTrophyWreck }
+        let visibleAssembly = holdingWreck ? nil : snapshot.chassisAssembly
+        if chassisAssembly != visibleAssembly { chassisAssembly = visibleAssembly }
         if hud != snapshot.hud { hud = snapshot.hud }
         if weaponCycles != snapshot.weaponCycles { weaponCycles = snapshot.weaponCycles }
         if recentWeaponLink != snapshot.weaponLinkPulses.last { recentWeaponLink = snapshot.weaponLinkPulses.last }
@@ -3108,7 +3163,7 @@ private final class RunPresentation: ObservableObject {
             checksCollection = true
         }
         // An offer or a half-assembled hologram cannot unlock a collection entry.
-        if checksCollection, installing == nil, snapshot.chassisAssembly == nil {
+        if checksCollection, !holdingWreck, installing == nil, snapshot.chassisAssembly == nil {
             checksCollection = false
             if let saveEvolutions, let kit = snapshot.loadout, let shell = snapshot.chassis {
                 let found = EvolutionEntry.discoveries(chassis: shell, loadout: kit).subtracting(knownEvolutions)
@@ -3216,6 +3271,11 @@ private final class RunPresentation: ObservableObject {
         if recentExpeditionTrophy != expeditionTrophy { recentExpeditionTrophy = expeditionTrophy }
         let edition = showsEdition ? queuedEditionNotice?.event : nil
         if recentEdition != edition { recentEdition = edition }
+        if !snapshot.hud.patrolBonusReady { patrolNoticeRemaining = nil }
+        else if patrolNoticeRemaining == nil { patrolNoticeRemaining = 1.65 }
+        let showPatrol = canShow && !showsTrophy && !showsEdition && (patrolNoticeRemaining ?? 0) > 0
+        if showPatrol { patrolNoticeRemaining? -= elapsed }
+        if showsPatrolBonus != showPatrol { showsPatrolBonus = showPatrol }
     }
 
     private func recordUnlocks(_ robots: [RobotID]) {
@@ -3361,6 +3421,67 @@ private struct TrialBuildAction: View {
 
 /// One native model for the entire hand. A tap here changes the comparison,
 /// a tap on a card below still installs it in one step.
+private extension EvolutionStep {
+    var outcome: String {
+        if opensEvolution { return "Откроется выбор эволюции".gameLocalized }
+        if assembled { return "Остался золотой трофей".gameLocalized }
+        return "Путь к эволюции".gameLocalized
+    }
+
+    var previewDetail: String {
+        let title = plan?.displayName.gameLocalized ?? weapon.displayName.gameLocalized
+        let part = catalyst.displayName.gameLocalized
+        return [outcome,title,slot.title.gameLocalized,"\(level) / \(requiredLevel)",
+                part,"\(rank) / \(requiredRank)",hasTrophy ? "Трофей собран".gameLocalized : "Нужен золотой трофей".gameLocalized]
+            .joined(separator:" · ")
+    }
+}
+
+/// Read the counters after the shown choice, even on a +2 promotion.
+/// A card is descriptive until the player taps the row below the fitting.
+private struct EvolutionCounters: View {
+    let step: EvolutionStep
+
+    var body: some View {
+        VStack(alignment:.leading,spacing:3) {
+            HStack(spacing:4) {
+                Image(systemName:step.assembled ? "trophy.fill" : "link")
+                Text(step.outcome)
+                    .fixedSize(horizontal:false,vertical:true)
+            }
+            .foregroundStyle(step.assembled ? IskraStyle.gold : IskraStyle.cyan)
+            if let plan = step.plan {
+                Text(plan.displayName.gameLocalized)
+                    .fixedSize(horizontal:false,vertical:true)
+            }
+            counter(step.weapon.displayName,step.level,step.requiredLevel)
+            counter(step.catalyst.displayName,step.rank,step.requiredRank)
+        }
+        .font(.caption.weight(.semibold))
+        .accessibilityElement(children:.ignore)
+        .accessibilityLabel(step.previewDetail)
+        .accessibilityIdentifier("evolutionRecipe")
+    }
+
+    private func counter(_ name: String, _ amount: Int, _ cap: Int) -> some View {
+        let met = amount >= cap
+        return HStack(alignment:.firstTextBaseline,spacing:5) {
+            Text(name.gameLocalized)
+                .foregroundStyle(IskraStyle.secondary)
+                .fixedSize(horizontal:false,vertical:true)
+            Spacer(minLength:0)
+            if met {
+                Image(systemName:"checkmark.circle.fill")
+                    .foregroundStyle(IskraStyle.cyan)
+            } else {
+                Text(verbatim:"\(amount)/\(cap)")
+                    .monospacedDigit().foregroundStyle(IskraStyle.ink)
+                    .fixedSize()
+            }
+        }
+    }
+}
+
 private struct EvolutionFittingView: View {
     let robot: RobotID
     let offers: [ArmoryChoicePreview]
@@ -3368,6 +3489,7 @@ private struct EvolutionFittingView: View {
     let loadout: RobotLoadout
     let guide: EvolutionGuide
     let motion: GameMotionPreference
+    let snapshot: BattleSnapshot
     @State private var selectedID: String?
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -3384,6 +3506,7 @@ private struct EvolutionFittingView: View {
         let recommended = items.first { guide.recommends($0.offer.choice, in: chassis) }
         if let item = items.first(where: { $0.id == selectedID }) ?? recommended ?? items.first {
             let index = items.firstIndex(where: { $0.id == item.id }) ?? 0
+            let route = item.offer.evolutionStep(in:snapshot)
             let active = item.image.chassis.resolvedFormAppearance.family
             let familyChange = active != nil && active != chassis.resolvedFormAppearance.family
             let reactor = item.offer.choice.chassisPart == .core ? item.image.chassis.reactor : nil
@@ -3416,6 +3539,9 @@ private struct EvolutionFittingView: View {
                         }.joined(separator: " + "))
                         .font(.caption).foregroundStyle(IskraStyle.secondary)
                     }
+                    if let route {
+                        EvolutionCounters(step:route)
+                    }
                     if items.count > 1 {
                         HStack(spacing: 4) {
                             ForEach(items.indices, id: \.self) { i in
@@ -3438,7 +3564,7 @@ private struct EvolutionFittingView: View {
             .onTapGesture { selectedID = items[(index + 1) % items.count].id }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(label.gameLocalized + " · " + title.gameLocalized + (reactor.map { " · " + $0.chargeLabel } ?? ""))
-            .accessibilityValue("\(index+1) / \(items.count)")
+            .accessibilityValue("\(index+1) / \(items.count)" + (route.map { " · " + $0.previewDetail } ?? ""))
             .accessibilityAdjustableAction { direction in
                 selectedID = items[(index + (direction == .increment ? 1 : items.count - 1)) % items.count].id
             }

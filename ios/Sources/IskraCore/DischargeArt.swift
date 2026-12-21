@@ -10,10 +10,10 @@ public struct DischargeArt: Sendable {
 
     public init(start: CGPoint, end: CGPoint, seed: Int, progress: CGFloat,
                 strength: CGFloat, quiet: Bool, crowded: Bool) {
-        let age = min(1, max(0, progress))
+        let age = progress.isFinite ? min(1, max(0, progress)) : 1
         let dx = end.x - start.x, dy = end.y - start.y
         let span = hypot(dx, dy)
-        guard span > 0.1, age < 1 else {
+        guard span.isFinite, span > 0.1, age < 1 else {
             conductor = []
             forks = []
             energy = 0
@@ -21,24 +21,38 @@ public struct DischargeArt: Sendable {
             return
         }
         let along = CGPoint(x: dx / span, y: dy / span)
-        let segments = min(crowded ? 12 : 23, max(4, Int(ceil(span / (quiet ? 23 : 12)))))
-        let amplitude = min(span * 0.108, (quiet ? 2 : 8) * strength)
+        let gain: CGFloat = strength.isFinite ? min(2, max(0.35, strength)) : 1
+        let segments = max(5, Int(min(crowded ? 17 : 30, ceil(span / (quiet ? 22 : 8)))))
+        let amplitude = min(span * 0.104, (quiet ? 2 : 8.6) * gain)
         let phase = CGFloat(seed % 1031) * 0.87
         let travel: CGFloat = quiet ? 1 : min(1, 0.25 + 4.1 * age)
         func point(_ distance: CGFloat, _ side: CGFloat) -> CGPoint {
             CGPoint(x: start.x + distance * along.x - side * along.y,
                     y: start.y + distance * along.y + side * along.x)
         }
+        // Keep the large bends fixed for the duration of a hit. The smaller
+        // bends carry a return stroke back to the gun, without any random
+        // jumps between display frames or changes to the hit endpoints.
+        func noise(_ knot: Int, _ salt: Int) -> CGFloat {
+            var n = UInt32(truncatingIfNeeded: seed) &* 0x9E3779B9
+            n = n &+ UInt32(knot &* 131 &+ salt) &* 0x7F4A7C15
+            n = (n ^ (n >> 15)) &* 0x2C1B3C6D
+            n = (n ^ (n >> 12)) &* 0x297A2D39
+            return CGFloat((n ^ (n >> 15)) & 65535) / 32767.5 - 1
+        }
         var spine = [start]
         var twigs = [[CGPoint]]()
         spine.reserveCapacity(segments + 1)
+        let forkA = max(1, segments / 3 + Int(noise(0, 3)*1.6))
+        let forkB = min(segments-1, max(forkA+1, 2*segments/3 + Int(noise(1, 3)*1.6)))
         for i in 1...segments {
-            let at = CGFloat(i) / CGFloat(segments)
-            let sign: CGFloat = i.isMultiple(of: 2) ? 1 : -1
-            let grain = sin(phase + CGFloat(i)*7.23)
-            let bend = quiet ? 0 : cos(phase + CGFloat(i)*2.34 + 9.0*age)
-            let offset = amplitude * (sign * 0.57 + grain * 0.51 + bend * 0.38)
-            let advance = span * (at + (i == segments ? 0 : grain * 0.16 / CGFloat(segments)))
+            let at = (CGFloat(i) + (i == segments ? 0 : noise(i, 2) * 0.34)) / CGFloat(segments)
+            let easing = min(1, min(at, 1-at)*6)
+            let advance = span * at
+            let bow = 0.59*sin(phase + at*7.2) + 0.26*sin(phase * 2 + at*14.1)
+            let jitter = noise(i, 1) * 0.72
+            let bend = quiet ? 0 : sin(phase + at*19.7 + 7.5*age) * 0.23
+            let offset = amplitude * (bow + jitter + bend) * easing
             let here = i == segments ? end : point(advance, offset)
             if advance > span * travel {
                 let prior = spine.last!
@@ -49,17 +63,19 @@ public struct DischargeArt: Sendable {
                 break
             }
             spine.append(here)
-            if !quiet && age < 0.84 && span > 28 && (i == segments/3 || (!crowded && i == segments*2/3)) {
-                let reach = min(span * 0.23, 26 * strength) * min(1, 0.23 + age*4)
-                let side = offset < 0 ? -reach : reach
-                twigs.append([here, point(advance + reach*0.52, offset + side*0.41),
-                              point(advance + reach*0.44, offset + side*0.62),
-                              point(advance + reach*0.86, offset + side)])
+            if !quiet && age < 0.84 && span > 28 && (i == forkA || (!crowded && i == forkB)) {
+                let reach = min(span * 0.225, 22 * gain) * min(1, 0.17 + age*4.4)
+                let side = (offset < 0 ? -reach : reach) * (1 + noise(i, 4)*0.27)
+                let angle = 0.64 + 0.42*noise(i, 5)
+                twigs.append([here, point(advance + reach*angle*0.56, offset + side*0.27),
+                              point(advance + reach*angle*0.35, offset + side*0.57),
+                              point(advance + reach*angle*0.79, offset + side*0.66),
+                              point(advance + reach*angle, offset + side)])
             }
         }
         conductor = spine
         forks = twigs
-        energy = min(1, (1 - age) * 1.8) * (quiet ? 0.75 : 1)
+        energy = min(1, (1 - age) * 1.76) * (quiet ? 0.75 : 1 - 0.16 * abs(sin(6.7 * age)))
         contact = travel < 1 ? 0 : max(0, 1 - abs(age - 0.32) * 2.45)
     }
 }

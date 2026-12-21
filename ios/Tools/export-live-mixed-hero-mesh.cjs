@@ -54,6 +54,7 @@ function exportMixedModels({ mode, carrier, headsOnly = false, sawsOnly = false 
     const decal = Mesh.prototype.dec;
     const sawRotor = workshopSawRotor;
     const rotaryDrum = workshopRotaryDrum;
+    const novaRotor = workshopNovaRotor;
     const rocketRound = workshopRocketRound;
     function recordSocket(mesh, name) {
       const owners = mesh.mixedSocketOwners ||= {};
@@ -114,9 +115,21 @@ function exportMixedModels({ mode, carrier, headsOnly = false, sawsOnly = false 
       return decal.call(this, face, detail);
     };
     workshopSawRotor = (mesh, stage, radius, phase, relay) =>
-      record(mesh, 'saw', () => sawRotor(mesh, stage, radius, 0, relay));
+      record(mesh, 'saw', () => {
+        if (mesh.slot) mesh.mark(mesh.slot + 'SawEdge', 0, radius, 0);
+        return sawRotor(mesh, stage, radius, 0, relay);
+      });
+    workshopNovaRotor = (mesh, cycle, power) =>
+      record(mesh, 'rotary', () => novaRotor(mesh, { ...cycle, flameSpin: 0 }, power));
     workshopRotaryDrum = (mesh, ...args) => record(mesh, 'rotary', () => rotaryDrum(mesh, ...args));
-    workshopRocketRound = (mesh, ...args) => record(mesh, 'rocket', () => rocketRound(mesh, ...args));
+    workshopRocketRound = (mesh, ...args) => record(mesh, 'rocket', () => {
+      if (mesh.slot) {
+        const port = (mesh.mixedVisibility || []).filter(g => g.kind === 'rocket' && g.slot === mesh.slot).length;
+        mesh.mark(mesh.slot + 'Nose' + port,0,0,args[1]*.5);
+        mesh.mark(mesh.slot + 'Cup' + port,0,0,-args[1]*.5+.72);
+      }
+      return rocketRound(mesh, ...args);
+    });
     try {
       return operation();
     } finally {
@@ -125,6 +138,7 @@ function exportMixedModels({ mode, carrier, headsOnly = false, sawsOnly = false 
       Mesh.prototype.dec = decal;
       workshopSawRotor = sawRotor;
       workshopRotaryDrum = rotaryDrum;
+      workshopNovaRotor = novaRotor;
       workshopRocketRound = rocketRound;
     }
   }
@@ -730,6 +744,7 @@ async function run() {
       for (const [id, { canvas, lift, model }] of Object.entries(models)) {
         if (request.sawsOnly && !id.includes('-saw-')) continue;
         if (process.argv.includes('--drives') && !model.components.part_legs) continue;
+        if (process.argv.includes('--coolers') && !model.components.part_back?.actuators?.packWheel) continue;
         if (process.argv.includes('--reactors') && !model.components.part_core && !id.includes('trim-base')) continue;
         written++;
         omitRigidCycle(model);
@@ -748,6 +763,12 @@ async function run() {
       }
       count += await writeBatch({ mode: 'tank-saws', sawsOnly: true });
       return console.log('Exported ' + count + ' fitted rotary saws');
+    }
+    if (process.argv.includes('--coolers')) {
+      for (const carrier of ['base-iskra','base-goliath']) {
+        count += await writeBatch({ mode:'run',carrier });
+      }
+      return console.log('Exported ' + count + ' starter coolers');
     }
     if (process.argv.includes('--reactors')) {
       const sources = await page.evaluate(() => [

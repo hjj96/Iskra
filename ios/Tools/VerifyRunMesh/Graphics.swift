@@ -3,6 +3,8 @@
 struct CGColor {
     let red, green, blue, alpha: CGFloat
 
+    var components: [CGFloat]? { [red,green,blue,alpha] }
+
     var css: String {
         let rgb = [red, green, blue].map { String(Int(($0 * 255).rounded())) }.joined(separator: ",")
         return "rgba(\(rgb),\(alpha))"

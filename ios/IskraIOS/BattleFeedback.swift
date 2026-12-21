@@ -306,6 +306,19 @@ final class BattleFeedback {
         if !fitting.wakeSequence.isEmpty, previous < 0.65 && fitting.progress >= 0.65 {
             play(.couplingPair)
         }
+        // A powered check follows the latch once. The existing antiphonal
+        // cue has priority on pairs, so a new copy never plays both.
+        let check = WeaponFitting.startupBegin + 0.048
+        if !fitting.quiet, fitting.wakeSequence.isEmpty, previous < check, fitting.progress >= check {
+            switch fitting.mount.weapon {
+            case .arc, .volt, .magnet: play(.voltArc)
+            case .blaster, .rail: play(.pulseNeedle)
+            case .cryo: play(.reactionFreeze)
+            case .flamer: play(.reactionFlame)
+            case .saw, .beltgun, .cannon, .grenadeLauncher: play(.rotaryTap)
+            default: break
+            }
+        }
         let lock = fitting.quiet ? 0.24 : 0.57
         if previous < lock && fitting.progress >= lock {
             play(.couplingLock)

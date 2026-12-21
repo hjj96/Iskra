@@ -344,6 +344,13 @@ struct WorkshopModuleSample: Equatable {
     let reduceMotion: Bool
     static let onset = 0.18
     var fullRack: RobotLoadout? = nil
+    var assembling = false
+
+    var rig: RigAssembly? {
+        assembling ? .arrival(at: time, quiet: reduceMotion) : nil
+    }
+    private var serviceAge: Double { time - Self.onset - (assembling && !reduceMotion ? RigAssembly.unveiling : 0) }
+    private var rackAge: Double { max(0, time - (assembling ? 0.38 : 0)) }
 
     static func deployedArms(_ module: ChassisModule) -> Self {
         Self(subject: .arms(module), time: onset, reduceMotion: true)
@@ -353,11 +360,12 @@ struct WorkshopModuleSample: Equatable {
     // framing once the last latch catches. A static view never changes size.
     var rackFraming: Double {
         guard fullRack != nil, !reduceMotion else { return 1 }
-        let t = min(1, max(0, (time - 1.22) / 0.64))
+        let t = min(1, max(0, (rackAge - 1.22) / 0.64))
         return 0.76 + 0.24 * t * t * (3 - 2 * t)
     }
 
     private func lockTools(on pose: inout LiveHeroMeshPresentation.Pose, scale: Double) {
+        let time = rackAge
         guard let fullRack, !reduceMotion, time.isFinite, time >= 0, time < 2 else { return }
         // The workshop already owns the final geometry. Start on its incoming
         // half and seat opposite pairs together, without ticking the battle.
@@ -386,8 +394,24 @@ struct WorkshopModuleSample: Equatable {
     }
 
     func apply(to pose: inout LiveHeroMeshPresentation.Pose, scale: Double = 1) {
-        if subject == .reactor { lockTools(on: &pose, scale: scale) }
-        let age = time - Self.onset
+        if subject == .reactor {
+            if let rig {
+                pose.rig = rig
+                pose.assemblyStroke = .showcase(rig.phase)
+                // Wind down onto the service clock, which starts at zero.
+                // Neither the blade angle nor the shutters snap shut when
+                // the last item locks, even on a 30 Hz display.
+                let remaining = 1 - time / RigAssembly.unveiling
+                let turn = -RigAssembly.unveiling * remaining * remaining
+                pose.reactor = .active(time: turn, charge: 0.36*min(1,remaining*3.0),
+                                       impact: rig.focus, boost: 0)
+                pose.attachmentMargin = ceil(20*scale)
+            } else if assembling && !reduceMotion && serviceAge < 0 {
+                pose.reactor = .active(time: 0, charge: 0, impact: 0, boost: 0)
+            }
+            lockTools(on: &pose, scale: scale)
+        }
+        let age = serviceAge
         guard age >= 0 else { return }
         // A reduced-motion demo holds the lit pose until dismissed.
         func flash(_ duration: Double) -> Double {
@@ -435,7 +459,7 @@ struct WorkshopModuleSample: Equatable {
 
     func inspectionHeading(from initial: Double) -> Double {
         guard subject == .reactor else { return initial }
-        return ReactorMotion.heading(from: initial, at: time - Self.onset, reduceMotion: reduceMotion)
+        return ReactorMotion.heading(from: initial, at: serviceAge, reduceMotion: reduceMotion)
     }
 
     func scanAngle(rank: Int) -> Double {
@@ -492,6 +516,7 @@ struct HangarStagePose: Equatable {
         pose.assemblyStroke = service
         guard frame.spread > 0 else { return }
         pose.assemblyStroke = AssemblyStroke.showcase(frame.transition)
+        pose.rig = RigAssembly(phase: frame.transition)
         var offsets = HeroAttachmentMotion.Groups()
         var rotations = [PhaseBlinkGroup: SIMD4<Double>]()
         for group in PhaseBlinkGroup.allCases {
@@ -657,10 +682,8 @@ private final class WorkshopAssemblyScene: SKScene {
     private let assembly = SKNode()
     private lazy var isolatedTail = SerpentineChassisArt()
     private let mixedRenderer = LiveHeroMeshPresentation(family: .mixedHero)
+    private var induction: RigIgnition?
     private var fit: LiveMixedHeroFit?
-    private let hammerDriveArt = HammerDriveArt()
-    private let snakeDriveArt = SnakeDriveArt()
-    private let spiderDriveArt = SpiderDriveArt()
     private var effectRenderer: BattleArmoryPresentation?
     private var installationArt: AssemblyArt?
     private var sourceFraming: (scale: CGFloat, originY: CGFloat)?
@@ -734,7 +757,14 @@ private final class WorkshopAssemblyScene: SKScene {
         } else {
             sourceFraming = nil
         }
-        let sceneOrigin = CGPoint(x: centerX, y: originY)
+        var sceneOrigin = CGPoint(x: centerX, y: originY)
+        if let rig = input.stage.flatMap({ RigAssembly(phase:$0.frame.transition) }) ?? input.moduleSample?.rig,
+           rig.focus > 0 {
+            let ports = mixedRenderer.sockets()
+            if let hub = ports["reactor"], let rim = ports["reactorRim"] {
+                (sceneOrigin,scale) = rig.framing(canvas:size, origin:sceneOrigin, scale:scale, hub:hub, rim:rim)
+            }
+        }
         assembly.setScale(scale)
         assembly.position = sceneOrigin
         let live = mixedRenderer.parent === assembly && !mixedRenderer.isHidden
@@ -749,7 +779,6 @@ private final class WorkshopAssemblyScene: SKScene {
         if let cached = turntableBounds.first(where: { $0.fitting == fitting }) { return cached.bounds }
 
         // Measure the actual fitted geometry without painting seven unused textures.
-        // Restore the visible drive attachments after measuring their other angles.
         let bounds: CGRect
         if input.onlySerpentine {
             var tailBounds = CGRect.null
@@ -757,9 +786,7 @@ private final class WorkshopAssemblyScene: SKScene {
                 tailBounds = tailBounds.union(renderTail(fitting, heading: Double(index) * .pi / 4))
             }
             bounds = tailBounds
-        } else if let projected = mixedRenderer.previewTurntableBounds(including: { angle, sockets in
-            self.renderDrives(fitting, heading: angle, sockets: sockets)
-        }) {
+        } else if let projected = mixedRenderer.previewTurntableBounds() {
             bounds = projected
         } else {
             return nil
@@ -782,6 +809,7 @@ private final class WorkshopAssemblyScene: SKScene {
         if rendered?.robot != input.robot || rendered?.onlySerpentine != input.onlySerpentine {
             assembly.removeAllChildren()
             installationArt = nil
+            induction = nil
             if input.onlySerpentine {
                 assembly.addChild(isolatedTail)
             } else {
@@ -793,9 +821,6 @@ private final class WorkshopAssemblyScene: SKScene {
                 effects.groundCueLayer.zPosition = -0.5
                 assembly.addChild(rocketWake)
                 assembly.addChild(rocketBody)
-                assembly.addChild(hammerDriveArt)
-                assembly.addChild(snakeDriveArt)
-                assembly.addChild(spiderDriveArt)
                 rocketWake.zPosition = 0.9
                 rocketBody.zPosition = 1
             }
@@ -818,7 +843,8 @@ private final class WorkshopAssemblyScene: SKScene {
         }
 
         guard let fit else { return }
-        let pose = previewPose(input, heading: heading)
+        var pose = previewPose(input, heading: heading)
+        if let height = input.locomotion?.hoverHeight { pose.jetTravel = height-fit.restLift }
         let hover = input.locomotion?.hoverHeight.map { height in
             CGFloat(ChassisGait.projectedHeight(height - fit.restLift, robot: input.robot, formScale: input.chassis.form.scale))
         } ?? 0
@@ -841,7 +867,7 @@ private final class WorkshopAssemblyScene: SKScene {
             let neutral = previewPose(rest, heading: heading)
             if mixedRenderer.renderPreview(fit: fit, pose: neutral, at: origin, depth: 0, requiredSockets: requiredSockets),
                let bounds = mixedRenderer.previewBounds, !bounds.isEmpty {
-                artworkBounds = bounds.union(renderDrives(rest, heading: heading, sockets: mixedRenderer.sockets()))
+                artworkBounds = bounds
             }
         }
         let movingPart = input.moduleSample?.movesPart == true
@@ -856,7 +882,12 @@ private final class WorkshopAssemblyScene: SKScene {
         }
         let turntable = measureAllHeadings(for: input)
         let sockets = mixedRenderer.sockets()
-        let drives = renderDrives(input, heading: heading, sockets: sockets)
+        if pose.rig != nil, induction == nil {
+            let arcs = RigIgnition()
+            assembly.addChild(arcs)
+            induction = arcs
+        }
+        induction?.render(pose.rig, sockets:sockets)
         if input.installation != nil, installationArt == nil {
             let overlay = AssemblyArt(robot: input.robot)
             overlay.zPosition = 3
@@ -864,13 +895,13 @@ private final class WorkshopAssemblyScene: SKScene {
             assembly.addChild(overlay)
         }
         installationArt?.render(nil, elapsed: nil, heroAt: origin, motion: nil, sockets: sockets, weapon: input.installation)
-        if input.stage != nil, let turntable {
+        if input.stage != nil || input.moduleSample?.assembling == true, let turntable {
             // Frame against the assembled model. Measuring a spread pose
             // would leave the next robot permanently zoomed out.
             artworkBounds = turntable
         } else if artworkBounds == nil {
             guard let bounds = mixedRenderer.previewBounds, !bounds.isEmpty else { return }
-            var current = bounds.union(drives)
+            var current = bounds
             if input.inspectingArms {
                 var open = input.fitting
                 open.moduleSample = .deployedArms(input.chassis[.arms])
@@ -947,38 +978,6 @@ private final class WorkshopAssemblyScene: SKScene {
             }
         }
         return pose
-    }
-
-    private func renderDrives(_ input: Input, heading: Double, sockets: [String: CGPoint]) -> CGRect {
-        hammerDriveArt.isHidden = true
-        snakeDriveArt.isHidden = true
-        spiderDriveArt.isHidden = true
-        let scale = CGFloat(ChassisGait.modelScale(robot: input.robot, formScale: input.chassis.form.scale))
-        if let drive = input.chassis.hammerDrive,
-           let anchor = sockets[drive == .arms ? "socket_armL" : "part_legs"] {
-            hammerDriveArt.position = CGPoint(x: anchor.x, y: anchor.y + 4 * scale)
-            hammerDriveArt.zPosition = 0.8
-            hammerDriveArt.isHidden = false
-            hammerDriveArt.render(heading: heading, scale: scale * 0.88)
-            return hammerDriveArt.calculateAccumulatedFrame()
-        }
-        if let mount = input.chassis.snakeDrive,
-           let anchor = sockets[mount == .back ? "part_back" : "part_legs"] {
-            snakeDriveArt.position = SnakeDriveArt.attachment(at: anchor, heading: heading, scale: scale, dorsal: mount == .back)
-            snakeDriveArt.zPosition = sin(heading + .pi) > 0.24 ? -0.001 : 0.8
-            snakeDriveArt.isHidden = false
-            snakeDriveArt.render(rearHeading: heading + .pi, scale: scale, dorsal: mount == .back, phase: 0)
-            return snakeDriveArt.calculateAccumulatedFrame()
-        }
-        if let mount = input.chassis.spiderDrive,
-           let anchor = sockets[mount == .back ? "part_back" : "part_legs"] {
-            spiderDriveArt.position = SpiderDriveArt.attachment(at: anchor, heading: heading, scale: scale, mount: mount)
-            spiderDriveArt.zPosition = sin(heading) < -0.24 ? -0.001 : 0.8
-            spiderDriveArt.isHidden = false
-            spiderDriveArt.render(heading: heading, scale: scale, mount: mount)
-            return spiderDriveArt.calculateAccumulatedFrame()
-        }
-        return .null
     }
 
     private func renderSample(_ sample: WorkshopModuleSample?, heading: Double, sockets: [String: CGPoint]) {
@@ -1075,9 +1074,6 @@ final class WorkshopMovieTrophy {
 
 private extension WorkshopAssemblyScene {
     func attachMovieTrophies() {
-        assembly.addChild(hammerDriveArt)
-        assembly.addChild(snakeDriveArt)
-        assembly.addChild(spiderDriveArt)
     }
 
     func movieTrophy(_ shot: AssemblySequence.Sample, sockets: [String: CGPoint], view: SKView) -> (CGImage, CGRect, Bool)? {

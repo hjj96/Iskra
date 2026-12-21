@@ -29,7 +29,7 @@ final class WorkshopAbilityTrialTests: XCTestCase {
         XCTAssertEqual(guardPreset.loadout[.chest]?.weapon, .deflector)
         XCTAssertEqual(guardPreset.loadout[.chest]?.level, 7)
         XCTAssertNil(guardPreset.loadout[.chest]?.evolution)
-        XCTAssertEqual(WorkshopPracticeScenario.allCases, [.swarm, .air, .target, .boss, .crossfire, .twins, .breaker])
+        XCTAssertEqual(WorkshopPracticeScenario.allCases, [.swarm, .air, .target, .boss, .crossfire, .twins, .breaker, .encirclement, .patrol])
         XCTAssertEqual(Set(WorkshopAbilityTrial.allCases.map { $0.blueprint.id }).count, 8)
     }
 

@@ -1,7 +1,8 @@
 import Foundation
 
 public enum WeaponMountPort: Equatable, Hashable, Sendable {
-    case belt(Int), rocket(Int), triangle(Int), chamber(Int), voltWing(left: Bool)
+    case belt(Int), rocket(Int), triangle(Int), chamber(Int), voltWing(left: Bool), flame(rear: Bool)
+    case cryoAux(fork: Bool), nova(Int), escort(Int)
 
     public func sourceAnchor(in slot: MountSlot) -> String? {
         switch self {
@@ -9,7 +10,10 @@ public enum WeaponMountPort: Equatable, Hashable, Sendable {
         case .rocket(let index): index == 0 ? nil : "\(slot.rawValue)Rocket\(index + 1)"
         case .triangle(let index): "\(slot.rawValue)Triangle\(index)"
         case .voltWing(let left): slot.rawValue + (left ? "VoltL" : "VoltR")
-        case .chamber: nil
+        case .chamber, .escort: nil
+        case .nova(let index): slot.rawValue + (index % 3 == 0 ? "" : "Jet\(index % 3)")
+        case .cryoAux(let fork): slot.rawValue + (fork ? "CryoFork1" : "CryoAux")
+        case .flame(let rear): slot.rawValue + (rear ? "Rear" : "")
         }
     }
 }
@@ -62,6 +66,15 @@ extension Battle {
             guard visualTime - signal.startedAt < signal.duration,
                   let mount = armoryLoadout?[signal.slot] else { return false }
             return mount.weapon == signal.weapon && mount.evolution == signal.evolution
+        }
+        if let loadout = armoryLoadout {
+            for mount in loadout.weapons where mount.weapon == .rail {
+                guard let state = armory.weapons[mount.slot], let coil = state.railPrimer,
+                      state.pulse > 0, mount.evolution == state.evolution else { continue }
+                signals.append(.init(slot:mount.slot,weapon:.rail,evolution:mount.evolution,action:.charge(0),
+                                     heading:state.aim.direction,startedAt:visualTime-coil.elapsed(state.pulse),
+                                     duration:coil.duration))
+            }
         }
         for siegeAim in siegeAims {
             guard let mount = armoryLoadout?[siegeAim.slot] else { continue }
@@ -146,5 +159,41 @@ extension Battle {
             }
         }
         if candidate > 0 { targets.swapAt(0, candidate) }
+    }
+}
+
+/// A wing follows the chassis; each nose can track a different bearing
+/// toward the very same target. Advancing the formation in gameplay space
+/// keeps muzzle, collision and presentation together on a fast turn.
+struct EscortFlight {
+    var course: Double
+    var port: Double
+    var starboard: Double
+
+    init(course: Double) {
+        self.course = course
+        port = course
+        starboard = course
+    }
+
+    private func turn(_ angle: Double, toward goal: Double, by limit: Double) -> Double {
+        let arc = atan2(sin(goal-angle), cos(goal-angle))
+        return angle+min(limit,max(-limit,arc))
+    }
+
+    func offset(right: Bool, outer: Bool) -> BattlePoint {
+        let forward = BattlePoint(angle:course)
+        let spread = outer ? 59.0 : 39.0
+        return forward.perpendicular * (right ? spread : -spread) - forward*(outer ? 17 : 9)
+    }
+
+    mutating func advance(toward heading: Double, target: BattlePoint?, outer: Bool, dt: Double) -> Bool {
+        guard dt > 0 else { return false }
+        course = turn(course,toward:heading,by:5.7*dt)
+        let left = target.map { ($0-offset(right:false,outer:outer)).direction } ?? course
+        let right = target.map { ($0-offset(right:true,outer:outer)).direction } ?? course
+        port = turn(port,toward:left,by:18.2*dt)
+        starboard = turn(starboard,toward:right,by:18.2*dt)
+        return target != nil && cos(left-port) > 0.978 && cos(right-starboard) > 0.978
     }
 }

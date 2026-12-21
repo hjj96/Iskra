@@ -900,7 +900,7 @@ private struct RobotStage: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !playing && (ignition == nil || reduced))) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !playing && (ignition == nil || reduced))) { timeline in
             let time = clock(at: timeline.date)
             let frame = tour.frame(at: time)
             let example = preview(frame.finish)

@@ -76,8 +76,15 @@ final class AssemblyStrokeTests: XCTestCase {
         var fit = try XCTUnwrap(WeaponFitting(before: old, after: rig, weapon: .blaster, quiet: false))
         fit.advance(seconds: fit.duration*0.39)
         let motion = try XCTUnwrap(AssemblyStroke.installation(fit))
-        XCTAssertEqual(motion.panels, 0)
-        XCTAssertEqual(motion.extensionAmount, 0)
+        XCTAssertEqual(motion.panels, 0.47, accuracy: 1e-8)
+        XCTAssertEqual(motion.extensionAmount, 0.47, accuracy: 1e-8)
         XCTAssertGreaterThan(motion.brace, 0)
+        XCTAssertEqual(fit.offset, .zero, "The wrist itself stays locked")
+        fit.advance(seconds: fit.duration*0.18)
+        let latched = try XCTUnwrap(AssemblyStroke.installation(fit))
+        XCTAssertEqual(latched.panels, 0, accuracy: 1e-8)
+        XCTAssertEqual(latched.latch, 0, accuracy: 1e-8)
+        fit.advance(seconds: fit.duration)
+        XCTAssertFalse(try XCTUnwrap(AssemblyStroke.installation(fit)).isMoving)
     }
 }

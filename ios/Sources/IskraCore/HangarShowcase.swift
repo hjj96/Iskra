@@ -4,10 +4,10 @@ import Foundation
 /// actual starting rig. No battle random numbers or progression are consumed.
 public struct HangarShowcase: Sendable {
     private let slots: [ChassisFinish?]
-    public static let hold = 3.9
-    public static let change = 1.4
+    public static let hold = 3.43
+    public static let change = 1.87
     public static let interval = hold + change
-    private static let commit = 0.43
+    private static let commit = RigAssembly.swap
 
     public init() {
         var order = [ChassisFinish?]()

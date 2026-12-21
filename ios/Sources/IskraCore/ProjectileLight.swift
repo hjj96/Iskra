@@ -144,9 +144,39 @@ public struct ShotCorrection: Sendable {
 
     public let aim: ProjectileAim?
     private let startTangent: CGPoint
+    private let railClearance: CGPoint
+
+    /// A rocket starts on its actual shoulder. The correction goes to zero
+    /// with a horizontal tangent at both ends, so it cannot change the
+    /// contact position, range, or timing of the simulation.
+    public struct Rail: Equatable, Sendable {
+        public let offset: CGFloat
+        public let inclination: CGFloat
+
+        public init(port: CGPoint, base: CGPoint?, pilot: CGPoint, side: CGFloat) {
+            let dx = port.x-pilot.x
+            offset = abs(dx) > 3 ? dx : (side < 0 ? -3 : 3)
+            if let base {
+                let x = port.x-base.x, y = port.y-base.y
+                inclination = min(0.52,max(-0.52,x/max(0.001,hypot(x,y))))
+            } else {
+                inclination = 0
+            }
+        }
+
+        fileprivate func clearance(span: CGFloat, dx: CGFloat) -> CGPoint {
+            let sign: CGFloat = offset < 0 ? -1 : 1
+            let crossing = max(0,-sign*dx)
+            let shoulder = min(1,abs(offset)/12)
+            let allowance = min(1,span/85)
+            let spread = min(19,span*0.24)*(0.65+0.35*shoulder)
+            let climb = min(32,span*0.38)*(0.64+0.36*crossing)
+            return CGPoint(x:spread*sign*allowance,y:climb)
+        }
+    }
 
     public init(originDelta: CGPoint, projectileOrigin: Vector2, duration: Double, holdsElevation: Bool,
-                aim: ProjectileAim? = nil, groundScale: CGFloat = 0.74) {
+                aim: ProjectileAim? = nil, groundScale: CGFloat = 0.74, rail: Rail? = nil) {
         self.originDelta = originDelta
         self.projectileOrigin = projectileOrigin
         self.duration = aim?.duration ?? duration
@@ -155,9 +185,12 @@ public struct ShotCorrection: Sendable {
         if let aim, let rise = aim.rise {
             let span = CGFloat(aim.speed * aim.duration)
             let lift = min(118, max(15, span * 0.94))
-            startTangent = CGPoint(x: -CGFloat(rise.x) * span * 0.88,
-                                   y: lift - CGFloat(rise.y) * span * groundScale)
+            let crown = (rail?.inclination ?? 0)*lift
+            startTangent = CGPoint(x: crown - CGFloat(rise.x)*span*(rail == nil ? 0.88 : 1),
+                                   y: lift - CGFloat(rise.y)*span*groundScale)
+            railClearance = rail?.clearance(span:span,dx:CGFloat(rise.x)) ?? .zero
         } else {
+            railClearance = .zero
             startTangent = .zero
         }
     }
@@ -174,14 +207,30 @@ public struct ShotCorrection: Sendable {
         return atan2(dy, dx)
     }
 
+    /// Tangent in screen space, including the changing altitude of a homing
+    /// rocket. Interpolating a raw heading with a projected one used to
+    /// produce a backwards kick at the start of every display subframe.
+    public func projectedCourse(from start: CGPoint, to end: CGPoint, ascent: CGFloat,
+                                over interval: Double, age: Double, fallback: CGFloat) -> CGFloat {
+        guard interval > 1e-7, interval.isFinite, age.isFinite else { return fallback }
+        let half = min(interval*0.25,1.0/480)
+        let a = max(0,age-half), b = max(half,age+half)
+        let before = offset(at:a), after = offset(at:b)
+        let k = CGFloat((b-a)/interval)
+        let x = (end.x-start.x)*k + after.x-before.x
+        let y = (end.y-start.y+ascent)*k + after.y-before.y
+        return hypot(x,y)>0.001 ? atan2(y,x) : fallback
+    }
+
     public func offset(at age: Double) -> CGPoint {
         if let aim {
             let t = CGFloat(max(0, 1 - max(0, age) / aim.duration))
             if aim.rise != nil {
                 let k = t * t * (3 - 2 * t)
                 let tangent = (1 - t) * t * t
-                return CGPoint(x: originDelta.x * k + startTangent.x * tangent,
-                               y: originDelta.y * k + startTangent.y * tangent)
+                let arch = 16*t*t*(1-t)*(1-t)
+                return CGPoint(x: originDelta.x*k + startTangent.x*tangent + railClearance.x*arch*t,
+                               y: originDelta.y*k + startTangent.y*tangent + railClearance.y*arch)
             }
             let k = t * t * (2 - t)
             let height = CGFloat(aim.height)

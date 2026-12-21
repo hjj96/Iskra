@@ -16,6 +16,7 @@ public struct WeaponFitting: Equatable, Sendable {
     public let replacesPayload: Bool
     public let quiet: Bool
     public private(set) var progress: Double = 0
+    public private(set) var playhead: Double = 0
 
     public init?(before: RobotLoadout, after: RobotLoadout, weapon: WeaponID, slot: MountSlot? = nil, quiet: Bool) {
         guard let item = after.resolved(weapon, at: slot),
@@ -46,6 +47,7 @@ public struct WeaponFitting: Equatable, Sendable {
         self.quiet = quiet
         replacesPayload = old?.weapon != item.weapon || old?.stage != item.stage
             || old?.evolution != item.evolution || old?.variant != item.variant
+            || (!preview && old.map { item.level - $0.level >= 2 } == true)
         if preview {
             duration = replacesPayload ? 0.96 : 0.56
         } else {
@@ -61,9 +63,43 @@ public struct WeaponFitting: Equatable, Sendable {
         return 1 - ceiling * smooth((progress - 0.06) / 0.27) * (1 - smooth((progress - 0.52) / 0.30))
     }
 
-    public mutating func advance(seconds: Double) {
+    /// The workshop can scrub the mechanical phases directly. The battle
+    /// close-up gives 34% of its time to the separate pieces between the
+    /// exchange and the catch, using the same poses, sockets and sound cues.
+    public mutating func advance(seconds: Double, cinematic: Bool = false) {
         guard seconds.isFinite, seconds > 0 else { return }
-        progress = min(1, progress + seconds / duration)
+        playhead = min(1, playhead + seconds / duration)
+        if playhead >= 1 - 1e-12 { playhead = 1 }
+        guard cinematic, replacesPayload, !quiet else { progress = playhead; return }
+        // Monotone cubic Hermite timing. Equal slopes on both sides of each
+        // handoff avoid a speed kink as the new tool comes into view.
+        func phase(_ start: Double, _ end: Double, _ a: Double, _ b: Double,
+                   _ v0: Double, _ v1: Double) -> Double {
+            let t = (playhead - start) / (end - start)
+            let u = 1 - t
+            return a + (b-a)*t*t*(3-2*t) + t*u*(end-start)*(v0*u - v1*t)
+        }
+        switch playhead {
+        case ..<0.32: progress = phase(0, 0.32, 0, 0.39, 1.03, 0.69)
+        case ..<0.66: progress = phase(0.32, 0.66, 0.39, 0.57, 0.69, 0.91)
+        default: progress = phase(0.66, 1, 0.57, 1, 0.91, 1.12)
+        }
+        if playhead == 1 { progress = 1 }
+    }
+
+    /// The visor and fan wake in response to seating a part. Exactly one
+    /// extra revolution rejoins the paused combat pose when the camera leaves.
+    public func power(_ base: ReactorMotion) -> ReactorMotion {
+        guard !quiet, playhead > 0, playhead < 1 else { return base }
+        let rise = smooth(playhead / 0.53)
+        let release = 1 - smooth((playhead - 0.71) / 0.28)
+        let intensity = max(rise * release * 0.63, light)
+        var next = base
+        next.wheel += 2 * .pi * smooth(playhead)
+        next.output += (1 - base.output) * intensity
+        next.open = max(base.open, 0.38 * intensity)
+        next.visor = max(base.visor, 0.92 * intensity)
+        return next
     }
 
     public var isComplete: Bool { progress >= 1 }
@@ -102,10 +138,50 @@ public struct WeaponFitting: Equatable, Sendable {
     public var materialProgress: Double {
         guard replacesPayload, !quiet, loadout[mount.slot] != nil else { return 1 }
         return progress < 0.39 ? 1 - smooth((progress - 0.284) / 0.106)
-                               : smooth((progress - 0.39) / 0.135)
+                               : smooth((progress - 0.39) / 0.074)
     }
 
     public var lockProgress: Double { quiet ? 1 : smooth((progress - 0.46) / 0.11) }
+
+    /// One short, closed-circuit test between the latch and the end of
+    /// the held shot. It only animates the selected tool's own mechanism.
+    public struct Startup: Equatable, Sendable {
+        public enum Signature: CaseIterable, Sendable {
+            case plasma, fire, arc, ice, recoil, salvo, cutter, swarm, field
+        }
+        public let signature: Signature
+        public let progress: Double
+        public let brightness: Double
+        public let pressure: Double
+        public let rotation: Double
+        public let scale: Double
+    }
+
+    public static let startupBegin = 0.602
+    public static let startupEnd = 0.823
+
+    public var startup: Startup? {
+        guard !quiet, progress > Self.startupBegin, progress < Self.startupEnd else { return nil }
+        let t = (progress - Self.startupBegin) / (Self.startupEnd - Self.startupBegin)
+        let signature: Startup.Signature = switch mount.weapon {
+        case .blaster, .rail: .plasma
+        case .flamer: .fire
+        case .arc, .volt, .magnet: .arc
+        case .cryo: .ice
+        case .beltgun, .cannon, .grenadeLauncher: .recoil
+        case .missiles: .salvo
+        case .saw: .cutter
+        case .drones, .nanites, .mines: .swarm
+        case .shock, .gravity, .deflector: .field
+        }
+        // The glint has a longer tail than the short mechanical kick.
+        let brightness = smooth(t / 0.23) * (1 - smooth((t - 0.29) / 0.71))
+        let kick = smooth(t / 0.21) * (1 - smooth((t - 0.24) / 0.52))
+        let q = replacesPayload ? 1.0 : 0.78
+        return Startup(signature: signature, progress: t, brightness: brightness,
+                       pressure: kick * q, rotation: 2 * .pi * smooth(t),
+                       scale: q * (0.90 + Double(mount.stage - 1) * 0.105))
+    }
 
     public struct Wake: Equatable, Sendable {
         public let phase: Double
@@ -158,11 +234,13 @@ public struct WeaponFitting: Equatable, Sendable {
     }
 
     public func heading(from heading: Double) -> Double {
+        let sideView = 0.45 + (quiet ? 0 : 0.29 * smooth((progress - 0.13) / 0.23)
+            * (1 - smooth((progress - 0.53) / 0.29)))
         let target: Double = switch mount.slot {
         // Open the changing side toward the empty edge of the frame.
         // On the old side view the nearer shoulder covered the visor.
-        case .armR: -.pi / 2 - 0.37
-        case .armL: -.pi / 2 + 0.37
+        case .armR: -.pi / 2 - sideView
+        case .armL: -.pi / 2 + sideView
         case .shR: -.pi / 2 - 0.27
         case .shL: -.pi / 2 + 0.27
         case .back: 0.92
@@ -176,8 +254,8 @@ public struct WeaponFitting: Equatable, Sendable {
     public var lateralFocus: Double {
         guard !quiet else { return 0 }
         switch mount.slot {
-        case .armL: return 7.6 * focus
-        case .armR: return -7.6 * focus
+        case .armL: return (5.8 + 4.2 * extensionAmount) * focus
+        case .armR: return -(5.8 + 4.2 * extensionAmount) * focus
         case .shL: return 3.2 * focus
         case .shR: return -3.2 * focus
         default: return 0

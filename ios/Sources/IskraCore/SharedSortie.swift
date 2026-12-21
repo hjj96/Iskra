@@ -3,7 +3,10 @@ import Foundation
 /// A compact invitation specifies a starting condition only. No imported
 /// rewards, records, inventory or remote content are trusted by the receiver.
 public struct SharedSortie: Equatable, Sendable, Identifiable {
-    public static let rules = "v1"
+    public static let rules = "v2"
+    /// v1 invitations predate mobile patrols and the articulated aiming rules.
+    /// Keep a link playable with exactly the rules under which it was shared.
+    public private(set) var version = SharedSortie.rules
     public let day: Int?
     public let seed: UInt64
     public let robot: RobotID
@@ -27,7 +30,9 @@ public struct SharedSortie: Equatable, Sendable, Identifiable {
         seed = UInt64(day) &* 2_654_435_761 &+ 970_021
     }
 
-    public init(seed: UInt64, robot: RobotID, goal: BuildGoal? = nil) {
+    public init(seed: UInt64, robot: RobotID, goal: BuildGoal? = nil,
+                configuration: BattleConfiguration? = nil) {
+        if let configuration, configuration.patrols != true { version = "v1" }
         self.day = nil
         self.seed = seed
         self.robot = robot
@@ -36,7 +41,7 @@ public struct SharedSortie: Equatable, Sendable, Identifiable {
 
     public var id: String { url.absoluteString }
     public var url: URL {
-        let prefix = "iskra://sortie/\(Self.rules)/"
+        let prefix = "iskra://sortie/\(version)/"
         if let day { return URL(string: prefix + "d/\(day)")! }
         let suffix = goal.map { "/" + $0.id } ?? ""
         return URL(string: prefix + "s/\(robot.rawValue)/\(seed)" + suffix)!
@@ -46,7 +51,7 @@ public struct SharedSortie: Equatable, Sendable, Identifiable {
         guard url.absoluteString.utf8.count <= 160, url.scheme == "iskra", url.host == "sortie",
               url.fragment == nil, url.query == nil, url.user == nil, url.password == nil, url.port == nil else { return nil }
         let fields = url.path.split(separator:"/").map(String.init)
-        guard fields.first == Self.rules else { return nil }
+        guard let version = fields.first, version == Self.rules || version == "v1" else { return nil }
         if fields.count == 3, fields[1] == "d", let day = Int(fields[2]), (0...200_000).contains(day) {
             self.init(day:day)
         } else if (4...5).contains(fields.count), fields[1] == "s",
@@ -54,17 +59,20 @@ public struct SharedSortie: Equatable, Sendable, Identifiable {
                   let seed = UInt64(fields[3]) {
             self.init(seed:seed,robot:robot,goal:fields.count == 5 ? BuildGoal(id:fields[4]) : nil)
         } else { return nil }
+        self.version = version
         guard self.url.absoluteString == url.absoluteString else { return nil }
     }
 
-    public static var configuration: BattleConfiguration {
+    public static var configuration: BattleConfiguration { configuration(for: rules) }
+
+    private static func configuration(for version: String) -> BattleConfiguration {
         .init(bossHealthScale:0.82, waveIntervalScale:0.84, restBetweenBosses:10,
               quickSortie:true, offersHammerSalvage:true, hybridTechniques:true,
-              earnedFirstUpgrade:true, evolutionRules:true)
+              earnedFirstUpgrade:true, evolutionRules:true, patrols:version == Self.rules)
     }
 
     public var setup: BattleCheckpoint.Setup {
-        .init(map:.rust,robot:robot,seed:seed,configuration:Self.configuration,startingBuildGoal:goal)
+        .init(map:.rust,robot:robot,seed:seed,configuration:Self.configuration(for: version),startingBuildGoal:goal)
     }
 }
 

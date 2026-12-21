@@ -121,6 +121,10 @@ function collectLiveHeroGeometry(look, meshes, label, requiredSockets, dynamicFr
       if (decal.phase) entry.phase = decal.phase;
     }
     if (decal.motorLight) entry.role = decal.motorLight;
+    if (decal.trackOffset !== undefined) {
+      entry.role = 'trackSeam';
+      entry.phase = decal.trackOffset;
+    }
     if (decal.k === 'armorPanel') entry.material = material(visibleFaces[face].modulePaint?.steps || pal.FS.armorPanel);
     if (dynamicFreeDepth && face < 0 && !decal.under && (decal.k === 'ring' || decal.auto)) {
       entry.automaticDepth = true;

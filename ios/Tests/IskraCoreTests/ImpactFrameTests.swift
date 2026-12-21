@@ -24,6 +24,35 @@ final class ImpactFrameTests: XCTestCase {
         return result
     }
 
+    func testMachineGunAfterglowEndsAtTrueHitIncludingOneTickFlights() throws {
+        for weapon:WeaponID in [.blaster,.beltgun] {
+            var contact=shot(weapon,height:21)
+            contact.impactProjectileID=31
+            contact.impactAge=1/60
+            let p=CGPoint(x:-15,y:16)
+            let projector=ShotCorrection(originDelta:.init(x:2,y:5),projectileOrigin:.zero,duration:0.15,
+                                         holdsElevation:true)
+            for view in [nil,projector] {
+                let peak=try XCTUnwrap(ShotAfterglow(contact,time:1,origin:p,correction:view,floor:0.74,quiet:false))
+                let dim=try XCTUnwrap(ShotAfterglow(contact,time:1.074,origin:p,correction:view,floor:0.74,quiet:false))
+                var f=ImpactFrame()
+                f.sample(events:[],contacts:[contact],time:1,groundScale:0.74,viewport:viewport,
+                         hero:.null,warnings:.init(),reduceMotion:false,
+                         projections:view.map{[31:$0]} ?? [:])
+                XCTAssertEqual(peak.contact,dim.contact)
+                XCTAssertEqual(f.lights.first?.point,dim.contact)
+                XCTAssertLessThan(peak.tail.x,dim.tail.x)
+                XCTAssertGreaterThanOrEqual(peak.tail.x,p.x)
+                XCTAssertGreaterThan(peak.energy,dim.energy)
+                XCTAssertNil(ShotAfterglow(contact,time:1.2,origin:p,correction:view,floor:0.74,quiet:false))
+                XCTAssertNil(ShotAfterglow(contact,time:1,origin:p,correction:view,floor:0.74,quiet:true))
+            }
+        }
+        var grenade=shot(.grenadeLauncher)
+        grenade.impactProjectileID=1
+        XCTAssertNil(ShotAfterglow(grenade,time:1,origin:.zero,correction:nil,floor:0.74,quiet:false))
+    }
+
     func testInterceptionUsesOneProjectedLiftAndProjectedAxis() throws {
         let shot = shot(.missiles, height: 22, path: .skyguard)
         let contact = try XCTUnwrap(frame([shot]).lights.first)

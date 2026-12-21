@@ -221,12 +221,16 @@ extension Battle {
         let positions = dronePositions(drones, stats)
         let count = drones.evolution == .halo ? (positions.count + 1) / 2 : positions.count
         let escort = drones.evolution == .wingpair
-        for (origin, _) in positions.prefix(min(4, count)) {
+        for (port,pose) in positions.prefix(min(4, count)).enumerated() {
+            let origin=pose.0
             let direction = (units[target].position - origin).normalized(or: facing)
             fireProjectile(drones, style: .bolt, from: origin + direction * (escort ? 7 : 0), direction: direction, speed: 520,
                            damage: damage * 0.7 * strength,
                            life: escort ? stats.number("range") / 520 + 0.16 : 1.1, radius: escort ? 3.4 : 3,
-                           mountedOrigin: false) { flight in
+                           mountedOrigin: false, mountPort:.escort(port)) { flight in
+                let launch = origin + direction * (escort ? 7 : 0)
+                flight.launch = launch
+                flight.projectedAim = ProjectileAim(from:launch,at:units[target],speed:520,radius:escort ? 3.4:3)
                 flight.link = .support
                 flight.altitude = escort ? 13.2 : 8
                 flight.knockback = escort ? 24 : 20
@@ -276,7 +280,8 @@ extension Battle {
     func shockRadius(_ field: WeaponField, age: Double) -> Double {
         let span = max(0.01, field.duration - field.delay)
         let progress = min(1, max(0, (age - field.delay) / span))
-        return field.radius * (1 - pow(1 - progress, 3))
+        return field.radius * (usesMountTracking && !replaysPreviousArmory
+            ? PressureWave.radial(progress) : 1 - pow(1 - progress, 3))
     }
 
     func shockLinkedMines(in fields: [WeaponField], dt: Double) -> Set<Int> {
@@ -291,6 +296,10 @@ extension Battle {
                 guard wave.age + dt >= wave.delay, wave.age < wave.duration else { return false }
                 if wave.behavior == .shock {
                     return offset.length <= self.shockRadius(wave, age: wave.age + dt)
+                }
+                if wave.damage > 0 {
+                    return PressureWave.Sweep(wave, age: wave.age + dt, step: dt)
+                        .crosses(offset, axis: wave.offset, radius: 0)
                 }
                 let from = min(1, wave.age / wave.duration)
                 let to = min(1, (wave.age + dt) / wave.duration)

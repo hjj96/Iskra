@@ -2,6 +2,23 @@ import XCTest
 @testable import IskraCore
 
 final class WeaponVisualBudgetTests: XCTestCase {
+    func testBossRevealRetiresBothVisorAndRailWithoutErasingTheNextShot() {
+        let hit = 223.45
+        func visible(_ kind: WeaponEffectKind, offset: Double = 0, duration: Double = 0.19) -> Bool {
+            WeaponVisualBudget.carriesOver(kind, start: hit + offset, duration: duration, after: hit, heldFor: 0.72)
+        }
+        XCTAssertFalse(visible(.beam, offset: -0.02))
+        XCTAssertFalse(visible(.beam))
+        for kind in [WeaponEffectKind.blast, .arc, .impact, .shot, .swing, .expirySpark] {
+            XCTAssertFalse(visible(kind))
+        }
+        XCTAssertTrue(visible(.beam, offset: 1.0/120.0))
+        XCTAssertTrue(visible(.beam, duration: 1.2))
+        for kind in [WeaponEffectKind.warning, .zone, .shield, .guidance] {
+            XCTAssertTrue(visible(kind))
+        }
+    }
+
     /// Reproduce the 90-enemy stress arena without needing SpriteKit.
     /// The standard pass hits the two actual caps. Set ISKRA_FX_SWEEP=1
     /// for all 53 stock/evolved configurations and all six occupied mounts.

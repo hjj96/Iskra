@@ -115,10 +115,28 @@ public struct WorkshopComparison: Sendable {
     }
 }
 
+/// The pilot picks a fixed durability on the solo range. The default is
+/// a suggestion based on the equipment rack, never on damage during the duel.
+public enum WorkshopDuelArmor: Int, CaseIterable, Sendable {
+    case standard = 1
+    case reinforced = 3
+    case heavy = 6
+    case titan = 16
+
+    public static func suggested(for loadout: RobotLoadout) -> Self {
+        let count = loadout.weapons.count
+        let levels = loadout.weapons.reduce(0) { $0 + $1.level }
+        if count >= 4 && levels >= 24 { return .titan }
+        if count >= 3 || levels >= 18 { return .heavy }
+        if count >= 2 || levels >= 5 { return .reinforced }
+        return .standard
+    }
+}
+
 // The v34 Workshop benchmark definitions and formations come from data.js
 // and workshop-progression.js. They run outside the campaign economy.
 public enum WorkshopPracticeScenario: String, Codable, Hashable, CaseIterable, Identifiable, Sendable {
-    case swarm, air, target, boss, crossfire, twins, breaker
+    case swarm, air, target, boss, crossfire, twins, breaker, encirclement, patrol
 
     public var id: Self { self }
     public static let bossDuels: [Self] = [.twins, .breaker]
@@ -133,7 +151,7 @@ public enum WorkshopPracticeScenario: String, Codable, Hashable, CaseIterable, I
 
     public var map: MapID {
         switch self {
-        case .swarm, .target, .boss, .breaker: .rust
+        case .swarm, .target, .boss, .breaker, .encirclement, .patrol: .rust
         case .air: .orbit
         case .crossfire, .twins: .neon
         }
@@ -141,6 +159,8 @@ public enum WorkshopPracticeScenario: String, Codable, Hashable, CaseIterable, I
 
     public var displayName: String {
         switch self {
+        case .encirclement: "Окружение"
+        case .patrol: "Ударный патруль"
         case .swarm: "Плотная стая"
         case .air: "Воздушный налёт"
         case .target: "Подвижная цель"
@@ -153,6 +173,8 @@ public enum WorkshopPracticeScenario: String, Codable, Hashable, CaseIterable, I
 
     public var summary: String {
         switch self {
+        case .encirclement: "Сначала сорок врагов, затем три волны с командирами. Уходите по диагонали и атакуйте после их залпа."
+        case .patrol: "Обойдите Таран, проскользните между выстрелами Вилки и выйдите из круга Ротора. После атаки их броня раскрывается."
         case .swarm: "Четыре группы Роя заходят с разных сторон."
         case .air: "Два звена тарелок и дронов. Сбейте ведущих или выдержите заходы."
         case .target: "Прочный броневик движется по овальной траектории."
@@ -168,7 +190,8 @@ public enum WorkshopPracticeScenario: String, Codable, Hashable, CaseIterable, I
         case .swarm, .air: 45
         case .target: 40
         case .boss: 55
-        case .crossfire: 30
+        case .crossfire, .encirclement: 30
+        case .patrol: 45
         case .twins, .breaker: 60
         }
     }
@@ -180,6 +203,8 @@ public enum WorkshopPracticeScenario: String, Codable, Hashable, CaseIterable, I
         case .target: 0x628c892f
         case .boss: 0x9733cdd5
         case .crossfire: 0x943de7ad
+        case .encirclement: 0x434c4f53
+        case .patrol: 0x50415452
         case .twins: 0x5457494e
         case .breaker: 0x42524541
         }
@@ -190,6 +215,13 @@ public enum WorkshopPracticeScenario: String, Codable, Hashable, CaseIterable, I
 
     fileprivate var waves: [WorkshopWave] {
         switch self {
+        case .encirclement:
+            [WorkshopWave(0, .rows(encirclement)),
+             WorkshopWave(5.5, .flank(.ram, 0.81)),
+             WorkshopWave(12.0, .flank(.fork, 3.42)),
+             WorkshopWave(19.0, .flank(.rotor, -0.75))]
+        case .patrol:
+            [WorkshopWave(0, .patrol)]
         case .swarm:
             [WorkshopWave(0, .rows([row(.skitter, 7, -152, -60, 0, 20), row(.brute, 2, -184, -16, 0, 34)])),
              WorkshopWave(9, .rows([row(.skitter, 8, 151, -70, 0, 20), row(.gunner, 2, 187, -17, 0, 34)])),
@@ -211,6 +243,19 @@ public enum WorkshopPracticeScenario: String, Codable, Hashable, CaseIterable, I
         case .breaker:
             [WorkshopWave(0, .duel(.breaker, at: BattlePoint(x: 0, y: 126), partner: nil))]
         }
+    }
+
+    // Uneven ranks, two diagonal exits, all four silhouettes visible on a phone.
+    private var encirclement: [WorkshopRow] {
+        let clusters: [(EnemyKind, [(Double, Double)])] = [
+            (.skitter, [(-123,80), (-99,122), (-82,83), (-71,167), (-47,103), (-45,140), (-10,120),
+                        (16,158), (49,129), (147,56), (139,6), (110,32), (114,-37), (85,-83), (132,-108),
+                        (78,-124), (51,-174), (32,-106), (3,-137), (-36,-117), (-107,-40), (-128,10)]),
+            (.brute, [(-124,180), (-84,218), (-38,185), (21,230), (-52,-190), (12,-230), (85,-211), (142,-162)]),
+            (.gunner, [(-160,108), (-159,-22), (-144,-76), (100,211), (166,-61), (159,99)]),
+            (.drone, [(-11,266), (71,252), (-140,-218), (127,-252)])
+        ]
+        return clusters.flatMap { kind, sites in sites.map { row(kind, 1, $0.0, $0.1, 0, 0) } }
     }
 
     private func row(_ kind: EnemyKind, _ count: Int, _ x: Double, _ y: Double, _ dx: Double, _ dy: Double) -> WorkshopRow {
@@ -236,6 +281,8 @@ private struct WorkshopRow {
 private struct WorkshopWave {
     enum Formation {
         case rows([WorkshopRow])
+        case patrol
+        case flank(VanguardKind, Double)
         case raid(start: BattlePoint, direction: BattlePoint, pairs: Int)
         case target(BattlePoint)
         case hammer(BattlePoint)
@@ -253,6 +300,7 @@ private struct WorkshopWave {
 }
 
 struct WorkshopTrialDirector {
+    let duelArmor: WorkshopDuelArmor
     let duration: Double
     let abilityTrial: WorkshopAbilityTrial?
     let friendChallengeRules: Int?
@@ -268,7 +316,9 @@ struct WorkshopTrialDirector {
     private var lastBarrageBlast: (id: Int, time: Double)?
     var movingTarget: Int?
 
-    init(scenario: WorkshopPracticeScenario, seed: UInt64, friendChallengeRules: Int? = nil) {
+    init(scenario: WorkshopPracticeScenario, seed: UInt64, friendChallengeRules: Int? = nil,
+         duelArmor: WorkshopDuelArmor = .standard) {
+        self.duelArmor = scenario.duelBoss != nil && friendChallengeRules == nil ? duelArmor : .standard
         duration = scenario.duration
         abilityTrial = nil
         self.friendChallengeRules = friendChallengeRules
@@ -278,6 +328,7 @@ struct WorkshopTrialDirector {
     }
 
     init(abilityTrial: WorkshopAbilityTrial) {
+        duelArmor = .standard
         duration = abilityTrial.duration
         self.abilityTrial = abilityTrial
         friendChallengeRules = nil
@@ -329,7 +380,12 @@ struct WorkshopTrialDirector {
     fileprivate mutating func dueWave(at time: Double, clear: Bool) -> (formation: WorkshopWave.Formation, seed: UInt64)? {
         guard waves.indices.contains(nextIndex) else { return nil }
         let wave = waves[nextIndex]
-        if abilityTrial?.isBattery == true, nextIndex > 0 {
+        // On a very quick clear let the next column arrive early.
+        // On slow clears do not stack three fresh patrols onto the pilot.
+        if case .flank = wave.formation {
+            if clear, nextAfterClear == nil { nextAfterClear = time + 0.82 }
+            guard time + 1e-8 >= min(wave.at, nextAfterClear ?? .infinity) else { return nil }
+        } else if abilityTrial?.isBattery == true, nextIndex > 0 {
             // Reserve a short beat for the last impact. Slower clears must
             // still see every flank, hence a deadline for the next arrival.
             if clear, nextAfterClear == nil { nextAfterClear = time + 0.54 }
@@ -380,11 +436,23 @@ extension Battle {
             let prior = random
             random = BattleRandom(seed: wave.seed)
             switch wave.formation {
+            case let .flank(kind, bearing):
+                deployWorkshopFlank(kind, bearing: bearing)
+            case .patrol:
+                deployVanguard(.ram, at: BattlePoint(x: -99, y: 126), side: 1, delay: 0.62, trialHealth: 230)
+                deployVanguard(.fork, at: BattlePoint(x: 116, y: 128), side: -1, delay: 2.26, trialHealth: 185)
+                deployVanguard(.rotor, at: BattlePoint(x: 31, y: -144), side: 1, delay: 3.9, trialHealth: 165)
             case .rows(let rows):
+                var firingOrder = 0
                 for row in rows {
                     for index in 0..<row.count {
+                        let crossfire = row.kind == .gunner || row.kind == .drone
+                        // A ring of individual spawn points has index zero in
+                        // every row. Offset the ten warnings around the ring.
+                        let offset = usesMountTracking && crossfire ? Double(firingOrder) * 0.225 : Double(index) * 0.15
+                        if crossfire { firingOrder += 1 }
                         deployWorkshopEnemy(row.kind, at: row.origin + row.step * Double(index), health: row.health,
-                                            shotCooldown: 0.9 + Double(index) * 0.15)
+                                            shotCooldown: 0.9 + offset)
                     }
                 }
             case .raid(let start, let direction, let pairs):
@@ -401,16 +469,17 @@ extension Battle {
                 nextBossAttack = time + 0.42
             case .duel(let boss, let point, let partner):
                 let model = boss.data
+                let pool = model.maxHealth * Double(workshopTrial?.duelArmor.rawValue ?? 1)
                 let leaderID = issueID()
-                units.append(Unit(id: leaderID, kind: nil, boss: boss, maxHealth: model.maxHealth,
+                units.append(Unit(id: leaderID, kind: nil, boss: boss, maxHealth: pool,
                                   speed: model.moveSpeed, radius: model.radius, damage: model.contactDamage,
                                   position: point, heading: (position - point).direction,
-                                  health: model.maxHealth, shotCooldown: 0))
+                                  health: pool, shotCooldown: 0))
                 if let partner {
-                    var wing = Unit(id: issueID(), kind: nil, boss: nil, maxHealth: model.maxHealth,
+                    var wing = Unit(id: issueID(), kind: nil, boss: nil, maxHealth: pool,
                                     speed: model.moveSpeed, radius: model.radius, damage: model.contactDamage,
                                     position: partner, heading: (position - partner).direction,
-                                    health: model.maxHealth, shotCooldown: 0)
+                                    health: pool, shotCooldown: 0)
                     wing.workshopPartnerOf = leaderID
                     units.append(wing)
                 }
@@ -437,6 +506,47 @@ extension Battle {
                 }
             }
             random = prior
+        }
+    }
+
+    /// Two offset columns leave an open diagonal. The entry points follow
+    /// the player and turn inland at walls. Never spawn a second specialist
+    /// while the first is still executing a move.
+    func deployWorkshopFlank(_ kind: VanguardKind, bearing: Double) {
+        let room = max(0, 40 - units.count)
+        guard room > 0 else { return }
+        let edge = Battle.halfArena - 28
+        let strength = max(0.85, min(2.4, estimatedDamagePerSecond / 108))
+        let leader = !units.contains { $0.vanguard != nil && $0.health > 0 }
+        let quantity = min(room, kind == .ram ? 9 : kind == .fork ? 11 : 13)
+        for i in 0..<quantity {
+            let sign = i.isMultiple(of: 2) ? 1.0 : -1.0
+            let row = Double(i / 2)
+            let angle = bearing + (sign < 0 ? .pi : 0) + (row - 2) * 0.214
+            let radius = 184.0 + 26 * Double(i % 3)
+            let boss = i == 0 && leader
+            let type: EnemyKind = i.isMultiple(of: 5) ? .brute : i.isMultiple(of: 4) ? .gunner : .skitter
+            let clearance = boss ? kind.spec.radius : type.data.radius
+            // A bounded search also handles the two inward columns meeting in a corner.
+            for attempt in 0..<14 {
+                let offset = BattlePoint(angle: angle + Double(attempt) * 0.918) * radius
+                let point = position + offset
+                guard abs(point.x) <= edge, abs(point.y) <= edge else { continue }
+                guard !units.contains(where: {
+                    let space = $0.radius + clearance + 4
+                    let gap = $0.position - point
+                    return gap.dot(gap) < space * space
+                }) else { continue }
+                if boss {
+                    deployVanguard(kind, at: point, side: kind == .fork ? -1 : 1,
+                                   delay: 0.83, trialHealth: kind.spec.hull * 1.74 * strength)
+                } else {
+                    let hp: Double = type == .brute ? 76 : type == .gunner ? 47 : 19
+                    deployWorkshopEnemy(type, at: point, health: hp * strength,
+                                        shotCooldown: 1.1 + row * 0.19)
+                }
+                break
+            }
         }
     }
 

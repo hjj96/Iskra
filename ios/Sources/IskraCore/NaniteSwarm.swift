@@ -11,7 +11,10 @@ public struct NaniteSwarm: Sendable, Equatable {
     public struct Particle: Equatable, Sendable {
         public let offset: Vector2
         public let front: Bool
+        /// Direction of travel projected onto the blueprint, in radians.
         public let spin: Double
+        public let facingDepth: Double
+        public let foreshortening: Double
         public let size: Double
     }
 
@@ -48,9 +51,18 @@ public struct NaniteSwarm: Sendable, Equatable {
         let y = along * sin(axis) + across * cos(tilt) * cos(axis)
         let z = across * sin(tilt)
         let verticalScale = sqrt(max(0, 1 - groundScale * groundScale))
+        // Differentiate the very same tilted orbit. A tiny, luminous needle
+        // changes its apparent length in a turn, with its wake pointing back.
+        // This is independent of the damage cadence and of the previous frame.
+        let handed = (reverse ? -1.0 : 1.0) * (speed < 0 ? -1 : 1)
+        let du = -sin(angle) * handed
+        let dv = cos(angle) * handed
+        let vx = du * cos(axis) - dv * cos(tilt) * sin(axis)
+        let vy = (du * sin(axis) + dv * cos(tilt) * cos(axis))*groundScale + dv*sin(tilt)*verticalScale
+        let depth = (z * groundScale - y * verticalScale) / max(0.01,reach)
         return Particle(offset: Vector2(x: x, y: y * groundScale + (z + 14) * verticalScale),
-                        front: z * groundScale > y * verticalScale,
-                        spin: -clock * 5 - Double(index) * 1.3, size: 1.9 + Double(index % 3) * 0.55)
+                        front: depth > 0, spin: atan2(vy,vx), facingDepth: depth,
+                        foreshortening: min(1,hypot(vx,vy)), size: 1.9 + Double(index % 3) * 0.55)
     }
 }
 

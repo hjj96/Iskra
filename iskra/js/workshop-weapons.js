@@ -516,6 +516,32 @@ function paintProjectionEdition(m, receiver, a, width, top) {
   paintModuleRarity(m,receiver.t,variant,[x*.55,-1.01,top],[.64,0,0],[0,.85,0]);
 }
 
+function workshopNovaRotor(m, a, power) {
+  const disk = m.barrel(3.62, 3.62, 12.28, 12.45, 8, 'd').cap1;
+  for (let i = 0; i < 3; i++) {
+    const turn = i * TAU / 3 - a.flameSpin;
+    const sx = -Math.sin(turn), sy = Math.cos(turn);
+    m.push();
+    m.t(1.91*sx, 12.45, 1.91*sy);
+    // These apertures are cut into a single plane. Sorting three shallow
+    // caps separately would hide the far one behind its own plate.
+    for (const [radius, col] of [[1.29,'#9bafc1'], [.98,'#0b1725']]) {
+      const pts = Array.from({length: 8}, (_, k) => m.P(radius*Math.cos(k*TAU/8), .01, radius*Math.sin(k*TAU/8)));
+      m.dec(disk, { k:'inlay', pts, col });
+    }
+    m.glow(disk, 0,.02,0, 1.32, a.color, .38 + power*.61);
+    m.anchor(i ? a.slot+'Jet'+i : a.slot, 0,.03,0, sx,sy,0, disk);
+    if (a.plume > 0) {
+      const reach = 19 * a.plume * (.94 + .06*Math.sin(a.t*23));
+      const jet = m.flame(0,.03,0, sx,sy,0, reach, 2.26*a.plume, '#ff702b');
+      jet.under = false; jet.auto = true; jet.al = a.plume;
+      const light = m.glow(null, sx*reach*.46,.03+sy*reach*.46,0, 2.9*a.plume, '#ff9a44', .46*a.plume);
+      light.auto = true;
+    }
+    m.pop();
+  }
+}
+
 function workshopFlamer(m, stage, a) {
   const forge = a.weaponId === 'forgejet';
   const rotary = stage === 4 && !forge;
@@ -563,29 +589,7 @@ function workshopFlamer(m, stage, a) {
     m.barrel(2.16, 2.42, 3.4, 5.84, 8, 'd');
     m.barrel(2.42, 4.39, 5.84, 10.83, 8, 'm', true);
     m.barrel(4.39, 4.39, 10.83, 12.28, 8, 'l', true);
-    const disk = m.barrel(3.62, 3.62, 12.28, 12.45, 8, 'd').cap1;
-    for (let i = 0; i < 3; i++) {
-      const turn = i * TAU / 3 - a.flameSpin;
-      const sx = -Math.sin(turn), sy = Math.cos(turn);
-      m.push();
-      m.t(1.91*sx, 12.45, 1.91*sy);
-      // These apertures are cut into a single plane. Sorting three shallow
-      // caps separately would hide the far one behind its own plate.
-      for (const [radius, col] of [[1.29,'#9bafc1'], [.98,'#0b1725']]) {
-        const pts = Array.from({length: 8}, (_, k) => m.P(radius*Math.cos(k*TAU/8), .01, radius*Math.sin(k*TAU/8)));
-        m.dec(disk, { k:'inlay', pts, col });
-      }
-      m.glow(disk, 0,.02,0, 1.32, a.color, .38 + power*.61);
-      m.anchor(i ? a.slot+'Jet'+i : a.slot, 0,.03,0, sx,sy,0, disk);
-      if (a.plume > 0) {
-        const reach = 19 * a.plume * (.94 + .06*Math.sin(a.t*23));
-        const jet = m.flame(0,.03,0, sx,sy,0, reach, 2.26*a.plume, '#ff702b');
-        jet.under = false; jet.auto = true; jet.al = a.plume;
-        const light = m.glow(null, sx*reach*.46,.03+sy*reach*.46,0, 2.9*a.plume, '#ff9a44', .46*a.plume);
-        light.auto = true;
-      }
-      m.pop();
-    }
+    workshopNovaRotor(m, a, power);
     return;
   }
   const length = forge ? 13.35 : [0, 7.68, 8.86, 10.1][stage];

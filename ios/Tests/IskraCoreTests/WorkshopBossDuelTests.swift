@@ -190,6 +190,51 @@ final class WorkshopBossDuelTests: XCTestCase {
         XCTAssertTrue(battle.snapshot.telegraphs.contains { $0.kind == .breakerStrike && !$0.isActive })
     }
 
+    func testDuelArmorIsFixedAndSharedAcrossBothActorsAndPhases() throws {
+        for scenario in WorkshopPracticeScenario.bossDuels {
+            let model = try XCTUnwrap(scenario.duelBoss).data
+            for armor in WorkshopDuelArmor.allCases {
+                let duel = Battle(map: scenario.map, seed: 3, configuration: .init(patrols: true),
+                                  startingPracticeScenario: scenario, startingDuelArmor: armor)
+                let pool = model.maxHealth * Double(armor.rawValue)
+                let actor = try XCTUnwrap(duel.units.indices.last)
+                XCTAssertEqual(duel.units.count, scenario == .twins ? 2 : 1)
+                XCTAssertTrue(duel.units.allSatisfy { $0.maxHealth == pool && $0.health == pool })
+                XCTAssertEqual(duel.units[0].damage, model.contactDamage)
+                XCTAssertEqual(duel.snapshot.hud.bossPhase, 1)
+                XCTAssertTrue(duel.damageUnit(at: actor, amount: pool * 0.6))
+                XCTAssertEqual(duel.snapshot.hud.bossPhase, 2)
+                // The second body is an aimable proxy for the leader's health pool.
+                XCTAssertTrue(duel.units.allSatisfy { $0.maxHealth == pool })
+                for enemy in duel.snapshot.enemies {
+                    XCTAssertEqual(enemy.health, pool * 0.4, accuracy: 1e-8)
+                }
+                XCTAssertTrue(duel.damageUnit(at: 0, amount: pool))
+                duel.step(seconds: 1.0/60, movement: .zero)
+                XCTAssertEqual(duel.snapshot.result?.bossesDefeated, 1)
+            }
+        }
+    }
+
+    func testDuelArmorSuggestionIsOptionalAndIsolatedFromBenchmarks() throws {
+        let starter = WorkshopShowcase.frames[0].blueprint.loadout
+        let geared = WorkshopShowcase.loadedFrames[0].blueprint.loadout
+        XCTAssertEqual(WorkshopDuelArmor.suggested(for: .init()), .standard)
+        XCTAssertEqual(WorkshopDuelArmor.suggested(for: starter), .standard)
+        XCTAssertEqual(WorkshopDuelArmor.suggested(for: geared), .titan)
+        let first = Battle(seed: 1, startingLoadout: geared, startingPracticeScenario: .twins)
+        XCTAssertEqual(first.units.first?.health, BossID.twins.data.maxHealth)
+        let regular = Battle(seed: 3, startingPracticeScenario: .boss)
+        let range = Battle(seed: 3, startingPracticeScenario: .boss, startingDuelArmor: .titan)
+        XCTAssertEqual(range.workshopTrial?.duelArmor, .standard)
+        XCTAssertEqual(range.units.map(\.maxHealth), regular.units.map(\.maxHealth))
+        let fixed = Battle(seed: 3, configuration: .friendChallenge,
+                           startingPracticeScenario: WorkshopFriendChallenge.scenario, startingDuelArmor: .titan)
+        XCTAssertEqual(fixed.workshopTrial?.duelArmor, .standard)
+        XCTAssertFalse(fixed.usesMountTracking)
+        XCTAssertNil(fixed.vanguardPattern)
+    }
+
     private func duel(_ scenario: WorkshopPracticeScenario) -> Battle {
         Battle(seed: scenario.seed, startingLoadout: RobotLoadout(), startingPracticeScenario: scenario)
     }
