@@ -1,6 +1,8 @@
 #if canImport(MetalKit) && os(macOS)
 import XCTest
 import MetalKit
+import CoreGraphics
+import IskraCore
 @testable import IskraSpatial
 
 /// Run the actual shipping shader and pipeline on an Apple GPU as part of
@@ -17,27 +19,90 @@ final class MetalPipelineTests: XCTestCase {
         return (device, MetalStage(gpu))
     }
 
-    /// A private texture plus an explicit GPU copy works on both discrete and unified-memory Macs.
+    /// One render target and one aligned readback buffer for a complete
+    /// take. A private texture also works with discrete Mac GPUs.
+    @MainActor private final class Output {
+        let surface: MTLTexture
+        let result: MTLBuffer
+        let row: Int
+        let queue: MTLCommandQueue
+        let stage: MetalStage
+        enum Failure: Error { case gpu }
+
+        init(_ device: MTLDevice, stage: MetalStage, width: Int, height: Int) throws {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width,
+                                                                      height: height, mipmapped: false)
+            descriptor.storageMode = .private
+            descriptor.usage = .renderTarget
+            self.stage = stage
+            let stride = (width * 4 + 255) & ~255
+            row = stride
+            surface = try XCTUnwrap(device.makeTexture(descriptor: descriptor))
+            result = try XCTUnwrap(device.makeBuffer(length: stride * height, options: .storageModeShared))
+            queue = try XCTUnwrap(device.makeCommandQueue())
+        }
+
+        func render(_ scene: SpatialFrame) throws -> Data {
+            guard stage.draw(scene, to: surface) else { throw Failure.gpu }
+            let command = try XCTUnwrap(queue.makeCommandBuffer())
+            let copy = try XCTUnwrap(command.makeBlitCommandEncoder())
+            let size = MTLSize(width: surface.width, height: surface.height, depth: 1)
+            copy.copy(from: surface, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),
+                      sourceSize: size, to: result, destinationOffset: 0, destinationBytesPerRow: row,
+                      destinationBytesPerImage: row * surface.height)
+            copy.endEncoding()
+            command.commit()
+            command.waitUntilCompleted()
+            guard command.status == .completed else { throw Failure.gpu }
+            // The encoder can outlive this call. Copy only the finished frame.
+            return Data(bytes: result.contents(), count: row * surface.height)
+        }
+
+        func image(_ scene: SpatialFrame) throws -> CGImage {
+            let data = try render(scene)
+            let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
+            let alpha = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue)
+            return try XCTUnwrap(CGImage(width: surface.width, height: surface.height, bitsPerComponent: 8,
+                bitsPerPixel: 32, bytesPerRow: row, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: [.byteOrder32Little, alpha], provider: provider, decode: nil,
+                shouldInterpolate: false, intent: .defaultIntent))
+        }
+    }
+
     @MainActor private func pixels(_ scene: SpatialFrame, width: Int, height: Int,
                                    on device: MTLDevice, stage: MetalStage) throws -> [UInt8] {
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width,
-                                                                  height: height, mipmapped: false)
-        descriptor.storageMode = .private
-        descriptor.usage = .renderTarget
-        let image = try XCTUnwrap(device.makeTexture(descriptor: descriptor))
-        XCTAssertTrue(stage.draw(scene, to: image))
-        let row = width * 4
-        let result = try XCTUnwrap(device.makeBuffer(length: row * height, options: .storageModeShared))
-        let command = try XCTUnwrap(device.makeCommandQueue()?.makeCommandBuffer())
-        let copy = try XCTUnwrap(command.makeBlitCommandEncoder())
-        copy.copy(from: image, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),
-                  sourceSize: MTLSize(width: width, height: height, depth: 1), to: result, destinationOffset: 0,
-                  destinationBytesPerRow: row, destinationBytesPerImage: row * height)
-        copy.endEncoding()
-        command.commit()
-        command.waitUntilCompleted()
-        XCTAssertEqual(command.status, .completed)
-        return Array(UnsafeBufferPointer(start: result.contents().assumingMemoryBound(to: UInt8.self), count: row * height))
+        let output = try Output(device, stage: stage, width: width, height: height)
+        let data = try output.render(scene)
+        var pixels = [UInt8]()
+        for y in 0..<height {
+            let start = y * output.row
+            pixels.append(contentsOf: data[start..<(start + width * 4)])
+        }
+        return pixels
+    }
+
+    /// The normal preflight exercises one live scene. To save all seven
+    /// scenes to a new MP4, set ISKRA_METAL_REEL to a full output path.
+    @MainActor func testBattleRecording() async throws {
+        let (device, stage) = try deviceAndStage()
+        let output = try Output(device, stage: stage, width: 720, height: 1280)
+        let reel = FieldReel()
+        defer { reel.close(); stage.releaseMemory() }
+        guard let path = ProcessInfo.processInfo.environment["ISKRA_METAL_REEL"], !path.isEmpty else {
+            let start = try await reel.frame(0)
+            let bytes = try output.render(start)
+            // Confirm the render includes lit geometry as well as a dark floor.
+            XCTAssertTrue(stride(from: 0, to: bytes.count, by: 4).contains { bytes[$0] > 196 })
+            XCTAssertTrue(stride(from: 0, to: bytes.count, by: 4).contains { bytes[$0] < 48 && bytes[$0+3] == 255 })
+            return
+        }
+        let url = URL(fileURLWithPath: path)
+        try await BuildShowcaseMovie.render(to: url, fps: 60, frameCount: FieldReel.frames) { index in
+            let scene = try await reel.frame(index)
+            return try autoreleasepool { try output.image(scene) }
+        }
+        XCTAssertEqual(reel.maxVisible, 40)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path))
     }
 
     @MainActor func testMetalOccludesGroundInkButAllowsAProjectileAboveTheArmour() async throws {
