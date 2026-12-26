@@ -5,7 +5,7 @@ import PackageDescription
 // The executable uses these files directly. The test target can exercise
 // identical simulation -> rig -> vertex buffers without an Apple display.
 let spatial = [
-    "SpatialData", "SpatialGeometry", "SpatialWorkbench", "SpatialCatalog", "LiveHeroMeshPresentation", "LiveMixedHeroFit",
+    "MetalStage", "SpatialData", "SpatialGeometry", "SpatialWorkbench", "SpatialCatalog", "LiveHeroMeshPresentation", "LiveMixedHeroFit",
     "LiveHammerMeshPresentation", "LiveSerpentMeshPresentation", "LiveWardenMeshPresentation",
     "LiveSluiceMeshPresentation", "LiveDockkeeperMeshPresentation", "LiveHiveMeshPresentation",
     "LiveReaperMeshPresentation", "LiveEnemyMeshPresentation", "ArachnaWalkArt", "HiveCoreArt",
@@ -17,7 +17,7 @@ let appOnly = try FileManager.default.contentsOfDirectory(atPath: iosFolder.path
 
 let package = Package(
     name: "IskraCore",
-    platforms: [.iOS(.v17)],
+    platforms: [.iOS(.v17), .macOS(.v13)],
     products: [.library(name: "IskraCore", targets: ["IskraCore"])],
     targets: [
         .target(name: "IskraCore"),

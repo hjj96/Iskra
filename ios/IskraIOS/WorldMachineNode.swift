@@ -50,7 +50,8 @@ struct SpatialMachine {
             if alpha<0.003 {continue}
             let shift=part.offset+part.stroke*state.stroke+part.release*state.release+part.power*state.power
             let shape = p.rotates && state.turn != 0 ? Self.build(part,angle:state.turn) : p.geometry
-            mesh.merge(shape,at:center+Self.convert(shift),opacity:alpha)
+            let tint = part.lamp ? state.signal.map { ink($0, 1, 1.28) } ?? .zero : .zero
+            mesh.merge(shape, at: center + Self.convert(shift), opacity: alpha, tint: tint)
         }
     }
 }

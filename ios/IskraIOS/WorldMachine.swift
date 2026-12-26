@@ -79,6 +79,7 @@ enum WorldMachine: Hashable {
         var power = 0.0
         var turn = 0.0
         var lamp = 0.0
+        var signal: UInt32?
 
         private static func unit(_ value: Double) -> Double {
             value.isFinite ? min(1,max(0,value)) : 0
@@ -139,11 +140,11 @@ enum WorldMachine: Hashable {
             switch phase {
             case .open:
                 let retreat = reduced ? 0 : 1 - step(secondsOpen,0,0.21)
-                return Self(stroke:retreat,release:retreat,lamp:0.17+0.83*retreat)
+                return Self(stroke:retreat, release:retreat, lamp:0.38, signal:0x72EEC9)
             case .warning:
                 let t = reduced ? 0.5 : unit(progress)
-                return Self(stroke:step(t,0.19,1),release:step(t,0,0.69),lamp:0.17+0.83*t)
-            case .closed: return Self(stroke:1,release:1,lamp:1)
+                return Self(stroke:step(t,0.19,1), release:step(t,0,0.69), lamp:0.76+0.24*t, signal:0xFFAA46)
+            case .closed: return Self(stroke:1, release:1, lamp:1, signal:0xFF4E56)
             }
         }
 

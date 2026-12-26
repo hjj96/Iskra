@@ -162,3 +162,74 @@ enum SpatialCatalog {
         return nil
     }
 }
+
+/// A miniature of the actual training arena. The practice seed, obstacle
+/// volumes, shutter clock and damage-side test are shared with the live run.
+@MainActor
+final class SpatialRouteBriefing {
+    let sector: SupplementalSectorID
+    let frame = SpatialFrame()
+    private let world: BattleSnapshot
+    private let pilot = LiveHeroMeshPresentation(family: .mixedHero)
+    private let fit: LiveMixedHeroFit?
+    private let scenery = SpatialArena()
+    private let framing: CGRect
+    private let cueTime: Double
+
+    init(_ sector: SupplementalSectorID) {
+        self.sector = sector
+        let definition = sector.definition
+        let route = definition.route
+        world = Battle(seed: sector.practiceSeed, armoryEnabled: true, startingSupplementalArena: sector).snapshot
+        fit = LiveMixedHeroFit.match(robot: .iskra, chassis: world.chassis, loadout: world.loadout)
+        let color = SectorLighting.forArena(.rust, supplemental: sector)
+        frame.background = ink(color.ground)
+        frame.grid = ink(color.major)
+        frame.glow = 0.43
+        let points = route.safePath + route.shortcutPaths.flatMap { $0 }
+            + route.obstacles.map(\.position) + [route.beacon, route.cache]
+        var area = CGRect.null
+        for p in points {
+            let at = SpatialAxes.screen(SpatialAxes.floor(p))
+            area = area.union(CGRect(x: at.x - 58, y: at.y - 36, width: 116, height: 106))
+        }
+        framing = area
+        let hazard = definition.hazard
+        switch hazard.geometry {
+        case .inductionPlate(_, _, let start, let strike, _, _):
+            cueTime = max(0, start + (strike - start) * 0.54 - hazard.phaseOffset)
+        case .dockShutters(_, _, _, _, let duration):
+            cueTime = duration * 0.54
+        }
+    }
+
+    func prepare() async {
+        if let fit { await LiveHeroMeshPresentation.awaitMixedHero(fit) }
+    }
+
+    func pose(size: CGSize, elapsed: Double, quiet: Bool) -> SpatialFrame {
+        let scale = min(max(1, size.width) / framing.width, max(1, size.height) / framing.height)
+        let span = CGSize(width: max(1, size.width) / scale, height: max(1, size.height) / scale)
+        frame.begin(focus: CGPoint(x: framing.midX, y: framing.midY), span: span)
+        frame.groundPlane()
+        let clock = cueTime + (quiet ? 0 : max(0, elapsed))
+        var hazard = SupplementalArenaHazards(sector: sector)
+        let preview = hazard.advance(to: clock).snapshot
+        scenery.render(world, previous: world, fraction: 1, viewport: framing.insetBy(dx: -100, dy: -100),
+                       to: frame.mesh, time: clock, clock: clock, reduced: quiet, priorLoot: [:],
+                       previousSpread: [:], currentSpread: [:], practice: false, briefing: preview)
+        let deck = Deck(mesh: frame.mesh)
+        deck.arc(deck.point(sector.definition.route.cache), 25, color: ink(0xFFC16A, 0.95), thickness: 2.3)
+        let p = world.playerPosition
+        frame.mesh.shadow(SpatialAxes.floor(p), radius: 21)
+        deck.arc(deck.point(p), 27, color: ink(0x72EAFF, 0.85), thickness: 1.65)
+        if let fit {
+            let pose = LiveHeroMeshPresentation.Pose(torsoHeading: 1.86, legsHeading: 1.86, headHeading: 1.86,
+                                                      stridePhase: 0, strideWeight: 0, recoil: 0)
+            if pilot.render(fit: fit, pose: pose, at: SpatialAxes.screen(SpatialAxes.floor(p)), depth: 0) {
+                pilot.emit(to: frame.mesh)
+            }
+        }
+        return frame
+    }
+}

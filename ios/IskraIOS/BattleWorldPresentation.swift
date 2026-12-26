@@ -84,6 +84,40 @@ struct Deck {
         }
     }
 
+    /// The seam is safe. Clip each warning hatch to the half-disc that
+    /// actually deals damage, including after the phase changes sides.
+    func induction(_ plate: SupplementalInductionPlateState, reduced: Bool) {
+        let p = point(plate.center)
+        let r = Float(plate.radius)
+        let angle = Float(atan2(plate.unsafeNormal.y, plate.unsafeNormal.x))
+        let normal = ray(angle), tangent = ray(angle + .pi/2)
+        let border = ink(0x86A2C0, 0.65)
+        arc(p, r, color: border, thickness: 1.12)
+        rim(p - tangent*r, p + tangent*r, border, 1.18)
+        guard plate.phase != .idle else { return }
+        let hot = plate.phase == .active
+        let strength = Float(plate.progress)
+        let color: UInt32 = hot ? 0xFF685A : 0xFFA45F
+        let paint = ink(color, hot ? 1 : 0.95, hot ? 1.26 : 1)
+        sector(p, r, start: angle - .pi/2, span: .pi, edge: paint,
+               body: ink(color, hot ? 0.23 : 0.13), charge: hot || reduced ? 0 : strength)
+
+        // Diagonal strokes in the simulation's orthonormal basis. At u=0
+        // the line ends on the seam. The other end lies on the outer circle.
+        let half = r * 0.70710678
+        let hatch = paint.alpha(hot ? 0.78 : 0.58)
+        let diagonal = (tangent + normal) * 0.70710678
+        let across = (normal - tangent) * 0.70710678
+        for offset in stride(from: -half + 4, to: r, by: 11) {
+            let reach = sqrt(max(0, r*r - offset*offset))
+            let first = max(-reach, -offset)
+            if first + 2 < reach {
+                let base = p + across * offset
+                rim(base + diagonal * (first + 1), base + diagonal * (reach - 1), hatch, 1.22)
+            }
+        }
+    }
+
     func telegraph(_ state: TelegraphState, reduced: Bool) {
         let active = state.isActive
         let strength = max(0,min(1,Float(state.progress)))
@@ -128,7 +162,7 @@ final class SpatialArena {
     func render(_ world: BattleSnapshot, previous: BattleSnapshot, fraction: CGFloat,
                 viewport: CGRect, to mesh: SpatialMesh, time: Double, clock: Double, reduced: Bool,
                 priorLoot: [Int:Vector2], previousSpread: [Int:CGPoint], currentSpread: [Int:CGPoint],
-                practice: Bool) {
+                practice: Bool, briefing: SupplementalArenaHazardSnapshot? = nil) {
         let deck = Deck(mesh:mesh)
         let pilot = world.playerPosition
         let eye = SpatialAxes.screen(SpatialAxes.floor(pilot,height:24))
@@ -176,12 +210,19 @@ final class SpatialArena {
         func gate(_ pos:Vector2,_ w:Double,_ h:Double,_ phase:SupplementalDockShutterPhase,
                   _ t:Double,_ open:Double) {
             guard visible(pos,max(w,h)+62) else {return}
-            let base=deck.point(pos)
+            // The metal sill is 3 units high. A floor mark at z=0 would
+            // disappear underneath it. Its leaves still occlude this strip.
+            let base = deck.point(pos, height: 3.09)
             let d=XYZ(Float(w),0,0)
             let c:UInt32=phase == .closed ? 0xFF4E56:0xFFB05A
             if phase != .open {
-                deck.strip(base-d,base+d,Float(h*2),Float(h*2),edge:ink(c),body:ink(c,0.16),
-                           charge:reduced ? 0:Float(t))
+                deck.strip(base-d, base+d, Float(h*2), Float(h*2), edge:ink(c, 1, 1.15),
+                           body:ink(c, 0.19), width:1.55)
+                let rail = base - XYZ(0, Float(h) * SpatialAxes.stretch * 0.88, 0)
+                let length = phase == .closed || reduced ? Float(1) : min(1, max(0.06, Float(t)))
+                for sign: Float in [-1, 1] {
+                    mesh.line(rail + d * sign, rail + d * (sign * (1-length)), ink(c, 1, 1.26), 2)
+                }
             }
             place(.shutter(width:w,depth:h),pos,.gate(phase,t,secondsOpen:open,reduced:reduced))
         }
@@ -196,24 +237,19 @@ final class SpatialArena {
         if practice { perimeter(WorkshopPracticeScenario.halfWidth,WorkshopPracticeScenario.halfHeight) }
         if let room=world.supplementalArena {
             let zone=world.supplementalExpeditionWorld
-            if zone == nil { perimeter(room.arenaHalfWidth,room.arenaHalfHeight) }
+            if zone == nil && briefing == nil { perimeter(room.arenaHalfWidth,room.arenaHalfHeight) }
             for item in zone?.obstacles ?? room.route.obstacles {
                 place(.init(item),item.position)
             }
             objective(at:room.route.beacon,sector:.orbit,linked:zone?.beaconReached ?? room.beaconReached,
                       reach:room.route.beaconReach)
             if !(zone?.cacheTaken ?? room.cacheCollected) {supply(room.route.cache)}
-            for state in zone?.hazards.map(\.snapshot) ?? [room.hazards] {
+            for state in zone?.hazards.map(\.snapshot) ?? [briefing ?? room.hazards] {
                 switch state {
                 case let .inductionPlate(f):
                     guard visible(f.center,f.radius+33) else {continue}
                     place(.induction,f.center,.hazard(.press,f.phase,f.progress,reduced:reduced))
-                    if f.phase != .idle {
-                        let heading=Float(atan2(f.unsafeNormal.y,f.unsafeNormal.x))
-                        let c:UInt32=f.phase == .active ? 0xFF685A:0xFFA45F
-                        deck.sector(deck.point(f.center,height:1.5),Float(f.radius),start:heading - .pi/2,span:.pi,
-                                    edge:ink(c),body:ink(c,0.21),charge:reduced ? 0:Float(f.progress))
-                    }
+                    deck.induction(f, reduced: reduced)
                 case let .dockShutters(shutters):
                     for f in shutters { gate(f.center,f.halfWidth,f.halfDepth,f.phase,f.progress,f.secondsOpen) }
                 }

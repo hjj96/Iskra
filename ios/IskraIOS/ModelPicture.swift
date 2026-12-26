@@ -71,24 +71,6 @@ final class ModelPicture {
             SpatialCatalog.machine(sector == .foundry ? .induction:.shutter(width:16,depth:9))
         }
     }
-    func route(_ sector:SupplementalSectorID) -> UIImage? {
-        render("expedition_\(sector.rawValue)",size:CGSize(width:750,height:388)) {
-            let route=sector.definition.route
-            let model=SpatialMesh()
-            let machines=SpatialMachines()
-            for item in route.obstacles {
-                let p=SpatialAxes.floor(item.position)
-                machines.model(.init(item)).emit(.init(),at:p,to:model)
-            }
-            let at=SpatialAxes.floor(route.beacon)
-            machines.model(.beacon(.orbit)).emit(.station(time:0,progress:0,linked:false,reduced:true),at:at,to:model)
-            model.ring(at,34,ink(0x67F4FF),width:2.4,squash:SpatialAxes.stretch)
-            let stash=SpatialAxes.floor(route.cache)
-            machines.model(.cache).emit(.supply(time:0,distance:0,reduced:true),at:stash,to:model)
-            model.ring(stash,24,ink(0xFFC979),width:2.4,squash:SpatialAxes.stretch)
-            return model
-        }
-    }
 }
 
 @MainActor

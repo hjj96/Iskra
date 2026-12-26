@@ -1,7 +1,12 @@
+#if canImport(MetalKit)
+import Foundation
 import MetalKit
+import QuartzCore
+import os
+#if canImport(UIKit) && !SWIFT_PACKAGE
 import SwiftUI
 import UIKit
-import os
+#endif
 
 /// A stage submits a few contiguous primitive batches per frame. The same
 /// pipeline draws the battlefield, hangar, equipment previews and recordings.
@@ -48,11 +53,11 @@ final class IskraMetal {
     fileprivate static let depth: MTLPixelFormat = .depth32Float
     fileprivate static let output: MTLPixelFormat = .bgra8Unorm
 
-    private init(device:MTLDevice) throws {
+    init(device: MTLDevice, shaders: MTLLibrary? = nil) throws {
         self.device=device
         guard let queue=device.makeCommandQueue() else {throw Failure.noQueue}
         self.queue=queue
-        guard let library=device.makeDefaultLibrary() else {throw Failure.noLibrary}
+        guard let library = shaders ?? device.makeDefaultLibrary() else {throw Failure.noLibrary}
         let count=device.supportsTextureSampleCount(4) ? 4:(device.supportsTextureSampleCount(2) ? 2:1)
         samples=count
 
@@ -113,7 +118,7 @@ final class MetalStage {
                     d.sampleCount=gpu.samples
                 }
                 d.storageMode = .private
-                #if !targetEnvironment(simulator)
+                #if !targetEnvironment(simulator) && !os(macOS)
                 if transient {d.storageMode = .memoryless}
                 #endif
                 d.usage=transient ? [.renderTarget]:[.renderTarget,.shaderRead]
@@ -277,6 +282,7 @@ final class MetalStage {
         return true
     }
 
+    #if canImport(UIKit) && !SWIFT_PACKAGE
     func portrait(_ frame:SpatialFrame,size:CGSize,scale:CGFloat=1) -> UIImage? {
         guard size.width.isFinite,size.height.isFinite,scale.isFinite,scale>0,
               size.width>0,size.height>0 else {return nil}
@@ -303,8 +309,10 @@ final class MetalStage {
         else {return nil}
         return UIImage(cgImage:image,scale:scale,orientation:.up)
     }
+    #endif
 }
 
+#if canImport(UIKit) && !SWIFT_PACKAGE
 /// A single drawable owns the complete 3D world. Only input affordances and
 /// accessible SwiftUI text live in the display's coordinate system.
 @MainActor
@@ -511,3 +519,5 @@ struct MetalPortraitView:UIViewRepresentable {
     }
     static func dismantleUIView(_ uiView:StageViewport,coordinator:()) {uiView.close()}
 }
+#endif
+#endif
