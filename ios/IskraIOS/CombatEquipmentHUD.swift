@@ -105,6 +105,7 @@ struct CombatEquipmentHUD: View {
 }
 
 struct ChassisModuleReadout: View {
+    let robot: RobotID
     let chassis: ChassisBuild?
 
     var body: some View {
@@ -131,9 +132,10 @@ struct ChassisModuleReadout: View {
         let tint = module.edition?.rarity.colorHex ?? branch?.colorHex
         let accent = tint.map { Color(hex: $0) } ?? IskraStyle.secondary
         let roman = ["0", "I", "II", "III", "IV", "V"][min(5, max(0, module.rank))]
+        let preview = ChassisArt.partModel(robot: robot, module: module, heading: module.part == .back ? 3 : 7)
         return VStack(spacing: 4) {
-            EquipmentBadge(icon: "module-icon-\(module.part.rawValue)", fallback: "cpu", rank: roman,
-                           symbol: nil, tint: accent, width: 39, rarity: module.edition?.rarity)
+            EquipmentBadge(model: preview ?? ModelPreview.mark("module-icon-\(module.part.rawValue)"), rank: roman,
+                           tint: accent, width: 39, rarity: module.edition?.rarity)
             Text(module.part.displayName)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(IskraStyle.secondary)
@@ -145,12 +147,6 @@ struct ChassisModuleReadout: View {
     }
 }
 
-extension WeaponID {
-    // At 20 pt the technical portrait and the level used to compete for
-    // the same pixels. Give the player one silhouette per weapon family.
-    var equipmentMark: String { "equipment-mark-" + rawValue }
-}
-
 private struct CombatWeaponMark: View {
     let mount: EquippedWeapon
     let tint: Color
@@ -160,8 +156,7 @@ private struct CombatWeaponMark: View {
     var body: some View {
         let marks = mount.variantDefinition?.rarity.badgeMarkCount ?? 0
         VStack(spacing: 0) {
-            Image.mark(mount.iconName)
-                .resizable().interpolation(.high).scaledToFit()
+            ModelPreview.mark(mount.workshopModel)
                 .frame(width: width - 3, height: width - 3)
             HStack(spacing: 1) {
                 if mount.evolution == nil {
@@ -202,10 +197,8 @@ private struct CombatWeaponMark: View {
 }
 
 private struct EquipmentBadge: View {
-    let icon: String
-    let fallback: String
-    let rank: String?
-    let symbol: String?
+    let model: ModelPreview
+    let rank: String
     let tint: Color
     let width: CGFloat
     let rarity: WeaponRarity?
@@ -216,19 +209,10 @@ private struct EquipmentBadge: View {
         ZStack(alignment: .bottomTrailing) {
             RoundedRectangle(cornerRadius: 5)
                 .strokeBorder(tint.opacity(rarityMarks == 0 ? 0.42 : 0.70), lineWidth: 1)
-            Group {
-                if let image = ModelPicture.shared.symbol(icon) {
-                    Image(uiImage: image).resizable().scaledToFit()
-                } else {
-                    Image(systemName: fallback).font(.system(size: width - 9)).foregroundStyle(tint)
-                }
-            }
-            .frame(width: width - 5, height: width - 5)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            Group {
-                if let symbol { Image(systemName: symbol) }
-                else if let rank { Text(rank) }
-            }
+            model
+                .frame(width: width - 5, height: width - 5)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            Text(rank)
             .font(.system(size: width >= 32 ? 10 : 8, weight: .heavy, design: .monospaced))
             .foregroundStyle(IskraStyle.ink)
             .padding(.horizontal, 2)

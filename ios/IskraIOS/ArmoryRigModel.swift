@@ -271,17 +271,6 @@ struct WorkshopAssemblySurface<Overlay: View>: View {
 
     @State private var revision:UInt64=0
 
-    static func portrait(robot: RobotID, chassis: ChassisBuild, loadout: RobotLoadout) -> UIImage? {
-        let size = CGSize(width: 480, height: 420)
-        let scene = WorkshopAssemblyScene()
-        let input = WorkshopAssemblyScene.Input(robot: robot, chassis: chassis, loadout: loadout, heading: 7,
-                                               locomotion: nil, spiderMotion: nil)
-        guard scene.show(input, size: size) != nil else { return nil }
-
-        guard let gpu=IskraMetal.shared else {return nil}
-        return MetalStage(gpu).portrait(scene.frame,size:size)
-    }
-
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size

@@ -816,7 +816,7 @@ struct DevelopmentTreeView: View {
     }
 
     private func icon(_ name: String, size: CGFloat) -> some View {
-        Image.mark(name).resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
+        ModelPreview.mark(name).frame(width: size, height: size).accessibilityHidden(true)
     }
 
     private func mk(_ rank: Int) -> String {

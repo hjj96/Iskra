@@ -6,7 +6,9 @@ import UIKit
 struct RunBuildShare: Identifiable {
     let id: UUID
     let code: String
-    let image: UIImage?
+    private let build: WorkshopRunBuild
+    private let result: BattleResult
+    private let model: ModelPreview?
     let sequence: AssemblySequence?
     let invitation: SharedSortie?
     let location: String
@@ -22,13 +24,40 @@ struct RunBuildShare: Identifiable {
         sequence = history.sequence(endingWith: final)
         self.invitation = invitation
 
-        let portrait = WorkshopAssemblySurface<EmptyView>.portrait(robot: build.robot, chassis: build.chassis,
-                                                                   loadout: build.loadout)
+        self.build = build
+        self.result = result
+        model = ModelLibrary.shared.assembly("share_" + code, robot: build.robot,
+                                            build: build.chassis, gear: build.loadout)
+    }
+
+    var preview: some View {
+        GeometryReader { proxy in
+            let factor = min(proxy.size.width / 360, proxy.size.height / 640)
+            RunBuildShareCard(build: build, result: result, portrait: model?.unveiling())
+                .environment(\.dynamicTypeSize, .medium)
+                .environment(\.colorScheme, .dark)
+                .scaleEffect(factor)
+                .position(x: proxy.size.width * 0.5, y: proxy.size.height * 0.5)
+        }
+        .aspectRatio(9 / 16.0, contentMode: .fit)
+        .frame(maxHeight: 420)
+        .accessibilityLabel("Карточка сборки")
+    }
+
+    /// The system share sheet needs an image file. Only this explicit export
+    /// reads back from the GPU. The in-app card above retains a live volume.
+    func exportCard() -> UIImage? {
+        guard let model, let gpu = IskraMetal.shared else { return nil }
+        let size = CGSize(width: 876, height: 876)
+        let frame = SpatialFrame()
+        model.volume.pose(in: frame, size: size)
+        guard let snapshot = MetalStage(gpu).portrait(frame, size: size) else { return nil }
+        let portrait = Image(uiImage: snapshot).resizable().scaledToFit()
         let renderer = ImageRenderer(content: RunBuildShareCard(build: build, result: result, portrait: portrait)
             .environment(\.dynamicTypeSize, .medium)
             .environment(\.colorScheme, .dark))
         renderer.scale = 3
-        image = renderer.uiImage
+        return renderer.uiImage
     }
 }
 
@@ -38,17 +67,17 @@ struct RunBuildShareActivity: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         var items: [Any] = [share.code]
-        if let image = share.image { items.insert(image, at: 0) }
+        if let image = share.exportCard() { items.insert(image, at: 0) }
         return UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
-private struct RunBuildShareCard: View {
+private struct RunBuildShareCard<Portrait: View>: View {
     let build: WorkshopRunBuild
     let result: BattleResult
-    let portrait: UIImage?
+    let portrait: Portrait
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -66,18 +95,9 @@ private struct RunBuildShareCard: View {
 
             ZStack {
                 BlueprintGrid()
-                if let portrait {
-                    Image(uiImage: portrait)
-                        .resizable()
-                        .scaledToFit()
-                        .padding(12)
-                } else {
-                    HStack {
-                        ForEach(build.loadout.weapons, id: \.slot) { mount in
-                            WeaponThumbnail(name: mount.workshopIconName, size: 36, rarity: mount.variantDefinition?.rarity)
-                        }
-                    }
-                }
+                portrait
+                    .aspectRatio(1, contentMode: .fit)
+                    .padding(12)
             }
             .frame(maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 12))

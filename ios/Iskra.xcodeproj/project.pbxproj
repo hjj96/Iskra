@@ -17,7 +17,7 @@
 		10FC25000000000000000005 /* BattleScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000015 /* BattleScene.swift */; };
 		117B00000000000000000001 /* IskraStage.metal in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000001 /* IskraStage.metal */; };
 		117B00000000000000000002 /* MetalStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000002 /* MetalStage.swift */; };
-		117B00000000000000000003 /* ModelPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000003 /* ModelPicture.swift */; };
+		117B00000000000000000003 /* ModelPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000003 /* ModelPreview.swift */; };
 		117B00000000000000000004 /* SpatialCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000004 /* SpatialCatalog.swift */; };
 		117B00000000000000000005 /* SpatialData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000005 /* SpatialData.swift */; };
 		117B00000000000000000006 /* SpatialGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000006 /* SpatialGeometry.swift */; };
@@ -97,7 +97,7 @@
 		10FC25000000000000000015 /* BattleScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleScene.swift; sourceTree = "<group>"; };
 		117A00000000000000000001 /* IskraStage.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = IskraStage.metal; sourceTree = "<group>"; };
 		117A00000000000000000002 /* MetalStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalStage.swift; sourceTree = "<group>"; };
-		117A00000000000000000003 /* ModelPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPicture.swift; sourceTree = "<group>"; };
+		117A00000000000000000003 /* ModelPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPreview.swift; sourceTree = "<group>"; };
 		117A00000000000000000004 /* SpatialCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialCatalog.swift; sourceTree = "<group>"; };
 		117A00000000000000000005 /* SpatialData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialData.swift; sourceTree = "<group>"; };
 		117A00000000000000000006 /* SpatialGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialGeometry.swift; sourceTree = "<group>"; };
@@ -184,7 +184,7 @@
 				10FC25000000000000000015 /* BattleScene.swift */,
 				117A00000000000000000001 /* IskraStage.metal */,
 				117A00000000000000000002 /* MetalStage.swift */,
-				117A00000000000000000003 /* ModelPicture.swift */,
+				117A00000000000000000003 /* ModelPreview.swift */,
 				117A00000000000000000004 /* SpatialCatalog.swift */,
 				117A00000000000000000005 /* SpatialData.swift */,
 				117A00000000000000000006 /* SpatialGeometry.swift */,
@@ -344,7 +344,7 @@
 				10FC25000000000000000005 /* BattleScene.swift in Sources */,
 				117B00000000000000000001 /* IskraStage.metal in Sources */,
 				117B00000000000000000002 /* MetalStage.swift in Sources */,
-				117B00000000000000000003 /* ModelPicture.swift in Sources */,
+				117B00000000000000000003 /* ModelPreview.swift in Sources */,
 				117B00000000000000000004 /* SpatialCatalog.swift in Sources */,
 				117B00000000000000000005 /* SpatialData.swift in Sources */,
 				117B00000000000000000006 /* SpatialGeometry.swift in Sources */,

@@ -527,7 +527,7 @@ private struct WorkshopBuildSummary: View {
             if !build.loadout.weapons.isEmpty {
                 HStack(spacing: 4) {
                     ForEach(build.loadout.weapons, id: \.slot) { weapon in
-                        WeaponThumbnail(name: weapon.workshopIconName, size: 23, rarity: weapon.variantDefinition?.rarity)
+                        WeaponThumbnail(name: weapon.workshopModel, size: 23, rarity: weapon.variantDefinition?.rarity)
                     }
                 }
             }

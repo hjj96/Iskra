@@ -325,7 +325,11 @@ final class StageViewport: MTKView {
     private weak var stickTouch:UITouch?
     private let base=CAShapeLayer()
     private let thumb=CAShapeLayer()
-    var still:SpatialFrame?
+    var still: SpatialFrame?
+    private var preview: SpatialModel?
+    private var reveal = false
+    private var revealStart: TimeInterval?
+    private var previewSize: CGSize = .zero
 
     init(battle:BattleScene?=nil) {
         let gpu=IskraMetal.shared
@@ -347,7 +351,7 @@ final class StageViewport: MTKView {
             setUpStick()
             present(battle)
         }
-        if gpu == nil {
+        if gpu == nil && battle != nil {
             let message=UILabel()
             message.text=String(localized:"Для игры требуется Metal. Перезапустите приложение или обновите iOS.")
             message.numberOfLines=0
@@ -378,6 +382,24 @@ final class StageViewport: MTKView {
             self.opening=nil
             self.isPaused=self.window == nil
         }
+    }
+
+    func display(_ model: SpatialModel, animated: Bool) {
+        guard renderer != nil, preview !== model || reveal != animated else { return }
+        preview = model
+        reveal = animated
+        revealStart = nil
+        previewSize = .zero
+        if still == nil { still = SpatialFrame() }
+        schedulePreview()
+    }
+
+    private func schedulePreview() {
+        guard window != nil, preview != nil else { return }
+        let moves = reveal && !UIAccessibility.isReduceMotionEnabled && revealStart == nil
+        isPaused = !moves
+        enableSetNeedsDisplay = !moves
+        if !moves { setNeedsDisplay() }
     }
 
     private func setUpStick() {
@@ -448,6 +470,8 @@ final class StageViewport: MTKView {
             renderer?.releaseMemory()
         } else if scene != nil {
             isPaused = !ready
+        } else if preview != nil {
+            schedulePreview()
         } else {
             setNeedsDisplay()
         }
@@ -461,7 +485,7 @@ final class StageViewport: MTKView {
             loseTouch()
             scene.resize(bounds.size)
         }
-        if scene == nil { setNeedsDisplay() }
+        if scene == nil && isPaused { setNeedsDisplay() }
     }
 
     func close() {
@@ -474,12 +498,15 @@ final class StageViewport: MTKView {
         lastSubmission=nil
         scene=nil
         still=nil
+        preview=nil
+        revealStart=nil
         renderer?.releaseMemory()
     }
 
     override func draw(_ rect:CGRect) {
         guard let renderer,window != nil,bounds.width>0,bounds.height>0 else {return}
         let frame:SpatialFrame
+        var parked = false
         if let scene {
             guard ready else {return}
             scene.update(CACurrentMediaTime())
@@ -489,11 +516,37 @@ final class StageViewport: MTKView {
             // in place. Avoid re-uploading and blurring the same geometry.
             if frame.revision == lastSubmission {return}
         } else if let still {
+            if let preview {
+                let t: Float
+                if reveal && !UIAccessibility.isReduceMotionEnabled {
+                    let now = CACurrentMediaTime()
+                    let start = revealStart ?? now
+                    revealStart = start
+                    t = min(1, max(0, Float((now - start) / 0.78)))
+                } else {
+                    t = 1
+                }
+                parked = t >= 1
+                if !parked || !isPaused || previewSize != bounds.size {
+                    preview.pose(in: still, size: bounds.size, progress: t)
+                    previewSize = bounds.size
+                }
+            }
             frame=still
         } else {return}
-        guard let drawable=currentDrawable else {return}
+        guard let drawable=currentDrawable else {
+            if isPaused { setNeedsDisplay() }
+            return
+        }
         if renderer.draw(frame,to:drawable.texture,drawable:drawable) {
             lastSubmission=frame.revision
+            if parked {
+                // A HUD change or rotation requests a fresh depth pass.
+                // Keep no idle display link, MSAA targets or upload buffers.
+                isPaused = true
+                enableSetNeedsDisplay = true
+                renderer.releaseMemory()
+            }
         } else if scene == nil {
             setNeedsDisplay()
         }

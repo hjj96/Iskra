@@ -130,19 +130,13 @@ struct CampaignFieldGuideView: View {
         let tint = Color(hex: boss.accentHex)
         let status = progress.bossStatus(boss.id, on: map)
         let notes = CampaignBossBriefing.forEncounter(boss.id, on: map)
-        let portrait = ModelPicture.shared.boss(boss.id,sector:map.rawValue)
+        let portrait = ModelLibrary.shared.boss(boss.id,sector:map.rawValue)
 
         return panel {
             HStack(alignment: .top, spacing: 11) {
                 if !dynamicTypeSize.isAccessibilitySize {
-                    Group {
-                        if let portrait {
-                            Image(uiImage: portrait).resizable().scaledToFit()
-                        } else {
-                            Image(systemName: "scope").foregroundStyle(tint)
-                        }
-                    }
-                    .frame(width: 48, height: 48)
+                    portrait
+                        .frame(width: 48, height: 48)
                     .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 9))
                     .accessibilityHidden(true)
                 }

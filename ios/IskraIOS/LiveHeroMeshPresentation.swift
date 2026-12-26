@@ -3760,8 +3760,8 @@ private extension LiveHeroMeshPresentation {
 
         var color: LightInk { LightInk(red: red, green: green, blue: blue, alpha: alpha) }
 
-        /// Preserve the sector hue. Only lift the darker outer ink. The horde
-        /// can change from an atlas to a live pose, so keep its lift small.
+        /// Preserve the sector hue. Lift dark outer ink just enough to
+        /// separate an articulated silhouette from nearby armour.
         func perimeter(boss: Bool) -> LightInk {
             let light = red * 0.21 + green * 0.72 + blue * 0.07
             let exposure = max(0, min(1, (0.77 - light) / 0.45))

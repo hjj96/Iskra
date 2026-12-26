@@ -454,7 +454,7 @@ struct WorkshopView: View {
         let weapon = draft[slot]
         return HStack(spacing: 7) {
             if let weapon {
-                WeaponThumbnail(name: weapon.workshopIconName, size: 31, rarity: weapon.variantDefinition?.rarity)
+                WeaponThumbnail(name: weapon.workshopModel, size: 31, rarity: weapon.variantDefinition?.rarity)
             } else {
                 Image(systemName: "plus")
                     .font(.caption.weight(.semibold))
@@ -715,7 +715,7 @@ struct WorkshopView: View {
 
     private func fitButton(_ id: WeaponID, slot: MountSlot) -> some View {
         let existing = draft[slot]?.weapon == id ? draft[slot] : draft[id]
-        let icon = existing?.workshopIconName ?? id.iconName(stage: 1)
+        let icon = existing?.workshopModel ?? id.iconName(stage: 1)
         let fitted = preview?.weapon == id
         let state = fitted ? "Примерка" : (existing?.slot == slot ? "Установлено" : existing == nil ? nil : "Копия")
         return Button {
@@ -1025,10 +1025,8 @@ struct WorkshopReadyBuildGallery: View {
                     selection = build.id
                 } label: {
                     layout {
-                        Image.model(ModelPicture.shared.assembly(build.portraitKey,robot:build.blueprint.robot,
-                                                    build:build.blueprint.chassis,gear:build.blueprint.loadout))
-                            .resizable()
-                            .scaledToFit()
+                        (ModelLibrary.shared.assembly(build.portraitKey,robot:build.blueprint.robot,
+                                                    build:build.blueprint.chassis,gear:build.blueprint.loadout) ?? ModelLibrary.shared.blueprint)
                             .frame(width: selection.isFrame ? 60 : 36, height: selection.isFrame ? 48 : 39)
                             .accessibilityHidden(true)
                         Text(build.blueprint.name.gameLocalized)
@@ -1064,7 +1062,7 @@ struct WorkshopReadyBuildGallery: View {
                 }
                 if matches.first?.slot == weapon.slot {
                     HStack(spacing: 7) {
-                        WeaponThumbnail(name: weapon.workshopIconName, size: 26, rarity: weapon.variantDefinition?.rarity)
+                        WeaponThumbnail(name: weapon.workshopModel, size: 26, rarity: weapon.variantDefinition?.rarity)
                         Text(weapon.displayName.gameLocalized)
                             .font(.subheadline.weight(.semibold))
                         if matches.count > 1 {
@@ -1323,7 +1321,7 @@ private struct WeaponArticle: View {
             if let equipped {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 15) {
-                        WeaponThumbnail(name: equipped.workshopIconName, size: 92, rarity: equipped.variantDefinition?.rarity)
+                        WeaponThumbnail(name: equipped.workshopModel, size: 92, rarity: equipped.variantDefinition?.rarity)
                             .frame(maxWidth: .infinity)
                             .padding(12)
                             .background { BlueprintGrid() }
@@ -1423,7 +1421,7 @@ private struct WeaponStagePicker: View {
                         choose(stage)
                     } label: {
                         VStack(spacing: 3) {
-                            WeaponThumbnail(name: stage.workshopIconName, size: 39, rarity: stage.variantDefinition?.rarity)
+                            WeaponThumbnail(name: stage.workshopModel, size: 39, rarity: stage.variantDefinition?.rarity)
                             Text(stageLabel(stage.stage))
                                 .font(.caption.weight(.bold).monospaced())
                                 .foregroundStyle(selected ? IskraStyle.cyan : IskraStyle.secondary)
@@ -1590,12 +1588,7 @@ extension WeaponID {
 }
 
 extension EquippedWeapon {
-    // Edition portraits depict the unlock stage. Later stages need their own silhouette.
-    var workshopIconName: String {
-        guard let variant, let minimum = weapon.definition.variantMinimumLevel,
-              stage == Armory.stage(at: minimum) else { return iconName }
-        return weapon.editionIconName(variant)
-    }
+    var workshopModel: String { LiveMixedHeroFit.portrait(weapon: self) }
 }
 
 struct WeaponThumbnail: View {
@@ -1604,9 +1597,7 @@ struct WeaponThumbnail: View {
     var rarity: WeaponRarity? = nil
 
     var body: some View {
-        Image.mark(name)
-            .resizable()
-            .scaledToFit()
+        ModelPreview.mark(name)
             .frame(width: size, height: size)
             .overlay(alignment: .topTrailing) {
                 if let rarity, rarity != .standard {

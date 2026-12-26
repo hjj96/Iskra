@@ -1,8 +1,8 @@
 import Foundation
 import IskraCore
 
-/// Cards and captions can request stills. The source of a still is always
-/// one of the real rigs, including the slot, branch, rank and edition.
+/// Cards and slots use the same rigs as the field, including the
+/// handedness of the mount, branch, rank and edition.
 @MainActor
 enum SpatialCatalog {
     nonisolated private static let bearing = -Double.pi/3.3
@@ -136,6 +136,12 @@ enum SpatialCatalog {
     }
 
     static func symbol(_ key:String) -> SpatialMesh? {
+        if key.hasPrefix("tool-") || key.hasPrefix("mount-") {
+            let angle = key.contains("-missiles-") ? -1.02 : bearing
+            let pose = LiveHeroMeshPresentation.Pose(torsoHeading: angle, legsHeading: angle, headHeading: angle,
+                                                     stridePhase: 0, strideWeight: 0, recoil: 0, blueprint: true)
+            return LiveHeroMeshPresentation.partPortrait(key, pose: pose)?.volume
+        }
         let components=key.split(separator:"-").map(String.init)
         guard components.count>=3 else {return nil}
         let name=components[2]
@@ -231,5 +237,168 @@ final class SpatialRouteBriefing {
             }
         }
         return frame
+    }
+}
+
+/// A reusable volume for inventory slots and menu cards. It owns vertex data
+/// only. Each view has its own lens, pose, and render target. An introductory
+/// scan runs along real ridges as the object turns into its inspection pose.
+final class SpatialModel {
+    let source: SpatialMesh
+    let bounds: CGRect
+    private let pivot: XYZ
+    private let base: Float
+    private let height: Float
+    var memoryCost: Int {
+        let vertices = source.solids.count + source.glass.count + source.light.count
+        return vertices * MemoryLayout<SpatialVertex>.stride + source.edges.count * MemoryLayout<SpatialEdge>.stride
+    }
+
+    init?(_ mesh: SpatialMesh) {
+        let bounds = mesh.bounds
+        guard !mesh.isEmpty, bounds.width.isFinite, bounds.height.isFinite, !bounds.isEmpty else { return nil }
+        var lo = XYZ(repeating: .greatestFiniteMagnitude)
+        var hi = -lo
+        func sample(_ p: XYZ) {
+            lo = XYZ(min(lo.x,p.x), min(lo.y,p.y), min(lo.z,p.z))
+            hi = XYZ(max(hi.x,p.x), max(hi.y,p.y), max(hi.z,p.z))
+        }
+        for vertices in [mesh.solids, mesh.glass, mesh.light] {
+            for vertex in vertices { sample(vertex.point) }
+        }
+        for edge in mesh.edges { sample(edge.a); sample(edge.b) }
+        self.source = mesh
+        self.bounds = bounds
+        pivot = (lo + hi) * 0.5
+        base = lo.z
+        height = max(0.01, hi.z - lo.z)
+    }
+
+    func pose(in frame: SpatialFrame, size: CGSize, progress: Float = 1) {
+        let t = min(1, max(0, progress))
+        let spin = 1 - t
+        let angle = -0.51 * spin * spin * spin + 0.043 * sin(t * Float.pi)
+        frame.begin(focus: .zero, span: size, transparent: true)
+        let mesh = frame.mesh
+        if t < 1 {
+            mesh.merge(source, at: pivot - pivot.yaw(angle), angle: angle)
+            let scan = t * 1.35 - 0.16
+            for i in mesh.edges.indices {
+                let edge = mesh.edges[i]
+                let h = ((edge.a.z + edge.b.z) * 0.5 - base) / height
+                let power = max(0, 1 - abs(h - scan) * 6.25)
+                if power > 0 {
+                    let light = ink(0xB7F5FF, edge.color.w, 1.61)
+                    mesh.edges[i].color += (light - edge.color) * (power * power)
+                }
+            }
+        } else {
+            // Swift arrays share storage until mutated. The badge therefore
+            // keeps neither a second copy of the rig nor a rendered picture.
+            mesh.solids = source.solids
+            mesh.glass = source.glass
+            mesh.edges = source.edges
+            mesh.light = source.light
+        }
+        let box = t == 1 ? bounds : mesh.bounds
+        let w = max(1, size.width), h = max(1, size.height)
+        let zoom = 0.89 * min(w / max(bounds.width, box.width), h / max(bounds.height, box.height))
+        frame.focus = CGPoint(x: box.midX, y: box.midY)
+        frame.span = CGSize(width: w / zoom, height: h / zoom)
+        frame.glow = 0.37
+    }
+
+    static func blueprint() -> SpatialMesh {
+        let mesh = SpatialMesh()
+        let c = ink(0x68E8FF, 1, 1.05)
+        let size: Float = 5.2
+        let p = XYZ(repeating: size)
+        let angle = Float.pi / 4
+        mesh.box(.zero, p, ink(0x19506A), angle: angle)
+        let a = XYZ(-size, -size, size).yaw(angle)
+        let b = XYZ(size, -size, size).yaw(angle)
+        let d = XYZ(size, size, size).yaw(angle)
+        let e = XYZ(-size, size, size).yaw(angle)
+        let drop = XYZ(0,0,size*2)
+        for (x,y) in [(a,b),(b,d),(d,e),(e,a)] {
+            mesh.line(x,y,c,1.04)
+            mesh.line(x,x-drop,c,1.04)
+            mesh.line(x-drop,y-drop,c,1.04)
+        }
+        return mesh
+    }
+}
+
+/// Passive upgrades do not mount a weapon. Use distinct mechanical volumes
+/// so a health choice cannot be mistaken for a second copy of a gun.
+enum SpatialUpgrade: String, CaseIterable {
+    case arsenal, capacitor, armour, servos, area
+
+    func build() -> SpatialMesh {
+        let out = SpatialMesh()
+        let rim = ink(0xD4E7F5)
+        let steel = ink(0x64748B)
+        let dark = ink(0x22334D)
+        let light = ink(0x71EEFF, 1, 1.53)
+        let k = XYZ(0,0,1)
+        switch self {
+        case .arsenal:
+            // Three charge cells in a common magazine.
+            let rack = XYZ(1,0.42,0).unit
+            for i in -1...1 {
+                let p = rack * (Float(i) * 5.7)
+                out.tube(p, p + 10 * k, 2.65, steel, sides: 6, edge: rim)
+                out.tube(p + 10 * k, p + 14 * k, 2.48, ink(0xFFD692, 1, 1.27), end: 0.62, sides: 6)
+            }
+            out.box(2.6 * k, XYZ(9.2,3.3,2.4), dark, angle: 0.4, edge: rim)
+        case .capacitor:
+            out.tube(2 * k, 14 * k, 4.3, dark, sides: 8, edge: rim)
+            for z: Float in [4,8,12] {
+                out.tube(k * z, k * (z + 1.84), 4.9, light, sides: 8)
+            }
+            out.tube(.zero, k * 3, 5.8, steel, sides: 8, edge: rim)
+            out.tube(k * 14, k * 17, 5.8, steel, end: 4.7, sides: 8, edge: rim)
+            out.tube(k * 17, k * 19, 2.4, dark, sides: 6, edge: rim)
+        case .armour:
+            // A central crease divides the two slanted faces of a shield.
+            let top = XYZ(0,-3.4,18), bottom = XYZ(0,-2.8,0)
+            for side: Float in [-1,1] {
+                let u = XYZ(side * 9,0,15), v = XYZ(side * 8,0,6)
+                let back = XYZ(0,3,-0.6)
+                out.quad(top, u, v, bottom, side < 0 ? steel : ink(0x374C67))
+                out.quad(top, u, u+back, top+back, steel)
+                out.quad(u, v, v+back, u+back, dark)
+                out.quad(v, bottom, bottom+back, v+back, dark)
+                out.quad(top+back, bottom+back, v+back, u+back, dark)
+                out.line(top, u, rim); out.line(u, v, rim); out.line(v, bottom, rim)
+                out.line(top+back, u+back, rim); out.line(u+back, v+back, rim)
+                out.line(u, u+back, rim)
+            }
+            out.line(top, bottom, light, 1.22)
+        case .servos:
+            let axis = XYZ(0.74,0,1).unit
+            let across = XYZ(0.8,-1,0).unit
+            for p in [XYZ.zero, axis * 14] {
+                out.tube(p-across*3, p+across*3, 4.8, steel, sides: 8, edge: rim)
+                out.tube(p+across*3, p+across*3.48, 2.3, dark, sides: 8, edge: light)
+            }
+            out.tube(axis * 3, axis * 8, 3.28, dark, sides: 6, edge: rim)
+            out.tube(axis * 8, axis * 11, 1.88, light, sides: 6)
+        case .area:
+            out.tube(.zero, k * 5, 6.4, dark, end: 4.7, sides: 8, edge: rim)
+            out.gem(k * 6, XYZ(3.2,3.2,5.1), light)
+            for i in 0..<4 {
+                let start = Float(i) * .pi / 2 + 0.14
+                // Each open arc is made of short pentagonal pipes.
+                var p = SpatialAxes.north(start) * 11 + k * 3
+                for j in 1...4 {
+                    let a = start + Float(j) * 0.315
+                    let q = SpatialAxes.north(a) * 11 + k * 3
+                    out.tube(p, q, 1.11, light, sides: 5)
+                    p = q
+                }
+            }
+        }
+        return out
     }
 }

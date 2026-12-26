@@ -31,6 +31,84 @@ final class CatalogTests: XCTestCase {
         return hash.finalize()
     }
 
+    @MainActor func testModelCloseUpsRotateInDepthAndSettleAtAllThreeSizes() async throws {
+        var subjects: [(String,SpatialMesh?)] = [
+            ("blueprint", SpatialModel.blueprint()),
+            ("pilot", SpatialCatalog.hero(.iskra))
+        ]
+        for map in MapID.campaignCases {
+            for id in map.data.bosses {
+                subjects.append(("\(map)-\(id)", SpatialCatalog.boss(id, sector: map.rawValue)))
+            }
+        }
+        for weapon in WeaponID.allCases {
+            subjects.append((weapon.rawValue, SpatialCatalog.weapon(weapon, stage: 3)))
+        }
+        for (key, source) in subjects {
+            let item = try XCTUnwrap(source.flatMap(SpatialModel.init), key)
+            let geometry = item.source.solids.map(\.p)
+            let edges = item.source.edges.map(\.color)
+            let frame = SpatialFrame()
+            XCTAssertGreaterThan(item.memoryCost, 0)
+            for size: CGSize in [.init(width:18,height:18), .init(width:48,height:48), .init(width:160,height:100)] {
+                for step in [0, 1, 3, 5, 8, 10, 12] {
+                    item.pose(in: frame, size: size, progress: Float(step) / 12)
+                    XCTAssertTrue(frame.transparent)
+                    let bounds = frame.mesh.bounds
+                    let camera = CGRect(x: frame.focus.x - frame.span.width * 0.5,
+                                        y: frame.focus.y - frame.span.height * 0.5,
+                                        width: frame.span.width, height: frame.span.height)
+                    // Require a margin on each side so the edge extruded by
+                    // the GPU also fits in the view, down to an 18 pt slot.
+                    let horizontal = min(bounds.minX - camera.minX, camera.maxX - bounds.maxX)
+                    let vertical = min(bounds.minY - camera.minY, camera.maxY - bounds.maxY)
+                    XCTAssertGreaterThan(horizontal / camera.width, 0.054, "\(key) \(camera) \(bounds)")
+                    XCTAssertGreaterThan(vertical / camera.height, 0.054, "\(key) \(camera) \(bounds)")
+                    XCTAssertEqual(camera.width / camera.height, size.width / size.height, accuracy: 1e-6)
+                    if step == 0 {
+                        XCTAssertNotEqual(frame.mesh.solids.first?.p, geometry.first, key)
+                    } else if step == 12 {
+                        XCTAssertEqual(frame.mesh.solids.map(\.p), geometry, key)
+                        XCTAssertEqual(frame.mesh.edges.map(\.color), edges, key)
+                    }
+                }
+            }
+            XCTAssertEqual(item.source.solids.map(\.p), geometry, key)
+            XCTAssertEqual(item.source.edges.map(\.color), edges, key)
+        }
+    }
+
+    @MainActor func testEveryLegalMountedWeaponHasAnExactVolume() async {
+        var seen = Set<String>()
+        var slots = Set<MountSlot>()
+        for id in WeaponID.allCases {
+            for slot in MountSlot.allCases where id.canMount(in: slot) {
+                for level in 1...Armory.campaignLevelLimit {
+                    for variant in [nil] + id.variants.map({ Optional($0.id) }) {
+                        for path in [nil] + id.evolutions.map(Optional.some) {
+                            guard let weapon = EquippedWeapon(weapon: id, slot: slot, level: level,
+                                                              evolution: path, variant: variant) else { continue }
+                            let name = LiveMixedHeroFit.portrait(weapon: weapon)
+                            guard seen.insert(name).inserted else { continue }
+                            XCTAssertTrue(name.contains("-" + slot.rawValue + "-"), name)
+                            if let variant { XCTAssertTrue(name.hasSuffix("-" + variant), name) }
+                            if let path { XCTAssertTrue(name.contains("-" + path.rawValue), name) }
+                            volume(SpatialCatalog.symbol(name), name)
+                            slots.insert(slot)
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(slots, Set(MountSlot.allCases))
+        XCTAssertGreaterThan(seen.count, 100)
+    }
+
+    func testPassiveUpgradesEachHaveADifferentSolid() {
+        let hashes = SpatialUpgrade.allCases.map { volume($0.build(), $0.rawValue) }
+        XCTAssertEqual(Set(hashes).count, hashes.count)
+    }
+
     @MainActor func testEveryArmoryMarkAndEvolutionUsesLiveGeometry() async {
         for weapon in WeaponID.allCases {
             for rank in 1...3 {

@@ -172,28 +172,12 @@ extension View {
     }
 }
 
-/// A single outlined, folded cube for the hangar and the installed build.
+/// The same physical cube is used on the hangar and the build button.
 struct BlueprintMark: View {
     var body: some View {
-        Canvas { context, size in
-            let scale = min(size.width, size.height) / 24
-            context.translateBy(x: size.width / 2, y: size.height / 2)
-            context.scaleBy(x: scale, y: scale)
-            let center = CGPoint.zero
-            let a = CGPoint(x: 0, y: -11), b = CGPoint(x: 10, y: -6)
-            let c = CGPoint(x: 10, y: 5), d = CGPoint(x: 0, y: 11)
-            let e = CGPoint(x: -10, y: 5), f = CGPoint(x: -10, y: -6)
-            for (facet, strength) in [([a,b,center,f],0.34), ([f,center,d,e],0.17), ([center,b,c,d],0.06)] {
-                var outline = Path()
-                outline.addLines(facet)
-                outline.closeSubpath()
-                context.fill(outline, with: .color(IskraStyle.cyan.opacity(strength)))
-                context.stroke(outline, with: .color(IskraStyle.cyan),
-                               style: StrokeStyle(lineWidth: 1.65, lineJoin: .round))
-            }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .accessibilityHidden(true)
+        ModelLibrary.shared.blueprint
+            .aspectRatio(1, contentMode: .fit)
+            .accessibilityHidden(true)
     }
 }
 
@@ -291,8 +275,7 @@ struct FieldLootIcon: View {
 
     var body: some View {
         let side=fixedSide ?? labelSide
-        Image.model(ModelPicture.shared.pickup(figure))
-            .resizable().scaledToFit()
+        ModelLibrary.shared.pickup(figure)
             .frame(width:side*1.14,height:side*1.14)
             .frame(width:side,height:side)
             .accessibilityHidden(true)

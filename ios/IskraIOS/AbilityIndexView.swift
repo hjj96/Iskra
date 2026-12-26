@@ -241,10 +241,8 @@ struct AbilityIndexView: View {
         }
         return VStack(spacing: 2) {
             Group {
-                if let icon = AbilityIndexPortrait.image(for: entry) {
-                    Image(uiImage: icon)
-                        .resizable()
-                        .scaledToFit()
+                if let icon = AbilityIndexPortrait.model(for: entry) {
+                    icon
                 } else {
                     Image(systemName: entry.section.symbol)
                         .font(.subheadline.weight(.semibold))
@@ -272,7 +270,7 @@ struct AbilityIndexView: View {
 
 @MainActor
 private enum AbilityIndexPortrait {
-    static func image(for entry: AbilityIndexEntry) -> UIImage? {
+    static func model(for entry: AbilityIndexEntry) -> ModelPreview? {
         switch entry.artwork {
         case .branch(let part, let branch, let rank):
             let heading = part == .back ? 3 : 7
@@ -281,11 +279,11 @@ private enum AbilityIndexPortrait {
                 part.chassisDefinition.branch(branch)?.variants.first { $0.rarity == rarity }?.id
             }
             guard let module=ChassisModule(part:part,rank:rank,branch:branch,variant:variant) else {return nil}
-            return ChassisArt.portraitImage(robot:.iskra,module:module,heading:heading)
+            return ChassisArt.portraitModel(robot:.iskra,module:module,heading:heading)
         case .weaponEdition(let weapon, let variant):
-            return ModelPicture.shared.symbol(weapon.editionIconName(variant))
+            return ModelLibrary.shared.symbol(weapon.editionIconName(variant))
         case nil:
-            return entry.iconName.flatMap {ModelPicture.shared.symbol($0)}
+            return entry.iconName.flatMap {ModelLibrary.shared.symbol($0)}
         }
     }
 }

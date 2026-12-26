@@ -193,6 +193,13 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
         }
     }
 
+    /// The inspector needs the mounting bracket and handedness of this
+    /// particular weapon, including its edition after an evolution.
+    static func portrait(weapon item: EquippedWeapon) -> String {
+        let type = item.slot == .armL || item.slot == .armR ? "tool" : "mount"
+        return type + "-" + item.slot.rawValue + "-" + payload(item)
+    }
+
     private static func payload(_ item: EquippedWeapon?) -> String {
         guard let item else { return "empty" }
         return [item.weapon.rawValue, item.evolution?.rawValue ?? String(item.stage), item.variant]

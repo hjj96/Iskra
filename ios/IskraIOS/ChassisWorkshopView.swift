@@ -61,15 +61,15 @@ enum ChassisArt {
     }
 
 
-    static func portraitImage(robot: RobotID, module: ChassisModule, heading: Int) -> UIImage? {
+    static func portraitModel(robot: RobotID, module: ChassisModule, heading: Int) -> ModelPreview? {
         guard let donor=LiveMixedHeroFit.portrait(robot:robot,module:module) else {return nil}
-        return ModelPicture.shared.part(donor,heading:heading)
+        return ModelLibrary.shared.part(donor,heading:heading)
     }
-    static func partImage(_ module: ChassisModule, heading: Int = 7) -> UIImage? {
-        portraitImage(robot:.iskra,module:module,heading:heading)
+    static func partModel(_ module: ChassisModule, heading: Int = 7) -> ModelPreview? {
+        portraitModel(robot:.iskra,module:module,heading:heading)
     }
-    static func partImage(robot:RobotID,module:ChassisModule,heading:Int=7) -> UIImage? {
-        portraitImage(robot:robot,module:module,heading:heading)
+    static func partModel(robot:RobotID,module:ChassisModule,heading:Int=7) -> ModelPreview? {
+        portraitModel(robot:robot,module:module,heading:heading)
     }
     static func canPreview(robot: RobotID, module: ChassisModule) -> Bool {
         guard let donor=LiveMixedHeroFit.portrait(robot:robot,module:module) else {return false}
@@ -315,7 +315,7 @@ struct ChassisWorkshopModel: View {
             let scale = part == .arms || part == .legs || part == .core
                 ? WorkshopArmFraming.scale(for:bounds,unit:frame.unit,canvas:size)
                 : min(size.width*0.75/max(0.01,bounds.width),size.height*0.72/max(0.01,bounds.height))
-            MetalPortraitView(frame:ModelPicture.frame(frame.volume,bounds:bounds,canvas:size,zoom:scale))
+            MetalPortraitView(frame:ModelLibrary.frame(frame.volume,bounds:bounds,canvas:size,zoom:scale))
                 .allowsHitTesting(false)
                 .id(imageID)
         } else {
@@ -891,8 +891,8 @@ private struct PartArtwork: View {
 
     var body: some View {
         Group {
-            if let image = ChassisArt.partImage(robot: robot, module: module, heading: module.part == .back ? 3 : 7) {
-                Image(uiImage: image).resizable().scaledToFit()
+            if let image = ChassisArt.partModel(robot: robot, module: module, heading: module.part == .back ? 3 : 7) {
+                image
             } else {
                 Text(module.part.chassisDefinition.code)
                     .font(.caption.monospaced().weight(.bold))

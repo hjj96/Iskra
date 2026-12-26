@@ -275,8 +275,8 @@ struct ProgressionModuleArtwork: View {
     let size: CGSize
 
     var body: some View {
-        if let image = ChassisArt.partImage(robot: .iskra, module: module, heading: heading) {
-            Image(uiImage: image).resizable().scaledToFit()
+        if let image = ChassisArt.partModel(robot: .iskra, module: module, heading: heading) {
+            image
                 .frame(width: size.width, height: size.height)
                 .accessibilityHidden(true)
         }

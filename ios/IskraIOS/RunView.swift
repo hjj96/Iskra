@@ -675,8 +675,8 @@ struct RunView: View {
         return HStack(spacing: 10) {
             Group {
                 if case .module(let part) = assembly.kind,
-                   let icon = ChassisArt.partImage(robot: request.robot, module: assembly.after[part]) {
-                    Image(uiImage: icon).resizable().scaledToFit()
+                   let icon = ChassisArt.partModel(robot: request.robot, module: assembly.after[part]) {
+                    icon
                 } else {
                     BlueprintMark()
                 }
@@ -1010,9 +1010,7 @@ struct RunView: View {
             ForEach(BossSalvageMount.allCases, id: \.rawValue) { mount in
                 Button { presentation.installHammerDrive(mount) } label: {
                     HStack(alignment: .center, spacing: 10) {
-                        Image.mark("module-icon-\(mount == .arms ? "arms" : "legs")")
-                            .resizable()
-                            .scaledToFit()
+                        ModelPreview.mark("module-icon-\(mount == .arms ? "arms" : "legs")")
                             .frame(width: 45, height: 45)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
@@ -1054,9 +1052,7 @@ struct RunView: View {
             ForEach(SnakeSalvageMount.allCases, id: \.rawValue) { mount in
                 Button { presentation.installSnakeDrive(mount) } label: {
                     HStack(alignment: .center, spacing: 10) {
-                        Image.mark("module-icon-\(mount.rawValue)")
-                            .resizable()
-                            .scaledToFit()
+                        ModelPreview.mark("module-icon-\(mount.rawValue)")
                             .frame(width: 45, height: 45)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
@@ -1100,9 +1096,7 @@ struct RunView: View {
             ForEach(SpiderSalvageMount.allCases, id: \.self) { mount in
                 Button { presentation.installSpiderDrive(mount) } label: {
                     HStack(spacing: 10) {
-                        Image.mark("module-icon-\(mount.rawValue)")
-                            .resizable()
-                            .scaledToFit()
+                        ModelPreview.mark("module-icon-\(mount.rawValue)")
                             .frame(width: 45, height: 45)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
@@ -1180,7 +1174,7 @@ struct RunView: View {
                 }
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             }
-            ChassisModuleReadout(chassis: presentation.chassis)
+            ChassisModuleReadout(robot: request.robot, chassis: presentation.chassis)
             if request.friendAttempt == nil, let mount = presentation.chassis?.hammerDrive, !presentation.bossSalvagePending {
                 let other: BossSalvageMount = mount == .arms ? .legs : .arms
                 VStack(alignment: .leading, spacing: 6) {
@@ -1397,8 +1391,9 @@ struct RunView: View {
         case .weapon(let weapon):
             gunIcon(weapon)
         case .chassis(let module):
-            Image.mark("module-icon-\(module.part.rawValue)")
-                .resizable().scaledToFit().frame(width: 36, height: 36)
+            (ChassisArt.partModel(robot: request.robot, module: module, heading: module.part == .back ? 3 : 7)
+             ?? ModelPreview.mark("module-icon-\(module.part.rawValue)"))
+                .frame(width: 36, height: 36)
         }
     }
 
@@ -1986,10 +1981,10 @@ struct RunView: View {
     @ViewBuilder
     private func upgradeModel(_ offer: ArmoryChoicePreview, previous: Bool, size: CGFloat) -> some View {
         if let weapon = previous ? offer.previousWeapon : offer.weapon {
-            gunIcon(weapon, size: size)
+            gunIcon(weapon, size: size, reveal: !previous)
         } else if let module = previous ? offer.previousModule : offer.module,
-                  let art = ChassisArt.partImage(robot: request.robot, module: module) {
-            Image(uiImage: art).resizable().scaledToFit().frame(width: size, height: size)
+                  let art = ChassisArt.partModel(robot: request.robot, module: module) {
+            art.unveiling(!previous).frame(width: size, height: size)
         } else {
             upgradeIcon(offer.choice.kind, part: offer.choice.chassisPart)
         }
@@ -2044,35 +2039,31 @@ struct RunView: View {
             FieldLootIcon(.attractor, side: 30)
         case .expeditionFiller(.scrap):
             FieldLootIcon(.scrap, side: 30)
+        case .upgrade(.arsenal), .expeditionFiller(.damage):
+            passive(.arsenal)
+        case .upgrade(.capacitor), .expeditionFiller(.recharge):
+            passive(.capacitor)
+        case .upgrade(.armor), .expeditionFiller(.health):
+            passive(.armour)
+        case .upgrade(.servos):
+            passive(.servos)
+        case .expeditionFiller(.area):
+            passive(.area)
         default:
-            let symbol: String = switch kind {
-            case .upgrade(.arsenal), .expeditionFiller(.damage): "scope"
-            case .upgrade(.capacitor), .expeditionFiller(.recharge): "bolt.badge.clock"
-            case .upgrade(.armor), .expeditionFiller(.health): "shield.lefthalf.filled"
-            case .upgrade(.servos): "gearshape"
-            case .expeditionFiller(.area): "circle.dashed"
-            default: part.map(chassisIcon) ?? "scope"
+            if let part {
+                ModelPreview.mark("module-icon-\(part.rawValue)").frame(width: 36, height: 36)
+            } else {
+                BlueprintMark().frame(width: 36, height: 36)
             }
-            Image(systemName: symbol).font(.system(size: 25, weight: .semibold))
         }
     }
 
-    private func chassisIcon(_ part: ChassisPart) -> String {
-        switch part {
-        case .head: "eye"
-        case .core: "shield.lefthalf.filled"
-        case .arms: "arrow.up.left.and.arrow.down.right"
-        case .legs: "figure.walk"
-        case .back: "bolt.horizontal"
-        }
+    private func passive(_ type: SpatialUpgrade) -> some View {
+        ModelLibrary.shared.upgrade(type).unveiling().frame(width: 34, height: 34)
     }
 
-    @ViewBuilder private func gunIcon(_ weapon: EquippedWeapon, size: CGFloat = 36) -> some View {
-        if let texture = ModelPicture.shared.symbol(weapon.workshopIconName) {
-            Image(uiImage: texture).resizable().scaledToFit().frame(width: size, height: size)
-        } else {
-            Image(systemName: "scope").foregroundStyle(IskraStyle.cyan).frame(width: size, height: size)
-        }
+    private func gunIcon(_ weapon: EquippedWeapon, size: CGFloat = 36, reveal: Bool = false) -> some View {
+        ModelPreview.mark(weapon.workshopModel).unveiling(reveal).frame(width: size, height: size)
     }
 
     private func stageLabel(_ stage: Int) -> String {
@@ -2533,7 +2524,7 @@ private struct FinalTrophyCard: View {
     private func reward(_ item: BattleTrophyItem, edition: String? = nil) -> some View {
         let info = item.readout
         return HStack(spacing: 8) {
-            Image.mark(info.icon).resizable().scaledToFit().frame(width: 29, height: 29).accessibilityHidden(true)
+            ModelPreview.mark(info.icon).frame(width: 29, height: 29).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(info.title.gameLocalized).font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: info.colorHex))
                 Text([info.detail, edition].compactMap { $0?.gameLocalized }.joined(separator: " · "))

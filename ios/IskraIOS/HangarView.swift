@@ -636,10 +636,8 @@ struct HangarView: View {
             accessibilityID: "map-\(map.id.rawValue)",
             icon: {
                 Group {
-                    if let image = ModelPicture.shared.landmark(map.id) {
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFit()
+                    if let image = ModelLibrary.shared.landmark(map.id) {
+                        image
                             .padding(3)
                     } else {
                         Image(systemName: map.id.iconName)
@@ -832,8 +830,8 @@ private struct RobotThumbnail: View {
     let robot: RobotID
 
     var body: some View {
-        if let texture = ModelPicture.shared.robot(robot) {
-            Image(uiImage: texture).resizable().scaledToFit()
+        if let model = ModelLibrary.shared.robot(robot) {
+            model
         } else {
             Image(systemName: "cpu")
                 .font(.title2)

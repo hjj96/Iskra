@@ -23,12 +23,8 @@ struct RunBuildShareOptions: View {
                         VideoPlayer(player: player)
                             .aspectRatio(9 / 16.0, contentMode: .fit)
                             .frame(maxHeight: 420)
-                    } else if let image = share.image {
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(maxHeight: 420)
-                            .accessibilityLabel("Карточка сборки")
+                    } else {
+                        share.preview
                     }
 
                     Button("Поделиться карточкой") { showsCard = true }

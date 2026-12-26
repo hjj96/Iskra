@@ -366,11 +366,10 @@ struct EncounterNotebookView: View {
         }
     }
 
-    // Combat sprites pivot around the ground contact point. Center the visible
-    // chassis on the card, especially for flying enemies with a high altitude.
+    // Centre the actual hull, including any elevated parts on a flying enemy.
     private func enemyPortrait(_ enemy: EnemyKind, side: CGFloat) -> some View {
 
-        Image.model(ModelPicture.shared.enemy(enemy)).resizable().scaledToFit()
+        ModelLibrary.shared.enemy(enemy)
             .frame(width:side,height:side)
     }
 
@@ -416,11 +415,12 @@ struct BossPortrait: View {
     let boss: BossID
     let artwork: String
     let side: CGFloat
+    var entering = false
 
     var body: some View {
         let sector=artwork.split(separator:"-").dropFirst().first.map(String.init) ?? "rust"
-        Image.model(ModelPicture.shared.boss(boss,sector:sector))
-            .resizable().scaledToFit()
+        ModelLibrary.shared.boss(boss,sector:sector)
+            .unveiling(entering)
             .frame(width:side,height:side)
             .clipped().accessibilityHidden(true)
     }
@@ -469,22 +469,7 @@ struct BossArrivalCard: View {
     }
 
     private var scan: some View {
-        let side: CGFloat = 48
-        let sweep = reduceMotion ? 1 : CGFloat(min(1, intro.progress * 3))
-        return BossPortrait(boss: intro.boss, artwork: intro.artwork, side: side)
-            .overlay(alignment: .top) {
-                if !reduceMotion {
-                    LinearGradient(colors: [.clear, IskraStyle.cyan.opacity(0.42)],
-                                   startPoint: .top, endPoint: .bottom)
-                        .frame(height: 8)
-                        .overlay(alignment: .bottom) {
-                            Rectangle().fill(IskraStyle.cyan).frame(height: 1)
-                        }
-                        .offset(y: sweep * (side + 8) - 8)
-                }
-            }
-            .clipped()
-            .animation(reduceMotion ? nil : .linear(duration: 0.1), value: sweep)
+        BossPortrait(boss: intro.boss, artwork: intro.artwork, side: 48, entering: !reduceMotion)
             .id(intro.id)
             .accessibilityHidden(true)
     }

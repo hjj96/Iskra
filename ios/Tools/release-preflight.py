@@ -447,8 +447,21 @@ def check_metal(catalog, sources):
     # Screen controls and typography are UIKit / SwiftUI. The scene and its
     # actors may not load old plates, even as a low-quality fallback.
     for source in APP.glob("*.swift"):
-        require(not re.search(r"\b(?:SpriteKit|SpriteView|SKScene|SKSpriteNode|SKTexture)\b|UIImage\(named:",
-                              source.read_text()), f"{source.name}: retired renderer or bitmap lookup")
+        code = source.read_text()
+        require(not re.search(r"\b(?:SpriteKit|SpriteView|SKScene|SKSpriteNode|SKTexture)\b|UIImage\s*\(\s*named\s*:",
+                              code), f"{source.name}: retired renderer or bitmap lookup")
+        # A bitmap is only needed when the OS asks for a real PNG / movie.
+        # In-app previews must remain viewports right up to the share sheet.
+        if source.name == "RunBuildSaveView.swift":
+            code = re.sub(r"    func exportCard\(\).*?\n    \}", "", code, flags=re.DOTALL)
+        require(not re.search(r"\bImage\s*\(\s*(?:uiImage|decorative|cgImage)\s*:", code),
+                f"{source.name}: a 2D snapshot has replaced a live preview")
+        if source.name != "RunBuildShowcase.swift":
+            require(not re.search(r"(?:stageRenderer\?|MetalStage\([^()]*\))\.portrait\s*\(", code),
+                    f"{source.name}: Metal readback is reserved for sharing")
+    preview = (APP / "ModelPreview.swift").read_text()
+    require("StageViewport()" in preview and "uiView.display(volume," in preview and "UIImage" not in preview,
+            "Equipment cards must display live 3D geometry")
     for resource in catalog.rglob("*"):
         require(resource.suffix.lower() not in {".imageset", ".spriteatlas", ".atlas"},
                 f"Unexpected 2D asset collection: {resource.name}")

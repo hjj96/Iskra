@@ -162,17 +162,17 @@ struct WorkshopAbilityTrialsView: View {
 
     @ViewBuilder
     private func art(for trial: WorkshopAbilityTrial, preset: WorkshopBlueprint) -> some View {
-        let icon: UIImage? = switch trial.focus {
+        let icon: ModelPreview? = switch trial.focus {
 
-        case .family(let family): ModelPicture.shared.symbol("form-tree-\(family.rawValue)-A")
-        case .weapon(let weapon): preset.loadout[weapon].flatMap { ModelPicture.shared.symbol($0.workshopIconName) }
-        case .part(let part, _): ChassisArt.partImage(robot: preset.robot, module: preset.chassis[part])
+        case .family(let family): ModelLibrary.shared.symbol("form-tree-\(family.rawValue)-A")
+        case .weapon(let weapon): preset.loadout[weapon].flatMap { ModelLibrary.shared.symbol($0.workshopModel) }
+        case .part(let part, _): ChassisArt.partModel(robot: preset.robot, module: preset.chassis[part])
         }
 
-        let image = trial.isBattery ? ModelPicture.shared.assembly("trial_"+trial.rawValue,robot:preset.robot,
+        let image = trial.isBattery ? ModelLibrary.shared.assembly("trial_"+trial.rawValue,robot:preset.robot,
                                  build:preset.chassis,gear:preset.loadout) ?? icon : icon
         if let icon = image {
-            Image(uiImage: icon).resizable().scaledToFit()
+            icon
                 .overlay(alignment: .bottomTrailing) {
                     if trial.isBattery {
                         Text(verbatim: "×\(preset.loadout.weapons.count)")

@@ -68,8 +68,7 @@ struct SupplementalExpeditionPickerView: View {
         let record = progress.supplementalExpeditionRecord(for: sector)
         return VStack(alignment: .leading, spacing: 11) {
             HStack(spacing: 12) {
-                Image.model(ModelPicture.shared.apparatus(sector))
-                    .resizable().scaledToFit()
+                ModelLibrary.shared.apparatus(sector)
                     .frame(width: 57, height: 57)
                     .padding(4)
                     .background(Color(hex: definition.palette.groundSecondaryHex), in: RoundedRectangle(cornerRadius: 9))

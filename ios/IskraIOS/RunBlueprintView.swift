@@ -311,8 +311,7 @@ struct RunBlueprintView: View {
             .allowsHitTesting(false)
             ForEach(labels) { item in
                 Button { path.append(.slot(item.mount.slot)) } label: {
-                    Image.mark(item.mount.iconName)
-                        .resizable().scaledToFit()
+                    ModelPreview.mark(item.mount.workshopModel)
                         .frame(width: 28, height: 28)
                         .padding(3)
                         .background(IskraStyle.background, in: RoundedRectangle(cornerRadius: 7, style: .circular))
@@ -339,7 +338,7 @@ struct RunBlueprintView: View {
         return Button {
             path.append(.slot(slot.id))
         } label: {
-            tile(icon: mount?.iconName, fallback: "circle.dashed", caption: slot.id.displayName,
+            tile(icon: mount?.workshopModel, fallback: "circle.dashed", caption: slot.id.displayName,
                  title: mount?.displayName ?? "Свободно", mark: mark, color: Color(hex: rarity.colorHex))
         }
         .buttonStyle(BlueprintTileAction())
@@ -464,7 +463,7 @@ struct RunBlueprintView: View {
     private func weaponRoute(_ item: RunBlueprint.Weapon, inSlot: Bool = false) -> some View {
         let fitted = item.mount
         let blocked = locked(item.progress.status)
-        subject(icon: fitted?.iconName ?? item.id.iconName(stage: 1),
+        subject(icon: fitted?.workshopModel ?? item.id.iconName(stage: 1),
                 title: inSlot ? item.id.displayName : (fitted?.slot.displayName ?? "Не установлено"),
                 detail: fitted?.variantDefinition?.name, next: nextWeaponStep(item),
                 rank: item.progress.rank, limit: item.recipe.weaponLevel, blocked: blocked)
@@ -595,7 +594,7 @@ struct RunBlueprintView: View {
         if !related.isEmpty {
             section("Эволюции")
             ForEach(related) { weapon in
-                routeButton(.weapon(weapon.id), icon: weapon.mount?.iconName ?? weapon.id.iconName(stage: 1),
+                routeButton(.weapon(weapon.id), icon: weapon.mount?.workshopModel ?? weapon.id.iconName(stage: 1),
                             detail: weapon.nextStep, blocked: locked(weapon.progress.status))
             }
         }
@@ -679,7 +678,7 @@ struct RunBlueprintView: View {
             secondary(link.summary)
             ForEach(link.weapons.filter { $0 != source }) { partner in
                 if let item = map.weapons.first(where: { $0.id == partner }) {
-                    routeButton(.weapon(partner), icon: item.mount?.iconName ?? partner.iconName(stage: 1),
+                    routeButton(.weapon(partner), icon: item.mount?.workshopModel ?? partner.iconName(stage: 1),
                                 detail: item.mount?.slot.displayName ?? item.nextStep, blocked: locked(item.progress.status))
                 }
             }
@@ -818,9 +817,8 @@ struct RunBlueprintView: View {
     private func artwork(_ name: String, size: CGFloat = 40) -> some View {
         let prefix = "module-icon-"
         let part = name.hasPrefix(prefix) ? ChassisPart(rawValue: String(name.dropFirst(prefix.count))) : nil
-        let image = part.flatMap { ChassisArt.portraitImage(robot: robot, module: chassis[$0], heading: 7) }
-        return (image.map { Image(uiImage: $0) } ?? Image.mark(name))
-            .resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
+        let image = part.flatMap { ChassisArt.portraitModel(robot: robot, module: chassis[$0], heading: 7) }
+        return (image ?? ModelPreview.mark(name)).frame(width: size, height: size).accessibilityHidden(true)
     }
 
     private func moduleIcon(_ id: ChassisPart) -> String { "module-icon-\(id.rawValue)" }
