@@ -1,7 +1,6 @@
-/// Optional diagnostics for the delivery cadence of SpriteKit updates. This
-/// measures the interval the player waits between callbacks, independently of
-/// simulation time, slow motion and the cap on physics catch-up. It does not
-/// measure GPU presentation. No player information or level seed is recorded.
+/// Use separate meters for simulation callbacks and Metal presentation times.
+/// Neither depends on slow motion or the cap on physics catch-up. No player
+/// information or level seed is recorded.
 public struct SceneFramePacing: Sendable {
     public enum Phase: Equatable, Sendable {
         case wave(afterBosses: Int)

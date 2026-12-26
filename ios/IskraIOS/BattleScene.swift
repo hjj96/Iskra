@@ -12,6 +12,56 @@ enum BattleRenderTiming {
 }
 #endif
 
+/// Only enabled with -IskraFrameReport. Presentation notifications may reach
+/// the main actor out of order or after a pause. A ticket identifies the
+/// scene and conditions of the actual submitted frame, never a later snapshot.
+struct DisplayPacing {
+    struct Ticket: Sendable {
+        fileprivate let epoch, index: UInt64
+        fileprivate let phase: SceneFramePacing.Phase
+        fileprivate let enemies, shots: Int
+    }
+
+    private var epoch: UInt64 = 0
+    private var issued: UInt64 = 0
+    private var next: UInt64 = 1
+    private var pending: [UInt64: (Ticket, TimeInterval)] = [:]
+    private var meter = SceneFramePacing()
+
+    mutating func submit(phase: SceneFramePacing.Phase, enemies: Int, shots: Int) -> Ticket {
+        issued &+= 1
+        return Ticket(epoch: epoch, index: issued, phase: phase, enemies: enemies, shots: shots)
+    }
+
+    mutating func presented(_ sample: Ticket, at time: TimeInterval) -> [SceneFramePacing.Report] {
+        guard sample.epoch == epoch, sample.index >= next else { return [] }
+        pending[sample.index] = (sample, time)
+        // Normally there are at most three frames in flight. Do not retain
+        // samples forever if a drawable is discarded without a callback.
+        if sample.index - next >= 6 { next = pending.keys.min() ?? sample.index }
+        var result: [SceneFramePacing.Report] = []
+        while let (ticket, shown) = pending.removeValue(forKey: next) {
+            next &+= 1
+            // A discarded drawable has presentedTime == 0. The next delivered
+            // frame must still include the full interval the player waited.
+            guard shown.isFinite, shown > 0 else { continue }
+            if let report = meter.record(at: shown, phase: ticket.phase,
+                                         enemies: ticket.enemies, projectiles: ticket.shots) {
+                result.append(report)
+            }
+        }
+        return result
+    }
+
+    mutating func finish() -> SceneFramePacing.Report? {
+        epoch &+= 1
+        issued = 0
+        next = 1
+        pending.removeAll(keepingCapacity: true)
+        return meter.finish()
+    }
+}
+
 /// Fixed-step gameplay and a continuously interpolated stage. MTKView owns
 /// presentation. The battle and its checkpoints never depend on GPU timing.
 @MainActor
@@ -170,6 +220,8 @@ final class BattleScene {
     // Opt in from Xcode. No overlay or work per pixel in a normal build.
     private var cadenceLog: SceneFramePacing? = ProcessInfo.processInfo.arguments.contains("-IskraFrameReport")
         ? SceneFramePacing() : nil
+    private var displayLog: DisplayPacing? = ProcessInfo.processInfo.arguments.contains("-IskraFrameReport")
+        ? DisplayPacing() : nil
     private var dashQueued = false
     private var overdriveQueued = false
     private var joystickOrigin = CGPoint.zero
@@ -795,22 +847,34 @@ final class BattleScene {
         publishSnapshot()
     }
 
+    private var cadencePhase: SceneFramePacing.Phase? {
+        if suspended { return nil }
+        if weaponFitting != nil { return .fitting }
+        if showsVictoryWreck || showsTrophyWreck { return .wreck }
+        guard latest.phase == .playing, !latest.bossSalvagePending else { return nil }
+        if latest.chassisAssembly != nil { return .chassis }
+        if let boss = latest.hud.boss { return .boss(boss) }
+        return .wave(afterBosses: latest.hud.bossesDefeated)
+    }
+
+    func displayTicket() -> DisplayPacing.Ticket? {
+        guard displayLog != nil, let stage = cadencePhase else { return nil }
+        return displayLog?.submit(phase: stage, enemies: latest.enemies.count, shots: latest.projectiles.count)
+    }
+
+    func didPresent(_ ticket: DisplayPacing.Ticket, at time: TimeInterval) {
+        for report in displayLog?.presented(ticket, at: time) ?? [] { logCadence(report, shown: true) }
+    }
+
     private func sampleCadence(at time: TimeInterval) {
-        let stage: SceneFramePacing.Phase
-        if suspended { return }
-        if weaponFitting != nil { stage = .fitting }
-        else if showsVictoryWreck || showsTrophyWreck { stage = .wreck }
-        else if latest.phase != .playing || latest.bossSalvagePending { return }
-        else if latest.chassisAssembly != nil { stage = .chassis }
-        else if let boss = latest.hud.boss { stage = .boss(boss) }
-        else { stage = .wave(afterBosses: latest.hud.bossesDefeated) }
+        guard let stage = cadencePhase else { return }
         if let report = cadenceLog?.record(at: time, phase: stage, enemies: latest.enemies.count,
                                            projectiles: latest.projectiles.count) {
             logCadence(report)
         }
     }
 
-    private func logCadence(_ report: SceneFramePacing.Report) {
+    private func logCadence(_ report: SceneFramePacing.Report, shown: Bool = false) {
         let section: String = switch report.phase {
         case .boss(let id): "boss-" + id.rawValue
         case .wave(let cleared): "wave-\(cleared)"
@@ -832,7 +896,8 @@ final class BattleScene {
         #endif
         let stats = String(format: "avg=%.2f p95=%.2f max=%.2f", locale: Locale(identifier: "en_US_POSIX"),
                            report.meanMS, report.p95MS, report.worstMS)
-        let line = "IskraFrame \(section) n=\(report.count) \(stats) ms overBudget=\(report.overBudget)"
+        let source = shown ? "IskraPresent" : "IskraFrame"
+        let line = "\(source) \(section) n=\(report.count) \(stats) ms overBudget=\(report.overBudget)"
             + " over25=\(report.over25MS) over33=\(report.over33MS) over50=\(report.over50MS)"
             + " peakEnemies=\(report.peakEnemies) peakShots=\(report.peakProjectiles)"
             + " worstEnemies=\(report.enemiesAtWorst) worstShots=\(report.projectilesAtWorst) thermal=\(heat)"
@@ -841,6 +906,7 @@ final class BattleScene {
 
     private func resetClock() {
         if let report = cadenceLog?.finish() { logCadence(report) }
+        if let report = displayLog?.finish() { logCadence(report, shown: true) }
         frameTime = nil
         remainder = 0
     }

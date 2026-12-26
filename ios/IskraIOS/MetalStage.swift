@@ -184,7 +184,8 @@ final class MetalStage {
     }
 
     @discardableResult
-    func draw(_ frame:SpatialFrame, to output:MTLTexture, drawable:CAMetalDrawable?=nil) -> Bool {
+    func draw(_ frame:SpatialFrame, to output:MTLTexture, drawable:CAMetalDrawable?=nil,
+              scene: BattleScene? = nil) -> Bool {
         let wait=drawable == nil
         guard output.width>0,output.height>0,output.pixelFormat == IskraMetal.output,
               available.wait(timeout:wait ? .distantFuture:.now()) == .success else {return false}
@@ -262,7 +263,15 @@ final class MetalStage {
                   full(gpu.spread,target.intermediate,target.bloom,offset:SIMD2(0,1/h)) else {return false}
         }
         guard full(gpu.finish,target.color,output,emission:frame.glow>0 ? target.bloom:target.color) else {return false}
-        if let drawable {work.present(drawable)}
+        if let drawable {
+            if let scene, let ticket = scene.displayTicket() {
+                drawable.addPresentedHandler { [weak scene] receipt in
+                    let time = receipt.presentedTime
+                    Task { @MainActor [weak scene] in scene?.didPresent(ticket, at: time) }
+                }
+            }
+            work.present(drawable)
+        }
         let token=available
         work.addCompletedHandler { command in
             token.signal()
@@ -539,7 +548,7 @@ final class StageViewport: MTKView {
             if isPaused { setNeedsDisplay() }
             return
         }
-        if renderer.draw(frame,to:drawable.texture,drawable:drawable) {
+        if renderer.draw(frame,to:drawable.texture,drawable:drawable,scene:scene) {
             lastSubmission=frame.revision
             if parked {
                 // A HUD change or rotation requests a fresh depth pass.

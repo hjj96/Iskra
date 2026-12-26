@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize optional IskraFrame intervals copied from one Xcode console."""
+"""Summarize IskraFrame updates and IskraPresent display intervals independently."""
 import argparse
 from collections import defaultdict
 from dataclasses import dataclass
@@ -23,9 +23,9 @@ class Window:
     thermal: str
 
 
-def windows(lines):
+def windows(lines, source="IskraFrame"):
     for line_no, line in enumerate(lines, start=1):
-        marker = re.search(r"\bIskraFrame ([\w-]+)\s+n=", line)
+        marker = re.search(r"\b" + re.escape(source) + r" ([\w-]+)\s+n=", line)
         if not marker:
             continue
         fields = dict(re.findall(r"(\w+)=([^\s,;]+)", line[marker.start():]))
@@ -40,17 +40,17 @@ def windows(lines):
                     and thermal in {"nominal", "fair", "serious", "critical", "unknown"}):
                 raise ValueError
         except (KeyError, ValueError):
-            raise ValueError(f"Строка {line_no} содержит неполную или неверную запись IskraFrame") from None
+            raise ValueError(f"Строка {line_no} содержит неполную или неверную запись {source}") from None
         yield Window(marker[1], n, mean, maximum, late, slow, stalled, foes, shots, thermal)
 
 
-def summary(samples):
+def summary(samples, source="IskraFrame"):
     groups = defaultdict(list)
     for window in samples:
         groups[window.phase].append(window)
     if not groups:
         raise ValueError("Нет записей IskraFrame. Включите аргумент запуска -IskraFrameReport.")
-    rows = ["Сцена\tКадры\t≤16,7 мс\tСреднее, мс\tМакс., мс\t>33 мс\t>50 мс\tВраги*\tСнаряды*\tНагрев*"]
+    rows = ["Сцена\tИнтервалы\t≤16,7 мс\tСреднее, мс\tМакс., мс\t>33 мс\t>50 мс\tВраги*\tСнаряды*\tНагрев*"]
     groups["Всего"] = [s for group in groups.values() for s in group]
     for phase, group in groups.items():
         worst = max(group, key=lambda x: x.maximum)
@@ -62,11 +62,28 @@ def summary(samples):
         rows.append(f"{phase}\t{total}\t{100 * within / total:.2f}%\t{mean:.2f}\t{worst.maximum:.2f}"
                     f"\t{slow}\t{stalled}\t{worst.enemies}\t{worst.shots}\t{worst.thermal}")
     rows.append("* Враги и снаряды в самом длинном кадре. Нагрев измеряется в конце его окна.")
-    rows.append("Измерены интервалы вызовов SpriteKit. Вывод кадра на экран проверяется в Instruments.")
+    if source == "IskraPresent":
+        rows.append("Интервалы между показанными кадрами по отметкам Metal presentedTime.")
+    else:
+        rows.append("Интервалы между вызовами обновления игровой сцены.")
     hot = sum(s.thermal in {"serious", "critical"} for s in groups["Всего"])
     if hot:
         rows.append(f"Число окон с сильным нагревом — {hot}.")
     return "\n".join(rows)
+
+
+def report(lines):
+    collected = [line for line in lines if "IskraPresent " in line or "IskraFrame " in line]
+    sections = []
+    for source, title in (("IskraPresent", "Показ на экране"), ("IskraFrame", "Обновление игры")):
+        samples = list(windows(collected, source))
+        if samples:
+            sections.append(title + "\n" + summary(samples, source))
+    if not sections:
+        raise ValueError("Нет записей. Включите аргумент запуска -IskraFrameReport.")
+    if not any(s.startswith("Показ на экране") for s in sections):
+        sections.append("Нет отметок показа Metal. Плавность вывода на экран не измерена.")
+    return "\n\n".join(sections)
 
 
 def main():
@@ -76,9 +93,9 @@ def main():
     try:
         if options.log:
             with options.log.open(encoding="utf-8-sig", errors="replace") as source:
-                print(summary(windows(source)))
+                print(report(source))
         else:
-            print(summary(windows(sys.stdin)))
+            print(report(sys.stdin))
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

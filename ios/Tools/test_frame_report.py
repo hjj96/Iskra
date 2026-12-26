@@ -1,6 +1,6 @@
 import unittest
 
-from frame_report import summary, windows
+from frame_report import report, summary, windows
 
 
 def log(n=20, late=1, slow=1, mean=17.92, peak=42, name="wave-0", actors=12, heat="fair"):
@@ -15,6 +15,19 @@ class ReportTests(unittest.TestCase):
                                   log(n=80, mean=16.67, peak=16.67, late=0, slow=0)]))
         self.assertIn("wave-0\t100\t99.00%\t16.92\t42.00\t1\t0\t21\t3\tserious", result)
         self.assertIn("сильным нагревом — 1", result)
+
+    def test_actual_presentations_and_updates_do_not_share_counts(self):
+        shown = log(n=15, mean=19.75).replace("IskraFrame", "IskraPresent")
+        text = report([log(n=42), shown])
+        self.assertIn("Показ на экране", text)
+        self.assertIn("Всего\t15\t93.33%\t19.75", text)
+        self.assertIn("Всего\t42\t97.62%\t17.92", text)
+        self.assertNotIn("Всего\t57", text)
+        self.assertNotIn("не измерена", text)
+        self.assertIn("не измерена", report([log()]))
+        self.assertIn("Показ на экране", report([shown]))
+        with self.assertRaises(ValueError):
+            report([log(), shown.replace("over33=1", "")])
 
     def test_retains_stages(self):
         result = summary(windows([log(), log(name="boss-hive"), log(name="wreck")]))

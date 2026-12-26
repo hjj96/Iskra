@@ -7,6 +7,49 @@ import XCTest
 final class BattleSceneTests: XCTestCase {
     private let slowWaves = BattleConfiguration(bossTimeScale: 1000, waveIntervalScale: 1000)
 
+    func testPresentationTracksShownFramesWithoutMixingPausesOrDroppedDrawables() throws {
+        var meter = DisplayPacing()
+        let wave = SceneFramePacing.Phase.wave(afterBosses: 1)
+        let a = meter.submit(phase: wave, enemies: 40, shots: 19)
+        let b = meter.submit(phase: wave, enemies: 41, shots: 21)
+        let c = meter.submit(phase: wave, enemies: 42, shots: 23)
+        let d = meter.submit(phase: .fitting, enemies: 43, shots: 23)
+        XCTAssertTrue(meter.presented(a, at: 1).isEmpty)
+        XCTAssertTrue(meter.presented(d, at: 1.075).isEmpty)
+        XCTAssertTrue(meter.presented(c, at: 1.060).isEmpty)
+        let report = try XCTUnwrap(meter.presented(b, at: 0).first)
+        XCTAssertEqual(report.phase, wave)
+        XCTAssertEqual(report.count, 2)
+        XCTAssertEqual(report.over50MS, 1)
+        XCTAssertEqual(report.worstMS, 60, accuracy: 0.0001)
+        XCTAssertEqual(report.enemiesAtWorst, 40)
+        XCTAssertEqual(report.peakProjectiles, 23)
+        XCTAssertTrue(meter.presented(d, at: 1.5).isEmpty)
+        let late = meter.submit(phase: .fitting, enemies: 3, shots: 1)
+        XCTAssertNil(meter.finish())
+        let e = meter.submit(phase: .chassis, enemies: 20, shots: 0)
+        let f = meter.submit(phase: .chassis, enemies: 20, shots: 0)
+        XCTAssertTrue(meter.presented(e, at: 101).isEmpty)
+        XCTAssertTrue(meter.presented(late, at: 1.1).isEmpty)
+        XCTAssertTrue(meter.presented(f, at: 101.016).isEmpty)
+        let resumed = try XCTUnwrap(meter.finish())
+        XCTAssertEqual(resumed.count, 1)
+        XCTAssertEqual(resumed.peakEnemies, 20)
+        XCTAssertEqual(resumed.meanMS, 16, accuracy: 0.0001)
+    }
+
+    func testMissingMetalCallbackCannotBlockTheRestOfTheSession() throws {
+        var meter = DisplayPacing()
+        for i in 1...20 {
+            let frame = meter.submit(phase: .wreck, enemies: 4, shots: 2)
+            if i != 4 { XCTAssertTrue(meter.presented(frame, at: Double(i) / 60).isEmpty) }
+        }
+        let report = try XCTUnwrap(meter.finish())
+        XCTAssertEqual(report.count, 18)
+        XCTAssertEqual(report.overBudget, 1)
+        XCTAssertEqual(report.worstMS, 1000 / 30, accuracy: 0.0001)
+    }
+
     private func signature(_ mesh: SpatialMesh) -> Int {
         var hash = Hasher()
         for v in mesh.solids where v.p.w < 0.5 {
