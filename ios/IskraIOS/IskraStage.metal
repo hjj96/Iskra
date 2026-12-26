@@ -81,8 +81,8 @@ fragment half4 iskraSurface(Surface in [[stage_in]],constant Camera& camera [[bu
         const float2 uv=2.0f*in.clip.xy/camera.screen.xy-1.0f;
         const float2 minor=iskraGrid(xy,32,0.22f);
         const float2 major=iskraGrid(xy,128,0.48f);
-        const float2 cross=iskraGrid(xy,128,3.8f);
-        const float node=major.x*cross.y+major.y*cross.x;
+        const float2 tick=iskraGrid(xy,128,3.8f);
+        const float node=major.x*tick.y+major.y*tick.x;
         const float line=0.21f*max(minor.x,minor.y)+0.58f*max(major.x,major.y)+0.38f*node;
         const float horizon=0.95f-0.18f*uv.y;
         const float pool=1.0f-smoothstep(0.0f,1.3f,dot(uv,uv));
@@ -126,10 +126,10 @@ fragment half4 iskraSpread(Quad q [[stage_in]],texture2d<half> source [[texture(
 
 fragment half4 iskraFinish(Quad q [[stage_in]],texture2d<half> color [[texture(0)]],
                            texture2d<half> bloom [[texture(1)]],constant Camera& camera [[buffer(1)]]) {
-    const half4 sample=color.sample(smoothInk,q.uv);
+    const half4 scene=color.sample(smoothInk,q.uv);
     const half3 haze=bloom.sample(smoothInk,q.uv).rgb*half(camera.levels.x);
-    const half3 lit=sample.rgb*half(camera.levels.y)+haze;
+    const half3 lit=scene.rgb*half(camera.levels.y)+haze;
     const half peak=saturate(max(lit.r,max(lit.g,lit.b)));
-    const half alpha=camera.levels.w>0.5f ? max(sample.a,peak):1.0h;
+    const half alpha=camera.levels.w>0.5f ? max(scene.a,peak):1.0h;
     return half4(saturate(lit),alpha);
 }

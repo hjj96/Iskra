@@ -2394,12 +2394,15 @@ private extension LiveHeroMeshPresentation {
             }
             isBoss = family != .hero && family != .mixedHero && family != .enemy
             let vertexCount = geometry.idle.vertices.count
-            let moveFrames = [geometry.idle] + geometry.walk + [geometry.fire]
+            // Tools inherit locomotion from their carrier. They also need a
+            // stationary pose when inspected separately in the armoury.
+            let gait = geometry.walk.isEmpty && family == .mixedHero ? [geometry.idle] : geometry.walk
+            let moveFrames = [geometry.idle] + gait + [geometry.fire]
             let tracks = geometry.weaponRecoil ?? []
             let allFrames = moveFrames + tracks.map(\.frame)
             guard pitch.isFinite, (0...Double.pi / 2).contains(pitch),
                   geometry.scale.isFinite, (0.25...4).contains(geometry.scale),
-                  (1...8_192).contains(vertexCount), !geometry.walk.isEmpty,
+                  (1...8_192).contains(vertexCount), !gait.isEmpty,
                   !geometry.faces.isEmpty, geometry.faces.count <= 5_000,
                   tracks.count <= 12, Set(tracks.map(\.slot)).count == tracks.count,
                   geometry.materials.allSatisfy({ $0.count == 16 }) else { return nil }
@@ -3808,7 +3811,7 @@ private extension LiveHeroMeshPresentation {
                 let base=world[ids[0]]+delta
                 for j in 2..<ids.count { out.triangle(base,world[ids[j-1]]+delta,world[ids[j]]+delta,color) }
             }
-            func detail(_ id: Int) {
+            func detail(_ id: Int, layerIndex: Int = 0) {
                 let d=mesh.decals[id].data, accent=accents[id]
                 let amount=Float(accent.alpha)
                 guard amount>0.005 else { return }
@@ -3818,7 +3821,12 @@ private extension LiveHeroMeshPresentation {
                 case .armorPanel,.inlay:
                     if d.kind == .armorPanel && d.group == .head { return }
                     let layer = d.material.map { mesh.rampInk[$0][faces[d.face].shade].alpha(amount) } ?? paint
-                    polygon(d.points,layer,0.056)
+                    // Visor glass, its lit slits and its shutters are coplanar
+                    // in the source rig. Preserve the authored stack in depth
+                    // while keeping the projected seam exactly in place.
+                    let seat: Float = 0.045 + 0.03 * Float(min(layerIndex, 8))
+                    let luminous = d.kind == .inlay && d.group == .head && (layer.y > 0.82 || d.role == .visorFlash)
+                    polygon(d.points, luminous ? layer.lit(1.42) : layer, seat)
                 case .line,.ring:
                     var tint=paint
                     if d.role == .hiveBayBar, let b=barTint { tint=LightInk(SpatialAxes.point(b)/255,amount) }
@@ -3827,6 +3835,9 @@ private extension LiveHeroMeshPresentation {
                         out.line(world[d.points[j-1]],world[d.points[j]],tint.lit(1.7),width,bias:0.34)
                     }
                 case .glow:
+                    // Bloom is cast by the visor itself. A separate point
+                    // light here would leave a dot between Iskra's two slits.
+                    if d.group == .head && (d.role == .shellLight || d.role == .visorLight) { return }
                     guard size>0 else { return }
                     if (d.role == .reactorPlenum || d.role == .reactorCorona) && d.points.count == 3 {
                         let a=world[d.points[1]]-p, b=world[d.points[2]]-p
@@ -3858,7 +3869,7 @@ private extension LiveHeroMeshPresentation {
                 }
                 let k=Float(face.contact)
                 if k>0.01 { color += LightInk(0.22,0.47,0.64,0)*k }
-                polygon(part.indices,color.alpha(Float(face.opacity)))
+                polygon(part.indices,color.armour(Float(face.opacity)))
                 let style=lineStyle(at:index)
                 let flash: LightInk? = k>0.2 ? ink(0xCBF7FF,1,1.5) : override
                 let rim=(flash ?? mesh.rimInk[index]).alpha(Float(style.opacity))
@@ -3889,7 +3900,7 @@ private extension LiveHeroMeshPresentation {
                         }
                     }
                 }
-                for marker in mesh.faceDecals[index] { detail(marker) }
+                for (order,marker) in mesh.faceDecals[index].enumerated() { detail(marker,layerIndex:order) }
             }
             for marker in mesh.floorDecals { detail(marker) }
             for marker in automaticUnder { detail(marker) }

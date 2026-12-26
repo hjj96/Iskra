@@ -407,7 +407,7 @@ final class ArachnaWalkArt {
             case "d", "r": innerEdge
             default: edge
             }
-            let tint = (signalColor ?? colors[face.tone]?[brightness] ?? ink(0x030611)).alpha(opacity)
+            let tint = (signalColor ?? colors[face.tone]?[brightness] ?? ink(0x030611)).armour(opacity)
             let rim = (signalColor ?? baseRim).alpha(opacity)
             let width = Float(stroke) * 0.81
             func point(_ i:Int) -> XYZ { SpatialAxes.point(part.world[i] * scale) }

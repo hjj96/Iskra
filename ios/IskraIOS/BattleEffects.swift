@@ -70,8 +70,8 @@ struct CombatLight {
             var p=i==count ? b : a+v*t+skew
             p.z=max(0.24,p.z)
             let r=thickness*(0.83+0.36*abs(cos(wave*0.3)))
-            mesh.tube(at,p,r*0.64,ink(0xD6FCFF,strength,1.83),sides:4,pass:.light,caps:false)
-            mesh.tube(at,p,r*1.94,color.alpha(0.49*strength).lit(1.29),sides:4,pass:.light,caps:false)
+            mesh.tube(at,p,r*0.53,ink(0xD6FCFF,strength,1.06),sides:4,pass:.light,caps:false)
+            mesh.tube(at,p,r*1.78,color.alpha(0.29*strength).lit(1.03),sides:4,pass:.light,caps:false)
             if fork && !crowded && !quiet && i%5==2 && i<count-1 {
                 let q=p+dir*(amplitude*0.98)+u*(sign*amplitude)+w*(span*0.56)
                 let end=q+dir*(amplitude*1.31)-u*(sign*amplitude*0.37)
@@ -96,10 +96,10 @@ struct CombatLight {
         let z=max(0.1,min(1,l/38))
         let r=max(throat*1.15,min(l*0.32,reach))
         let n=crowded ? 6:(boss ? 12:9)
-        let shell=ink(0xFF4A0B,opacity*(boss ? 0.46:0.52))
-        let hot=ink(0xFF992C,0.62*opacity,1.15)
+        let shell=ink(0xFF4809,opacity*(boss ? 0.19:0.23))
+        let hot=ink(0xFF9A2C,0.43*opacity,1.12)
         let t=pressed ? Float(0.82):0.49
-        mesh.tube(a,a+v*t,throat,ink(0xFFED9D,0.94*opacity,1.46),
+        mesh.tube(a,a+v*t,throat*0.85,ink(0xFFEDA4,0.65*opacity,1.24),
                   end:0.18,sides:5,pass:.light,spin:heat)
         mesh.tube(a,a+v*0.87,throat*1.16,hot.alpha(0.91),
                   end:r*0.26,sides:6,pass:.light,caps:false,spin:heat*0.6)
@@ -114,14 +114,17 @@ struct CombatLight {
             let scatter=pressed ? Float(0.28):0.56
             var p=a+v*phase+swirl*(width*scatter)
             p.z=max(0.77,p.z+phase*phase*r*0.31)
-            let tail=p-v*min(phase,0.075+0.057*growth)
-            let tip=p+v*min(1.04-phase,0.17) + up*(phase*width*0.3)
+            let tail=p-v*min(phase,0.105+0.077*growth)
+            let tip=p+v*min(1.045-phase,0.18) + up*(phase*width*0.48)
             let k=min(1,(1-phase)*4)
-            let hull=width*(0.4+0.26*abs(sin(index*4.85)))
+            let hull=width*(0.27+0.21*abs(sin(index*4.85)))
             mesh.tube(tail,p,0.16,shell.alpha(k),end:hull,sides:5,pass:.light,caps:false,spin:curl)
             mesh.tube(p,tip,hull,shell.alpha(0.93*k),end:0.11,sides:5,pass:.light,caps:false,spin:curl)
             if !crowded && phase<0.82 {
-                mesh.gem(p,XYZ(hull*0.77,hull*0.69,hull*0.79),hot.alpha(k),angle:curl,pass:.light)
+                // Nested tongues follow the jet, including when a twin fires
+                // towards the camera. The open tips keep the target visible.
+                mesh.tube(p-(p-tail)*0.63,p+(tip-p)*0.79,hull*0.63,hot.alpha(k*0.94),
+                          end:0.05,sides:4,pass:.light,caps:false,spin:curl+0.44)
             }
         }
         if !quiet && !crowded {

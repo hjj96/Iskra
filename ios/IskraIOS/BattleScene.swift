@@ -1056,7 +1056,10 @@ final class BattleScene {
         renderEnemies(from:interpolation.enemies, fraction:fraction, time:elapsed,
                       viewport:viewport, reduceMotion:reducedMotion)
         bossWrecks.render(to:frame.mesh, time:elapsed, viewport:viewport)
-        if dim>0.001 { frame.mesh.dimSurroundings(Float(dim)) }
+        if dim>0.001 {
+            frame.mesh.dimSurroundings(Float(dim))
+            frame.grid = frame.grid.lit(max(0.055, 1-Float(dim)))
+        }
         liveMixedHero.hide()
         let lift = assembly == nil
             ? CGFloat(spiderLeap?.lift ?? previous.chassisLift + (latest.chassisLift - previous.chassisLift) * Double(fraction)) : 0
@@ -1199,7 +1202,10 @@ final class BattleScene {
             chassisDynamics = ChassisDynamics()
         }
 
-        guard let selection = mixedHeroSelection, let fit = selection.fit else { return [:] }
+        guard let selection = mixedHeroSelection, let fit = selection.fit else {
+            missingModels.insert("pilot-" + robotID.rawValue)
+            return [:]
+        }
         let before = previous.playerOrientation
         let current = latest.playerOrientation
         let blend = Double(fraction)
@@ -1385,7 +1391,10 @@ final class BattleScene {
         if !liveMixedHero.render(fit:fit, pose:pose, at:origin, depth:0, scale:CGFloat(displayScale),
                                  requiredSockets:selection.sockets) {
             // Keep the 3D model on screen if a custom mount lacks an optional emitter.
-            _ = liveMixedHero.render(fit:fit, pose:pose, at:origin, depth:0, scale:CGFloat(displayScale))
+            guard liveMixedHero.render(fit:fit, pose:pose, at:origin, depth:0, scale:CGFloat(displayScale)) else {
+                missingModels.insert(fit.baseModel)
+                return [:]
+            }
         }
         liveMixedHero.emit(to:frame.mesh)
         return liveMixedHero.sockets()

@@ -62,22 +62,6 @@ def shell_mesh_name(host, finish, rank, branch):
     return host if default == finish else base
 
 
-def shell_poses():
-    # A stock prototype uses its own palette, then the Iskra donor on upgrade.
-    stock = {"razryad": 0, "pepel": 0, "goliath": 1, "omega": 1}
-    for finish, rank, branch in shell_stages():
-        pilots = ["chassis-part-iskra", "chassis-part-osa"]
-        pilots.extend(f"roster-part-{pilot}" for pilot, base in stock.items() if rank == base)
-        for pilot in pilots:
-            stem = f"{pilot}-core-{rank}{branch or ''}"
-            for heading in range(8):
-                for prefix in ("", "chassis-rocket-clear-shL-", "chassis-rocket-clear-shR-"):
-                    for power in ("", "-overdrive"):
-                        yield f"{prefix}{stem}-{heading}{power}#finish-{finish}"
-                    if prefix:
-                        yield f"{prefix}{stem}-{heading}-saddle#finish-{finish}"
-
-
 def check_shell_panels(name, model, panels):
     """Enamel follows its parent face, including on mirrored shoulder slopes."""
     vertices = model["idle"]["vertices"]
@@ -99,18 +83,17 @@ def check_shell_panels(name, model, panels):
 
 def check_workshop_receivers(catalog):
     """Slots are shared across carriers. Blanks have their own removable geometry."""
-    for source, prefix, robots in (("Armory", "armory-body-", ("iskra", "osa")),
-                                   ("Roster", "actor-", ("goliath", "pepel", "razryad", "omega"))):
-        atlas = f"{source}Sockets"
-        sockets = json.loads((catalog / f"{atlas}.dataset" / f"{atlas}.json").read_text())
-        for robot in robots:
-            base = f"{prefix}{robot}-"
-            poses = {key.split("#")[0] for key in sockets if key.startswith(base)}
-            require(all(base + str(i) in poses for i in range(8)), f"{robot}: missing base mount poses")
-            for pose in poses:
-                for slot in ("armL", "armR", "shL", "shR", "back", "chest"):
-                    point = sockets.get(f"{pose}#{slot}", [])
-                    require(len(point) == 2 and all(map(math.isfinite, point)), f"{pose}: missing {slot}")
+    for robot in ("iskra", "osa", "goliath", "pepel", "razryad", "omega"):
+        base = f"LiveMixedHeroMesh-run-base-{robot}.dataset"
+        hull = json.loads((catalog / base / "LiveMixedHeroMesh.json").read_text())["model"]
+        require(hull["walk"], f"{robot}: no gait poses")
+        for pose in [hull["idle"], *hull["walk"], hull["fire"]]:
+            for slot in ("armL", "armR", "shL", "shR", "back", "chest"):
+                point = pose["sockets"].get("socket_" + slot, [])
+                require(len(point) == 3 and all(map(math.isfinite, point)), f"{robot}: missing {slot}")
+            for side in ("L", "R"):
+                shoulder = pose["sockets"]["bearing_sh" + side]
+                require(len(shoulder) == 3 and all(map(math.isfinite, shoulder)), f"{robot}: bad shoulder")
 
     forward = ("blaster", "flamer", "trigon", "beltgun", "cannon", "magnet", "cryo")
     shoulder = ("missiles", "drones", "arc", "rail", "grenadeLauncher", "deflector", *forward)
@@ -377,7 +360,7 @@ def check_bastion(catalog):
 
 
 def check_workshop_shells(catalog):
-    """Keep the live model, donor rigs and fallback atlas in sync."""
+    """Keep every carrier and interchangeable rig in sync."""
     mounts = {"slot_chest": "chestSeat", "slot_shL": "bearing_shL", "slot_shR": "bearing_shR"}
     for host in (*SHELLS, "bastion-snake"):
         for finish, rank, branch in shell_stages():
@@ -444,41 +427,45 @@ def check_workshop_shells(catalog):
                         all(model["decals"][i]["face"] in head["faces"] for i in head["decals"]),
                         f"{name}: missing or detached helmet glass")
 
-    atlas = json.loads((catalog / "CoreRigFrames.dataset/CoreRigFrames.json").read_text())
-    expected = set(shell_poses())
-    missing, extra = expected - atlas.keys(), atlas.keys() - expected
-    if missing or extra:
-        raise ValueError(f"Core atlas: {len(missing)} missing, {len(extra)} unknown, e.g. {min(missing or extra)}")
-    sizes = {}
-    for key, entry in atlas.items():
-        sheet = entry["sheet"]
-        if sheet not in sizes:
-            with (catalog / f"{sheet}.imageset" / f"{sheet}.png").open("rb") as stream:
-                header = stream.read(24)
-                require(header[:8] == b"\x89PNG\r\n\x1a\n" and header[12:16] == b"IHDR",
-                        f"{sheet}: invalid atlas PNG")
-                sizes[sheet] = struct.unpack(">II", header[16:24])
-        width, height = sizes[sheet]
-        x, y, w, h = entry["rect"]
-        frame = entry["frame"]
-        require(0 <= x < x + w <= width and 0 <= y < y + h <= height and len(frame) == 4
-                and abs(frame[0] * 3 - w) < .001 and abs(frame[1] * 3 - h) < .001,
-                f"{key}: invalid core frame")
 
 
-def check_field_loot(catalog):
-    # Field drops and cache use the runtime mesh path. The retired PNGs would
-    # mask an accidental return to the flat renderer on a developer's machine.
-    require(not (catalog / "field-cache.imageset").exists() and not any(catalog.glob("pickup-*.imageset")),
-            "Legacy field loot sprites found in the asset catalog")
-    scene = (APP / "BattleScene.swift").read_text()
-    require('"field-cache"' not in scene and '"pickup-' not in scene,
-            "BattleScene still references a legacy field loot sprite")
-    core = "\n".join(path.read_text() for path in (IOS / "Sources" / "IskraCore").glob("*.swift"))
-    for name in ("FieldLootFigure", "FieldLootRenderer"):
-        require(re.search(rf"\b(?:enum|struct|class)\s+{name}\b", core), f"Missing {name} in IskraCore")
-    require("FieldLootFigure" in scene and "FieldLootArt" in scene,
-            "BattleScene is missing its field loot mesh presentation")
+def check_metal(catalog, sources):
+    """The game, workshop and export must ship the same three-dimensional pipeline."""
+    shaders = sorted(p.name for p in APP.glob("*.metal"))
+    listed = sorted(re.findall(r"/\* ([^*/]+\.metal) in Sources \*/", sources))
+    require(shaders and shaders == listed, "Metal source missing from the app build phase")
+    shader = "\n".join((APP / p).read_text() for p in shaders)
+    device = (APP / "MetalStage.swift").read_text()
+    functions = re.findall(r'pipeline\("([A-Za-z0-9_]+)",\s*"([A-Za-z0-9_]+)"', device)
+    require(functions, "No Metal rendering pipelines")
+    for pair in functions:
+        for stage, name in zip(("vertex", "fragment"), pair):
+            require(re.search(rf"\b{stage}\s+\w+\s+{name}\s*\(", shader),
+                    f"Undefined {stage} shader {name}")
+    require(".depth32Float" in device and ".isDepthWriteEnabled" in device, "Missing shared depth buffer")
+    require("MetalBattleView(" in (APP / "RunView.swift").read_text(), "Run has no Metal surface")
+    # Screen controls and typography are UIKit / SwiftUI. The scene and its
+    # actors may not load old plates, even as a low-quality fallback.
+    for source in APP.glob("*.swift"):
+        require(not re.search(r"\b(?:SpriteKit|SpriteView|SKScene|SKSpriteNode|SKTexture)\b|UIImage\(named:",
+                              source.read_text()), f"{source.name}: retired renderer or bitmap lookup")
+    for resource in catalog.rglob("*"):
+        require(resource.suffix.lower() not in {".imageset", ".spriteatlas", ".atlas"},
+                f"Unexpected 2D asset collection: {resource.name}")
+        if resource.suffix.lower() in {".png", ".jpg", ".jpeg", ".heic", ".webp", ".svg", ".pdf", ".gif"}:
+            require(resource.parent.name == "AppIcon.appiconset",
+                    f"Unexpected image in game resources: {resource.name}")
+    world = (APP / "BattleWorldPresentation.swift").read_text()
+    core = (IOS / "Sources" / "IskraCore" / "FieldLootFigure.swift").read_text()
+    require("FieldLootMesh" in core and "SpatialLoot.emit" in world, "Missing 3D field pickups")
+    require("FieldLootMesh(" in (APP / "WorldMachineNode.swift").read_text(), "Unbound pickup geometry")
+    # Save-compatible Volt meshes retain their wire ID, including all editions.
+    require(not (catalog / "TrigonFlightGeometry.dataset").exists(), "Retired triangle flight data")
+    for slot in ("tool-armL", "tool-armR", "mount-shL", "mount-shR"):
+        for stage in ("1", "2", "3", "triad", "longcurve"):
+            for edition in (("",) if stage == "1" else ("", "-light-guide", "-wide-optics", "-return-bus")):
+                key = f"LiveMixedHeroMesh-{slot}-trigon-{stage}{edition}"
+                require((catalog / f"{key}.dataset" / "LiveMixedHeroMesh.json").is_file(), f"Missing Volt {key}")
 
 
 def check_sources():
@@ -525,16 +512,7 @@ def check_sources():
                     for entry in catalog_data.get("strings", {}).values()), f"Missing English strings: {path.name}")
 
     catalog = APP / "Assets.xcassets"
-    # Save-compatible Volt icons and native meshes retain the wire ID,
-    # but an exported sheet from the old guided triangle must never ship.
-    require(not (catalog / "TrigonFlightGeometry.dataset").exists(), "Retired triangle flight data")
-    require(not any(p.name.startswith(("mechanism-", "armory-mount-", "chassis-weapon-"))
-                    for p in catalog.glob("*-trigon-*.imageset")), "Retired triangle mounted sprites")
-    for option in ("1", "2", "3", "4", "4-longcurve", "edition-light-guide", "edition-wide-optics",
-                   "edition-return-bus"):
-        name = f"armory-icon-trigon-{option}"
-        require((catalog / f"{name}.imageset" / f"{name}.png").is_file(), f"Missing Volt icon {name}")
-    check_field_loot(catalog)
+    check_metal(catalog, sources_build_phase)
     check_workshop_receivers(catalog)
     check_blueprint_modules(catalog)
     check_bastion(catalog)
@@ -601,6 +579,7 @@ def native_checks(results):
             "CODE_SIGNING_ALLOWED=NO", "archive")
         # Inspect the built bundle, where build settings have been expanded by Xcode.
         product = archive / "Products/Applications/Iskra.app"
+        require((product / "default.metallib").is_file(), "No Metal shader library in the archived app")
         info = plistlib.loads((product / "Info.plist").read_bytes())
         require(info["CFBundleIdentifier"] == "com.verbario.iskra", "Unexpected app identifier in the archive")
         require(info["CFBundleShortVersionString"] and info["CFBundleVersion"], "Missing archive version metadata")

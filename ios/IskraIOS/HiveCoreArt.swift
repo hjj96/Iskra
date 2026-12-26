@@ -232,7 +232,7 @@ final class HiveCoreArt {
             let illuminated = normal.z > 0.35 ? signal : nil
             let shades = materialShades[face.tone] ?? materialShades["m"] ?? []
             let contour = illuminated ?? (accent ? accentOutline : outline)
-            let color = (illuminated ?? (shades.indices.contains(brightness) ? shades[brightness] : ink(0x030611))).alpha(opacity)
+            let color = (illuminated ?? (shades.indices.contains(brightness) ? shades[brightness] : ink(0x030611))).armour(opacity)
             let rim = contour.alpha(opacity)
             let width = Float(sourceStroke)*0.64
             func point(_ i:Int) -> XYZ { SpatialAxes.point(part.world[i]) }

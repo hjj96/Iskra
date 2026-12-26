@@ -37,6 +37,9 @@ enum SpatialAxes {
 
 extension SIMD4 where Scalar == Float {
     @inline(__always) func alpha(_ a: Float) -> Self { Self(x,y,z,w*a) }
+    /// Source palettes include compositing opacity for painted steel. Physical
+    /// armour occludes objects behind it. Only assembly and cloaking may fade it.
+    @inline(__always) func armour(_ visibility: Float) -> Self { Self(x,y,z,visibility) }
     @inline(__always) func lit(_ a: Float) -> Self { Self(x*a,y*a,z*a,w) }
 }
 extension SIMD3 where Scalar == Float {
