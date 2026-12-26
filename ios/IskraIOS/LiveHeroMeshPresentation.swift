@@ -3435,7 +3435,17 @@ private extension LiveHeroMeshPresentation {
                 let normal = magnitude > 1e-6 ? Point3(nx, ny, nz) / magnitude : Point3.zero
                 let facing = -normal.y * screenCosine + normal.z * screenSine
                 let deposit = casting?[index] ?? 1
-                let opacity = pieces?.faceOpacity[index] ?? (deposit * deposit)
+                // Let the rim lead, then close the plate before the contact
+                // passes. A late depth write used to show the back three
+                // spider knees through the front three at the peak of the flash.
+                let fill: Double
+                if usesGraphite && deposit < 1 {
+                    let t = min(1, max(0, (deposit - 0.045) / 0.62))
+                    fill = t * t * (3 - 2 * t)
+                } else {
+                    fill = deposit * deposit
+                }
+                let opacity = pieces?.faceOpacity[index] ?? fill
                 let scytheIsVisible = scytheMask == 0 || (face.group.scytheBit & scytheMask) == 0
                 let visibleFace = facing > 0.0005 && opacity >= 0.004 && scytheIsVisible && !hiddenFaces.contains(index)
                     && (recoil > 0.05 || !ventFaces.contains(index))
@@ -3467,8 +3477,8 @@ private extension LiveHeroMeshPresentation {
                     : (isBoss ? 0.50 + 0.50 * min(1, pixels / 12) : 0.75 + 0.25 * min(1, pixels / 3))
                 // Temporarily lift the fine bevels while casting. Ease
                 // back to the area-based line weight before metal locks.
-                let outline = deposit < 1 ? max(edge, 0.81 * min(1, (1-deposit)*5)) : edge
-                let ink = deposit < 1 ? min(1, deposit * 2.3) : 1
+                let outline = deposit < 1 ? max(edge, 0.62 * min(1, (1-deposit)*5)) : edge
+                let ink = deposit < 1 ? min(1, deposit * 1.64) : 1
                 return ProjectedFrame.Face(normal: normal, visible: visibleFace, depth: sortDepth,
                                            shade: shade, edgeAlpha: outline * ink, opacity: opacity,
                                            casting: deposit < 1, contact: contact?[index] ?? 0)
@@ -3845,7 +3855,7 @@ private extension LiveHeroMeshPresentation {
             // without thickening the internal folds or the turbine blades.
             let outer = graphite ? 0.56 + (helmet ? 0.41 : 0.51) * weight : 1.01 + 0.34 * weight
             let crease = graphite ? 0.29 + (helmet ? 0.14 : 0.17) * weight : 0.86
-            let pulse = CGFloat(face.contact) * (graphite ? 0.34 : 0.58)
+            let pulse = CGFloat(face.contact) * (graphite ? 0.075 : 0.58)
             return BlueprintLine(outer: mesh.lineWidth * (!facets ? 1 : outer + pulse),
                                  crease: mesh.lineWidth * (!facets ? 1 : crease),
                                  opacity: opacity,
@@ -3950,12 +3960,20 @@ private extension LiveHeroMeshPresentation {
                     color += (LightInk(repeating:1)-color)*bounce
                 }
                 let k=Float(face.contact)
-                if k>0.01 { color += LightInk(0.22,0.47,0.64,0)*k }
-                polygon(part.indices,color.armour(Float(face.opacity)))
-                let style=lineStyle(at:index)
-                let flash: LightInk? = k>0.2 ? ink(0xCBF7FF,1,1.5) : override
-                let rim=(flash ?? mesh.rimInk[index]).alpha(Float(style.opacity))
-                let fold=(flash ?? mesh.foldInk[index]).alpha(Float(style.creaseOpacity))
+                if k > 0.01 { color += LightInk(0.06, 0.17, 0.24, 0) * k }
+                polygon(part.indices, color.armour(Float(face.opacity)))
+                let style = lineStyle(at: index)
+                // Light travels along exposed bevels only. Keep the inner
+                // crease below the bloom extraction threshold, even on lock.
+                var rim = override ?? mesh.rimInk[index]
+                var fold = override ?? mesh.foldInk[index]
+                if k > 0 {
+                    let wave = k * k * (3 - 2 * k)
+                    rim += (ink(0x85DEFF, 1, 1.16) - rim) * wave
+                    fold += (ink(0x5D9EBA) - fold) * wave
+                }
+                rim = rim.alpha(Float(style.opacity))
+                fold = fold.alpha(Float(style.creaseOpacity) * (1 - 0.46 * k))
                 if part.edges.isEmpty,let last=part.indices.last {
                     var a=world[last]
                     for point in part.indices {

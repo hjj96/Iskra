@@ -3,6 +3,37 @@ import IskraCore
 @testable import IskraSpatial
 
 final class GeometryTests: XCTestCase {
+    func testCloseUpKeepsTheDeckButClearsObjectsInFrontOfTheParts() throws {
+        let frame = SpatialFrame()
+        let marker = ink(0xFF7634)
+        func draw(focus: Float) {
+            frame.begin(focus: .zero, span: .init(width: 128, height: 224))
+            frame.groundPlane()
+            frame.mesh.box(XYZ(0, -20, 42), XYZ(30, 20, 42), marker, edge: marker)
+            frame.mesh.shadow(.zero, radius: 34)
+            frame.mesh.beacon(XYZ(0, -40, 30), radius: 3, color: marker)
+            frame.mesh.dimSurroundings(0.58 * focus, focus: focus)
+        }
+        draw(focus: 0)
+        XCTAssertGreaterThan(frame.mesh.solids.count, 6)
+        let deck = frame.mesh.solids.prefix(6).map(\.p)
+        let edge = try XCTUnwrap(frame.mesh.edges.first)
+        draw(focus: 0.5)
+        XCTAssertEqual(frame.mesh.solids.map(\.p), deck)
+        XCTAssertTrue(frame.mesh.glass.contains { $0.p.z == 84 && $0.color.w < 1 })
+        let fading = try XCTUnwrap(frame.mesh.edges.first)
+        XCTAssertGreaterThan(fading.color.w, 0)
+        XCTAssertLessThan(fading.color.w, edge.color.w)
+        draw(focus: 1)
+        XCTAssertEqual(frame.mesh.solids.map(\.p), deck)
+        XCTAssertTrue(frame.mesh.edges.isEmpty)
+        XCTAssertTrue(frame.mesh.light.isEmpty)
+        XCTAssertTrue(frame.mesh.glass.isEmpty)
+        draw(focus: 0)
+        XCTAssertGreaterThan(frame.mesh.solids.count, 6)
+        XCTAssertEqual(frame.mesh.edges.first?.color, edge.color)
+    }
+
     @MainActor private func walk(_ robot: RobotID, _ chassis: ChassisBuild, requireMotion: Bool) throws {
         let fit=try XCTUnwrap(LiveMixedHeroFit.match(robot:robot,chassis:chassis,loadout:nil))
         let rig=LiveHeroMeshPresentation(family:.mixedHero)

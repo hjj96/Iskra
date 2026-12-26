@@ -268,13 +268,29 @@ final class SpatialMesh {
         return CGRect(x:CGFloat(lo.x),y:CGFloat(lo.y),width:CGFloat(hi.x-lo.x),height:CGFloat(hi.y-lo.y))
     }
 
-    func dimSurroundings(_ amount: Float) {
-        let k = max(0.055, 1 - amount*1.04)
-        let tone = LightInk(k,k*1.03,k*1.1,1)
-        for i in solids.indices { solids[i].color *= tone }
-        for i in glass.indices { glass[i].color *= tone }
-        for i in light.indices { light[i].color *= tone }
-        for i in edges.indices { edges[i].color *= tone }
+    /// Called between the arena and the pilot. As the lens closes in, an
+    /// adjacent machine or enemy must not write depth over a loose module.
+    /// Keep the actual deck registered to the camera throughout the shot.
+    func dimSurroundings(_ amount: Float, focus: Float) {
+        let strength = max(0.055, 1 - amount * 1.04)
+        let shade = LightInk(strength, strength * 1.03, strength * 1.1, 1)
+        let t = min(1, max(0, (focus - 0.06) / 0.86))
+        let visibility = 1 - t * t * (3 - 2 * t)
+        let deckCount = solids.prefix(while: { $0.p.w == 1 }).count
+        if visibility < 0.002 {
+            solids.removeLast(solids.count - deckCount)
+            glass.removeAll(keepingCapacity: true)
+            light.removeAll(keepingCapacity: true)
+            edges.removeAll(keepingCapacity: true)
+        } else if visibility < 1 {
+            glass.append(contentsOf: solids.dropFirst(deckCount))
+            solids.removeLast(solids.count - deckCount)
+        }
+        let fade = shade.alpha(visibility)
+        for i in solids.indices { solids[i].color *= shade }
+        for i in glass.indices { glass[i].color *= fade }
+        for i in light.indices { light[i].color *= fade }
+        for i in edges.indices { edges[i].color *= fade }
     }
 
     func shadow(_ p: XYZ, radius: Float, opacity: Float = 0.6) {

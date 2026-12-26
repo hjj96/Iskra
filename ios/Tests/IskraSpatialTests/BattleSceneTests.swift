@@ -77,6 +77,49 @@ final class BattleSceneTests: XCTestCase {
         XCTAssertGreaterThan(scene.currentSnapshot.visualTime, combatTime)
     }
 
+    @MainActor func testSpiderLegsKeepTheArmourVisibleDuringContact() async throws {
+        var gear = RobotLoadout()
+        for (item, slot): (WeaponID, MountSlot) in [
+            (.blaster, .armR), (.missiles, .shR), (.arc, .shL), (.flamer, .armL)
+        ] {
+            XCTAssertTrue(gear.equip(item, in: slot, level: item == .blaster ? 4 : 3))
+        }
+        var chassis = ChassisBuild(robot: .iskra)
+        for part: ChassisPart in [.head, .legs, .back, .core, .arms] {
+            chassis.fit(try XCTUnwrap(ChassisModule(part: part, rank: part == .legs ? 2 : 1)))
+        }
+        let battle = Battle(seed: 2, configuration: slowWaves, armoryEnabled: true,
+                            startingLoadout: gear, startingChassis: chassis)
+        battle.drop(.experience, at: .zero, value: 10)
+        battle.step(seconds: 1.0 / 60, movement: .zero)
+        let scene = BattleScene(map: .rust, robot: .iskra, seed: 2, restoredBattle: battle)
+        await scene.prepareForDisplay()
+        scene.attach(size: .init(width: 390, height: 844))
+        defer { scene.detach() }
+        scene.setSuspended(false)
+        scene.chooseArmory(try XCTUnwrap(scene.currentSnapshot.armoryChoices.first { $0.kind == .module(.legs) }))
+        scene.chooseArmory(try XCTUnwrap(scene.currentSnapshot.armoryChoices.first { $0.kind == .branch(.legs, .c) }))
+        var seen = Set<Int>()
+        var peak = 0
+        for i in 0..<165 {
+            scene.update(1 + Double(i) / 60)
+            guard (60...80).contains(i) else { continue }
+            let mesh = scene.frame.mesh
+            // Only the contact seams are cyan. Inner creases should stay
+            // below bloom threshold, not form a white ball at the waist.
+            let seams = mesh.edges.filter { $0.color.z > 1.01 && $0.color.y > $0.color.x * 1.24 }
+            peak = max(peak, seams.count)
+            let white = mesh.edges.filter { $0.color.x > 1.12 && $0.color.y > 1.25 && $0.color.w > 0.6 }
+            XCTAssertLessThan(white.count, 10, "overexposed edges in frame \\(i)")
+            seen.insert(signature(mesh))
+        }
+        XCTAssertGreaterThan(peak, 8)
+        XCTAssertGreaterThan(seen.count, 15)
+        XCTAssertNil(scene.currentSnapshot.chassisAssembly)
+        XCTAssertEqual(scene.currentSnapshot.chassis?[.legs].branch, .c)
+        XCTAssertTrue(scene.missingModels.isEmpty)
+    }
+
     @MainActor func testJoystickPauseResizeAndFreshClock() async throws {
         let scene = BattleScene(map: .rust, robot: .iskra, seed: 77)
         await scene.prepareForDisplay()

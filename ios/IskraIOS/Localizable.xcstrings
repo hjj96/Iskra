@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "ru",
   "strings": {
+    "Для игры требуется Metal. Перезапустите приложение или обновите iOS.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal is required to play. Restart the app or update iOS."
+          }
+        }
+      }
+    },
     "Сборка из конструктора · %@": {
       "extractionState": "manual",
       "localizations": {

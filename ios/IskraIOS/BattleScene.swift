@@ -1064,7 +1064,8 @@ final class BattleScene {
                       viewport:viewport, reduceMotion:reducedMotion)
         bossWrecks.render(to:frame.mesh, time:elapsed, viewport:viewport)
         if dim>0.001 {
-            frame.mesh.dimSurroundings(Float(dim))
+            let focus = weaponFitting.map { Float($0.focus) } ?? Float(framing.focus)
+            frame.mesh.dimSurroundings(Float(dim), focus: focus)
             frame.grid = frame.grid.lit(max(0.055, 1-Float(dim)))
         }
         liveMixedHero.hide()
