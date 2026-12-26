@@ -357,8 +357,6 @@ extension WorldMachine {
         typealias XY = WorldMachine.XY
         var pieces = [Piece]()
         var spindle: Int?
-        var bearings: [Piece] = []
-
         mutating func part(stroke: V = .zero, release: V = .zero, power: V = .zero,
                            lamp: Bool = false, draw: (inout Piece) -> Void) {
             var piece = Piece(stroke:stroke, release:release, power:power, lamp:lamp)
@@ -366,20 +364,13 @@ extension WorldMachine {
             pieces.append(piece)
         }
 
-        var period = Double.pi / 2
-
-        /// Cache one rotational period. Only animated, symmetric solids
-        /// need a set of views. Linear joints have continuous translation.
+        /// One rotating solid, sampled at the current simulation angle.
         mutating func wheel(symmetry: Int, stroke: V = .zero, power: V = .zero,
                             draw: (inout Piece,Double) -> Void) {
-            period = 2 * Double.pi / Double(symmetry)
             spindle = pieces.count
-            for i in 0..<32 {
-                var sample = Piece(stroke:stroke,power:power)
-                draw(&sample,Double(i)*period/32)
-                bearings.append(sample)
-            }
-            pieces.append(bearings[0])
+            var piece = Piece(stroke:stroke,power:power)
+            draw(&piece,0)
+            pieces.append(piece)
         }
 
         mutating func spindle(z: Double, radius r: Double, lift: Double) {
@@ -388,12 +379,6 @@ extension WorldMachine {
             }
         }
 
-        func bearingIndex(_ angle: Double) -> Int {
-            guard !bearings.isEmpty, angle.isFinite else { return 0 }
-            let turns = angle.truncatingRemainder(dividingBy:period) / period
-            let n = bearings.count
-            return (n+Int((turns*Double(n)).rounded())) % n
-        }
     }
 }
 
@@ -1074,10 +1059,10 @@ extension WorldMachine {
 
 extension WorldMachine.Rig {
     /// Linear joints attain their extreme positions at the ends of travel.
-    /// Include every spindle orientation when fading an occluding building.
+    /// Rotating spindles remain inside their fixed bearing housings.
     var envelope: CGRect {
         var result = CGRect.null
-        for p in pieces + bearings.dropFirst() {
+        for p in pieces {
             let rect = WorldMachine.bounds(p.facets.map(\.points))
             for bits in 0..<8 {
                 let motion = WorldMachine.Motion(stroke:bits & 1 == 0 ? 0 : 1,

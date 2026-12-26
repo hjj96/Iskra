@@ -1,201 +1,146 @@
 import Foundation
-import SpriteKit
-import UIKit
+import IskraCore
 
-/// A fixed orthographic camera makes a translated, lit solid reusable.
-/// Rasterise each rigid part once. The scene clock only moves joints or
-/// chooses a different three-dimensional orientation for a small spindle.
-@MainActor final class WorldMachineNode: SKNode {
-    @MainActor private struct Plate {
-        let texture: SKTexture
-        let box: CGRect
-        let bytes: Int
+/// Keep the armour as local 3D meshes. Only the spindle needs a new basis
+/// when it spins. Translating joints retain every original bevel.
+struct SpatialMachine {
+    private struct Plate {
+        let part: WorldMachine.Piece
+        let geometry: SpatialMesh
+        let rotates: Bool
+    }
+    private let parts: [Plate]
+    let bounds: CGRect
+    let bytes: Int
 
-        init(_ part: WorldMachine.Piece) {
-            let contours = part.facets.map(\.points)
-            let glow = part.lamp || part.facets.contains { $0.tone == 18 }
-            let pad: CGFloat = glow ? 3 : 0
-            let rect = WorldMachine.bounds(contours).insetBy(dx:-pad,dy:-pad)
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 3
-            format.opaque = false
-            format.preferredRange = .standard
-            let image = UIGraphicsImageRenderer(size:rect.size, format:format).image { page in
-                let c = page.cgContext
-                c.translateBy(x:-rect.minX, y:rect.maxY)
-                c.scaleBy(x:1, y:-1)
-                c.setLineJoin(.round)
-                c.setLineCap(.round)
-                for (i, face) in part.facets.enumerated() {
-                    let emissive = glow && face.tone == 18
-                    if emissive {
-                        c.saveGState()
-                        c.setShadow(offset:.zero,blur:2.5,
-                                    color:UIColor.iskra(0xBDE2FF).withAlphaComponent(0.65).cgColor)
-                    }
-                    c.beginPath()
-                    c.addLines(between:contours[i])
-                    c.closePath()
-                    c.setFillColor(UIColor.iskra(WorldMachine.palette[face.tone]).cgColor)
-                    if face.width > 0 {
-                        c.setLineWidth(face.width)
-                        c.setStrokeColor(UIColor.iskra(WorldMachine.palette[face.rim]).cgColor)
-                        c.drawPath(using:.fillStroke)
-                    } else {
-                        c.fillPath()
-                    }
-                    if emissive { c.restoreGState() }
-                }
+    private static func convert(_ local:WorldMachine.V) -> XYZ {
+        XYZ(Float(local.x),-Float(local.y)*SpatialAxes.stretch,Float(local.z))
+    }
+
+    private static func build(_ piece:WorldMachine.Piece, angle:Double = 0) -> SpatialMesh {
+        let result=SpatialMesh()
+        let c=cos(angle),s=sin(angle)
+        for f in piece.facets {
+            let paint=ink(WorldMachine.palette[f.tone],1,f.tone==18 ? 1.74:1)
+            let rim=ink(WorldMachine.palette[f.rim],f.rim==16 ? 0.94 : 0.80)
+            let points=f.vertices.map { vertex in
+                convert(WorldMachine.V(c*vertex.x-s*vertex.y,s*vertex.x+c*vertex.y,vertex.z))
             }
-            texture = SKTexture(image:image)
-            texture.filteringMode = .linear
-            box = rect
-            bytes = Int(rect.width*rect.height*format.scale*format.scale)*4
+            result.polygon(points,paint,edge:f.width>0 ? rim:nil,width:Float(f.width))
+        }
+        return result
+    }
+
+    init(_ machine:WorldMachine) {
+        let rig=machine.makeRig()
+        bounds=rig.envelope
+        parts=rig.pieces.enumerated().map { index,piece in
+            Plate(part:piece,geometry:Self.build(piece),rotates:index==rig.spindle)
+        }
+        bytes = parts.reduce(0) { total,item in
+            total+item.geometry.solids.count*MemoryLayout<SpatialVertex>.stride
+                + item.geometry.edges.count*MemoryLayout<SpatialEdge>.stride
         }
     }
 
-    @MainActor private struct Assembly {
-        let rig: WorldMachine.Rig
-        let plates: [Plate]
-        let bearings: [Plate]
-        let bounds: CGRect
-        let cost: Int
+    func emit(_ state:WorldMachine.Motion, at center:XYZ, opacity:Float = 1, to mesh:SpatialMesh) {
+        for p in parts {
+            let part=p.part
+            let alpha=opacity*Float(part.opacity(state))
+            if alpha<0.003 {continue}
+            let shift=part.offset+part.stroke*state.stroke+part.release*state.release+part.power*state.power
+            let shape = p.rotates && state.turn != 0 ? Self.build(part,angle:state.turn) : p.geometry
+            mesh.merge(shape,at:center+Self.convert(shift),opacity:alpha)
+        }
+    }
+}
 
-        init(_ model: WorldMachine) {
-            let shape = model.makeRig()
-            let samples = shape.bearings.map { Plate($0) }
-            let layers = shape.pieces.enumerated().map { index, piece in
-                if index == shape.spindle { return samples[0] }
-                return Plate(piece)
+final class SpatialMachines {
+    private var cache = [WorldMachine:SpatialMachine]()
+    private var order = [WorldMachine]()
+    private var cost = 0
+    private let budget = 12*1024*1024
+
+    func model(_ key:WorldMachine) -> SpatialMachine {
+        if let source=cache[key] { return source }
+        let source=SpatialMachine(key)
+        while cost+source.bytes > budget, let first=order.first {
+            cost -= cache.removeValue(forKey:first)?.bytes ?? 0
+            order.removeFirst()
+        }
+        if source.bytes<=budget {
+            cache[key]=source
+            order.append(key)
+            cost += source.bytes
+        }
+        return source
+    }
+}
+
+/// A pickup is a closed local solid. Recompute light on its outward planes
+/// as it turns. Crates and hatches have zero yaw and touch the deck.
+enum SpatialLoot {
+    private struct Face {
+        let vertices:[XYZ]
+        let normal:XYZ
+        let paint:LightInk
+        let rim:LightInk
+        let width:Float
+    }
+    private static let solids:[FieldLootFigure:[Face]] = {
+        Dictionary(uniqueKeysWithValues: FieldLootFigure.allCases.map { kind in
+            let faces=FieldLootMesh(kind).faces.compactMap { f -> Face? in
+                let v=f.vertices.map(SpatialAxes.point)
+                guard v.count>=3 else {return nil}
+                let n=(v[1]-v[0]).cross3(v[2]-v[0]).unit
+                return Face(vertices:v,normal:n,paint:ink(f.surface),rim:ink(f.rim),width:Float(f.width))
             }
-            rig = shape
-            plates = layers
-            bearings = samples
-            bounds = shape.envelope
-            cost = (layers + samples.dropFirst()).reduce(0) { $0 + $1.bytes }
+            return (kind,faces)
+        })
+    }()
+
+    static func angle(_ kind:FieldLootFigure,id:Int,time:Double,quiet:Bool) -> Float {
+        let phase=Double(id & 255)*2.39996323
+        let a=Float((time*(kind == .experience || kind == .scrap ? 1.84:1.36)+phase).truncatingRemainder(dividingBy:20*Double.pi))
+        let swing=quiet ? 0.45:sin(a)
+        switch kind {
+        case .experience: return quiet ? 0.32:a
+        case .scrap:return swing*0.92
+        case .largeTrophy,.trophy:return 0.51+swing*0.35
+        case .supply,.cache:return 0
+        default:return swing*0.6
         }
     }
 
-    // Generated expeditions can have hundreds of slightly different wall
-    // lengths. Keep a bounded cache of recently visible machines per process.
-    private static let budget = 9 * 1_024 * 1_024
-    private static var retained = 0
-    private static var cache = [WorldMachine: Assembly]()
-    private static var order = [WorldMachine]()
-
-    private static func assembly(for model: WorldMachine) -> Assembly {
-        if let hit = cache[model] {
-            if order.last != model {
-                order.removeAll { $0 == model }
-                order.append(model)
+    static func emit(_ kind:FieldLootFigure, at center:XYZ, yaw:Float, to mesh:SpatialMesh) {
+        guard let faces=solids[kind] else {return}
+        let cs=cos(yaw),sn=sin(yaw)
+        func turn(_ p:XYZ) -> XYZ { XYZ(p.x*cs-p.y*sn,p.x*sn+p.y*cs,p.z) }
+        let lit=XYZ(-0.46,0,0)+SpatialAxes.up*0.72+SpatialAxes.eye*0.52
+        let key=XYZ(-0.27,0,0)+SpatialAxes.up*0.41+SpatialAxes.eye*0.87
+        for f in faces {
+            let n=turn(f.normal)
+            let facing=n.dot3(SpatialAxes.eye)
+            guard facing>0.00001 else {continue}
+            let intensity=max(0.54+0.62*max(0,n.dot3(lit)),0.52+0.57*facing)
+            var specular=pow(max(0,n.dot3(key)),18)*0.26
+            if kind == .scrap {
+                let metal=XYZ(-0.46,0,0)-SpatialAxes.up*0.35+SpatialAxes.eye*0.81
+                specular += pow(max(0,n.dot3(metal)),26)*0.21
             }
-            return hit
-        }
-        let assembly = Assembly(model)
-        while retained + assembly.cost > budget, !order.isEmpty {
-            retained -= cache.removeValue(forKey:order.removeFirst())?.cost ?? 0
-        }
-        if assembly.cost <= budget {
-            order.append(model)
-            cache[model] = assembly
-            retained += assembly.cost
-        }
-        return assembly
-    }
-
-    private(set) var current: WorldMachine?
-    private var assembly: Assembly?
-    private var nodes = [SKSpriteNode]()
-    private var last: WorldMachine.Motion?
-    private var orientation = -1
-    var silhouette: CGRect { assembly?.bounds ?? .null }
-
-    init(_ model: WorldMachine? = nil) {
-        super.init()
-        if let model { display(model, .init()) }
-    }
-
-    required init?(coder: NSCoder) { nil }
-
-    func display(_ model: WorldMachine, _ state: WorldMachine.Motion) {
-        install(model)
-        animate(state)
-    }
-
-    func install(_ model: WorldMachine) {
-        guard current != model else { return }
-        firstLinkedAt = nil
-        current = model
-        let kit = Self.assembly(for:model)
-        assembly = kit
-        last = nil
-        orientation = -1
-        nodes.forEach { $0.removeFromParent() }
-        nodes.removeAll(keepingCapacity:true)
-        for (i,plate) in kit.plates.enumerated() {
-            let piece = SKSpriteNode(texture:plate.texture)
-            piece.size = plate.box.size
-            // Keep all the parts inside one fraction of the actor
-            // depth interval. A prize glyph can live on the fascia.
-            piece.zPosition = 0.000006 * CGFloat(i)
-            addChild(piece)
-            nodes.append(piece)
-        }
-    }
-
-    private var firstLinkedAt: Double?
-
-    func beacon(time: Double, linked: Bool, activatedAt: Double? = nil, reduced: Bool) {
-        if linked {
-            if firstLinkedAt == nil { firstLinkedAt = activatedAt ?? time }
-        } else {
-            firstLinkedAt = nil
-        }
-        let t = firstLinkedAt.map { (time-$0)/0.82 } ?? 0
-        animate(.station(time:time,progress:t,linked:linked,reduced:reduced))
-    }
-
-    /// Keep a pilot passing behind a tall fixture legible. This function
-    /// leaves the warning on the floor, independent of the model's alpha.
-    func revealPilot(_ origin: CGPoint, front: CGFloat, opacity: CGFloat = 1) {
-        let y = origin.y + 23 - position.y
-        let box = silhouette
-        let xDistance = box.width*0.5 + 13 - abs(origin.x-position.x-box.midX)
-        let yDistance = min(y-box.minY+10,box.maxY+12-y)
-        let edge = min(1,max(0,min(xDistance,yDistance)/16))
-        let behind = min(1,max(0,(origin.y-front+2)/12))
-        alpha = opacity * (1 - 0.64*edge*behind)
-    }
-
-    func supply(near hero: CGPoint, time: Double, reduced: Bool) {
-        let distance = hypot(position.x-hero.x,(position.y-hero.y)/0.74)
-        animate(.supply(time:time,distance:distance,reduced:reduced))
-    }
-
-    func updateFixture(time: Double, reduced: Bool) {
-        guard (assembly?.plates.count ?? 0) > 1 else { return }
-        let t = 1.5*time + 0.04*position.x + 0.01*position.y
-        animate(.init(stroke:reduced ? 0 : 0.5-0.5*cos(t)))
-    }
-
-    func animate(_ state: WorldMachine.Motion) {
-        guard last != state, let kit = assembly else { return }
-        last = state
-        let step = kit.rig.bearingIndex(state.turn)
-        for (i,p) in kit.rig.pieces.enumerated() {
-            let sprite = nodes[i]
-            let rotating = i == kit.rig.spindle
-            let plate = rotating ? kit.bearings[step] : kit.plates[i]
-            if rotating && step != orientation {
-                sprite.texture = plate.texture
-                sprite.size = plate.box.size
-                orientation = step
+            let tint=f.paint.lit(intensity) + LightInk(specular,specular,specular,0)
+            let start=center+turn(f.vertices[0])
+            var a=start
+            for i in 1..<f.vertices.count {
+                let b=center+turn(f.vertices[i])
+                if i>=2 { mesh.triangle(start,a,b,tint) }
+                if f.width>0 { mesh.line(a,b,f.rim.lit(1.35),f.width,bias:0.11) }
+                a=b
             }
-            let delta = p.position(state)
-            let point = CGPoint(x:plate.box.midX+delta.x,y:plate.box.midY+delta.y)
-            if sprite.position != point { sprite.position = point }
-            let alpha = p.opacity(state)
-            if sprite.alpha != alpha { sprite.alpha = alpha }
+            if f.width>0 {mesh.line(a,start,f.rim.lit(1.35),f.width,bias:0.11)}
+        }
+        if kind == .experience {
+            mesh.beacon(center,radius:1.65,color:ink(0x43F9FF,0.77))
         }
     }
 }

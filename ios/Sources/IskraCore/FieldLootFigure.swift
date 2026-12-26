@@ -70,7 +70,7 @@ public enum FieldLootFigure: String, CaseIterable, Sendable {
         return Pose(frame: frame, lift: lift + hover)
     }
 
-    var light: UInt32 {
+    public var light: UInt32 {
         switch self {
         case .experience: return 0x16E7FF
         case .scrap, .trophy, .largeTrophy: return 0xFFB038
@@ -94,19 +94,19 @@ public enum FieldLootFigure: String, CaseIterable, Sendable {
     }
 }
 
-struct FieldLootMesh {
-    typealias Point = SIMD3<Double>
+public struct FieldLootMesh: Sendable {
+    public typealias Point = SIMD3<Double>
     typealias Section = SIMD2<Double>
 
-    struct Face {
-        let vertices: [Point]
-        let surface: UInt32
-        let rim: UInt32
-        let width: Double
+    public struct Face: Sendable {
+        public let vertices: [Point]
+        public let surface: UInt32
+        public let rim: UInt32
+        public let width: Double
     }
 
     static let coinGold: UInt32 = 0xFFC557
-    var faces = [Face]()
+    public private(set) var faces = [Face]()
 
     // Clockwise when seen from inside the solid. Cull hidden planes in the projection.
     private mutating func face(_ vertices: [Point], _ surface: UInt32, _ rim: UInt32, _ width: Double) {
@@ -180,7 +180,7 @@ struct FieldLootMesh {
         belt(section, bottom: waist, top: top, upper: 0, wall: tint, cap: tint, rim: rim, width: 0.46)
     }
 
-    init(_ kind: FieldLootFigure) {
+    public init(_ kind: FieldLootFigure) {
         let graphite: UInt32 = 0x273953, steel: UInt32 = 0x657F9D, ice: UInt32 = 0xB6DCF5
         let gold = Self.coinGold, amber: UInt32 = 0xAD6023, ivory: UInt32 = 0xFFF1B2
         let cyan: UInt32 = 0x61E5FF

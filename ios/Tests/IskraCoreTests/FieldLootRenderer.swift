@@ -1,7 +1,7 @@
+@testable import IskraCore
 import Foundation
 
-/// A tiny orthographic 3D renderer for field items. One shared strip per solid
-/// lets a magnet pull a full field without allocating a render target per item.
+/// Historical reference for deterministic mesh and orientation tests only.
 /// Pixels are premultiplied RGBA8, top row first, ready for the battle compositor.
 public struct FieldLootRenderer: Sendable {
     public static let scale = 3
