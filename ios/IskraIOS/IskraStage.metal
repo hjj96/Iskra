@@ -8,6 +8,7 @@ struct Camera {
     float4 screen;   // target size, sin / cos of the camera inclination
     float4 grid;
     float4 levels;   // bloom gain, exposure, floor scale, transparent background
+    float4 lamp;     // source xy, radius, signed power
 };
 struct Face { float4 point; float4 paint; };
 struct Edge { float4 start; float4 finish; float4 paint; };
@@ -66,6 +67,28 @@ vertex Surface iskraRim(uint corner [[vertex_id]], uint i [[instance_id]],
     return o;
 }
 
+constexpr sampler smoothInk(coord::normalized, address::clamp_to_edge, filter::linear);
+
+struct Umbra {
+    float4 clip [[position]];
+    float strength;
+};
+
+// Project the already posed vertices away from the very same key light
+// used in the authoring rigs (-0.42, -0.55, 0.72). The highest coverage
+// wins, so overlapping leg panels never darken each other more than once.
+vertex Umbra iskraCaster(uint i [[vertex_id]], const device Face* faces [[buffer(0)]],
+                         constant Camera& camera [[buffer(1)]]) {
+    const float4 p = faces[i].point;
+    const float2 footprint = p.xy + max(0.0f,p.z) * float2(0.42f,0.55f) / 0.72f;
+    const float density = p.w > 0.5f ? 0.0f : clamp(1.04f - p.z*0.0074f, 0.26f, 1.0f);
+    return { iskraProject(float3(footprint,0.0f),camera,0.0f), density };
+}
+
+fragment half4 iskraShadow(Umbra in [[stage_in]]) {
+    return half4(half(in.strength),0.0h,0.0h,1.0h);
+}
+
 // Analytical antialiasing keeps the blueprint locked to the ground during
 // camera pans and cinematic zooms. No raster tile or screen-space reticle.
 inline float2 iskraGrid(float2 xy,float interval,float radius) {
@@ -74,7 +97,8 @@ inline float2 iskraGrid(float2 xy,float interval,float radius) {
     return saturate((float2(radius)-d)/footprint+0.5f);
 }
 
-fragment half4 iskraSurface(Surface in [[stage_in]],constant Camera& camera [[buffer(1)]]) {
+fragment half4 iskraSurface(Surface in [[stage_in]],constant Camera& camera [[buffer(1)]],
+                            texture2d<half> shadow [[texture(0)]]) {
     float4 c=in.color;
     if (in.deck>0.5f) {
         const float2 xy=float2(in.world.x,in.world.y*camera.screen.z/camera.levels.z);
@@ -88,6 +112,19 @@ fragment half4 iskraSurface(Surface in [[stage_in]],constant Camera& camera [[bu
         const float pool=1.0f-smoothstep(0.0f,1.3f,dot(uv,uv));
         const float3 blue=camera.grid.rgb;
         c.rgb=c.rgb*(0.62f+0.34f*pool)*horizon+blue*(0.055f*pool+line);
+        const float2 local=(in.world.xy-camera.lamp.xy)*float2(1.0f,0.71f)/max(camera.lamp.z,1.0f);
+        const float spill=saturate(1.0f-dot(local,local));
+        const float3 tint=camera.lamp.w<0.0f ? float3(1.0f,0.54f,0.19f) : float3(0.18f,0.68f,1.0f);
+        c.rgb+=tint*(abs(camera.lamp.w)*spill*spill);
+        // Only the floor receives shadows. Danger markings, projectiles
+        // and outlines retain their original contrast even under a boss.
+        const float2 pos=in.clip.xy/camera.screen.xy;
+        const float2 d=clamp(camera.lens.z*camera.screen.x*0.36f,0.8f,4.0f)/camera.screen.xy;
+        const float2 other=float2(d.x,-d.y);
+        half shade=0.36h*shadow.sample(smoothInk,pos).r;
+        shade+=0.16h*(shadow.sample(smoothInk,pos+d).r+shadow.sample(smoothInk,pos-d).r+
+                       shadow.sample(smoothInk,pos+other).r+shadow.sample(smoothInk,pos-other).r);
+        c.rgb*=1.0f-0.77f*float(shade);
     }
     const float k=saturate(c.a);
     return half4(half3(c.rgb*k),half(k));
@@ -98,7 +135,6 @@ vertex Quad iskraFull(uint i [[vertex_id]]) {
     return { float4(uv*float2(2,-2)+float2(-1,1),0,1),uv };
 }
 
-constexpr sampler smoothInk(coord::normalized, address::clamp_to_edge, filter::linear);
 
 inline half3 iskraBright(half3 color) {
     const half peak=max(color.r,max(color.g,color.b));

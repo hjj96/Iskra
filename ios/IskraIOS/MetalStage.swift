@@ -15,12 +15,14 @@ private struct SpatialUniforms {
     var screen: SIMD4<Float>
     var grid: SIMD4<Float>
     var levels: SIMD4<Float>
+    var lamp: SIMD4<Float>
 
     init(_ frame: SpatialFrame, _ output: MTLTexture) {
         lens=SIMD4(Float(frame.focus.x),Float(frame.focus.y),
                    2/max(0.01,Float(frame.span.width)),2/max(0.01,Float(frame.span.height)))
         screen=SIMD4(Float(output.width),Float(output.height),SpatialAxes.s,SpatialAxes.c)
         grid=frame.grid
+        lamp=frame.floorLight
         levels=SIMD4(frame.glow,frame.exposure,SpatialAxes.ground,frame.transparent ? 1:0)
     }
 }
@@ -40,6 +42,7 @@ final class IskraMetal {
     let device: MTLDevice
     fileprivate let queue: MTLCommandQueue
     fileprivate let samples: Int
+    fileprivate let shadow: MTLRenderPipelineState
     fileprivate let solid: MTLRenderPipelineState
     fileprivate let glass: MTLRenderPipelineState
     fileprivate let light: MTLRenderPipelineState
@@ -62,7 +65,7 @@ final class IskraMetal {
         samples=count
 
         func pipeline(_ vertex:String,_ fragment:String,world:Bool=false,
-                      blend:Bool=false,add:Bool=false,display:Bool=false) throws -> MTLRenderPipelineState {
+                      blend:Bool=false,add:Bool=false,display:Bool=false,mask:Bool=false) throws -> MTLRenderPipelineState {
             guard let vs=library.makeFunction(name:vertex) else {throw Failure.noFunction(vertex)}
             guard let fs=library.makeFunction(name:fragment) else {throw Failure.noFunction(fragment)}
             let d=MTLRenderPipelineDescriptor()
@@ -72,9 +75,13 @@ final class IskraMetal {
             d.rasterSampleCount=world ? count:1
             if world { d.depthAttachmentPixelFormat=IskraMetal.depth }
             let target=d.colorAttachments[0]!
-            target.pixelFormat=display ? IskraMetal.output:IskraMetal.format
-            target.isBlendingEnabled=blend
-            if blend {
+            target.pixelFormat = mask ? .r8Unorm : display ? IskraMetal.output : IskraMetal.format
+            target.isBlendingEnabled = blend || mask
+            if mask {
+                target.rgbBlendOperation = .max
+                target.sourceRGBBlendFactor = .one
+                target.destinationRGBBlendFactor = .one
+            } else if blend {
                 target.sourceRGBBlendFactor = .one
                 target.destinationRGBBlendFactor = add ? .one:.oneMinusSourceAlpha
                 target.sourceAlphaBlendFactor = add ? .zero:.one
@@ -82,6 +89,7 @@ final class IskraMetal {
             }
             return try device.makeRenderPipelineState(descriptor:d)
         }
+        shadow=try pipeline("iskraCaster","iskraShadow",mask:true)
         solid=try pipeline("iskraFace","iskraSurface",world:true)
         glass=try pipeline("iskraFace","iskraSurface",world:true,blend:true)
         rims=try pipeline("iskraRim","iskraSurface",world:true,blend:true)
@@ -109,8 +117,9 @@ final class MetalStage {
     private final class Targets {
         let color, bloom, intermediate, depth: MTLTexture
         let multisample: MTLTexture?
+        let shadow: MTLTexture?
 
-        @MainActor init?(_ gpu:IskraMetal, width:Int,height:Int) {
+        @MainActor init?(_ gpu:IskraMetal, width:Int,height:Int, floor:Bool) {
             func texture(_ format:MTLPixelFormat, _ w:Int,_ h:Int, transient:Bool=false) -> MTLTexture? {
                 let d=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:format,width:w,height:h,mipmapped:false)
                 if transient && gpu.samples>1 {
@@ -128,6 +137,10 @@ final class MetalStage {
             guard let c=texture(IskraMetal.format,width,height),let b=texture(IskraMetal.format,w,h),
                   let mid=texture(IskraMetal.format,w,h),let z=texture(IskraMetal.depth,width,height,transient:true)
             else {return nil}
+            if floor {
+                guard let map = texture(.r8Unorm, (width + 1) / 2, (height + 1) / 2) else { return nil }
+                shadow = map
+            } else { shadow = nil }
             color=c
             bloom=b
             intermediate=mid
@@ -191,8 +204,9 @@ final class MetalStage {
               available.wait(timeout:wait ? .distantFuture:.now()) == .success else {return false}
         var committed=false
         defer { if !committed { available.signal() } }
-        if current?.color.width != output.width || current?.color.height != output.height {
-            current=Targets(gpu,width:output.width,height:output.height)
+        if current?.color.width != output.width || current?.color.height != output.height
+            || (current?.shadow != nil) != frame.hasFloor {
+            current=Targets(gpu,width:output.width,height:output.height,floor:frame.hasFloor)
         }
         let m=frame.mesh
         let range=Ranges(m)
@@ -205,6 +219,26 @@ final class MetalStage {
         guard let buffer=surfaces[next] else {return false}
         range.write(m,to:buffer)
         var uniforms=SpatialUniforms(frame,output)
+        let bytes = MemoryLayout<SpatialUniforms>.stride
+        if let shadow = target.shadow {
+            // Same vertex upload as the main pass. The six corners of the
+            // arena floor are not casters. Skip this pass for equipment cards.
+            let descriptor = MTLRenderPassDescriptor()
+            let mask = descriptor.colorAttachments[0]!
+            mask.texture = shadow
+            mask.loadAction = .clear
+            mask.clearColor = MTLClearColorMake(0, 0, 0, 0)
+            mask.storeAction = .store
+            guard let caster = work.makeRenderCommandEncoder(descriptor: descriptor) else { return false }
+            caster.label = "Projected chassis and machinery"
+            if m.solids.count > 6 {
+                caster.setRenderPipelineState(gpu.shadow)
+                caster.setVertexBuffer(buffer, offset: 0, index: 0)
+                caster.setVertexBytes(&uniforms, length: bytes, index: 1)
+                caster.drawPrimitives(type: .triangle, vertexStart: 6, vertexCount: m.solids.count - 6, instanceCount: 1)
+            }
+            caster.endEncoding()
+        }
         let pass=MTLRenderPassDescriptor()
         let main=pass.colorAttachments[0]!
         main.texture=target.multisample ?? target.color
@@ -221,7 +255,9 @@ final class MetalStage {
         guard let e=work.makeRenderCommandEncoder(descriptor:pass) else {return false}
         e.label="Armour, floor, glass, illuminated edges"
         e.setCullMode(.none)
-        let bytes=MemoryLayout<SpatialUniforms>.stride
+        // Bind a valid resource on portraits as well. Without a floor the
+        // shader never enters the branch that would sample it.
+        e.setFragmentTexture(target.shadow ?? target.bloom, index: 0)
         e.setVertexBytes(&uniforms,length:bytes,index:1)
         e.setFragmentBytes(&uniforms,length:bytes,index:1)
         func batch(_ state:MTLRenderPipelineState,_ offset:Int,_ count:Int,_ instances:Int=1) {

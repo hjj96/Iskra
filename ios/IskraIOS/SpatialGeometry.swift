@@ -343,15 +343,26 @@ final class SpatialFrame {
     var glow: Float = 0.52
     var exposure: Float = 1
     var transparent = false
+    private(set) var hasFloor = false
+    // xy are world coordinates. z is the reach of the reactor spill and
+    // the sign of w distinguishes a hot engine from the normal blue light.
+    private(set) var floorLight = SIMD4<Float>(0, 0, 1, 0)
+
+    func illuminate(_ source: XYZ, radius: Float, power: Float, hot: Bool) {
+        floorLight = SIMD4(source.x, source.y, max(1, radius), (hot ? -1 : 1) * max(0, power))
+    }
 
     func begin(focus: CGPoint, span: CGSize, transparent: Bool = false) {
         revision &+= 1
         self.focus=focus
         self.span=span
         self.transparent=transparent
+        hasFloor = false
+        floorLight = SIMD4(0, 0, 1, 0)
         mesh.reset()
     }
     func groundPlane() {
+        hasFloor = true
         let rx=Float(span.width)*0.55
         let ry=Float(span.height)*0.55/SpatialAxes.s
         let o=SpatialAxes.at(focus)

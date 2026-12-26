@@ -105,6 +105,28 @@ final class MetalPipelineTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: path))
     }
 
+    @MainActor func testShadowMovesWithElevationWithoutCoveringFloorWarnings() async throws {
+        let (device, stage) = try deviceAndStage()
+        let frame = SpatialFrame()
+        func centerBlue(at height: Float, marking: Bool) throws -> Int {
+            frame.begin(focus: .zero, span: .init(width: 128, height: 128))
+            frame.background = ink(0x748394)
+            frame.grid = .zero
+            frame.glow = 0
+            frame.groundPlane()
+            // The authored key light projects the plate onto (0,0) at z=36.
+            // At z=12 the plate and its shadow are both to the left.
+            frame.mesh.box(XYZ(-21, -27.5, height), XYZ(8, 8, 1), ink(0x7C91AB))
+            if marking { frame.mesh.box(XYZ(0, 0, 0.2), XYZ(4, 4, 0.1), ink(0x00BFFF)) }
+            let bytes = try pixels(frame, width: 128, height: 128, on: device, stage: stage)
+            return Int(bytes[4 * (64 * 128 + 64)])
+        }
+        let clear = try centerBlue(at: 12, marking: false)
+        let dark = try centerBlue(at: 36, marking: false)
+        XCTAssertGreaterThan(clear - dark, 38)
+        XCTAssertGreaterThan(try centerBlue(at: 36, marking: true), 246)
+    }
+
     @MainActor func testMetalOccludesGroundInkButAllowsAProjectileAboveTheArmour() async throws {
         let (device, stage) = try deviceAndStage()
         let frame = SpatialFrame()

@@ -1152,6 +1152,11 @@ final class BattleScene {
                                  split: heroSplit, splitElapsed: heroSplitElapsed,
                                  assembly: assembly, fitting: fitting, maneuver: maneuver, reduceMotion: reducedMotion)
 
+        if !liveMixedHero.isHidden {
+            let spill: Float = reducedMotion ? 0.058 : showsAssembly ? 0.096 : latest.isDashing ? 0.118 : 0.075
+            frame.illuminate(liveMixedHero.origin, radius: 61 * liveMixedHero.scale,
+                             power: spill, hot: latest.isOverdriven)
+        }
         if !showsAssembly && !showsTrophyWreck {
             effects.render(latest, previous:previous, at:elapsed, clock:battleTime, fraction:fraction,
                            prior:interpolation.projectiles, webs:interpolation.webs, effects:armoryArt,
@@ -1731,8 +1736,13 @@ final class BattleScene {
             let phase: CGFloat = enemy.isPhased && lifecycle == nil ? 0.48 : 1
             let cover = pos.y < pilot.y && lifecycle == nil ? Self.bossOcclusion(at:pos,radius:CGFloat(r),heroBody:body) : 0
             let alpha = phase * (1 - 0.55*cover)
-            let shadow = lifecycle?.kind == .arrival ? Float(lifecycle?.progress ?? 0) : 1
-            batch.shadow(ground+XYZ(0,0,height),radius:r*1.04,opacity:0.68*shadow)
+            // A small vertical footprint under an airborne opponent marks
+            // its collision point. Body and limb shadows come from the rig.
+            if height > 2 {
+                let fade = min(1, (height - 2) / 5)
+                let presence = lifecycle?.kind == .arrival ? Float(lifecycle?.progress ?? 0) : 1
+                batch.shadow(ground + XYZ(0, 0, height), radius: r * 0.7, opacity: 0.53 * presence * fade)
+            }
             let heading = Self.interpolatedHeading(old.heading,enemy.heading,fraction:fraction)
             if let joint = enemy.serpentBody {
                 let priorJoint = old.serpentBody ?? joint

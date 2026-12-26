@@ -67,6 +67,21 @@ final class GeometryTests: XCTestCase {
         }
     }
 
+    func testFloorLightFollowsThePilotAndNeverLeaksIntoAPreview() {
+        let frame = SpatialFrame()
+        frame.begin(focus: CGPoint(x: -630, y: 240), span: CGSize(width: 350, height: 740))
+        frame.groundPlane()
+        frame.illuminate(XYZ(-624, 597, 11), radius: 61, power: 0.075, hot: false)
+        XCTAssertTrue(frame.hasFloor)
+        XCTAssertEqual(frame.floorLight, SIMD4<Float>(-624, 597, 61, 0.075))
+        frame.illuminate(XYZ(-600, 521, 14), radius: 50, power: 0.095, hot: true)
+        XCTAssertEqual(frame.floorLight, SIMD4<Float>(-600, 521, 50, -0.095))
+        frame.begin(focus: .zero, span: CGSize(width: 44, height: 44), transparent: true)
+        XCTAssertFalse(frame.hasFloor)
+        XCTAssertEqual(frame.floorLight.w, 0)
+        XCTAssertTrue(frame.mesh.solids.isEmpty)
+    }
+
     func testCloseUpKeepsTheDeckButClearsObjectsInFrontOfTheParts() throws {
         let frame = SpatialFrame()
         let marker = ink(0xFF7634)

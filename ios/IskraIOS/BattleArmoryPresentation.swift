@@ -883,9 +883,6 @@ extension SpatialOrdnance {
         let scale=max(0.69,hero.scale)
         let c=ink(snapshot.isOverdriven ? 0xFFA769:0x57DBFF)
         let radius:Float=20*scale
-        let casting=at+up*max(0,hero.origin.z)
-        mesh.shadow(casting,radius:radius,opacity:0.87)
-        mesh.disc(at+up*0.13,radius*1.67,radius*2.15,c.alpha(0.055),sides:22,pass:.light)
         footsteps.removeAll { time-$0.time > 0.39 || time<$0.time }
         if !quiet && fitting == nil && installation == nil {
             for foot in footsteps {

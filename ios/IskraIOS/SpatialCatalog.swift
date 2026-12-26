@@ -278,7 +278,7 @@ final class SpatialRouteBriefing {
         let deck = Deck(mesh: frame.mesh)
         deck.arc(deck.point(sector.definition.route.cache), 25, color: ink(0xFFC16A, 0.95), thickness: 2.3)
         let p = world.playerPosition
-        frame.mesh.shadow(SpatialAxes.floor(p), radius: 21)
+        frame.illuminate(SpatialAxes.floor(p), radius: 59, power: 0.065, hot: false)
         deck.arc(deck.point(p), 27, color: ink(0x72EAFF, 0.85), thickness: 1.65)
         if let fit {
             let pose = LiveHeroMeshPresentation.Pose(torsoHeading: 1.86, legsHeading: 1.86, headHeading: 1.86,
