@@ -1,5 +1,4 @@
 import Foundation
-import SpriteKit
 
 /// Presents the Warden's authored assembly, independently aimed turret and charging relay.
 @MainActor
@@ -9,7 +8,7 @@ final class LiveWardenMeshPresentation {
         let progress: Double
     }
 
-    private let projection = LiveHeroMeshPresentation(family: .warden)
+    let projection = LiveHeroMeshPresentation(family: .warden)
     private var actorID: Int?
     private var activeTransition: Transition?
 
@@ -19,7 +18,7 @@ final class LiveWardenMeshPresentation {
 
     func render(id: Int, sector: String, chassisHeading: Double, turretHeading: Double, charge: Double,
                 opening: Double, at position: CGPoint, depth: CGFloat, radius: Double, alpha: CGFloat = 1,
-                transition: Transition? = nil, in parent: SKNode) -> Bool {
+                transition: Transition? = nil, in parent: SpatialMesh) -> Bool {
         guard chassisHeading.isFinite, turretHeading.isFinite, charge.isFinite, opening.isFinite,
               radius.isFinite, radius > 0, transition?.progress.isFinite != false,
               let reference = LiveHeroMeshPresentation.wardenReferenceRadius(for: sector, requiresParts: transition != nil) else {
@@ -33,10 +32,7 @@ final class LiveWardenMeshPresentation {
             actorID = id
         }
         activeTransition = transition
-        if projection.parent !== parent {
-            projection.removeFromParent()
-            parent.addChild(projection)
-        }
+        defer { projection.emit(to: parent) }
         let actorScale = radius / reference
         let animation = transition.map {
             LiveHeroMeshPresentation.PieceAnimation(kind: $0.kind, progress: $0.progress, seed: id, actorScale: actorScale)
@@ -57,11 +53,6 @@ final class LiveWardenMeshPresentation {
     func socket(named name: String, matchingTurretHeading: Double? = nil) -> CGPoint? {
         guard activeTransition == nil else { return nil }
         return projection.socket(named: name, matchingHeadHeading: matchingTurretHeading)
-    }
-
-    func wreckPieces(for id: Int) -> [BossWreckPiece] {
-        guard actorID == id else { return [] }
-        return projection.wreckPieces(limit: 12)
     }
 
     func hide() {

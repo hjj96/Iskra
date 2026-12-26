@@ -1,7 +1,5 @@
 import Foundation
 import IskraCore
-import SpriteKit
-import UIKit
 
 /// Shared sampling of the web model's staggered assembly and radial phase change.
 struct LiveMeshPieceAnimation {
@@ -158,28 +156,8 @@ struct FlyingSawPose {
     }
 }
 
-/// Size a frozen projection by its visible facets. The drawing surface
-/// includes unused space for weapon recoil and can be quite asymmetric.
-struct DecoyLayout {
-    let scale: CGFloat
-    let offset: CGFloat
-    let bar: CGFloat
-
-    init?(bounds: CGRect, radius: CGFloat) {
-        let span = max(abs(bounds.minX), abs(bounds.maxX))
-        guard radius.isFinite, radius > 0, !bounds.isEmpty, !bounds.isInfinite,
-              span.isFinite, span > 0, bounds.height.isFinite else { return nil }
-        scale = min(3.12 * radius / bounds.height, 2.52 * radius / span)
-        let bottom = bounds.minY * scale
-        offset = min(0.06 * radius, max(-0.52 * radius, bottom)) - bottom
-        // Measured from the moving origin, so the bar follows the landing too.
-        bar = max(1.75 * radius + 7, bounds.maxY * scale + 4)
-    }
-}
-
-/// Projects the same authored mesh used by the web renderer into the battle's drawing plane.
 @MainActor
-final class LiveHeroMeshPresentation: SKNode {
+final class LiveHeroMeshPresentation {
     enum AssetFamily: String {
         case hero = "Hero"
         case mixedHero = "MixedHero"
@@ -191,21 +169,6 @@ final class LiveHeroMeshPresentation: SKNode {
         case dockkeeper = "Dockkeeper"
         case hive = "Hive"
         case reaper = "Reaper"
-
-        var spriteName: String {
-            switch self {
-            case .hero: "hero-live-mesh"
-            case .mixedHero: "mixed-hero-live-mesh"
-            case .enemy: "enemy-live-mesh"
-            case .hammer: "hammer-live-mesh"
-            case .serpent: "serpent-live-mesh"
-            case .warden: "warden-live-mesh"
-            case .sluice: "sluice-live-mesh"
-            case .dockkeeper: "dockkeeper-live-mesh"
-            case .hive: "hive-live-mesh"
-            case .reaper: "reaper-live-mesh"
-            }
-        }
     }
 
     struct Pose: Equatable, Sendable {
@@ -361,80 +324,119 @@ final class LiveHeroMeshPresentation: SKNode {
         let actorScale: Double
     }
 
-    private let sprite = SKSpriteNode()
-    private var rim: SKSpriteNode?
-    private var rimStep: SKUniform?
-
-    /// One local pass behind the already occluded combat texture. A
-    /// separate sprite keeps the sharp mesh independent of the light pass.
-    /// No world render target, per-frame image copies or per-face shadows.
-    func enableCombatRim() {
-        guard family == .mixedHero, rim == nil else { return }
-        let light = SKSpriteNode()
-        let step = SKUniform(name: "u_rimStep", vectorFloat2: SIMD2<Float>(repeating: 0.01))
-        light.shader = SKShader(source: """
-            void main() {
-                vec2 uv = v_tex_coord;
-                vec2 dx = vec2(u_rimStep.x, 0.0);
-                vec2 dy = vec2(0.0, u_rimStep.y);
-                vec4 a = texture2D(u_texture, uv + dx);
-                vec4 b = texture2D(u_texture, uv - dx);
-                vec4 c = texture2D(u_texture, uv + dy);
-                vec4 d = texture2D(u_texture, uv - dy);
-                vec2 u = 1.65 * (dx + dy);
-                vec2 v = 1.65 * (dx - dy);
-                vec3 farLight = texture2D(u_texture, uv + u).rgb + texture2D(u_texture, uv - u).rgb
-                              + texture2D(u_texture, uv + v).rgb + texture2D(u_texture, uv - v).rgb;
-                // Mask the hand or helmet against a dense pack with a dark
-                // half-tone just outside its silhouette. Reuse the four rim
-                // taps for coverage. The mesh itself is always drawn on top.
-                float cover = max(max(a.a,b.a), max(c.a,d.a));
-                float separation = 0.79 * smoothstep(0.10, 0.91, cover);
-                vec3 glow = (a.rgb*a.rgb + b.rgb*b.rgb + c.rgb*c.rgb + d.rgb*d.rgb) * 0.086;
-                glow += farLight * farLight * 0.017;
-                glow *= vec3(0.50, 0.82, 1.0) * (1.0 - 0.46*separation);
-                vec3 color = glow + vec3(0.015,0.038,0.079)*separation;
-                float alpha = max(separation, max(color.b, max(color.r,color.g)));
-                gl_FragColor = vec4(color, alpha) * v_color_mix.a;
-            }
-            """, uniforms: [step])
-        light.blendMode = .alpha
-        light.zPosition = -0.001
-        light.texture = sprite.texture
-        light.size = sprite.size
-        light.anchorPoint = sprite.anchorPoint
-        light.isHidden = sprite.texture == nil
-        addChild(light)
-        rim = light
-        rimStep = step
-    }
     private let family: AssetFamily
     private var mesh: Mesh?
-    private var surface: Surface?
-    private var displayedSurface: Surface?
-    private var immediateFrame: PaintedFrame?
     private var currentKey: String?
     private var currentPose: Pose?
+    private var modelSockets = [String: XYZ]()
+    private(set) var shape = SpatialMesh()
+    private(set) var origin = XYZ.zero
+    private(set) var scale: Float = 1
+    private(set) var isHidden = true
+    private(set) var geometryBounds = CGRect.null
+    var alpha: CGFloat = 1
+    var tint = LightInk.zero
+    var lift: Float = 0
 
-    override init() {
-        family = .hero
-        super.init()
-        prepareSprite()
+    init(family: AssetFamily = .hero) { self.family = family }
+
+    func setFrostCast(_ active: Bool) { tint = active ? ink(0x7FE7FF,0.28) : .zero }
+    func setHitFlash(_ intensity: CGFloat) { tint = ink(0xFFFFFF,Float(intensity)) }
+    func hide() { isHidden = true }
+    func recycle() {
+        hide()
+        currentKey = nil
+        currentPose = nil
+        mesh = nil
+        modelSockets.removeAll(keepingCapacity:true)
+        alpha = 1
+        lift = 0
+        tint = .zero
+    }
+    func emit(to batch: SpatialMesh) {
+        guard !isHidden else { return }
+        batch.merge(shape,at:origin,scale:scale,opacity:Float(alpha),tint:tint)
     }
 
-    init(family: AssetFamily) {
-        self.family = family
-        super.init()
-        prepareSprite()
+    struct PartPortrait {
+        let bounds: CGRect
+        let unit: CGFloat
+        let volume: SpatialMesh
     }
-
-    private func prepareSprite() {
-        sprite.name = family.spriteName
-        addChild(sprite)
-        isHidden = true
+    static func partPortrait(_ donor: String, pose: Pose) -> PartPortrait? {
+        guard let mesh = MeshCatalog.mesh(for: donor, family: .mixedHero, allowPending: true) else { return nil }
+        let frame = mesh.project(pose)
+        let volume = SpatialMesh()
+        frame.emit(to:volume)
+        guard !volume.isEmpty else { return nil }
+        return PartPortrait(bounds:volume.bounds.insetBy(dx:-1,dy:-1), unit: CGFloat(mesh.scale), volume:volume)
     }
-
-    required init?(coder: NSCoder) { nil }
+    func socket3(_ name: String) -> XYZ? {
+        guard !isHidden, let point=modelSockets[name] else { return nil }
+        return origin+point*scale
+    }
+    func socket(named name: String, matchingHeadHeading: Double? = nil) -> CGPoint? {
+        if let heading = matchingHeadHeading {
+            let d=heading-(currentPose?.headHeading ?? 0)
+            guard abs(atan2(sin(d),cos(d)))<0.00001 else { return nil }
+        }
+        return socket3(name).map(SpatialAxes.screen)
+    }
+    func worldSockets() -> [String:XYZ] {
+        guard !isHidden else { return [:] }
+        return modelSockets.mapValues { origin + $0 * scale }
+    }
+    func sockets() -> [String:CGPoint] {
+        guard !isHidden else { return [:] }
+        return modelSockets.mapValues { SpatialAxes.screen(origin+$0*scale) }
+    }
+    func hiveBaySocket(matchingHeading heading: Double) -> CGPoint? {
+        guard let pose=currentPose, pose.hiveMotion?.launching==true, heading.isFinite else { return nil }
+        let diff = heading-(pose.headHeading-Double.pi/2)
+        let nearest = (atan2(sin(diff),cos(diff))/(Double.pi/3)).rounded()
+        return socket(named:"hiveBay\((Int(nearest)+6)%6)")
+    }
+    func projectedBounds(for requestedPose: Pose) -> CGRect? {
+        guard let mesh else { return nil }
+        return mesh.project(requestedPose).geometryBounds
+    }
+    @discardableResult
+    private func render(model key: String, pose requestedPose: Pose, at anchor: CGPoint, depth: CGFloat, scale: CGFloat,
+                        requiredSockets: Set<String>, preview: Bool, fit: LiveMixedHeroFit? = nil) -> Bool {
+        guard scale>0, scale.isFinite, anchor.x.isFinite, anchor.y.isFinite,
+              requestedPose.torsoHeading.isFinite,requestedPose.legsHeading.isFinite,requestedPose.headHeading.isFinite,
+              requestedPose.stridePhase.isFinite,requestedPose.strideWeight.isFinite,requestedPose.recoil.isFinite else {
+            hide()
+            return false
+        }
+        var pose=requestedPose
+        pose.blueprint = family == .mixedHero || family == .hero
+        let composed = fit.flatMap { $0.isStock ? nil : $0 }
+        let fittedKey = composed?.renderKey ?? key
+        origin=SpatialAxes.at(anchor,lift:lift)
+        self.scale=Float(scale)
+        if currentKey != fittedKey || mesh == nil {
+            if let composed {
+                mesh=MeshCatalog.mixedHero(for:composed,immediate:true)
+            } else {
+                mesh=MeshCatalog.mesh(for:key,family:family,allowPending:true)
+            }
+            currentKey=fittedKey
+            currentPose=nil
+        }
+        guard let mesh, mesh.supports(requiredSockets,pose:pose) else { hide(); return false }
+        if currentPose != pose {
+            let frame=mesh.project(pose)
+            if !isKnownUniquelyReferenced(&shape) { shape=SpatialMesh() }
+            else { shape.reset() }
+            frame.emit(to:shape)
+            geometryBounds=frame.geometryBounds ?? .null
+            modelSockets=frame.ports
+            currentPose=pose
+        }
+        isHidden=shape.isEmpty
+        return !isHidden
+    }
 
     static func prepareMixedHero(_ fit: LiveMixedHeroFit) {
         let blades = fit.replacements.values.compactMap { key -> String? in
@@ -535,37 +537,8 @@ final class LiveHeroMeshPresentation: SKNode {
         MeshCatalog.prepareModels([key], family: .reaper)
     }
 
-    func setFrostCast(_ active: Bool) {
-        let opacity: CGFloat = active ? 0.225 : 0
-        guard sprite.colorBlendFactor != opacity else { return }
-        sprite.color = active ? .iskra(0x7FE7FF) : .white
-        sprite.colorBlendFactor = opacity
-    }
-
-    func setHitFlash(_ intensity: CGFloat) {
-        if sprite.colorBlendFactor != intensity {
-            sprite.color = .white
-            sprite.colorBlendFactor = intensity
-        }
-    }
-
-    // Expose an immutable portrait to SwiftUI without leaking the private
-    // mesh catalog, geometry types or SpriteKit texture lifecycle to views.
-    struct PartPortrait: Sendable {
-        let bounds: CGRect
-        let unit: CGFloat
-        let draw: @Sendable (CGContext) -> Void
-    }
-
     static func hasPortrait(_ donor: String) -> Bool {
         MeshCatalog.mesh(for: donor, family: .mixedHero, allowPending: true) != nil
-    }
-
-    static func partPortrait(_ donor: String, pose: Pose) -> PartPortrait? {
-        guard let mesh = MeshCatalog.mesh(for: donor, family: .mixedHero, allowPending: true) else { return nil }
-        let frame = mesh.project(pose)
-        guard let bounds = frame.geometryBounds, !bounds.isEmpty else { return nil }
-        return PartPortrait(bounds: bounds, unit: CGFloat(mesh.scale)) { context in frame.draw(in: context) }
     }
 
     func render(model key: String, pose: Pose, at origin: CGPoint, depth: CGFloat, scale: CGFloat = 1,
@@ -607,219 +580,6 @@ final class LiveHeroMeshPresentation: SKNode {
         return bounds.isNull ? nil : bounds
     }
 
-    private func render(model key: String, pose requestedPose: Pose, at origin: CGPoint, depth: CGFloat, scale: CGFloat,
-                        requiredSockets: Set<String>, preview: Bool, fit: LiveMixedHeroFit? = nil) -> Bool {
-        var pose = requestedPose
-        pose.blueprint = family == .mixedHero || family == .hero
-        let composed = fit.flatMap { $0.isStock ? nil : $0 }
-        let fittedKey = composed?.renderKey ?? key
-        guard pose.torsoHeading.isFinite, pose.legsHeading.isFinite, pose.headHeading.isFinite,
-              pose.stridePhase.isFinite, pose.strideWeight.isFinite, pose.recoil.isFinite,
-              pose.secondaryPhase?.isFinite != false, pose.reactorOpacity?.isFinite != false,
-              pose.turretRadius?.isFinite != false, pose.worldGlowScale?.isFinite != false,
-              pose.lensCharge?.isFinite != false else {
-            hide()
-            return false
-        }
-        if fittedKey != currentKey || mesh == nil {
-            let next: Mesh?
-            if let composed {
-                next = MeshCatalog.mixedHero(for: composed, immediate: preview || mesh == nil)
-            } else {
-                next = MeshCatalog.mesh(for: key, family: family, allowPending: preview || (family == .mixedHero && mesh == nil))
-            }
-            // Prewarming an upgrade can span a display frame. Keep the last
-            // complete 3D pose (including sockets) until its successor is ready.
-            if family == .mixedHero, next == nil, !preview, mesh != nil, paintedFrame != nil {
-                position = origin
-                zPosition = depth
-                setScale(scale)
-                isHidden = false
-                return true
-            }
-            mesh = next
-            currentKey = fittedKey
-            currentPose = nil
-            if family != .hammer {
-                surface = nil
-                present(nil)
-            }
-        }
-        guard let mesh else {
-            hide()
-            surface = nil
-            present(nil)
-            return false
-        }
-        if family == .mixedHero, !pose.weaponRecoil.isEmpty {
-            // Some mounts have a fixed receiver with a painted muzzle socket.
-            let authored = mesh.motionKeys
-            pose.weaponRecoil = pose.weaponRecoil.filter { authored.contains($0.key) }
-        }
-        guard mesh.supports(requiredSockets, pose: pose) else {
-            hide()
-            return false
-        }
-        // Keep one surface while a dash or an attachment changes its extent.
-        let margin = CGFloat(min(256, max(0, ceil(pose.attachmentMargin / 4) * 4)))
-        let bounds = mesh.canvas(for: pose.pieceAnimation).insetBy(dx: -margin, dy: -margin)
-        let closeUp = preview || pose.isFitting
-        if surface?.bounds != bounds || surface?.detailedHero != closeUp {
-            surface = Surface(bounds: bounds, family: family, animation: pose.pieceAnimation?.kind,
-                              isSerpentHead: family == .serpent && key.hasSuffix("-head"),
-                              detailedHero: closeUp, movingParts: margin > 0)
-            currentPose = nil
-        }
-        guard let surface else { return false }
-        position = origin
-        zPosition = depth
-        if xScale != scale || yScale != scale { setScale(scale) }
-        let visibility: MountVisibility? = if let reaper = pose.reaperMotion { .reaper(reaper.scytheMask) }
-            else if family == .mixedHero { .mixedHero(pose.hiddenMountParts) }
-            else { nil }
-        if preview {
-            if currentPose != pose || immediateFrame == nil {
-                guard let (texture, frame) = surface.paintNow(mesh, pose: pose, visibility: visibility, measureBounds: true) else {
-                    hide()
-                    return false
-                }
-                takeImmediate(texture, frame: frame, bounds: surface.bounds)
-                currentPose = pose
-            }
-            isHidden = false
-            return true
-        }
-        if currentPose != pose {
-            // SpriteKit may not call modifyPixelData until the following
-            // render pass. Give every new actor one complete 3D pose now,
-            // including the boss as it enters and all of the serpent links.
-            // Submit only the next *different* pose to the mutable surface.
-            if paintedFrame == nil,
-               let (texture, frame) = surface.paintNow(mesh, pose: pose, visibility: visibility) {
-                takeImmediate(texture, frame: frame, bounds: surface.bounds)
-            } else {
-                surface.submit(mesh, pose: pose, visibility: visibility)
-            }
-            currentPose = pose
-        }
-        // Hold the last painted facing while a taller arrival canvas is exchanged.
-        if let visibility {
-            if surface.paintedFrame?.visibility == visibility {
-                if displayedSurface !== surface || immediateFrame != nil { present(surface) }
-            } else if (paintedFrame?.visibility ?? visibility.withAllParts) != visibility,
-                      let (texture, frame) = surface.paintNow(mesh, pose: pose, visibility: visibility) {
-                // A launch or catch needs the new silhouette in this frame, even when SpriteKit defers the update.
-                takeImmediate(texture, frame: frame, bounds: surface.bounds)
-            }
-        } else if surface.hasPaintedFrame && displayedSurface !== surface {
-            present(surface)
-        }
-        let isReady = paintedFrame.map { $0.visibility == visibility } ?? false
-        isHidden = !isReady
-        return isReady
-    }
-
-    private func takeImmediate(_ texture: SKTexture, frame: PaintedFrame, bounds: CGRect) {
-        sprite.texture = texture
-        fitSprite(to: bounds)
-        immediateFrame = frame
-    }
-
-    private func present(_ surface: Surface?) {
-        displayedSurface = surface
-        immediateFrame = nil
-        sprite.texture = surface?.texture
-        if surface == nil {
-            rim?.isHidden = true
-            rim?.texture = nil
-        }
-        if let surface {
-            fitSprite(to: surface.bounds)
-        }
-    }
-
-    private func fitSprite(to bounds: CGRect) {
-        sprite.size = bounds.size
-        sprite.anchorPoint = CGPoint(x: -bounds.minX / bounds.width, y: -bounds.minY / bounds.height)
-        if let rim {
-            rim.texture = sprite.texture
-            rim.size = bounds.size
-            rim.anchorPoint = sprite.anchorPoint
-            rimStep?.vectorFloat2Value = SIMD2<Float>(1.25 / Float(bounds.width), 1.25 / Float(bounds.height))
-            rim.isHidden = false
-        }
-    }
-
-    private var paintedFrame: PaintedFrame? { immediateFrame ?? displayedSurface?.paintedFrame }
-
-    /// Measure a second pose without touching the displayed texture.
-    func projectedBounds(for requestedPose: Pose) -> CGRect? {
-        var pose = requestedPose
-        pose.blueprint = family == .mixedHero || family == .hero
-        guard let bounds = mesh?.project(pose).geometryBounds else { return nil }
-        return CGRect(origin: sceneSocket(bounds.origin), size: CGSize(width: bounds.width * xScale, height: bounds.height * yScale))
-    }
-
-    var previewBounds: CGRect? {
-        guard !isHidden, let bounds = immediateFrame?.geometryBounds else { return nil }
-        return CGRect(origin: sceneSocket(bounds.origin), size: CGSize(width: bounds.width * xScale, height: bounds.height * yScale))
-    }
-
-    func hide() {
-        isHidden = true
-        currentPose = nil
-    }
-
-    func recycle() {
-        hide()
-        currentKey = nil
-        mesh = nil
-        surface = nil
-        present(nil)
-        removeFromParent()
-    }
-
-    func socket(named name: String, matchingHeadHeading: Double? = nil) -> CGPoint? {
-        guard !isHidden, let frame = paintedFrame, let point = frame.sockets[name] else { return nil }
-        if let matchingHeadHeading {
-            let delta = matchingHeadHeading - frame.headHeading
-            guard abs(atan2(sin(delta), cos(delta))) < 0.00001 else { return nil }
-        }
-        return sceneSocket(point)
-    }
-
-    func sockets() -> [String: CGPoint] {
-        guard !isHidden, let frame = paintedFrame else { return [:] }
-        return frame.sockets.mapValues(sceneSocket)
-    }
-
-    func wreckPieces(limit: Int) -> [BossWreckPiece] {
-        guard !isHidden, limit > 0, let pose = paintedFrame?.wreckPose else { return [] }
-        let frame = pose.mesh.project(pose.pose)
-        return frame.wreckFragments(limit: limit).compactMap { fragment in
-            guard let texture = Surface.paintWreck(frame, fragment: fragment) else { return nil }
-            let bounds = fragment.bounds
-            return BossWreckPiece(texture: texture, position: sceneSocket(CGPoint(x: bounds.midX, y: bounds.midY)),
-                                  size: CGSize(width: bounds.width * xScale, height: bounds.height * yScale),
-                                  depth: zPosition + CGFloat(fragment.depth) * 0.0001)
-        }
-    }
-
-    func hiveBaySocket(matchingHeading heading: Double) -> CGPoint? {
-        guard heading.isFinite, !isHidden, let frame = paintedFrame, frame.hiveCanLaunch else { return nil }
-        let firstBay = frame.headHeading - .pi / 2
-        let delta = heading - firstBay
-        let step = Double.pi / 3
-        let normalized = atan2(sin(delta), cos(delta))
-        let nearest = (normalized / step).rounded()
-        guard abs(normalized - nearest * step) < 0.00001 else { return nil }
-        let index = (Int(nearest) + 6) % 6
-        return frame.sockets["hiveBay\(index)"].map(sceneSocket)
-    }
-
-    private func sceneSocket(_ point: CGPoint) -> CGPoint {
-        CGPoint(x: position.x + point.x * xScale, y: position.y + point.y * yScale)
-    }
 }
 
 private extension LiveHeroMeshPresentation {
@@ -1090,7 +850,7 @@ private extension LiveHeroMeshPresentation {
 
         // Common to a run, the fitting preview, and the next selection.
         // NSCache is thread-safe. Only immutable geometry crosses the task
-        // boundary, never nodes, SpriteKit textures or a shared JSONDecoder.
+        // boundary, never mutable buffers or a shared JSONDecoder.
         // The cost is measured in asset bytes. The OS may evict on pressure.
         private final class ComponentShelf: @unchecked Sendable {
             private final class Entry {
@@ -1150,7 +910,7 @@ private extension LiveHeroMeshPresentation {
             for id in keys {
                 if let ready = components.find(id) {
                     inputs[id] = .decoded(ready)
-                } else if let file = NSDataAsset(name:"LiveMixedHeroMesh-\(id)") {
+                } else if let file = SpatialData(name:"LiveMixedHeroMesh-\(id)") {
                     inputs[id] = .catalog(file.data)
                 }
             }
@@ -1194,11 +954,11 @@ private extension LiveHeroMeshPresentation {
         private static func sourceData(_ name: String, family: AssetFamily) -> (hull: Data, kit: Data?)? {
             if family == .enemy, let split = name.firstIndex(of: "+") {
                 let base = String(name[..<split]), kind = name[name.index(after: split)...]
-                guard let hull = NSDataAsset(name: base)?.data else { return nil }
-                let kit = NSDataAsset(name: "LiveEnemyMesh-kit-" + kind)?.data
+                guard let hull = SpatialData(name: base)?.data else { return nil }
+                let kit = SpatialData(name: "LiveEnemyMesh-kit-" + kind)?.data
                 return (hull, kit)
             }
-            guard let data = NSDataAsset(name: name)?.data else { return nil }
+            guard let data = SpatialData(name: name)?.data else { return nil }
             return (data, nil)
         }
 
@@ -1311,8 +1071,8 @@ private extension LiveHeroMeshPresentation {
             let indices: [Int]
             let group: Group
             let material: Int
-            let contour: CGColor
-            let crease: CGColor
+            let contour: LightInk
+            let crease: LightInk
             let edges: [Edge]
             let beltCover: Bool
             let impeller: Bool
@@ -1322,9 +1082,7 @@ private extension LiveHeroMeshPresentation {
 
         struct Decal {
             let data: Geometry.Decal
-            let color: CGColor
-            let glow: CGGradient?
-            let flame: CGGradient?
+            let color: LightInk
         }
 
         private struct Primitive {
@@ -1372,9 +1130,9 @@ private extension LiveHeroMeshPresentation {
         let screenSine: Double
         let screenCosine: Double
         let light: Point3
-        let materials: [[CGColor]]
+        let materials: [[LightInk]]
         // Keep the byte-scale shader palette immutable with its geometry.
-        // CGColor.components otherwise bridges an array for every visible fold.
+        // LightInk.components otherwise bridges an array for every visible fold.
         let rampInk: [[SIMD4<Float>]]
         let rimInk: [SIMD4<Float>]
         let foldInk: [SIMD4<Float>]
@@ -2719,7 +2477,6 @@ private extension LiveHeroMeshPresentation {
             var foreground: [Int] = []
             var automatic: [Int] = []
             var builtDecals: [Decal] = []
-            let colorSpace = CGColorSpaceCreateDeviceRGB()
             var glowOverhang = 0.0
             for source in geometry.decals {
                 let minimum = switch source.kind {
@@ -2735,39 +2492,13 @@ private extension LiveHeroMeshPresentation {
                 for index in source.points { groups[index] = source.group }
                 if let depthPoint = source.depthPoint { groups[depthPoint] = source.group }
                 let ink = graphite?.accent(source) ?? Ink(source.color)
-                let glow: CGGradient?
-                if source.kind == .glow || source.kind == .flame {
-                    let stops: [CGFloat], alphas: [CGFloat]
-                    if source.role == .reactorPlenum || source.role == .reactorCorona {
-                        // These use a pair of projected radius vectors in the
-                        // intake plane. A screen-space circle would shine
-                        // straight through the armour on a side turn.
-                        guard source.face >= 0, source.points.count == 3 else { return nil }
-                        if source.role == .reactorPlenum {
-                            stops = [0, 0.28, 0.45, 0.70, 0.90, 1]
-                            alphas = [0.20, 0.96, 0.72, 0.30, 0.55, 1]
-                        } else {
-                            stops = [0, 0.18, 0.36, 0.54, 0.61, 0.69, 0.81, 1]
-                            alphas = [0.18, 0.33, 0.14, 0.36, 0.64, 0.28, 0.07, 0]
-                        }
-                    } else {
-                        stops = family == .hive ? [0, 0.25, 0.6, 1] : [0, 0.38, 1]
-                        alphas = family == .hive ? [1, 0.55, 0.15, 0] : [1, 0.26, 0]
-                    }
-                    let components = alphas.flatMap { [ink.red, ink.green, ink.blue, $0] }
-                    glow = CGGradient(colorSpace: colorSpace, colorComponents: components,
-                                      locations: stops, count: stops.count)
-                    glowOverhang = max(glowOverhang, source.kind == .flame ? source.width * 2.2 : source.radius)
-                } else {
-                    glow = nil
+
+                if source.role == .reactorPlenum || source.role == .reactorCorona {
+                    guard source.face >= 0, source.points.count == 3 else { return nil }
                 }
-                let flame: CGGradient? = source.kind == .flame ? CGGradient(
-                    colorSpace: colorSpace, colorComponents: [1, 1, 1, 0.95, ink.red, ink.green, ink.blue, 0.85,
-                                                             ink.red, ink.green, ink.blue, 0],
-                    locations: [0, 0.3, 1], count: 3
-                ) : nil
+                glowOverhang = max(glowOverhang, source.radius)
                 let index = builtDecals.count
-                builtDecals.append(Decal(data: source, color: ink.color, glow: glow, flame: flame))
+                builtDecals.append(Decal(data: source, color: ink.color))
                 if source.face < 0, source.automaticDepth == true { automatic.append(index) }
                 else if source.face == -2 { under.append(index) }
                 else if source.face == -1 { foreground.append(index) }
@@ -2808,10 +2539,10 @@ private extension LiveHeroMeshPresentation {
             actuators = Actuator.prepare(geometry)
             faces = builtFaces
             decals = builtDecals
-            rampInk = materials.map { $0.map(LiveDepthCanvas.rgba) }
-            rimInk = builtFaces.map { LiveDepthCanvas.rgba($0.contour) }
-            foldInk = builtFaces.map { LiveDepthCanvas.rgba($0.crease) }
-            decalInk = builtDecals.map { LiveDepthCanvas.rgba($0.color) }
+            rampInk = materials
+            rimInk = builtFaces.map(\.contour)
+            foldInk = builtFaces.map(\.crease)
+            decalInk = builtDecals.map(\.color)
             beltRuns = builtDecals.compactMap { record in
                 let strip = record.data
                 return strip.role == .trackSeam && strip.points.count == 4 &&
@@ -3451,8 +3182,8 @@ private extension LiveHeroMeshPresentation {
                 let anchor = movingSockets[name] ?? rotate(animatedSocket(name, rest), Group.socket(name))
                 return (portTransforms[name]?.apply(anchor) ?? anchor) + Point3(0, 0, bob)
             }
-            let sockets: [String: CGPoint]
-            if pieces != nil { sockets = [:] }
+            let socketVertices: [String: Point3]
+            if pieces != nil { socketVertices = [:] }
             else if let mechanics, pose.assemblyStroke?.isMoving == true || !pose.portStrokes.isEmpty {
                 let stroke = pose.assemblyStroke ?? .showcase(0)
                 var ports = Dictionary(uniqueKeysWithValues: idle.sockets.map { ($0.key, port($0.key, $0.value)) })
@@ -3478,7 +3209,7 @@ private extension LiveHeroMeshPresentation {
                     mechanics.deploy(move, strength: pose.fieldStrength, lateral: upper(Point3(1,0,0)) - zero,
                                      forward: upper(Point3(0,1,0)) - zero, world: &world, ports: &ports)
                 }
-                sockets = ports.mapValues(screen)
+                socketVertices = ports
             } else if let mechanics, articulated || (pose.fieldMove != nil && pose.fieldStrength > 0) || !pose.auxiliaryGuns.isEmpty {
                 var ports = Dictionary(uniqueKeysWithValues: idle.sockets.map { ($0.key, port($0.key, $0.value)) })
                 let zero = upper(.zero)
@@ -3507,9 +3238,9 @@ private extension LiveHeroMeshPresentation {
                         }
                     }
                 }
-                sockets = ports.mapValues(screen)
+                socketVertices = ports
             } else {
-                sockets = Dictionary(uniqueKeysWithValues: idle.sockets.map { ($0.key, screen(port($0.key, $0.value))) })
+                socketVertices = Dictionary(uniqueKeysWithValues: idle.sockets.map { ($0.key, port($0.key, $0.value)) })
             }
             if !beltRuns.isEmpty {
                 // Both edge pairs live on the same carrier as the track.
@@ -3531,6 +3262,7 @@ private extension LiveHeroMeshPresentation {
                 }
             }
             let drawing = world.map(screen)
+            let sockets = socketVertices.mapValues(screen)
 
             var hiddenFaces = Set<Int>(), hiddenDecals = Set<Int>()
             for key in pose.hiddenMountParts {
@@ -3819,11 +3551,9 @@ private extension LiveHeroMeshPresentation {
                     }
                 }
             }
-            // Fitted brackets and the original hull intersect at a real
-            // socket. Preserve the visibility of both sides of that joint.
-            let masked = pose.blueprint || socketNames.contains("officerStem")
-            let depths = masked ? world.map { (-$0.y * screenCosine + $0.z * screenSine) * scale } : nil
-            return ProjectedFrame(mesh: self, vertices: drawing, depths: depths, faces: projected, visible: visible,
+            return ProjectedFrame(mesh: self, world: world.map { SpatialAxes.point($0) * Float(scale) },
+                                  ports: socketVertices.mapValues { SpatialAxes.point($0) * Float(scale) },
+                                  vertices: drawing, facets: pose.blueprint, faces: projected, visible: visible,
                                   accents: accents, automaticUnder: under, automaticOver: over,
                                   signal: signal, hoistSignal: hoistSignal, baySignals: baySignals, barTint: barTint,
                                   sockets: sockets, armorLight: pose.armorLight)
@@ -3849,7 +3579,7 @@ private extension LiveHeroMeshPresentation {
         private let plate = Ink("#f4f9ff").color
         private let joint = Ink("#92acc5").color
         let fold = Ink("#b9cddd").color
-        let ramps: [[CGColor]]
+        let ramps: [[LightInk]]
         private let shadow: [Bool]
 
         init(_ source: [[String]]) {
@@ -3878,7 +3608,7 @@ private extension LiveHeroMeshPresentation {
             shadow = shaded
         }
 
-        func contour(_ material: Int) -> CGColor {
+        func contour(_ material: Int) -> LightInk {
             shadow[material] ? joint : plate
         }
 
@@ -3928,16 +3658,16 @@ private extension LiveHeroMeshPresentation {
             }
         }
 
-        var color: CGColor { CGColor(red: red, green: green, blue: blue, alpha: alpha) }
+        var color: LightInk { LightInk(red: red, green: green, blue: blue, alpha: alpha) }
 
         /// Preserve the sector hue. Only lift the darker outer ink. The horde
         /// can change from an atlas to a live pose, so keep its lift small.
-        func perimeter(boss: Bool) -> CGColor {
+        func perimeter(boss: Bool) -> LightInk {
             let light = red * 0.21 + green * 0.72 + blue * 0.07
             let exposure = max(0, min(1, (0.77 - light) / 0.45))
             let lift = exposure * (boss ? 0.39 : 0.10)
             func edge(_ channel: CGFloat) -> CGFloat { channel + (1 - channel) * lift }
-            return CGColor(red: edge(red), green: edge(green), blue: edge(blue), alpha: alpha)
+            return LightInk(red: edge(red), green: edge(green), blue: edge(blue), alpha: alpha)
         }
     }
 
@@ -3962,37 +3692,14 @@ private extension LiveHeroMeshPresentation {
             let face: Int
             let tint: Point3
 
-            var color: CGColor {
-                CGColor(red: CGFloat(tint.x.rounded() / 255), green: CGFloat(tint.y.rounded() / 255),
-                        blue: CGFloat(tint.z.rounded() / 255), alpha: 1)
-            }
-        }
-
-        struct WreckFragment {
-            var faces: Set<Int>
-            var bounds: CGRect
-            var depth: Double
-            var paintOrder: [Int] = []
-
-            var area: CGFloat { bounds.width * bounds.height }
-
-            func distance(to other: Self) -> Double {
-                let dx = Double(bounds.midX - other.bounds.midX), dy = Double(bounds.midY - other.bounds.midY)
-                let dz = depth - other.depth
-                return dx * dx + dy * dy + dz * dz
-            }
-        }
-
-        private struct PaintColors {
-            let signal: CGColor?
-            let hoist: CGColor?
-            let bays: [Int: CGColor]
-            let bar: CGColor?
+            var ink: LightInk { LightInk(SpatialAxes.point(tint)/255, 1) }
         }
 
         let mesh: Mesh
+        let world: [XYZ]
+        let ports: [String:XYZ]
         let vertices: [CGPoint]
-        let depths: [Double]?
+        let facets: Bool
         let faces: [Face]
         let visible: [Int]
         let accents: [Accent]
@@ -4027,7 +3734,7 @@ private extension LiveHeroMeshPresentation {
                                      crease: mesh.lineWidth * fold,
                                      opacity: weight, creaseOpacity: weight * (mesh.isBoss ? 0.72 : 0.85))
             }
-            let graphite = depths != nil && mesh.usesGraphite
+            let graphite = facets && mesh.usesGraphite
             let helmet = graphite && mesh.faces[index].group == .head
             if graphite && mesh.faces[index].impeller {
                 // One fine leading bevel reads at speed. Highlighting each
@@ -4055,8 +3762,8 @@ private extension LiveHeroMeshPresentation {
             let outer = graphite ? 0.56 + (helmet ? 0.41 : 0.51) * weight : 1.01 + 0.34 * weight
             let crease = graphite ? 0.29 + (helmet ? 0.14 : 0.17) * weight : 0.86
             let pulse = CGFloat(face.contact) * (graphite ? 0.34 : 0.58)
-            return BlueprintLine(outer: mesh.lineWidth * (depths == nil ? 1 : outer + pulse),
-                                 crease: mesh.lineWidth * (depths == nil ? 1 : crease),
+            return BlueprintLine(outer: mesh.lineWidth * (!facets ? 1 : outer + pulse),
+                                 crease: mesh.lineWidth * (!facets ? 1 : crease),
                                  opacity: opacity,
                                  creaseOpacity: weight * (graphite ? 0.80 : 0.68))
         }
@@ -4088,742 +3795,107 @@ private extension LiveHeroMeshPresentation {
             return CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
         }
 
-        func wreckFragments(limit: Int) -> [WreckFragment] {
-            let visibleFaces = Set(visible)
-            let parts = mesh.wreckFaceGroups().compactMap { group -> WreckFragment? in
-                let selected = group.filter(visibleFaces.contains)
-                guard let bounds = bounds(for: selected) else { return nil }
-                let depth = selected.reduce(0.0) { $0 + faces[$1].depth } / Double(selected.count)
-                return WreckFragment(faces: Set(selected), bounds: bounds, depth: depth)
-            }.sorted {
-                if $0.area == $1.area { return ($0.faces.min() ?? 0) < ($1.faces.min() ?? 0) }
-                return $0.area > $1.area
+        /// Face tracks, sockets, and lights share one animated vertex array.
+        /// Device depth resolves occlusion across the whole arena.
+        func emit(to out: SpatialMesh) {
+            func signalInk(_ i: Int) -> LightInk? {
+                if let s=signal, s.face==i { return s.ink }
+                if let s=hoistSignal, s.face==i { return s.ink }
+                return baySignals.first { $0.face==i }?.ink
             }
-            var fragments = Array(parts.prefix(limit))
-            // Keep the entire silhouette within the piece budget by joining small trim to nearby armor.
-            for part in parts.dropFirst(limit) {
-                guard let closest = fragments.indices.min(by: { fragments[$0].distance(to: part) < fragments[$1].distance(to: part) }) else { continue }
-                fragments[closest].faces.formUnion(part.faces)
-                fragments[closest].bounds = fragments[closest].bounds.union(part.bounds)
+            @inline(__always) func polygon(_ ids: [Int], _ color: LightInk, _ bias: Float = 0) {
+                guard ids.count>=3 else { return }
+                let delta=SpatialAxes.eye*bias
+                let base=world[ids[0]]+delta
+                for j in 2..<ids.count { out.triangle(base,world[ids[j-1]]+delta,world[ids[j]]+delta,color) }
             }
-            let extents = Dictionary(uniqueKeysWithValues: visible.compactMap { index in
-                bounds(for: [index]).map { (index, $0.insetBy(dx: -mesh.lineWidth, dy: -mesh.lineWidth)) }
-            })
-            return fragments.map { fragment in
-                var result = fragment
-                let padding = max(1.5, mesh.lineWidth * 1.5)
-                result.bounds = result.bounds.insetBy(dx: -padding, dy: -padding).integral
-                // Later front-facing plates still occlude their neighbors at the moment of defeat.
-                result.paintOrder = visible.drop(while: { !fragment.faces.contains($0) }).filter { face in
-                    fragment.faces.contains(face) || extents[face]?.intersects(result.bounds) == true
-                }
-                return result
-            }
-        }
-
-        private var colors: PaintColors {
-            PaintColors(signal: signal?.color, hoist: hoistSignal?.color,
-                        bays: baySignals.reduce(into: [:]) { $0[$1.face] = $1.color },
-                        bar: barTint.map { CGColor(red: $0.x / 255, green: $0.y / 255, blue: $0.z / 255, alpha: 1) })
-        }
-
-        // Most faces are already in the right order. A long plate can sort
-        // after a protruding part even where that part is in front of it.
-        // Cut out only the portion on the camera side of the plate's plane.
-        struct Occlusion {
-            var holes: [Int: [[CGPoint]]] = [:]
-            var hidden: Set<Int> = []
-        }
-
-        private struct ProjectedPlate {
-            let face: Int
-            let order: Int
-            let points: [CGPoint]
-            let bounds: CGRect
-            let near: Double
-            let far: Double
-            // Camera depth at a screen point is ax + by + c.
-            let a: Double
-            let b: Double
-            let c: Double
-
-            func portionInFront(of other: ProjectedPlate, tolerance: Double) -> [CGPoint]? {
-                let dx = a - other.a, dy = b - other.b, offset = c - other.c
-                func gap(_ p: CGPoint) -> Double { dx * p.x + dy * p.y + offset }
-                guard points.contains(where: { gap($0) > tolerance }),
-                      other.points.contains(where: { gap($0) > tolerance }) else { return nil }
-                if points.allSatisfy({ gap($0) >= 0 }) { return points }
-
-                var cut = [CGPoint]()
-                cut.reserveCapacity(points.count + 1)
-                var p = points.last!, previous = gap(p)
-                for q in points {
-                    let d = gap(q)
-                    if (previous > 0) != (d > 0) {
-                        let t = previous / (previous - d)
-                        cut.append(CGPoint(x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y)))
-                    }
-                    if d > 0 { cut.append(q) }
-                    p = q
-                    previous = d
-                }
-                return cut.count >= 3 ? cut : nil
-            }
-        }
-
-        // Visible convex polygons wind counterclockwise in the y-up projection.
-        // A separating edge on either polygon rules out an overlap.
-        private enum Coverage { case separate, partial, full }
-        private func coverage(of subject: [CGPoint], by polygon: [CGPoint]) -> Coverage {
-            var full = true
-            var p = polygon.last!
-            for q in polygon {
-                let dx = q.x - p.x, dy = q.y - p.y
-                if abs(dx) + abs(dy) > 0.0001 {
-                    var inside = false
-                    for v in subject {
-                        let d = dx * (v.y - p.y) - dy * (v.x - p.x)
-                        if d < 0 { full = false }
-                        if d > 0.0001 { inside = true }
-                    }
-                    if !inside { return .separate }
-                }
-                p = q
-            }
-            return full ? .full : .partial
-        }
-
-        func occlusion() -> Occlusion {
-            var result = Occlusion()
-            guard let depths else { return result }
-            let sine = mesh.screenSine, cosine = mesh.screenCosine
-            var surfaces = [ProjectedPlate]()
-            surfaces.reserveCapacity(visible.count)
-            for (order, index) in visible.enumerated() {
-                let indices = mesh.faces[index].indices
-                let points = indices.map { vertices[$0] }
-                let n = faces[index].normal
-                // Backface culling has already removed edge-on planes.
-                let facing = -n.y * cosine + n.z * sine
-                let a = -n.x / facing, b = -(n.y * sine + n.z * cosine) / facing
-                let c = depths[indices[0]] - a * points[0].x - b * points[0].y
-                var left = CGFloat.infinity, bottom = CGFloat.infinity, far = Double.infinity
-                var right = -left, top = -bottom, near = -far
-                for i in indices {
-                    let p = vertices[i]
-                    left = min(left, p.x)
-                    right = max(right, p.x)
-                    bottom = min(bottom, p.y)
-                    top = max(top, p.y)
-                    // Chamfered quads can twist slightly. Bound their real
-                    // vertices so a grazing plane cannot reach a distant part.
-                    far = min(far, depths[i])
-                    near = max(near, depths[i])
-                }
-                surfaces.append(ProjectedPlate(face: index, order: order, points: points,
-                    bounds: CGRect(x: left, y: bottom, width: right - left, height: top - bottom),
-                    near: near, far: far, a: a, b: b, c: c))
-            }
-            surfaces.sort { $0.bounds.minX < $1.bounds.minX }
-            // Ignore nearly flush seams, well below one texel at battle size.
-            let tolerance = 0.06 * mesh.scale
-            // Sweep across screen X. Only compare faces that overlap in the
-            // projection and could have reversed depth within that overlap.
-            for i in surfaces.indices {
-                let a = surfaces[i]
-                for j in (i + 1)..<surfaces.count {
-                    let b = surfaces[j]
-                    if b.bounds.minX >= a.bounds.maxX { break }
-                    guard b.bounds.minY < a.bounds.maxY, a.bounds.minY < b.bounds.maxY else { continue }
-                    let (front, plate) = a.order < b.order ? (a, b) : (b, a)
-                    guard front.near > plate.far + tolerance, faces[front.face].opacity >= 0.999,
-                          !result.hidden.contains(plate.face) else { continue }
-                    guard let hole = front.portionInFront(of: plate, tolerance: tolerance) else { continue }
-                    switch coverage(of: plate.points, by: hole) {
-                    case .separate: continue
-                    case .full:
-                        result.hidden.insert(plate.face)
-                        result.holes[plate.face] = nil
-                    case .partial:
-                        if coverage(of: hole, by: plate.points) != .separate {
-                            result.holes[plate.face, default: []].append(hole)
-                        }
-                    }
-                }
-            }
-            return result
-        }
-
-        private func exclude(_ holes: [[CGPoint]], from index: Int, in context: CGContext) {
-            // Opposite winding subtracts the foreground polygon. Clip them
-            // successively so two overlapping holes never expose the plate.
-            let region = mesh.faceDecals[index].isEmpty ? bounds(for: [index]) : nil
-            let r = (region ?? mesh.bounds).insetBy(dx: -2, dy: -2)
-            for hole in holes {
-                context.beginPath()
-                context.move(to: CGPoint(x: r.minX, y: r.minY))
-                context.addLine(to: CGPoint(x: r.minX, y: r.maxY))
-                context.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
-                context.addLine(to: CGPoint(x: r.maxX, y: r.minY))
-                context.closePath()
-                context.move(to: hole[0])
-                for p in hole.dropFirst() { context.addLine(to: p) }
-                context.closePath()
-                context.clip()
-            }
-        }
-
-        /// Pointwise visibility replaces polygon subtraction in the live
-        /// renderer. The reference path remains available for individual
-        /// detached boss shards and for comparing model samples.
-        func paintFacets(_ bytes: UnsafeMutableRawPointer, width: Int, height: Int, bounds: CGRect) -> Bool {
-            typealias Canvas = LiveDepthCanvas
-            typealias P = Canvas.Point
-            guard width > 0, height > 0, width <= 2048, height <= 2048,
-                  bounds.width > 0, bounds.height > 0 else { return false }
-            let count = width*height
-            let row = Float(width)/Float(bounds.width)
-            let column = Float(height)/Float(bounds.height)
-            let density = min(row,column)
-            var screen = [P]()
-            screen.reserveCapacity(vertices.count)
-            for i in vertices.indices {
-                let x = Float(vertices[i].x-bounds.minX)*row - 0.5
-                let y = Float(vertices[i].y-bounds.minY)*column - 0.5
-                let z = Float(depths?[i] ?? 0)
-                guard abs(x)<1.0e6, abs(y)<1.0e6, abs(z)<1.0e6 else { return false }
-                screen.append(P(x,y,z))
-            }
-            let pixel = UnsafeMutableBufferPointer(start:bytes.bindMemory(to:Canvas.Pixel.self,capacity:count),
-                                                   count:count)
-            pixel.initialize(repeating:.zero)
-            // The compact enemy rigs carry a painter-sorted face list, with no
-            // per-vertex depth. They never need an ownership plane.
-            let owners = depths == nil ? 0 : count
-            withUnsafeTemporaryAllocation(of:Canvas.Sample.self,capacity:owners) { plane in
-                plane.initialize(repeating:Canvas.Sample())
-                let canvas = Canvas(pixels:pixel,plane:plane,width:width,height:height,
-                                    density:density,points:screen,sortedOnly:depths == nil)
-                renderFacets(on:canvas)
-            }
-            return true
-        }
-
-        private func renderFacets(on canvas: LiveDepthCanvas) {
-            typealias Canvas = LiveDepthCanvas
-            typealias RGBA = Canvas.RGBA
-            typealias P = Canvas.Point
-            let palette = colors
-            let illuminated = armorLight.power > 0.001
-            let rgb = armorLight.tint
-            let bounce = RGBA(Float(rgb.x),Float(rgb.y),Float(rgb.z),0)
-            let white = RGBA(255,255,255,0)
-            let graphite = depths != nil && mesh.usesGraphite
-            let points = canvas.points
-            func decal(_ id: Int) {
-                let marker = mesh.decals[id], d = marker.data
-                let light = accents[id]
-                let amount = Float(light.alpha)
-                guard amount > 0.001 else { return }
-                let p = points[d.points[0]]
-                let ink = mesh.decalInk[id]
-                let size = Float(light.radius) * canvas.density
+            func detail(_ id: Int) {
+                let d=mesh.decals[id].data, accent=accents[id]
+                let amount=Float(accent.alpha)
+                guard amount>0.005 else { return }
+                let p=world[d.points[0]], paint=mesh.decalInk[id].alpha(amount)
+                let size=Float(accent.radius)
                 switch d.kind {
-                case .inlay,.armorPanel:
+                case .armorPanel,.inlay:
                     if d.kind == .armorPanel && d.group == .head { return }
-                    let color = d.material.map { mesh.rampInk[$0][faces[d.face].shade] } ?? ink
-                    canvas.fill(d.points, face:d.face, ink:color, opacity:amount, overlay:true)
+                    let layer = d.material.map { mesh.rampInk[$0][faces[d.face].shade].alpha(amount) } ?? paint
+                    polygon(d.points,layer,0.056)
                 case .line,.ring:
-                    let tint = d.role == .hiveBayBar ? palette.bar.map(Canvas.rgba) ?? ink : ink
-                    let weight = Float(d.width) * (d.role == .shellLight ? 0.92 : 1.3)
-                    for i in 1..<d.points.count {
-                        canvas.line(points[d.points[i-1]],points[d.points[i]],face:d.face,ink:tint,
-                                    diameter:weight,opacity:amount,add:true)
+                    var tint=paint
+                    if d.role == .hiveBayBar, let b=barTint { tint=LightInk(SpatialAxes.point(b)/255,amount) }
+                    let width=Float(d.width)*(d.role == .shellLight ? 0.94 : 1.24)
+                    for j in 1..<d.points.count {
+                        out.line(world[d.points[j-1]],world[d.points[j]],tint.lit(1.7),width,bias:0.34)
                     }
                 case .glow:
-                    guard size > 0 else { return }
-                    if d.role == .reactorPlenum || d.role == .reactorCorona {
-                        canvas.glow(p,x:points[d.points[1]]-p,y:points[d.points[2]]-p,face:d.face,
-                                    ink:ink,opacity:amount,kind:d.role == .reactorPlenum ? .plenum : .corona,
-                                    clip:d.role == .reactorPlenum)
+                    guard size>0 else { return }
+                    if (d.role == .reactorPlenum || d.role == .reactorCorona) && d.points.count == 3 {
+                        let a=world[d.points[1]]-p, b=world[d.points[2]]-p
+                        let axis=a.cross3(b).unit
+                        let r=min(a.magnitude,b.magnitude)
+                        if r>0.01 {
+                            out.ring(p,r*0.88,paint.lit(1.85),width:max(0.5,r*0.12),sides:20,normal:axis)
+                            out.gem(p,XYZ(repeating:max(0.3,r*0.28)),paint.lit(2.5),pass:.light)
+                        }
                     } else {
-                        let masked = graphite && (d.role == .shellLight || d.role == .visorLight)
-                        canvas.glow(p,x:P(size,0,0),y:P(0,size,0),face:d.face,ink:ink,opacity:amount,
-                                    kind:mesh.isBoss ? .hull : .bulb,clip:masked)
+                        let radius=min(2.9,max(0.28,size*0.18))
+                        out.gem(p,XYZ(repeating:radius),paint.lit(2.05),pass:.light)
                     }
                 case .flame:
-                    let mono = d.role == .turbinePlume
-                    let phase = mono ? Float(max(-0.09,min(0.09,(light.radius/d.width-0.96)*0.66))) : 0
-                    canvas.exhaust(p,points[d.points[1]],radius:size,color:ink,opacity:amount,tapered:mono,
-                                   jacket:mono && id == mesh.fanJets.first,phase:phase)
+                    let tail=world[d.points[1]],dir=tail-p
+                    let r=max(0.18,size*(d.role == .turbinePlume ? 0.7 : 0.52))
+                    out.tube(p,tail,r,paint.lit(1.35).alpha(0.54),end:0,sides:7,pass:.light)
+                    out.tube(p,p+dir*0.70,r*0.53,ink(0xD5F9FF,amount*0.88,1.8),end:0,sides:6,pass:.light)
                 }
             }
-            for i in mesh.floorDecals { decal(i) }
-            for i in automaticUnder { decal(i) }
             for index in visible {
-                let part = mesh.faces[index], face = faces[index]
-                let override: CGColor?
-                if index == signal?.face { override = palette.signal }
-                else if index == hoistSignal?.face { override = palette.hoist }
-                else { override = palette.bays[index] }
-                var color = override.map(Canvas.rgba) ?? mesh.rampInk[part.material][face.shade]
-                let amount = illuminated ? Float(armorLight.exposure(on:face.normal)) : 0
-                // Reflect a local source on the facets facing it, preserving
-                // the premultiplied alpha, dark outline and emissive inlays.
-                if illuminated { color += (white-color)*bounce*amount }
-                canvas.fill(part.indices,face:index,ink:color,opacity:Float(face.opacity))
-                for i in mesh.faceDecals[index] where mesh.decals[i].data.kind == .armorPanel { decal(i) }
-                let style = lineStyle(at:index)
-                let highlight = face.contact > 0.2 ? RGBA(209,250,255,1) : override.map(Canvas.rgba)
-                var rim = highlight ?? mesh.rimInk[index]
-                var seam = highlight ?? (depths != nil && !graphite ? mesh.rimInk[index] : mesh.foldInk[index])
-                if illuminated {
-                    rim += (white-rim)*bounce*amount
-                    seam += (white-seam)*bounce*(amount*0.68)
+                let part=mesh.faces[index],face=faces[index]
+                let override=signalInk(index)
+                var color=override ?? mesh.rampInk[part.material][face.shade]
+                if armorLight.power>0.001 {
+                    let light=SpatialAxes.point(armorLight.tint)
+                    let bounce=LightInk(light,0)*Float(armorLight.exposure(on:face.normal))
+                    color += (LightInk(repeating:1)-color)*bounce
                 }
-                if part.edges.isEmpty {
-                    var previous = part.indices[part.indices.count-1]
-                    for current in part.indices {
-                        canvas.line(points[previous],points[current],face:index,ink:rim,
-                                    diameter:Float(style.outer),opacity:Float(style.opacity))
-                        previous=current
+                let k=Float(face.contact)
+                if k>0.01 { color += LightInk(0.22,0.47,0.64,0)*k }
+                polygon(part.indices,color.alpha(Float(face.opacity)))
+                let style=lineStyle(at:index)
+                let flash: LightInk? = k>0.2 ? ink(0xCBF7FF,1,1.5) : override
+                let rim=(flash ?? mesh.rimInk[index]).alpha(Float(style.opacity))
+                let fold=(flash ?? mesh.foldInk[index]).alpha(Float(style.creaseOpacity))
+                if part.edges.isEmpty,let last=part.indices.last {
+                    var a=world[last]
+                    for point in part.indices {
+                        let b=world[point]
+                        out.line(a,b,rim,Float(style.outer))
+                        a=b
                     }
                 } else {
                     for edge in part.edges {
-                        if !edge.fixedFold && (edge.neighbor < 0 || !faces[edge.neighbor].visible) {
-                            canvas.line(points[edge.start],points[edge.end],face:index,ink:rim,
-                                        diameter:Float(style.outer),opacity:Float(style.opacity))
-                            continue
+                        let p=world[edge.start],q=world[edge.end]
+                        if !edge.fixedFold && (edge.neighbor<0 || !faces[edge.neighbor].visible) {
+                            out.line(p,q,rim,Float(style.outer))
+                        } else if !edge.contourOnly {
+                            if !edge.fixedFold {
+                                guard edge.neighbor>=0 else { continue }
+                                let next=faces[edge.neighbor]
+                                guard next.visible,face.depth>next.depth || (face.depth==next.depth && index>=edge.neighbor) else { continue }
+                                let a=face.normal,b=next.normal
+                                let cosine=a.x*b.x+a.y*b.y+a.z*b.z
+                                let len=Double((p-q).dot3(p-q))
+                                guard Self.drawsCrease(lengthSquared:len,cosine:cosine,helmet:mesh.usesGraphite && part.group == .head) else { continue }
+                            }
+                            out.line(p,q,fold,Float(style.crease))
                         }
-                        if edge.contourOnly { continue }
-                        if !edge.fixedFold {
-                            guard edge.neighbor>=0 else { continue }
-                            let next = faces[edge.neighbor]
-                            guard next.visible,face.depth > next.depth || (face.depth == next.depth && index >= edge.neighbor) else { continue }
-                            let a=face.normal,b=next.normal
-                            let cosine = a.x*b.x+a.y*b.y+a.z*b.z
-                            if let depths {
-                                let p=vertices[edge.start],q=vertices[edge.end]
-                                let dx=p.x-q.x,dy=p.y-q.y,dz=depths[edge.start]-depths[edge.end]
-                                let diagonal = dx*dx+dy*dy+dz*dz
-                                guard Self.drawsCrease(lengthSquared:diagonal,cosine:cosine,helmet:graphite && part.group == .head) else { continue }
-                            } else if cosine > 0.58 { continue }
-                        }
-                        canvas.line(points[edge.start],points[edge.end],face:index,adjacent:edge.neighbor,
-                                    ink:seam,diameter:Float(style.crease),opacity:Float(style.creaseOpacity))
                     }
                 }
-                for i in mesh.faceDecals[index] where mesh.decals[i].data.kind != .armorPanel { decal(i) }
+                for marker in mesh.faceDecals[index] { detail(marker) }
             }
-            for i in mesh.foregroundDecals { decal(i) }
-            for i in automaticOver { decal(i) }
-        }
-
-        func draw(in context: CGContext) {
-            context.setLineCap(.round)
-            context.setLineJoin(.round)
-            let colors = self.colors
-            for index in mesh.floorDecals { drawDecal(index, in: context, barColor: colors.bar) }
-            for index in automaticUnder { drawDecal(index, in: context, barColor: colors.bar) }
-            if depths != nil {
-                let mask = occlusion()
-                for index in visible where !mask.hidden.contains(index) {
-                    if let holes = mask.holes[index] {
-                        context.saveGState()
-                        exclude(holes, from: index, in: context)
-                        drawFace(index, colors: colors, in: context)
-                        context.restoreGState()
-                    } else {
-                        drawFace(index, colors: colors, in: context)
-                    }
-                }
-            } else {
-                for index in visible { drawFace(index, colors: colors, in: context) }
-            }
-            for index in mesh.foregroundDecals { drawDecal(index, in: context, barColor: colors.bar) }
-            for index in automaticOver { drawDecal(index, in: context, barColor: colors.bar) }
-        }
-
-        func drawWreck(_ fragment: WreckFragment, in context: CGContext) {
-            context.setLineCap(.round)
-            context.setLineJoin(.round)
-            let colors = self.colors
-            for index in fragment.paintOrder {
-                if fragment.faces.contains(index) {
-                    drawFace(index, colors: colors, in: context)
-                } else {
-                    context.saveGState()
-                    context.setBlendMode(.destinationOut)
-                    context.setFillColor(mesh.materials[mesh.faces[index].material][faces[index].shade])
-                    context.setAlpha(CGFloat(faces[index].opacity))
-                    path(mesh.faces[index].indices, closed: true, in: context)
-                    context.fillPath()
-                    context.restoreGState()
-                }
-            }
-        }
-
-        private func drawFace(_ index: Int, colors: PaintColors, in context: CGContext) {
-            let part = mesh.faces[index], face = faces[index]
-            let override: CGColor?
-            if index == signal?.face { override = colors.signal }
-            else if index == hoistSignal?.face { override = colors.hoist }
-            else { override = colors.bays[index] }
-            if face.opacity < 1 { context.setAlpha(CGFloat(face.opacity)) }
-            context.setFillColor(override ?? mesh.materials[part.material][face.shade])
-            path(part.indices, closed: true, in: context)
-            context.fillPath()
-            if face.opacity < 1 { context.setAlpha(1) }
-            for decal in mesh.faceDecals[index] where mesh.decals[decal].data.kind == .armorPanel {
-                drawDecal(decal, in: context, barColor: colors.bar)
-            }
-            strokeEdges(part, projected: face, index: index, signal: override, in: context)
-            for decal in mesh.faceDecals[index] where mesh.decals[decal].data.kind != .armorPanel {
-                drawDecal(decal, in: context, barColor: colors.bar)
-            }
-        }
-
-        private func path(_ indices: [Int], closed: Bool, in context: CGContext) {
-            context.beginPath()
-            context.move(to: vertices[indices[0]])
-            for index in indices.dropFirst() { context.addLine(to: vertices[index]) }
-            if closed { context.closePath() }
-        }
-
-        private func strokeEdges(_ part: Mesh.Face, projected face: Face, index: Int, signal: CGColor?, in context: CGContext) {
-            let blueprint = depths != nil
-            let style = lineStyle(at: index)
-            context.setAlpha(style.opacity)
-            let graphite = blueprint && mesh.usesGraphite
-            let helmet = graphite && part.group == .head
-            let pulse = CGFloat(face.contact)
-            context.setLineWidth(style.outer)
-            let highlight = pulse > 0.2 ? CGColor(red: 0.82, green: 0.98, blue: 1, alpha: 1) : signal
-            context.setStrokeColor(highlight ?? part.contour)
-            if part.edges.isEmpty {
-                path(part.indices, closed: true, in: context)
-                context.strokePath()
-            } else {
-                context.beginPath()
-                for edge in part.edges where !edge.fixedFold && (edge.neighbor < 0 || !faces[edge.neighbor].visible) {
-                    context.move(to: vertices[edge.start])
-                    context.addLine(to: vertices[edge.end])
-                }
-                context.strokePath()
-
-                context.setLineWidth(style.crease)
-                context.setAlpha(style.creaseOpacity)
-                context.setStrokeColor(highlight ?? (blueprint && !graphite ? part.contour : part.crease))
-                context.beginPath()
-                for edge in part.edges where !edge.contourOnly && (edge.neighbor >= 0 || edge.fixedFold) {
-                    if edge.fixedFold {
-                        context.move(to: vertices[edge.start])
-                        context.addLine(to: vertices[edge.end])
-                        continue
-                    }
-                    let neighbor = faces[edge.neighbor]
-                    guard neighbor.visible, face.depth > neighbor.depth || face.depth == neighbor.depth && index >= edge.neighbor else { continue }
-                    let n = face.normal, p = neighbor.normal
-                    let cosine = n.x * p.x + n.y * p.y + n.z * p.z
-                    if let depths {
-                        let a = vertices[edge.start], b = vertices[edge.end]
-                        // Use the physical edge length so a long crease does
-                        // not switch off when it turns towards the camera.
-                        let dx = a.x - b.x, dy = a.y - b.y, dz = depths[edge.start] - depths[edge.end]
-                        let length2 = dx * dx + dy * dy + dz * dz
-                        guard Self.drawsCrease(lengthSquared: length2, cosine: cosine, helmet: helmet) else { continue }
-                    } else if cosine > 0.58 { continue }
-                    context.move(to: vertices[edge.start])
-                    context.addLine(to: vertices[edge.end])
-                }
-                context.strokePath()
-            }
-            context.setAlpha(1)
-        }
-
-        private func drawDecal(_ index: Int, in context: CGContext, barColor: CGColor?) {
-            let decal = mesh.decals[index], placement = decal.data, accent = accents[index]
-            guard accent.alpha > 0 else { return }
-            switch placement.kind {
-            case .armorPanel, .inlay:
-                // Preserve the original helmet facets when exchanging heads.
-                if placement.kind == .armorPanel && placement.group == .head { return }
-                let color = placement.material.map { mesh.materials[$0][faces[placement.face].shade] } ?? decal.color
-                context.setAlpha(accent.alpha)
-                context.setFillColor(color)
-                path(placement.points, closed: true, in: context)
-                context.fillPath()
-                context.setAlpha(1)
-            case .line, .ring:
-                context.saveGState()
-                context.setBlendMode(.plusLighter)
-                context.setAlpha(accent.alpha)
-                context.setLineWidth(CGFloat(placement.width) * (placement.role == .shellLight ? 0.92 : 1.3))
-                context.setStrokeColor(placement.role == .hiveBayBar ? barColor ?? decal.color : decal.color)
-                path(placement.points, closed: false, in: context)
-                context.strokePath()
-                context.restoreGState()
-            case .glow:
-                guard let gradient = decal.glow, accent.radius > 0 else { return }
-                let center = vertices[placement.points[0]]
-                context.saveGState()
-                if depths != nil, placement.role == .shellLight || placement.role == .visorLight, placement.face >= 0 {
-                    path(mesh.faces[placement.face].indices, closed: true, in: context)
-                    context.clip()
-                }
-                context.setBlendMode(.plusLighter)
-                context.setAlpha(accent.alpha)
-                if placement.role == .reactorPlenum || placement.role == .reactorCorona {
-                    let x = vertices[placement.points[1]], z = vertices[placement.points[2]]
-                    let plane = CGAffineTransform(a:x.x-center.x, b:x.y-center.y, c:z.x-center.x,
-                                                  d:z.y-center.y, tx:center.x, ty:center.y)
-                    if abs(plane.a * plane.d - plane.b * plane.c) > 0.001 {
-                        if placement.role == .reactorPlenum {
-                            path(mesh.faces[placement.face].indices, closed:true, in:context)
-                            context.clip()
-                        }
-                        context.concatenate(plane)
-                        context.drawRadialGradient(gradient, startCenter:.zero, startRadius:0,
-                                                   endCenter:.zero, endRadius:1, options:[])
-                    }
-                } else {
-                    context.drawRadialGradient(gradient, startCenter: center, startRadius: 0, endCenter: center,
-                                               endRadius: accent.radius, options: [])
-                }
-                context.restoreGState()
-            case .flame:
-                drawFlame(decal, accent: accent, in: context)
-            }
-        }
-
-        private func drawFlame(_ decal: Mesh.Decal, accent: Accent, in context: CGContext) {
-            guard let gradient = decal.flame, let glow = decal.glow, accent.radius > 0 else { return }
-            let start = vertices[decal.data.points[0]], end = vertices[decal.data.points[1]]
-            let dx = end.x - start.x, dy = end.y - start.y
-            let length = hypot(dx, dy)
-            guard length > 0 else { return }
-            let nx = -dy / length * accent.radius, ny = dx / length * accent.radius
-            context.saveGState()
-            context.setBlendMode(.plusLighter)
-            context.setAlpha(accent.alpha)
-            context.beginPath()
-            context.move(to: CGPoint(x: start.x + nx, y: start.y + ny))
-            if decal.data.role == .turbinePlume {
-                // Both facets follow the gimbal. Keep a crisp point at the
-                // same physical reach as the original quadratic plume.
-                let shoulder = CGPoint(x: start.x + dx * 0.31, y: start.y + dy * 0.31)
-                context.addLine(to: CGPoint(x: shoulder.x + nx * 0.72, y: shoulder.y + ny * 0.72))
-                context.addLine(to: CGPoint(x: start.x + dx * 0.65, y: start.y + dy * 0.65))
-                context.addLine(to: CGPoint(x: shoulder.x - nx * 0.72, y: shoulder.y - ny * 0.72))
-                context.addLine(to: CGPoint(x: start.x - nx, y: start.y - ny))
-            } else {
-                context.addQuadCurve(to: CGPoint(x: start.x - nx, y: start.y - ny),
-                                     control: CGPoint(x: end.x + dx * 0.3, y: end.y + dy * 0.3))
-            }
-            context.closePath()
-            context.clip()
-            context.drawLinearGradient(gradient, start: start, end: end,
-                                       options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-            context.restoreGState()
-
-            context.saveGState()
-            context.setBlendMode(.plusLighter)
-            context.setAlpha(accent.alpha * 0.6)
-            context.drawRadialGradient(glow, startCenter: start, startRadius: 0, endCenter: start,
-                                       endRadius: accent.radius * 2.2, options: [])
-            context.restoreGState()
-        }
-    }
-
-    enum MountVisibility: Equatable, Sendable {
-        case reaper(UInt8)
-        case mixedHero(Set<MountPart>)
-
-        var withAllParts: MountVisibility {
-            switch self {
-            case .reaper: .reaper(0)
-            case .mixedHero: .mixedHero([])
-            }
-        }
-    }
-
-    struct PaintedFrame: Sendable {
-        let headHeading: Double
-        let sockets: [String: CGPoint]
-        let hiveCanLaunch: Bool
-        let visibility: MountVisibility?
-        let geometryBounds: CGRect?
-        let wreckPose: WreckPose?
-    }
-
-    struct WreckPose: Sendable {
-        let mesh: Mesh
-        let pose: Pose
-    }
-
-    @MainActor final class Surface {
-        let bounds: CGRect
-        let detailedHero: Bool
-        let texture: SKMutableTexture
-        private let width: Int
-        private let height: Int
-        private let mailbox = TextureUpdates()
-        var paintedFrame: PaintedFrame? { mailbox.paintedFrame }
-        var hasPaintedFrame: Bool { paintedFrame != nil }
-
-        init(bounds: CGRect, family: AssetFamily, animation: LiveMeshPieceAnimation.Kind?,
-             isSerpentHead: Bool, detailedHero: Bool = false, movingParts: Bool = false) {
-            self.detailedHero = detailedHero
-            self.bounds = bounds
-            let longestSide = max(bounds.width, bounds.height)
-            let texels: CGFloat = switch family {
-            case .hero, .mixedHero:
-                // Preserve fine shoulder edges on Retina. Bound the total
-                // upload even for the wider split and serpentine poses.
-                detailedHero ? min(8.5, 976 / longestSide)
-                    : movingParts ? min(5, 640 / longestSide) : min(3.5, 448 / longestSide)
-            case .enemy: detailedHero ? min(10, 640 / longestSide) : min(2.7, 152 / longestSide)
-            case .hammer: min(2.5, (animation == .arrival ? 672 : 448) / longestSide)
-            case .serpent: Self.serpentDensity(longestSide: longestSide, head: isSerpentHead, animation: animation)
-            case .warden, .sluice, .dockkeeper, .reaper: Self.bossDensity(longestSide: longestSide, animation: animation)
-            case .hive: min(2.5, (animation == .arrival ? 512 : 448) / longestSide)
-            }
-            width = Int(ceil(bounds.width * texels))
-            height = Int(ceil(bounds.height * texels))
-            texture = SKMutableTexture(size: CGSize(width: width, height: height))
-            texture.filteringMode = .linear
-        }
-
-        private static func serpentDensity(longestSide: CGFloat, head: Bool, animation: LiveMeshPieceAnimation.Kind?) -> CGFloat {
-            guard head else { return min(2, 112 / longestSide) }
-            let limit: CGFloat = switch animation {
-            case .arrival: 512
-            case .reconfigure: 384
-            case nil: 256
-            }
-            return min(2.5, limit / longestSide)
-        }
-
-        private static func bossDensity(longestSide: CGFloat, animation: LiveMeshPieceAnimation.Kind?) -> CGFloat {
-            let limit: CGFloat = switch animation {
-            case .arrival: 512
-            case .reconfigure: 448
-            case nil: 384
-            }
-            return min(2.5, limit / longestSide)
-        }
-
-        func submit(_ mesh: Mesh, pose: Pose, visibility: MountVisibility?) {
-            guard mailbox.replace(with: TextureUpdates.Request(mesh: mesh, pose: pose, visibility: visibility)) else { return }
-            texture.modifyPixelData { [mailbox, bounds, width, height] bytes, count in
-                guard let request = mailbox.take(), let bytes, count >= width * height * 4 else { return }
-                guard let frame = Self.paint(request.mesh, pose: request.pose, visibility: request.visibility,
-                                       into: bytes, bounds: bounds, width: width, height: height, measureBounds: false) else { return }
-                mailbox.didPaint(frame)
-            }
-        }
-
-        func paintNow(_ mesh: Mesh, pose: Pose, visibility: MountVisibility?, measureBounds: Bool = false) -> (SKTexture, PaintedFrame)? {
-            var pixels = Data(count: width * height * 4)
-            let frame = pixels.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) -> PaintedFrame? in
-                guard let address = bytes.baseAddress else { return nil }
-                return Self.paint(mesh, pose: pose, visibility: visibility, into: address, bounds: bounds,
-                                  width: width, height: height, measureBounds: measureBounds)
-            }
-            guard let frame else { return nil }
-            let texture = SKTexture(data: pixels, size: CGSize(width: width, height: height))
-            texture.filteringMode = .linear
-            return (texture, frame)
-        }
-
-        static func paintWreck(_ frame: ProjectedFrame, fragment: ProjectedFrame.WreckFragment) -> SKTexture? {
-            let bounds = fragment.bounds
-            let density = min(2.5, 192 / max(bounds.width, bounds.height))
-            let width = Int(ceil(bounds.width * density)), height = Int(ceil(bounds.height * density))
-            var pixels = Data(count: width * height * 4)
-            let rendered = pixels.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) -> Bool in
-                guard let address = bytes.baseAddress,
-                      let context = makeContext(bytes: address, width: width, height: height) else { return false }
-                prepareCanvas(context, bounds: bounds, width: width, height: height)
-                frame.drawWreck(fragment, in: context)
-                return true
-            }
-            guard rendered else { return nil }
-            let texture = SKTexture(data: pixels, size: CGSize(width: width, height: height))
-            texture.filteringMode = .linear
-            return texture
-        }
-
-        private nonisolated static func makeContext(bytes: UnsafeMutableRawPointer?, width: Int, height: Int) -> CGContext? {
-            CGContext(data: bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                      space: CGColorSpaceCreateDeviceRGB(),
-                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)
-        }
-
-        private nonisolated static func paint(_ mesh: Mesh, pose: Pose, visibility: MountVisibility?,
-                                             into bytes: UnsafeMutableRawPointer, bounds: CGRect, width: Int, height: Int,
-                                             measureBounds: Bool) -> PaintedFrame? {
-            let frame = mesh.project(pose)
-            if !frame.paintFacets(bytes,width:width,height:height,bounds:bounds) {
-                guard let context = makeContext(bytes:bytes,width:width,height:height) else { return nil }
-                prepareCanvas(context,bounds:bounds,width:width,height:height)
-                frame.draw(in:context)
-            }
-            return PaintedFrame(headHeading: pose.headHeading, sockets: frame.sockets,
-                                hiveCanLaunch: pose.hiveMotion?.launching == true && pose.strideWeight > 0.04,
-                                visibility: visibility, geometryBounds: measureBounds ? frame.geometryBounds : nil,
-                                wreckPose: mesh.canCaptureWreck ? WreckPose(mesh: mesh, pose: pose) : nil)
-        }
-
-        private nonisolated static func prepareCanvas(_ context: CGContext, bounds: CGRect, width: Int, height: Int) {
-            context.clear(CGRect(x: 0, y: 0, width: width, height: height))
-            context.setAllowsAntialiasing(true)
-            context.setShouldAntialias(true)
-            // Mutable texture rows begin at the sprite's lower edge.
-            context.translateBy(x: 0, y: CGFloat(height))
-            context.scaleBy(x: CGFloat(width) / bounds.width, y: -CGFloat(height) / bounds.height)
-            context.translateBy(x: -bounds.minX, y: -bounds.minY)
-        }
-    }
-
-    /// Keep the latest requested pose when several simulation frames share a texture update.
-    final class TextureUpdates: @unchecked Sendable {
-        struct Request: Sendable {
-            let mesh: Mesh
-            let pose: Pose
-            let visibility: MountVisibility?
-        }
-
-        private let lock = NSLock()
-        private var pending: Request?
-        private var painted: PaintedFrame?
-
-        var paintedFrame: PaintedFrame? {
-            lock.lock()
-            defer { lock.unlock() }
-            return painted
-        }
-
-        func replace(with request: Request) -> Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            let queued = pending != nil
-            pending = request
-            return !queued
-        }
-
-        func take() -> Request? {
-            lock.lock()
-            defer { lock.unlock() }
-            let request = pending
-            pending = nil
-            return request
-        }
-
-        func didPaint(_ frame: PaintedFrame) {
-            lock.lock()
-            defer { lock.unlock() }
-            painted = frame
+            for marker in mesh.floorDecals { detail(marker) }
+            for marker in automaticUnder { detail(marker) }
+            for marker in mesh.foregroundDecals { detail(marker) }
+            for marker in automaticOver { detail(marker) }
         }
     }
 }
@@ -5458,329 +4530,5 @@ private extension LiveHeroMeshPresentation.Geometry {
                     weaponRecoil: recoil, snakeLinks: snake, visibilityGroups: groups, components: assembled)
         guard let kind = fit.retrofit else { return baseFrame }
         return baseFrame.mounting(kind)
-    }
-}
-
-// Orthographic depth buffer for the moving steel shells. Pixel centers
-// are integers. The first row in a SpriteKit texture is the bottom row.
-// The canvas is scoped to one modifyPixelData callback, so concurrent
-// surfaces never share scratch state or retain the caller's pixel pointer.
-struct LiveDepthCanvas {
-    typealias Point = SIMD3<Float>
-    typealias RGBA = SIMD4<Float>
-    typealias Pixel = SIMD4<UInt8>
-    struct Sample {
-        var z: Float = -.infinity
-        var owner: Int32 = -1
-    }
-    let pixels: UnsafeMutableBufferPointer<Pixel>
-    let plane: UnsafeMutableBufferPointer<Sample>
-    let width: Int
-    let height: Int
-    let density: Float
-    let points: [Point]
-    let sortedOnly: Bool
-
-    @inline(__always) static func rgba(_ color: CGColor) -> RGBA {
-        guard let values = color.components, values.count >= 4 else { return RGBA(117,134,158,1) }
-        return RGBA(Float(values[0])*255,Float(values[1])*255,Float(values[2])*255,Float(values[3]))
-    }
-
-    /// Keep the vector arithmetic, but narrow each channel directly. The generic
-    /// SIMD float-to-integer initializer dispatches a rounding witness per pixel.
-    /// Input already includes the half-unit bias used for nearest-byte rounding.
-    @inline(__always) private func packed(_ c: RGBA) -> Pixel {
-        @inline(__always) func byte(_ f: Float) -> UInt8 { UInt8(clamping: Int32(f)) }
-        return Pixel(byte(c.x), byte(c.y), byte(c.z), byte(c.w))
-    }
-
-    /// Integer channels are always premultiplied. Keep the additive bloom
-    /// inside the same alpha envelope even outside the armour silhouette.
-    @inline(__always) private func paint(_ offset: Int, _ ink: RGBA, _ amount: Float, add: Bool) {
-        let a = min(1, amount * ink.w)
-        guard a > 0.001 else { return }
-        var c = ink
-        c.w = 255
-        let prior = RGBA(pixels[offset])
-        let combined = prior * (add ? 1 : (1-a)) + c * a
-        pixels[offset] = packed(combined + 0.5)
-    }
-
-    @inline(__always) private func span(_ left: SIMD2<Float>, _ right: SIMD2<Float>,
-                                       row: Int, face: Int32, color: RGBA, opacity: Float,
-                                       fill: Pixel, opaque: Bool) {
-        let start = max(0,Int(left.x.rounded(.up)))
-        let end = min(width,Int(right.x.rounded(.up)))
-        guard start < end else { return }
-        let base = row*width
-        let offsets = (base+start)..<(base+end)
-        if sortedOnly {
-            if opaque {
-                for offset in offsets { pixels[offset] = fill }
-            } else {
-                for offset in offsets { paint(offset,color,opacity,add:false) }
-            }
-            return
-        }
-        let dz = (right.y-left.y)/max(0.00001,right.x-left.x)
-        var z = left.y + (Float(start)-left.x)*dz
-        for offset in offsets {
-            let item = plane[offset]
-            if item.z < z+0.025 {
-                if opaque { pixels[offset] = fill }
-                else { paint(offset,color,opacity,add:false) }
-                if opacity >= 0.999 || item.owner < 0 { plane[offset] = Sample(z:z,owner:face) }
-            }
-            z += dz
-        }
-    }
-
-    /// Intersect a half-open scan line with each polygon. The common case
-    /// has two hits. Paired intersections also preserve the negative spaces
-    /// in concave castings and frames without diagonals across their gaps.
-    func fill(_ indices: [Int], face: Int, ink: RGBA, opacity: Float, overlay: Bool = false) {
-        guard opacity > 0, indices.count >= 3, let first = indices.first else { return }
-        var lo = points[first].y, hi = lo
-        for index in indices {
-            let y = points[index].y
-            lo = min(lo,y)
-            hi = max(hi,y)
-        }
-        if overlay {
-            inlay(indices, face: Int32(face), ink: ink, opacity: opacity, bottom: lo, top: hi)
-            return
-        }
-        let y0 = max(0,Int(lo.rounded(.up))), y1 = min(height,Int(hi.rounded(.up)))
-        guard y0<y1 else { return }
-        let opaque = ink.w * opacity >= 0.999
-        let pixel = packed(RGBA(ink.x,ink.y,ink.z,255) + 0.5)
-        withUnsafeTemporaryAllocation(of: SIMD2<Float>.self, capacity:indices.count) { hits in
-            for y in y0..<y1 {
-                var a = points[indices[indices.count-1]], count = 0
-                let t = Float(y)
-                for k in indices {
-                    let b = points[k]
-                    if (a.y > t) != (b.y > t) {
-                        let u = (t-a.y)/(b.y-a.y)
-                        let x = a.x+(b.x-a.x)*u
-                        var i = count
-                        while i > 0 && hits[i-1].x>x {
-                            hits[i] = hits[i-1]
-                            i -= 1
-                        }
-                        hits[i] = SIMD2(x,a.z+(b.z-a.z)*u)
-                        count += 1
-                    }
-                    a = b
-                }
-                var i = 0
-                while i+1 < count {
-                    span(hits[i], hits[i+1], row:y, face:Int32(face), color:ink, opacity:opacity,
-                         fill:pixel, opaque:opaque)
-                    i += 2
-                }
-            }
-        }
-    }
-
-    /// The two visor strips and the turbine lens can be thinner than
-    /// one texel. Integrate their area instead of snapping both edges
-    /// to the same scan line. The four samples share one narrow row.
-    private func inlay(_ indices:[Int], face:Int32, ink:RGBA, opacity:Float, bottom:Float, top:Float) {
-        let start = max(0, Int((bottom-0.5).rounded(.up)))
-        let end = min(height, Int((top+0.5).rounded(.up)))
-        guard start < end else { return }
-        var x0=width, x1=0
-        for index in indices {
-            let px=points[index].x
-            x0=min(x0,Int((px-0.5).rounded(.up)))
-            x1=max(x1,Int((px+0.5).rounded(.up)))
-        }
-        x0=max(0,x0)
-        x1=min(width,x1)
-        guard x0 < x1 else { return }
-        withUnsafeTemporaryAllocation(of: Float.self, capacity:x1-x0) { coverage in
-            withUnsafeTemporaryAllocation(of: SIMD2<Float>.self, capacity:indices.count) { hits in
-                for y in start..<end {
-                    coverage.initialize(repeating:0)
-                    for subrow in 0..<4 {
-                        var a=points[indices[indices.count-1]], count=0
-                        let t=Float(y) + (Float(subrow)-1.5)*0.25
-                        for i in indices {
-                            let b=points[i]
-                            if (a.y>t) != (b.y>t) {
-                                let u=(t-a.y)/(b.y-a.y)
-                                let x=a.x+(b.x-a.x)*u
-                                var j=count
-                                while j>0 && hits[j-1].x>x {
-                                    hits[j]=hits[j-1]
-                                    j-=1
-                                }
-                                hits[j]=SIMD2(x,a.z+(b.z-a.z)*u)
-                                count+=1
-                            }
-                            a=b
-                        }
-                        var j=0
-                        while j+1<count {
-                            let left=hits[j],right=hits[j+1]
-                            j+=2
-                            let l=max(x0,Int((left.x-0.5).rounded(.up)))
-                            let r=min(x1,Int((right.x+0.5).rounded(.up)))
-                            guard l<r else { continue }
-                            let slope=(right.y-left.y)/max(0.00001,right.x-left.x)
-                            for x in l..<r {
-                                let center=Float(x)
-                                if !sortedOnly && face>=0 {
-                                    let sample=plane[y*width+x]
-                                    if sample.owner != face && sample.z >= left.y+(center-left.x)*slope+0.16 { continue }
-                                }
-                                let w=min(right.x,center+0.5)-max(left.x,center-0.5)
-                                coverage[x-x0]+=max(0,w)*0.25
-                            }
-                        }
-                    }
-                    for x in x0..<x1 where coverage[x-x0]>0 {
-                        paint(y*width+x,ink,opacity*coverage[x-x0],add:false)
-                    }
-                }
-            }
-        }
-    }
-
-    /// Analytic round-capped line. Visit just the narrow strip on the
-    /// major axis. The depth test applies to the physical edge, not the
-    /// center of the triangle it borders.
-    func line(_ p: Point, _ q: Point, face: Int, adjacent: Int = -1, ink: RGBA,
-              diameter: Float, opacity: Float, add: Bool = false) {
-        guard diameter>0,opacity>0 else { return }
-        let d = q-p
-        let inverted = abs(d.y) > abs(d.x)
-        let a = inverted ? Point(p.y,p.x,p.z) : p
-        let b = inverted ? Point(q.y,q.x,q.z) : q
-        let dx=b.x-a.x,dy=b.y-a.y
-        let slope = abs(dx)<0.00001 ? 0 : dy/dx
-        let recip = 1/max(0.00001,dx*dx+dy*dy)
-        let r = max(0.49,diameter*density*0.5)+0.5
-        let outer = r*sqrt(1+slope*slope)
-        let x0 = max(0,Int((min(a.x,b.x)-r).rounded(.up)))
-        let x1 = min(inverted ? height:width,Int((max(a.x,b.x)+r).rounded(.up)))
-        let alpha = opacity*min(1,diameter*density)
-        guard x0 < x1 else { return }
-        let index = Int32(face), neighbor = Int32(adjacent)
-        for x in x0..<x1 {
-            let u = Float(x)-a.x
-            let cy = a.y + min(max(0,dy),max(min(0,dy),u*slope))
-            let y0 = max(0, Int((cy-outer).rounded(.up)))
-            let y1 = min(inverted ? width:height, Int((cy+outer).rounded(.up)))
-            guard y0<y1 else { continue }
-            for y in y0..<y1 {
-                let v = Float(y)-a.y
-                let t = min(1,max(0,(u*dx+v*dy)*recip))
-                let da = u-dx*t,db = v-dy*t
-                let squared = da*da+db*db
-                guard squared<r*r else { continue }
-                let offset = inverted ? x*width+y : y*width+x
-                if !sortedOnly && index >= 0 {
-                    let behind = plane[offset]
-                    guard behind.owner == index || behind.owner == neighbor ||
-                          behind.z <= a.z+t*(b.z-a.z)+0.18 else { continue }
-                }
-                paint(offset,ink,alpha*min(1,r-sqrt(squared)),add:add)
-            }
-        }
-    }
-
-    enum Light { case bulb, plenum, corona, blade, hull }
-    /// A projected ellipse uses the actual two axes of the moving fan.
-    /// Faint light can spill around a lip. A blocked source cannot shine
-    /// through a shoulder or the back of a helmet.
-    func glow(_ p:Point, x:Point, y:Point, face:Int, ink:RGBA, opacity:Float,
-              kind:Light, clip:Bool) {
-        let determinant = x.x*y.y - x.y*y.x
-        guard abs(determinant)>0.001,opacity>0 else { return }
-        let rx = sqrt(x.x*x.x+y.x*y.x), ry = sqrt(x.y*x.y+y.y*y.y)
-        let x0 = max(0,Int((p.x-rx).rounded(.up))),x1 = min(width,Int((p.x+rx).rounded(.up)))
-        let y0 = max(0,Int((p.y-ry).rounded(.up))),y1 = min(height,Int((p.y+ry).rounded(.up)))
-        guard x1>x0,y1>y0 else { return }
-        let dx = SIMD2(y.y,-x.y)/determinant,dy = SIMD2(-y.x,x.x)/determinant
-        for py in y0..<y1 {
-            var xy = dx*(Float(x0)-p.x) + dy*(Float(py)-p.y)
-            for px in x0..<x1 {
-                let u=xy.x, v=xy.y
-                xy += dx
-                let r2=u*u+v*v
-                guard r2<1 else { continue }
-                let offset = py*width+px
-                if !sortedOnly && face >= 0 {
-                    let item = plane[offset]
-                    if item.owner != Int32(face) && (clip || item.z > p.z+u*x.z+v*y.z+0.24) { continue }
-                }
-                let r = sqrt(r2)
-                let light: Float
-                switch kind {
-                case .bulb: light = r<0.38 ? 1-1.947*r : 0.419*(1-r)
-                case .plenum:
-                    if r<0.28 { light = 0.20+r*2.715 }
-                    else if r<0.70 { light = 0.96-(r-0.28)*1.57 }
-                    else { light = 0.30+(r-0.70)*2.1 }
-                case .corona:
-                    let rim = max(0,1-abs(r-0.60)*4.6)
-                    light = (1-r)*(0.28+rim*0.86)+0.095*rim
-                case .blade: light = (1-r2)*(1-r)*0.82
-                case .hull: light = (1-r)*(1-r)
-                }
-                paint(offset,ink,opacity*light,add:true)
-            }
-        }
-    }
-
-    func exhaust(_ p: Point, _ q: Point, radius: Float, color: RGBA, opacity: Float, tapered: Bool, jacket:Bool, phase:Float) {
-        let d = q-p
-        let len = sqrt(d.x*d.x+d.y*d.y)
-        guard len > 0.05, radius>0 else { return }
-        let dx=d.x/len,dy=d.y/len
-        let end = p+d*0.65
-        let x0=max(0,Int((min(p.x,end.x)-radius).rounded(.down)))
-        let y0=max(0,Int((min(p.y,end.y)-radius).rounded(.down)))
-        let x1=min(width,Int((max(p.x,end.x)+radius).rounded(.up)))
-        let y1=min(height,Int((max(p.y,end.y)+radius).rounded(.up)))
-        guard x1>x0,y1>y0 else { return }
-        for y in y0..<y1 {
-            for x in x0..<x1 {
-                let u=Float(x)-p.x,v=Float(y)-p.y
-                let t = (dx*u+dy*v)/(len*0.65)
-                guard t>=0,t<1 else { continue }
-                let shoulder = max(0,1-abs(t-0.52)*6.25)
-                let broad: Float = jacket ? 1.0 : 0.73
-                let diameter = tapered ? min(broad-0.52*t+shoulder*0.085,1.58*(1-t)) : sqrt(1-t)
-                let edge = abs(dy*u-dx*v)
-                let amount = min(1,max(0,diameter*radius+0.5-edge))
-                guard amount > 0 else { continue }
-                if tapered {
-                    // A denser white inner flow and a longer ice-blue cone.
-                    // Leave the terminal diamond visible below the vanes.
-                    let cross = min(1,edge/max(0.5,diameter*radius))
-                    let cell = max(0,1-abs(t-0.67+phase)*7.4-cross)
-                    let flare = min(1,max(0,1-t*1.63)+0.87*cell)
-                    let tint = jacket ? RGBA(61,163,251,1):RGBA(213,247,255,1)
-                    let c = tint+(RGBA(255,255,255,1)-tint)*flare
-                    let envelope = jacket ? 0.56-0.19*t+0.32*cell:0.97-0.26*t
-                    paint(y*width+x,c,opacity*amount*envelope,add:true)
-                } else {
-                    let c = color+(RGBA(255,255,255,1)-color)*max(0,1-t*2.1)
-                    paint(y*width+x,c,opacity*amount*(1-0.76*t*t),add:true)
-                }
-            }
-        }
-        if tapered {
-            // Light the jet as far as the second compression cell. This
-            // decal is drawn underneath the solid collar and the gimbal.
-            let side = Point(-dy,dx,0)*radius
-            glow(p+d*0.31,x:side*1.72,y:d*0.40,face:-1,ink:RGBA(138,208,255,1),
-                 opacity:opacity*(jacket ? 0.44:0.14),kind:.bulb,clip:false)
-        }
-        let size = radius*2.2
-        glow(p,x:Point(size,0,0),y:Point(0,size,0),face:-1,ink:color,opacity:opacity*(tapered ? 0.37:0.60),kind:.bulb,clip:false)
     }
 }

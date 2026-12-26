@@ -1,5 +1,4 @@
 import Foundation
-import SpriteKit
 
 /// Projects the Dockkeeper's source gantry, selected hoist and independently exposed drive.
 @MainActor
@@ -14,7 +13,7 @@ final class LiveDockkeeperMeshPresentation {
         let progress: Double
     }
 
-    private let projection = LiveHeroMeshPresentation(family: .dockkeeper)
+    let projection = LiveHeroMeshPresentation(family: .dockkeeper)
     private var actorID: Int?
     private var activeTransition: Transition?
 
@@ -25,7 +24,7 @@ final class LiveDockkeeperMeshPresentation {
     func render(id: Int, sector: String, heading: Double, press: Double, exposure: Double,
                 hoistSide: HoistSide? = nil, closed: Bool = false,
                 at position: CGPoint, depth: CGFloat, radius: Double, alpha: CGFloat = 1,
-                transition: Transition? = nil, in parent: SKNode) -> Bool {
+                transition: Transition? = nil, in parent: SpatialMesh) -> Bool {
         guard heading.isFinite, press.isFinite, exposure.isFinite, radius.isFinite, radius > 0,
               transition?.progress.isFinite != false,
               let reference = LiveHeroMeshPresentation.dockkeeperReferenceRadius(for: sector, requiresParts: transition != nil) else {
@@ -39,10 +38,7 @@ final class LiveDockkeeperMeshPresentation {
             actorID = id
         }
         activeTransition = transition
-        if projection.parent !== parent {
-            projection.removeFromParent()
-            parent.addChild(projection)
-        }
+        defer { projection.emit(to: parent) }
         let actorScale = radius / reference
         let animation = transition.map {
             LiveHeroMeshPresentation.PieceAnimation(kind: $0.kind, progress: $0.progress, seed: id, actorScale: actorScale)
@@ -64,11 +60,6 @@ final class LiveDockkeeperMeshPresentation {
     func socket(named name: String, matchingHeading: Double? = nil) -> CGPoint? {
         guard activeTransition == nil else { return nil }
         return projection.socket(named: name, matchingHeadHeading: matchingHeading)
-    }
-
-    func wreckPieces(for id: Int) -> [BossWreckPiece] {
-        guard actorID == id else { return [] }
-        return projection.wreckPieces(limit: 12)
     }
 
     func hide() {

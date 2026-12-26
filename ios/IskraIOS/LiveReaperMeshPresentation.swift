@@ -1,6 +1,5 @@
 import Foundation
 import IskraCore
-import SpriteKit
 
 /// Keeps the Reaper's two arm chains, held weapons and engine shutters in the same authored mesh.
 @MainActor
@@ -12,7 +11,7 @@ final class LiveReaperMeshPresentation {
         let progress: Double
     }
 
-    private let projection = LiveHeroMeshPresentation(family: .reaper)
+    let projection = LiveHeroMeshPresentation(family: .reaper)
     private var actorID: Int?
     private var activeTransition: Transition?
 
@@ -23,7 +22,7 @@ final class LiveReaperMeshPresentation {
     func render(id: Int, sector: String, heading: Double, spin: Double, motion: Motion, progress: Double,
                 exposure: Double, time: Double, leftScytheAway: Bool, rightScytheAway: Bool, at position: CGPoint,
                 depth: CGFloat, radius: Double, alpha: CGFloat = 1, reduceMotion: Bool = false,
-                transition: Transition? = nil, in parent: SKNode) -> Bool {
+                transition: Transition? = nil, in parent: SpatialMesh) -> Bool {
         let lifecycle = reduceMotion ? nil : transition
         guard heading.isFinite, spin.isFinite, progress.isFinite, exposure.isFinite, time.isFinite,
               radius.isFinite, radius > 0, lifecycle?.progress.isFinite != false,
@@ -38,10 +37,7 @@ final class LiveReaperMeshPresentation {
             actorID = id
         }
         activeTransition = lifecycle
-        if projection.parent !== parent {
-            projection.removeFromParent()
-            parent.addChild(projection)
-        }
+        defer { projection.emit(to: parent) }
 
         let facing = heading + (reduceMotion || lifecycle != nil ? 0 : spin)
         let action: Motion = lifecycle == nil ? motion : .walk
@@ -84,11 +80,6 @@ final class LiveReaperMeshPresentation {
     func scytheSocket(id: Int, side: Int) -> CGPoint? {
         guard actorID == id, side != 0, activeTransition == nil else { return nil }
         return projection.socket(named: side < 0 ? "reaperScytheLeft" : "reaperScytheRight")
-    }
-
-    func wreckPieces(for id: Int) -> [BossWreckPiece] {
-        guard actorID == id else { return [] }
-        return projection.wreckPieces(limit: 12)
     }
 
     func hide() {

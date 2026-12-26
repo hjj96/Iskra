@@ -1,5 +1,4 @@
 import Foundation
-import SpriteKit
 
 /// Presents the Hammer's authored poses and moving pieces at the actor's facing.
 @MainActor
@@ -13,7 +12,7 @@ final class LiveHammerMeshPresentation {
         var isTransition: Bool { self == .arrival || self == .reconfigure }
     }
 
-    private let projection = LiveHeroMeshPresentation(family: .hammer)
+    let projection = LiveHeroMeshPresentation(family: .hammer)
     private var actorSeed: Int?
     private var isTransitioning = false
 
@@ -29,7 +28,7 @@ final class LiveHammerMeshPresentation {
 
     func render(sector: String, motion: Motion, progress: Double = 0, cycle: Double = 0,
                 heading: Double, radius: Double, at origin: CGPoint, depth: CGFloat,
-                alpha: CGFloat = 1, moving: Bool = true, reduceMotion: Bool = false, seed: Int = 73, in parent: SKNode) -> Bool {
+                alpha: CGFloat = 1, moving: Bool = true, reduceMotion: Bool = false, seed: Int = 73, in parent: SpatialMesh) -> Bool {
         guard progress.isFinite, cycle.isFinite, radius.isFinite, radius > 0 else {
             hide()
             return false
@@ -45,10 +44,7 @@ final class LiveHammerMeshPresentation {
             projection.recycle()
             actorSeed = seed
         }
-        if projection.parent !== parent {
-            projection.removeFromParent()
-            parent.addChild(projection)
-        }
+        defer { projection.emit(to: parent) }
         let scale = radius / referenceRadius
         isTransitioning = clip.isTransition
         let planted = clip.isTransition || (clip.loops && (!moving || reduceMotion))
@@ -65,11 +61,6 @@ final class LiveHammerMeshPresentation {
 
     func socket(named name: String) -> CGPoint? {
         isTransitioning ? nil : projection.socket(named: name)
-    }
-
-    func wreckPieces(for id: Int) -> [BossWreckPiece] {
-        guard actorSeed == id else { return [] }
-        return projection.wreckPieces(limit: 12)
     }
 
     func hide() {

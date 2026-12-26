@@ -1,5 +1,4 @@
 import Foundation
-import SpriteKit
 
 /// Projects the Hive's fixed cowl, rotating ring and six articulated launch bays.
 @MainActor
@@ -10,7 +9,7 @@ final class LiveHiveMeshPresentation {
     }
 
     private static let hullHeading = -Double.pi / 2
-    private let projection = LiveHeroMeshPresentation(family: .hive)
+    let projection = LiveHeroMeshPresentation(family: .hive)
     private var actorID: Int?
     private var activeTransition: Transition?
 
@@ -20,7 +19,7 @@ final class LiveHiveMeshPresentation {
 
     func render(id: Int, sector: String, rotor: Double, hatch: Double, fire: Double, exposure: Double,
                 launching: Bool, time: Double, at position: CGPoint, depth: CGFloat, radius: Double,
-                alpha: CGFloat = 1, reduceMotion: Bool = false, transition: Transition? = nil, in parent: SKNode) -> Bool {
+                alpha: CGFloat = 1, reduceMotion: Bool = false, transition: Transition? = nil, in parent: SpatialMesh) -> Bool {
         let lifecycle = reduceMotion ? nil : transition
         guard rotor.isFinite, hatch.isFinite, fire.isFinite, exposure.isFinite, time.isFinite,
               radius.isFinite, radius > 0, lifecycle?.progress.isFinite != false,
@@ -35,10 +34,7 @@ final class LiveHiveMeshPresentation {
             actorID = id
         }
         activeTransition = lifecycle
-        if projection.parent !== parent {
-            projection.removeFromParent()
-            parent.addChild(projection)
-        }
+        defer { projection.emit(to: parent) }
         let facing = Self.hullHeading
         let engineTime = reduceMotion ? 0 : time
         let hatchOpening = lifecycle == nil ? min(1, max(0, hatch)) : 0
@@ -61,11 +57,6 @@ final class LiveHiveMeshPresentation {
     func baySocket(matchingHeading heading: Double) -> CGPoint? {
         guard activeTransition == nil else { return nil }
         return projection.hiveBaySocket(matchingHeading: heading)
-    }
-
-    func wreckPieces(for id: Int) -> [BossWreckPiece] {
-        guard actorID == id else { return [] }
-        return projection.wreckPieces(limit: 12)
     }
 
     func hide() {

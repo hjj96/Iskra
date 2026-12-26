@@ -1,5 +1,4 @@
 import Foundation
-import SpriteKit
 
 /// Presents the Sluice's independently pressurized gates and exposed drive.
 @MainActor
@@ -9,7 +8,7 @@ final class LiveSluiceMeshPresentation {
         let progress: Double
     }
 
-    private let projection = LiveHeroMeshPresentation(family: .sluice)
+    let projection = LiveHeroMeshPresentation(family: .sluice)
     private var actorID: Int?
     private var activeTransition: Transition?
 
@@ -19,7 +18,7 @@ final class LiveSluiceMeshPresentation {
 
     func render(id: Int, sector: String, heading: Double, press: Double, exposure: Double,
                 at position: CGPoint, depth: CGFloat, radius: Double, alpha: CGFloat = 1,
-                transition: Transition? = nil, in parent: SKNode) -> Bool {
+                transition: Transition? = nil, in parent: SpatialMesh) -> Bool {
         guard heading.isFinite, press.isFinite, exposure.isFinite, radius.isFinite, radius > 0,
               transition?.progress.isFinite != false,
               let reference = LiveHeroMeshPresentation.sluiceReferenceRadius(for: sector, requiresParts: transition != nil) else {
@@ -33,10 +32,7 @@ final class LiveSluiceMeshPresentation {
             actorID = id
         }
         activeTransition = transition
-        if projection.parent !== parent {
-            projection.removeFromParent()
-            parent.addChild(projection)
-        }
+        defer { projection.emit(to: parent) }
         let actorScale = radius / reference
         let animation = transition.map {
             LiveHeroMeshPresentation.PieceAnimation(kind: $0.kind, progress: $0.progress, seed: id, actorScale: actorScale)
@@ -54,11 +50,6 @@ final class LiveSluiceMeshPresentation {
     func socket(named name: String, matchingHeading: Double? = nil) -> CGPoint? {
         guard activeTransition == nil else { return nil }
         return projection.socket(named: name, matchingHeadHeading: matchingHeading)
-    }
-
-    func wreckPieces(for id: Int) -> [BossWreckPiece] {
-        guard actorID == id else { return [] }
-        return projection.wreckPieces(limit: 12)
     }
 
     func hide() {
