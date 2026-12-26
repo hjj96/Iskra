@@ -1,6 +1,89 @@
 import Foundation
 import IskraCore
 
+/// A pair of tapering jets follows the actual shoulder bearings, including
+/// the lift of a leap. History contains only positions that were rendered.
+/// Nothing extends through an obstacle the pilot failed to clear.
+struct DriveTrail {
+    private struct Sample {
+        let ground: XYZ
+        let left: XYZ
+        let right: XYZ
+        let time: Double
+    }
+
+    private var path: [Sample] = []
+    private var previous: Sample?
+    private var driving = false
+    private let lifetime = 0.19
+
+    mutating func clear() {
+        path.removeAll(keepingCapacity: true)
+        previous = nil
+        driving = false
+    }
+
+    mutating func sample(at ground: XYZ, left: XYZ, right: XYZ, time: Double,
+                         active: Bool, color: LightInk, to mesh: SpatialMesh) {
+        let now = Sample(ground: ground, left: left, right: right, time: time)
+        if let prior = previous, time < prior.time || time - prior.time >= lifetime { clear() }
+        defer {
+            previous = now
+            driving = active
+        }
+        if active {
+            if !driving {
+                path.removeAll(keepingCapacity: true)
+                if let previous { path.append(previous) }
+            }
+            if let last = path.last {
+                let step = ground - last.ground
+                // Ignore double submissions at the same tick (layout and
+                // pause), and rotations in place against a solid wall.
+                if time > last.time && step.dot3(step) > 0.55 {
+                    if path.count == 16 { path.removeFirst() }
+                    path.append(now)
+                }
+            } else {
+                path.append(now)
+            }
+        }
+        guard !path.isEmpty else { return }
+        path.removeAll { time - $0.time >= lifetime }
+        guard let last = path.last, path.count > 1 else { return }
+        let head = max(0, 1 - Float((time - last.time) / lifetime))
+        let gain = head * head
+        // Smooth a steering change over adjacent bearings. This is a
+        // convex blend, so the trace never overshoots a resolved stop.
+        func knot(_ i: Int) -> Sample {
+            let point = path[i]
+            guard i > 0, i < path.count - 1 else { return point }
+            let a = path[i - 1], b = path[i + 1]
+            return Sample(ground: point.ground,
+                          left: point.left * 0.5 + (a.left + b.left) * 0.25,
+                          right: point.right * 0.5 + (a.right + b.right) * 0.25,
+                          time: point.time)
+        }
+        var a = path[0]
+        var r: Float = 0.07
+        for i in 1..<path.count {
+            let b = knot(i)
+            let f = max(0, 1 - Float((time - b.time) / lifetime))
+            let t = min(f, Float(i) * 0.32)
+            let width = 0.11 + 1.53 * t
+            let shine = color.lit(1.62).alpha(gain * t * 0.72)
+            func jet(_ start: XYZ, _ end: XYZ) {
+                mesh.tube(start, end, r, shine, end: width, sides: 5, pass: .light, caps: false)
+                mesh.line(start, end, ink(0xD5FAFF, t * gain * 0.93, 1.41), 0.57, bias: 0.055)
+            }
+            jet(a.left, b.left)
+            jet(a.right, b.right)
+            r = width
+            a = b
+        }
+    }
+}
+
 @MainActor
 final class SpatialOrdnance {
     private struct Launch {
@@ -31,6 +114,7 @@ final class SpatialOrdnance {
     private var launches=[Int:Launch]()
     private var blades=[Int:Blade]()
     private var footsteps=[(point:CGPoint,time:Double)]()
+    private var driveTrail = DriveTrail()
     private var escorts=LiveEnemyMeshPresentation()
     private var outlets=[Gun:XYZ]()
     private var previousSparks=[Int:XYZ]()
@@ -43,6 +127,7 @@ final class SpatialOrdnance {
         launches.removeAll()
         blades.removeAll()
         footsteps.removeAll()
+        driveTrail.clear()
         escorts.removeAll()
         outlets.removeAll()
         previousSparks.removeAll()
@@ -808,36 +893,45 @@ extension SpatialOrdnance {
                 let p=SpatialAxes.at(foot.point)+up*0.19
                 fx.deck.arc(p,3+6*t,color:c.alpha(0.34*(1-t)),thickness:0.54)
             }
+            let left = hero.socket3("jL") ?? hero.socket3("socket_shL")
+            let right = hero.socket3("jR") ?? hero.socket3("socket_shR")
+            if let left, let right {
+                let active = split != nil || snapshot.isDashPoseActive || snapshot.spiderLeap != nil
+                driveTrail.sample(at: at, left: left, right: right, time: time, active: active,
+                                  color: c, to: mesh)
+            } else {
+                driveTrail.clear()
+            }
             if let split {
-                let origin=SpatialAxes.floor(split.origin)
-                let dest=SpatialAxes.floor(split.destination)
-                let direction=(dest-origin).unit
-                let side=XYZ(-direction.y,direction.x,0)
-                let t=min(1,max(0,Float(progress/PhaseBlinkSplit.duration)))
-                let tail=origin+(dest-origin)*max(0,2.1*t-1.11)
-                let head=origin+(dest-origin)*min(1,t*1.39)
-                if (head-tail).magnitude>1.2 {
-                    for i in -1...1 {
-                        let offset=side*(Float(i)*11*scale)+up*(i==0 ? 14:8)
-                        mesh.tube(tail+offset,head+offset,0.11,c.alpha(0.63*(1-t)).lit(1.43),
-                                  end:1.75,sides:5,pass:.light)
-                    }
-                    mesh.burst(origin,radius:19,phase:t,color:c.alpha(0.74),count:6,upward:0.22)
+                let origin = SpatialAxes.floor(split.origin)
+                let t = min(1, max(0, Float(progress / PhaseBlinkSplit.duration)))
+                // Keep the third trace low and confined to the completed
+                // distance, even if a beacon cuts the movement short.
+                let dest = split.isThrust ? at : SpatialAxes.floor(split.pose(for: .core, elapsed: progress).position)
+                let tail = origin + (dest - origin) * max(0, 2.1 * t - 1.11)
+                if (dest - tail).magnitude > 1.2 {
+                    mesh.tube(tail + up * 2, dest + up * 6, 0.12, c.alpha(0.58 * (1-t)).lit(1.43),
+                              end: 1.58, sides: 5, pass: .light)
+                    mesh.burst(origin, radius: 19, phase: t, color: c.alpha(0.74), count: 6, upward: 0.22)
                 }
             }
-            for item in snapshot.dashAfterimages.suffix(3) {
-                let age=Float((clock-item.startedAt)/max(0.001,item.duration))
-                guard age>=0 && age<1 else {continue}
-                let base=SpatialAxes.floor(item.position)
-                let alpha=Float(item.opacity)*(1-age)
-                // A hollow ghost copies the actual posed armour outline only.
-                // Preserve world-space parallax and avoid replicating the fill.
-                for (i,edge) in hero.shape.edges.enumerated() where i.isMultiple(of:2) {
-                    let a=XYZ(edge.start.x,edge.start.y,edge.start.z)*hero.scale
-                    let b=XYZ(edge.end.x,edge.end.y,edge.end.z)*hero.scale
-                    mesh.line(base+a,base+b,c.alpha(0.38*alpha),0.56)
+            // Blink leaves a few hollow silhouettes, a leap only the jets.
+            // These samples are born on the visual clock, which can run
+            // ahead of gameplay after a transformation.
+            for item in snapshot.dashAfterimages.suffix(3) where item.kind == .phaseBlink {
+                let age = Float((time - item.startedAt) / max(0.001, item.duration))
+                guard age >= 0, age < 1 else { continue }
+                let base = SpatialAxes.floor(item.position)
+                let alpha = Float(item.opacity) * (1-age)
+                for edge in hero.shape.edges where edge.start.w > 0.67 && edge.color.w > 0.68 {
+                    let a = edge.a * hero.scale
+                    let b = edge.b * hero.scale
+                    guard (b-a).magnitude > 4 else { continue }
+                    mesh.line(base + a, base + b, c.alpha(0.42 * alpha), 0.56)
                 }
             }
+        } else {
+            driveTrail.clear()
         }
         if let fitting {startup(fitting,hero:hero,fx:fx)}
         if let stage=installation {

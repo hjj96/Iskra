@@ -3,6 +3,70 @@ import IskraCore
 @testable import IskraSpatial
 
 final class GeometryTests: XCTestCase {
+    func testDriveTrailTracksBothMountsAndStopsAtTheObstacle() {
+        var trail = DriveTrail()
+        let mesh = SpatialMesh()
+        func sample(_ x: Float, _ t: Double, active: Bool) {
+            mesh.reset()
+            let base = XYZ(x, 6, 0)
+            trail.sample(at: base, left: base + XYZ(0, -8, 24), right: base + XYZ(0, 8, 29),
+                         time: t, active: active, color: ink(0x64E7FF), to: mesh)
+        }
+        sample(0, 5, active: false)
+        XCTAssertTrue(mesh.isEmpty)
+        for i in 1...8 { sample(Float(i * 5), 5 + Double(i) / 60, active: true) }
+        XCTAssertEqual(mesh.edges.count, 16)
+        XCTAssertEqual(mesh.edges.suffix(2).map(\.b), [XYZ(40, -2, 24), XYZ(40, 14, 29)])
+        XCTAssertTrue(mesh.light.allSatisfy { (0...40).contains($0.p.x) })
+        let peak = mesh.edges.last?.color.w ?? 0
+        sample(40, 5.14, active: true)
+        XCTAssertEqual(mesh.edges.count, 16, "stationary dash is not another interval")
+        sample(46, 5.21, active: false)
+        XCTAssertLessThan(mesh.edges.last?.color.w ?? 1, peak)
+        XCTAssertEqual(mesh.edges.last?.b.x, 40)
+        sample(57, 5.36, active: false)
+        XCTAssertTrue(mesh.isEmpty)
+        sample(63, 5.39, active: true)
+        XCTAssertFalse(mesh.isEmpty)
+        sample(0, 1, active: true)
+        XCTAssertTrue(mesh.isEmpty, "no line on a clock reset")
+        sample(0, 1.01, active: true)
+        XCTAssertTrue(mesh.isEmpty, "no line on a blocked launch")
+    }
+
+    @MainActor func testSerpentFeetTurretsAndGlowingPlatesFollowTheSameJoint() async throws {
+        for sector in ["rust", "cryo", "neon", "hive"] {
+            let serpent = LiveSerpentMeshPresentation()
+            let batch = SpatialMesh()
+            let ground = XYZ(27, -64, 0)
+            let anchor = SpatialAxes.screen(ground)
+            for i in 0..<8 {
+                let yaw = Double(i) * .pi / 4
+                serpent.beginFrame()
+                for index in 0...1 {
+                    batch.reset()
+                    let height: Float = index == 0 ? 0 : 11
+                    let point = CGPoint(x: anchor.x, y: anchor.y + CGFloat(height * SpatialAxes.c))
+                    XCTAssertTrue(serpent.renderLink(id: index, sector: sector, index: index,
+                              heading: yaw, time: 0.37, hitFlash: 0, at: point, depth: 0, radius: 17,
+                              height: height, in: batch))
+                    let model = try XCTUnwrap(serpent.link(index))
+                    XCTAssertEqual(model.origin.y, ground.y, accuracy: 0.001)
+                    XCTAssertEqual(model.origin.z, height)
+                    XCTAssertEqual(try XCTUnwrap(batch.solids.map { $0.p.z }.min()), height, accuracy: 0.26)
+                    let green = batch.solids.filter { $0.color.y > $0.color.x * 1.36 && $0.color.y > $0.color.z * 1.4 }
+                    XCTAssertGreaterThanOrEqual(green.count, 12, sector)
+                    if index == 1 {
+                        let barrel = try XCTUnwrap(model.socket3("muzzle"))
+                        XCTAssertEqual(barrel.z - height, 24.5 * 1.3, accuracy: 0.001)
+                        XCTAssertTrue(green.contains { ($0.point - barrel).magnitude < 2 })
+                    }
+                }
+                serpent.endFrame()
+            }
+        }
+    }
+
     func testCloseUpKeepsTheDeckButClearsObjectsInFrontOfTheParts() throws {
         let frame = SpatialFrame()
         let marker = ink(0xFF7634)

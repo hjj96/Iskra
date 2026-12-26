@@ -1486,6 +1486,7 @@ private extension LiveHeroMeshPresentation {
         var canAnimatePieces: Bool { !primitives.isEmpty }
         let canCaptureWreck: Bool
         let isBoss: Bool
+        let serpentArmour: SerpentArmour?
         private let vertexGroups: [Group]
         private struct Attachment {
             var vertices: [Int] = []
@@ -2471,6 +2472,7 @@ private extension LiveHeroMeshPresentation {
             case .hero, .mixedHero, .enemy: false
             }
             isBoss = family != .hero && family != .mixedHero && family != .enemy
+            serpentArmour = family == .serpent ? SerpentArmour(geometry) : nil
             let vertexCount = geometry.idle.vertices.count
             // Tools inherit locomotion from their carrier. They also need a
             // stationary pose when inspected separately in the armoury.
@@ -3439,7 +3441,8 @@ private extension LiveHeroMeshPresentation {
                 // passes. A late depth write used to show the back three
                 // spider knees through the front three at the peak of the flash.
                 let fill: Double
-                if usesGraphite && deposit < 1 {
+                let jointHandoff = usesGraphite && pose.exchange != nil
+                if jointHandoff && deposit < 1 {
                     let t = min(1, max(0, (deposit - 0.045) / 0.62))
                     fill = t * t * (3 - 2 * t)
                 } else {
@@ -3477,8 +3480,11 @@ private extension LiveHeroMeshPresentation {
                     : (isBoss ? 0.50 + 0.50 * min(1, pixels / 12) : 0.75 + 0.25 * min(1, pixels / 3))
                 // Temporarily lift the fine bevels while casting. Ease
                 // back to the area-based line weight before metal locks.
-                let outline = deposit < 1 ? max(edge, 0.62 * min(1, (1-deposit)*5)) : edge
-                let ink = deposit < 1 ? min(1, deposit * 1.64) : 1
+                // Incoming weapons keep the longer wireframe lead of the
+                // mounting sequence. The short joint handoff closes sooner.
+                let rimFloor = jointHandoff ? 0.62 : 0.81
+                let outline = deposit < 1 ? max(edge, rimFloor * min(1, (1-deposit)*5)) : edge
+                let ink = deposit < 1 ? min(1, deposit * (jointHandoff ? 1.64 : 2.3)) : 1
                 return ProjectedFrame.Face(normal: normal, visible: visibleFace, depth: sortDepth,
                                            shade: shade, edgeAlpha: outline * ink, opacity: opacity,
                                            casting: deposit < 1, contact: contact?[index] ?? 0)
@@ -3765,6 +3771,96 @@ private extension LiveHeroMeshPresentation {
         }
     }
 
+    /// Resolve anchors once, from the authored solids rather than the order in
+    /// which the different sectors happen to export their optional attachments.
+    /// The new surfaces inherit the transform of a single rigid casting.
+    enum SerpentArmour: Sendable {
+        case brow(left: Int, right: Int, crown: Int, face: Int)
+        case link(a: Int, b: Int, fore: Int, upper: Int, cell: Int, turret: Bool)
+
+        init?(_ model: Geometry) {
+            let points = model.idle.vertices
+            if let cell = model.decals.firstIndex(where: { $0.role == .reactor }) {
+                guard let a = points.firstIndex(of: [-12, -9.5, 12]),
+                      let b = points.firstIndex(of: [12, -9.5, 12]),
+                      let fore = points.firstIndex(of: [12, 9.5, 12]),
+                      let upper = points.firstIndex(of: [0, -9.5, 24]) else { return nil }
+                self = .link(a: a, b: b, fore: fore, upper: upper, cell: cell,
+                             turret: model.decals.contains { $0.role == .turret })
+            } else {
+                guard let a = points.firstIndex(of: [-15, 24, 12]),
+                      let b = points.firstIndex(of: [15, 24, 12]),
+                      let c = points.firstIndex(of: [-15, 12, 22]),
+                      let face = model.faces.firstIndex(where: {
+                          $0.indices.contains(a) && $0.indices.contains(b) && $0.indices.contains(c)
+                      }) else { return nil }
+                self = .brow(left: a, right: b, crown: c, face: face)
+            }
+        }
+
+        func emit(_ frame: ProjectedFrame, to out: SpatialMesh) {
+            let v = frame.world
+            switch self {
+            case let .brow(left, right, crown, face):
+                // A broad recessed aperture on the actual sloping plate.
+                // Its two emitters separate the head from a gun-bearing link.
+                let alpha = Float(frame.faces[face].opacity)
+                guard alpha > 0.01 else { return }
+                let base = (v[left] + v[right]) * 0.5
+                let side = (v[right] - v[left]) / 30
+                let slope = (v[crown] - v[left]) / sqrt(244 as Float)
+                let normal = slope.cross3(side).unit * side.magnitude
+                guard normal.dot3(SpatialAxes.eye) > 0.02 else { return }
+                func p(_ x: Float, _ y: Float, _ lift: Float) -> XYZ {
+                    base + side * x + slope * y + normal * lift
+                }
+                let rim = ink(0xBBD8DB, alpha * 0.84)
+                for hand: Float in [-1, 1] {
+                    let a = p(hand * 0.4, 1.5, 0.24), b = p(hand * 12.6, 4.1, 0.24)
+                    let c = p(hand * 13.1, 10.1, 0.24), d = p(hand * 0.4, 8.6, 0.24)
+                    out.quad(a, b, c, d, ink(0x0F1E28, alpha))
+                    out.line(a, b, rim, 0.61)
+                    out.quad(d, c, p(hand * 12.1, 11.6, 1.05), p(hand * 0.4, 10.6, 1.05), ink(0x506075, alpha))
+                    out.line(d, c, rim, 0.72)
+                    out.quad(p(hand * 2.2, 3.8, 0.48), p(hand * 10.9, 5.5, 0.48),
+                             p(hand * 11.3, 8.4, 0.48), p(hand * 2.2, 6.7, 0.48),
+                             ink(0xADFF57, alpha, 1.84))
+                }
+            case let .link(a, b, fore, upper, cell, turret):
+                // The old point lamp was inside an opaque octagon. Expose a
+                // short light guide at each end of the dorsal armour instead.
+                let aft = (v[a] + v[b]) * 0.5
+                let side = (v[b] - v[a]) / 24
+                let axis = (v[fore] - v[b]) / 19
+                let up = (v[upper] - aft) / 12
+                let pivot = aft + axis * 9.5
+                let pulse = min(1, max(0, (Float(frame.accents[cell].alpha) - 0.15) * 2.5))
+                let light = ink(0xA8FF54, 1, (turret ? 1.18 : 0.43) + 0.81 * pulse)
+                for hand: Float in [-1, 1] {
+                    func p(_ x: Float, _ y: Float, _ h: Float) -> XYZ {
+                        pivot + side * (x * hand) + axis * y + up * h
+                    }
+                    let a = p(11.9, -6.8, 2.9), b = p(8.9, -6.8, 9.2)
+                    let c = p(8.9, 5.1, 9.2), d = p(11.9, 7.8, 2.9)
+                    let e = p(1.05, -5.3, 12.7), f = p(1.05, 7.8, 12.7)
+                    let facet = max(0, hand * side.dot3(SpatialAxes.eye))
+                    out.quad(a, b, c, d, ink(0x384759).lit(0.7 + 0.56 * facet))
+                    out.quad(b, e, f, c, ink(0x4A596A).lit(0.88 + 0.34 * facet))
+                    out.line(c, d, ink(0xBCD2DB, 0.86), 0.70)
+                    out.line(f, c, ink(0xBCD2DB, 0.86), 0.70)
+                    out.quad(p(9.0, -6.0, 9.44), p(1.1, -4.5, 12.94),
+                             p(1.1, -2.35, 12.94), p(9.0, -3.85, 9.44), light)
+                }
+                if turret, let nozzle = frame.ports["muzzle"] {
+                    out.tube(nozzle - axis * 2.5, nozzle, 2.31, ink(0x223044),
+                             end: 2.06, sides: 6, edge: ink(0xCCE6EF, 0.78))
+                    out.tube(nozzle, nozzle + axis * 0.34, 1.42, light, sides: 6)
+                }
+            }
+        }
+    }
+
+
     struct ProjectedFrame: Sendable {
         struct Face: Sendable {
             let normal: Point3
@@ -4002,6 +4098,7 @@ private extension LiveHeroMeshPresentation {
                 }
                 for (order,marker) in mesh.faceDecals[index].enumerated() { detail(marker,layerIndex:order) }
             }
+            mesh.serpentArmour?.emit(self, to: out)
             for marker in mesh.floorDecals { detail(marker) }
             for marker in automaticUnder { detail(marker) }
             for marker in mesh.foregroundDecals { detail(marker) }

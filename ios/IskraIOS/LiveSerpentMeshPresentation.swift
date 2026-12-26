@@ -106,12 +106,12 @@ final class LiveSerpentMeshPresentation {
         slot.pose = pose
         defer { slot.projection.emit(to: parent) }
         let bodyScale = radius / reference
-        // Each link rotates at its centre, 12 source units above its origin.
-        let anchor = CGPoint(x: position.x, y: position.y - 12 * 1.3 * cos(0.42) * bodyScale)
+        // Feet are already at z=0. Head, links, contact shadows and
+        // turret fire share the simulation anchor in the 3D world.
         slot.projection.lift = height
         slot.projection.alpha = alpha
         slot.projection.setHitFlash(CGFloat(min(max(hitFlash, 0), 1) * 0.4))
-        return slot.projection.render(model: model, pose: pose, at: anchor, depth: depth, scale: CGFloat(bodyScale))
+        return slot.projection.render(model: model, pose: pose, at: position, depth: depth, scale: CGFloat(bodyScale))
     }
 
     func endFrame() {
