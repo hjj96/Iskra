@@ -861,12 +861,16 @@ public struct BattleConfiguration: Codable, Sendable {
     var offersSpiderSalvage: Bool { spiderSalvageEnabled == true }
     // Absent in older journals and fixed friend trials. Do not silently change a replay.
     let patrols: Bool?
+    // Version the geometry of the entrance too: a link is a real collider
+    // and may absorb a shot. Old checkpoint input journals must not move it.
+    private(set) var coiledSerpent: Bool?
     private(set) var friendChallengeRules: Int?
 
     public static var friendChallenge: Self {
         var rules = Self()
         rules.friendChallengeRules = WorkshopFriendChallenge.rulesVersion
         rules.uses074Rules = nil
+        rules.coiledSerpent = nil
         return rules
     }
 
@@ -885,6 +889,7 @@ public struct BattleConfiguration: Codable, Sendable {
         self.hybridTechniques = hybridTechniques
         self.earnedFirstUpgrade = earnedFirstUpgrade ? true : nil
         self.uses074Rules = true
+        self.coiledSerpent = true
         self.evolutionRules = evolutionRules ? true : nil
         self.patrols = patrols ? true : nil
         self.spiderSalvageEnabled = offersSpiderSalvage ? true : nil
@@ -4075,7 +4080,9 @@ extension Battle {
         let output = max(model.maxHealth * 0.115, estimatedDamagePerSecond * Self.bossFightSeconds[bossesDefeated])
         let health = max(1, output * tuning.bossHealthScale)
         let ordinaryEntry = expeditionEntry ?? spawnPoint(angle: random.between(0, 2 * .pi))
-        let entry = clampToArena(campaignEntry ?? ordinaryEntry, clearance: model.radius)
+        let coiled = id == .serpent && tuning.coiledSerpent == true && armoryLoadout != nil && !isSandbox
+        let arrival = clampToArena(campaignEntry ?? ordinaryEntry, clearance: model.radius)
+        let entry = coiled ? resolveWorldPosition(arrival, radius: model.radius, arenaRadius: model.radius) : arrival
         let actorID = issueID()
         let speed = expedition.map { SupplementalBossCombat.speed(of: id) * $0.id.definition.multipliers.enemySpeed } ?? model.moveSpeed
         let damage = expedition.map { model.contactDamage * (1 + time / 60 * 0.02) * (1 + max(0, $0.alert.multiplier - 1) * 0.15) }
@@ -4109,7 +4116,7 @@ extension Battle {
             nextBossAttack = lifecycle.transitionEnd + (usesScheduledCycle ? 0 : 2.5)
         }
         units.append(boss)
-        if id == .serpent { appendSerpentBody(to: boss) }
+        if id == .serpent { appendSerpentBody(to: boss, staged: coiled) }
     }
 
     func bossAssemblyProgress(actorID: Int) -> Double? {

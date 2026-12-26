@@ -30,6 +30,17 @@ struct SerpentJoint {
     static let flashRecovery = 0.14
     static let redirectedHitInterval = 0.12
 
+    // A compact coil in the open, a hook at a wall, a shallow arc in
+    // corners, or a straight chain through a narrow channel.
+    static let curves: [[BattlePoint]] = [1.50, 0.86, 0.39, 0].map { sweep in
+        var p = BattlePoint.zero
+        return (0..<count).map { i in
+            let bend = Double(i) * sweep * .pi / Double(count)
+            p = p + BattlePoint(angle: bend) * reach
+            return p
+        }
+    }
+
     let parent: Int
     let previous: Int
     let index: Int
@@ -47,14 +58,69 @@ struct SerpentJoint {
 }
 
 extension Battle {
-    func appendSerpentBody(to head: Unit) {
+    /// Lay out the real joints before the staggered materialisation. Each
+    /// chord has the same length as the physical coupler. Try both windings
+    /// and favour a curl behind the head, clear of the pilot and solid props.
+    /// No random draw is consumed and neither spawn order nor IDs change.
+    private func serpentEntrance(behind head: BattlePoint) -> [BattlePoint] {
+        let outward = (head - position).normalized(or: BattlePoint(x: 0, y: 1))
+        let radius = SerpentJoint.radius
+        let limit = Self.halfArena - radius
+        let obstacles = worldObstacles
+        var best = [BattlePoint]()
+        var bestScore = Double.infinity
+        // Judge the entire curve. Pushing individual links out of a wall
+        // independently can put two neighbours on opposite sides of it.
+        for (index, offsets) in SerpentJoint.curves.enumerated() {
+            let shapeCost = Double(index) * 620
+            if bestScore < shapeCost { break }
+            let angle = outward.direction
+            for turn in 0..<24 {
+                let forward = BattlePoint(angle: angle + Double(turn) * .pi / 12)
+                let cost = shapeCost + 180 * (1 - forward.dot(outward))
+                if cost >= bestScore { continue }
+                for sign in [-1.0, 1.0] {
+                    var score = cost
+                    var chain: [BattlePoint] = []
+                    chain.reserveCapacity(offsets.count)
+                    let side = forward.perpendicular * sign
+                    for offset in offsets {
+                        let at = head + forward * offset.x + side * offset.y
+                        if abs(at.x) > limit || abs(at.y) > limit { break }
+                        let delta = at - position
+                        let close = max(0, 112 - delta.length)
+                        let offscreen = max(0, abs(delta.x) - 164) + max(0, abs(delta.y) - 344)
+                        score += 60 * close * close + offscreen * 0.18
+                        for wall in obstacles {
+                            let error = (wall.pushOut(at, radius: radius) - at).length
+                            if error > 0.001 { score += 8000 + 200 * error * error }
+                        }
+                        if score >= bestScore { break }
+                        chain.append(at)
+                    }
+                    if chain.count == SerpentJoint.count, score < bestScore - 0.00001 {
+                        bestScore = score
+                        best = chain
+                    }
+                }
+            }
+        }
+        return best
+    }
+
+    func appendSerpentBody(to head: Unit, staged: Bool = false) {
+        let arc = staged ? serpentEntrance(behind: head.position) : []
         var previous = head.id
+        var prior = head.position
         for index in 0..<SerpentJoint.count {
+            let origin = arc.isEmpty ? head.position : arc[index]
             let id = issueID()
             let joint = SerpentJoint(parent: head.id, previous: previous, index: index)
             units.append(Unit(id: id, kind: nil, boss: nil, maxHealth: 1, speed: 0, radius: SerpentJoint.radius,
-                              damage: head.damage * 0.7, position: head.position, health: 1,
+                              damage: head.damage * 0.7, position: origin, health: 1,
                               shotCooldown: 2 + Double(index) * 0.25, serpentJoint: joint))
+            if staged { units[units.count-1].heading = (prior - origin).direction }
+            prior = origin
             previous = id
         }
     }
