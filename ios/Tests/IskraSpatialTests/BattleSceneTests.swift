@@ -120,6 +120,50 @@ final class BattleSceneTests: XCTestCase {
         XCTAssertGreaterThan(scene.currentSnapshot.visualTime, combatTime)
     }
 
+    @MainActor func testSocketsStaySolidAtTheHandoffOnEveryStarter() async throws {
+        for robot in RobotID.allCases {
+            let hero = LiveHeroMeshPresentation(family: .mixedHero)
+            let scale = Float(ChassisGait.modelScale(robot: robot, formScale: 1))
+            var gear = RobotLoadout()
+            _ = gear.equip(.blaster, in: .armR)
+            _ = gear.equip(.flamer, in: .armL)
+            let fit = try XCTUnwrap(LiveMixedHeroFit.match(robot: robot,
+                chassis: ChassisBuild(robot: robot), loadout: gear))
+            let fixture = SpatialMesh()
+            for heading in 0..<8 {
+                let yaw = Double(heading) * .pi / 4
+                let pose = LiveHeroMeshPresentation.Pose(torsoHeading: yaw, legsHeading: yaw, headHeading: yaw,
+                    stridePhase: 0, strideWeight: 0, recoil: 0)
+                XCTAssertTrue(hero.render(fit: fit, pose: pose, at: CGPoint(x: -670, y: 430), depth: 0))
+                for part in ChassisPart.allCases {
+                    let drives: [ChassisBranchID?] = part == .legs ? [.a, .b, .c, .d, .e, .f, .g] : [nil]
+                    for drive in drives {
+                        var middle: XYZ?
+                        for phase in [0.08, 0.49999, 0.50001, 0.94] {
+                            fixture.reset()
+                            let exchange = ChassisExchange(part: part, change: true, oldTracks: false,
+                                newTracks: drive == .a, phase: phase, compact: false)
+                            ChassisCoupling.emit(exchange, drive: drive, heading: yaw,
+                                                 scale: scale, on: hero, into: fixture)
+                            let key = "\(robot) \(heading) \(part) \(phase) \(String(describing: drive))"
+                            guard abs(phase - 0.5) < 0.05 else {
+                                XCTAssertTrue(fixture.isEmpty, key)
+                                continue
+                            }
+                            let mean = fixture.solids.reduce(XYZ.zero) { $0 + $1.point }
+                                / Float(max(1, fixture.solids.count))
+                            XCTAssertGreaterThan(fixture.solids.count, 90, key)
+                            XCTAssertLessThan((mean - hero.origin).magnitude, 65 * scale, key)
+                            XCTAssertTrue(fixture.solids.contains { $0.color.z > 1 }, key)
+                            if let middle { XCTAssertLessThan((middle - mean).magnitude, 0.05, key) }
+                            middle = mean
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @MainActor func testSpiderLegsKeepTheArmourVisibleDuringContact() async throws {
         var gear = RobotLoadout()
         for (item, slot): (WeaponID, MountSlot) in [

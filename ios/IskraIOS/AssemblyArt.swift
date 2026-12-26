@@ -576,3 +576,93 @@ extension HeroAttachmentMotion {
         return anchors
     }
 }
+
+/// A drive or shell can change topology completely at the exchange seam.
+/// Keep its mechanical connection to the surviving chassis visible while
+/// the two sets of armour retract and deploy. These pieces are driven by
+/// the same clock as the parent rig and disappear inside the new housing.
+enum ChassisCoupling {
+    @MainActor static func emit(_ exchange: ChassisExchange, drive: ChassisBranchID?, heading: Double,
+                     scale: Float, on hero: LiveHeroMeshPresentation, into mesh: SpatialMesh) {
+        let open = Float(1 - exchange.reveal(0))
+        guard open > 0.015, scale > 0 else { return }
+        let u = scale
+        let up = XYZ(0, 0, u)
+        let forward = SpatialAxes.north(Float(heading)) * u
+        let side = XYZ(-forward.y, forward.x, 0)
+        let radius = u * sqrt(open)
+        let spin = Float(exchange.carriage) * .pi
+        let shell = ink(0x53677D)
+        let inset = ink(0x203142)
+        let facets = ink(0xC5DAEF, min(0.82, open * 2))
+        let power = ink(0x8DE4FF, 1, 0.86 + 0.68 * open)
+
+        // Extend the dark shaft first, then seat the collar and close
+        // the two rails over it. The collar is always tied to its axle.
+        func axle(_ seat: XYZ, axis: XYZ, depth: Float, width: Float) -> XYZ {
+            let socket = seat + axis * (depth * open)
+            let at = socket - axis * (0.95 * open)
+            mesh.tube(seat - axis * 0.75, socket, radius * width * 0.64, inset, sides: 8, edge: facets.alpha(0.6))
+            mesh.tube(at - axis * (1.42 * open), at, radius * width * 0.78, shell,
+                      end: radius * width, sides: 8, edge: facets, spin: spin)
+            mesh.tube(at, socket, radius * width * 0.88, power, sides: 8, spin: spin)
+            mesh.tube(socket, socket + axis * open, radius * width, inset,
+                      end: radius * width * 0.79, sides: 8, edge: facets, spin: spin)
+            return socket
+        }
+
+        switch exchange.part {
+        case .legs:
+            guard let seat = hero.socket3("waist") else { return }
+            let hub = axle(seat, axis: -up, depth: 5.2, width: 4.65)
+            let extensionAmount = min(1, max(0, (open - 0.17) / 0.83))
+            let extensionLength = extensionAmount * extensionAmount * (3 - 2 * extensionAmount)
+            guard extensionLength > 0.03 else { return }
+            // The common ring indexes to the new drive before its armour
+            // closes. Split clevises for a walker, a vertical iris for a
+            // single engine, paired axles for treads and bipedal hips.
+            let radial = drive == .e || drive == .g
+            let count = drive == .c ? 6 : (radial ? 4 : 2)
+            let sweep = (0.56 - Float(exchange.carriage)) * 1.24
+            let bearing = Float(heading) + .pi * 0.5
+            for i in 0..<count {
+                let yaw = bearing + sweep + 2 * .pi * Float(i) / Float(count)
+                let spoke = SpatialAxes.north(yaw) * u
+                let base = hub + spoke * (1.96 * open)
+                let advance = (radial ? 1.94 : 5.62) * extensionLength
+                let down = (radial ? 3.28 : 1.21) * extensionLength
+                let tip = base + spoke * (1.97 * open + advance) - up * down
+                let hinge = tip - spoke * (1.42 * extensionLength)
+                mesh.tube(base, tip, radius * 1.25, shell.lit(0.78), sides: 5, edge: facets.alpha(0.57))
+                mesh.tube(hinge, tip, radius * 1.67, shell, end: radius * 1.39,
+                          sides: 6, edge: facets, spin: .pi / 6)
+                mesh.tube(tip, tip + spoke * (0.42 * extensionLength), radius * 0.83, power, sides: 6)
+            }
+        case .head:
+            guard let seat = hero.socket3("neck") else { return }
+            let pivot = axle(seat, axis: up, depth: 4.92, width: 3.52)
+            let axis = side * (3.3 * open)
+            mesh.tube(pivot - axis, pivot + axis, radius * 1.48, shell, sides: 6, edge: facets)
+            mesh.tube(pivot, pivot + forward * (2.31 * open), radius * 1.37, inset, sides: 8)
+            mesh.tube(pivot + forward * (2.3 * open), pivot + forward * (2.7 * open),
+                      radius * 0.98, power, sides: 8)
+        case .arms:
+            for hand in ["L", "R"] {
+                guard let shoulder = hero.socket3("j" + hand), let elbow = hero.socket3("e" + hand),
+                      let wrist = hero.socket3("socket_arm" + hand) else { continue }
+                let normal = hand == "L" ? side : -side
+                mesh.tube(shoulder, elbow, radius * 1.51, shell, sides: 5, edge: facets)
+                mesh.tube(elbow, wrist, radius * 1.23, inset, sides: 5, edge: facets)
+                let pin = elbow + normal * (1.62 * open)
+                mesh.tube(elbow - normal * (1.62 * open), pin, radius * 2.46, shell, sides: 6, edge: facets, spin: spin)
+                mesh.tube(pin, pin + normal * (0.28 * open), radius * 1.23, power, sides: 6)
+            }
+        case .core:
+            guard let seat = hero.socket3("reactorBearing") else { return }
+            _ = axle(seat - forward * 2.2, axis: forward, depth: 3.6, width: 2.81)
+        case .back:
+            guard let seat = hero.socket3("packSocket") else { return }
+            _ = axle(seat, axis: -forward, depth: 2.9, width: 2.76)
+        }
+    }
+}

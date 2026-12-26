@@ -1471,6 +1471,11 @@ final class BattleScene {
             }
         }
         liveMixedHero.emit(to:frame.mesh)
+        if let exchange = pose.exchange {
+            ChassisCoupling.emit(exchange, drive: assembly?.after[.legs].branch,
+                                 heading: pose.torsoHeading, scale: Float(modelScale * displayScale),
+                                 on: liveMixedHero, into: frame.mesh)
+        }
         return liveMixedHero.sockets()
     }
 
