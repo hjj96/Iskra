@@ -183,11 +183,12 @@ struct ChassisWorkshopModel: View {
                                             locomotion: motionPose, spiderMotion: spiderMotion,
                                             serpentinePreviewTime: isSerpentine && !reduceMotion && !playingModule ? previewTime : nil,
                                             moduleSample: moduleSample,
-                                            inspectingArms: page == .part(.arms)) { size, projection in
+                                            inspectingArms: page == .part(.arms),
+                                            inspectedPart: playingModule ? nil : fittingPart) { size, projection in
                         if page == .parts && !dynamicTypeSize.isAccessibilitySize {
                             modelSockets(in: size, projection: projection)
-                        } else if let fittingPart, fittingPart != .head, !playingModule {
-                            fittingOverlay(part: fittingPart, projection: projection)
+                        } else if fittingPart != nil, !playingModule {
+                            fittedPartDescription
                         }
                     }
                     .accessibilityElement(children: .contain)
@@ -287,21 +288,16 @@ struct ChassisWorkshopModel: View {
         return true
     }
 
-    private func fittingOverlay(part: ChassisPart, projection: WorkshopAssemblyProjection) -> some View {
-        Canvas { context, _ in
-            for point in projection.fittingAnchors(for: part) {
-                let ring = Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12))
-                context.stroke(ring, with: .color(IskraStyle.background.opacity(0.9)), lineWidth: 3)
-                context.stroke(ring, with: .color(IskraStyle.cyan.opacity(0.85)), lineWidth: 1.2)
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Посадка узла на роботе")
-        .accessibilityValue((projection.usesLiveMesh ? "Объёмная модель" : "Модель сборки").gameLocalized)
-        .accessibilityIdentifier("mountedChassisPart")
+    // The light follows the selected piece in the depth buffer. This
+    // element describes it to VoiceOver without drawing over the armour.
+    private var fittedPartDescription: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Посадка узла на роботе")
+            .accessibilityValue("Объёмная модель".gameLocalized)
+            .accessibilityIdentifier("mountedChassisPart")
     }
-
 
     @ViewBuilder private func renderIsolated(in size: CGSize) -> some View {
         if case .part(let part) = page,

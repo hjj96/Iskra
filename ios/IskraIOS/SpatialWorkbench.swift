@@ -152,16 +152,9 @@ struct WorkshopAssemblyProjection: Equatable {
     let scale: CGFloat
     let weapons: [MountSlot: CGPoint]
     let parts: [ChassisPart: CGPoint]
-    let shoulders: [CGPoint]
-    let usesLiveMesh: Bool
 
     func weaponSocket(_ slot: MountSlot) -> CGPoint? { weapons[slot].map(project) }
     func partSocket(_ part: ChassisPart) -> CGPoint? { parts[part].map(project) }
-
-    func fittingAnchors(for part: ChassisPart) -> [CGPoint] {
-        if part == .arms { return shoulders.map(project) }
-        return partSocket(part).map { [$0] } ?? []
-    }
 
     private func project(_ point: CGPoint) -> CGPoint {
         CGPoint(x: origin.x + point.x * scale, y: origin.y - point.y * scale)
@@ -219,6 +212,7 @@ final class WorkshopAssemblyScene {
         var fitsAllHeadings = false
         var moduleSample: WorkshopModuleSample? = nil
         var inspectingArms = false
+        var inspectedPart: ChassisPart? = nil
         var stage: HangarStagePose? = nil
         var installation: WeaponFitting? = nil
 
@@ -246,7 +240,6 @@ final class WorkshopAssemblyScene {
     private var turntableBounds: [FittingBounds] = []
     private var weaponPoints: [MountSlot: CGPoint] = [:]
     private var partPoints: [ChassisPart: CGPoint] = [:]
-    private var shoulderPoints: [CGPoint] = []
 
 
     private let ordnance=SpatialOrdnance()
@@ -326,10 +319,8 @@ final class WorkshopAssemblyScene {
         if let stage=input.installation {ordnance.startup(stage,hero:mixedRenderer,fx:fx)}
         if let rig=displayPose?.rig { Self.ignite(rig,on:mixedRenderer,fx:fx) }
         if let sample=input.moduleSample { renderSample(sample,heading:Double(input.heading)*Double.pi/4,fx:fx) }
-        let live=true
         return WorkshopAssemblyProjection(origin: CGPoint(x: sceneOrigin.x, y: size.height - sceneOrigin.y),
-                                          scale: scale, weapons: weaponPoints, parts: partPoints,
-                                          shoulders: shoulderPoints, usesLiveMesh: live)
+                                          scale: scale, weapons: weaponPoints, parts: partPoints)
     }
 
     private func measureAllHeadings(for input: Input) -> CGRect? {
@@ -416,7 +407,6 @@ final class WorkshopAssemblyScene {
         })
         partPoints = Dictionary(uniqueKeysWithValues: Self.livePartKeys.compactMap { part, key in sockets[key].map { (part, $0) } })
         partPoints[.arms] = weaponPoints[.armL]
-        shoulderPoints = ["jL", "jR"].compactMap { sockets[$0] }
     }
 
     private func previewPose(_ input: Input, heading: Double) -> LiveHeroMeshPresentation.Pose {
@@ -428,6 +418,7 @@ final class WorkshopAssemblyScene {
         let scan = input.moduleSample?.scanAngle(rank: input.chassis[.head].rank) ?? 0
         var pose = LiveHeroMeshPresentation.Pose(torsoHeading: heading, legsHeading: heading, headHeading: heading + scan,
                                                  stridePhase: phase, strideWeight: weight, recoil: 0)
+        pose.inspectedPart = input.inspectedPart
         if let stage = input.stage {
             stage.apply(to: &pose, scale: ChassisGait.modelScale(robot: input.robot, formScale: input.chassis.form.scale))
         }

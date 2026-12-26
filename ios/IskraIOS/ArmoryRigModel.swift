@@ -259,6 +259,7 @@ struct WorkshopAssemblySurface<Overlay: View>: View {
     var fitsAllHeadings = false
     var moduleSample: WorkshopModuleSample? = nil
     var inspectingArms = false
+    var inspectedPart: ChassisPart? = nil
     var stage: HangarStagePose? = nil
     var installation: WeaponFitting? = nil
     @ViewBuilder let overlay: (CGSize, WorkshopAssemblyProjection) -> Overlay
@@ -278,7 +279,8 @@ struct WorkshopAssemblySurface<Overlay: View>: View {
                                                     locomotion: locomotion, spiderMotion: spiderMotion,
                                                     serpentinePreviewTime: serpentinePreviewTime,
                                                     fitsAllHeadings: fitsAllHeadings, moduleSample: moduleSample,
-                                                    inspectingArms: inspectingArms, stage: stage, installation: installation)
+                                                    inspectingArms: inspectingArms, inspectedPart: inspectedPart,
+                                                    stage: stage, installation: installation)
             ZStack {
                 BlueprintGrid()
 

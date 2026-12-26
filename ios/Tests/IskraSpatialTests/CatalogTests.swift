@@ -78,6 +78,41 @@ final class CatalogTests: XCTestCase {
         }
     }
 
+    @MainActor func testInspectorLightsOnlyMountedSurfacesAndPreservesPose() async throws {
+        let scene = WorkshopAssemblyScene()
+        let size = CGSize(width: 350, height: 262)
+        var chassis = ChassisBuild(robot: .iskra)
+        chassis.fit(try XCTUnwrap(ChassisModule(part: .back, rank: 2)))
+        for heading in 0..<8 {
+            var input = WorkshopAssemblyScene.Input(robot: .iskra, chassis: chassis,
+                loadout: .init(), heading: heading, locomotion: nil, spiderMotion: nil)
+            let original = try XCTUnwrap(scene.show(input, size: size))
+            let positions = scene.frame.mesh.solids.map(\.p)
+            let colors = scene.frame.mesh.solids.map(\.color)
+            let edges = scene.frame.mesh.edges.map(\.color)
+            let glow = scene.frame.mesh.light.count
+            var lit = Set<Int>()
+            for part in ChassisPart.allCases {
+                let key = "\(part) \(heading)"
+                input.inspectedPart = part
+                XCTAssertEqual(scene.show(input, size: size), original, key)
+                let mesh = scene.frame.mesh
+                XCTAssertEqual(mesh.solids.map(\.p), positions, key)
+                XCTAssertEqual(mesh.light.count, glow, key)
+                XCTAssertEqual(mesh.edges.count, edges.count, key)
+                XCTAssertFalse(mesh.edges.map(\.color) == edges, key)
+                let changed = Set(colors.indices.filter { mesh.solids[$0].color != colors[$0] })
+                XCTAssertFalse(changed.isEmpty, key)
+                XCTAssertTrue(lit.isDisjoint(with: changed), key)
+                lit.formUnion(changed)
+            }
+            input.inspectedPart = nil
+            XCTAssertEqual(scene.show(input, size: size), original)
+            XCTAssertTrue(scene.frame.mesh.solids.map(\.color) == colors)
+            XCTAssertTrue(scene.frame.mesh.edges.map(\.color) == edges)
+        }
+    }
+
     @MainActor func testEveryLegalMountedWeaponHasAnExactVolume() async {
         var seen = Set<String>()
         var slots = Set<MountSlot>()

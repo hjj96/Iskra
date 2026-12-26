@@ -253,6 +253,9 @@ final class LiveHeroMeshPresentation {
         }
 
         var blueprint = false
+        // Kept distinct from casting. Inspecting a finished module must not
+        // open a latch, move an attachment or affect any of the other slots.
+        var inspectedPart: ChassisPart? = nil
         var armorLight = ArmorLight.unlit
         var assemblyStroke: AssemblyStroke? = nil
         var exchange: ChassisExchange? = nil
@@ -1652,6 +1655,21 @@ private extension LiveHeroMeshPresentation {
                     else if part == .legs { groups[0].append(face) }
                 }
                 sections[part] = groups
+            }
+
+            func highlight(_ part: ChassisPart, light: inout [Double]) {
+                let keys: [String]
+                switch part {
+                case .head: keys = ["part_head"]
+                case .core: keys = ["part_core"]
+                case .arms: keys = ["slot_armL", "slot_armR"]
+                case .legs: keys = ["part_legs"]
+                case .back: keys = ["part_back"]
+                }
+                for key in keys {
+                    guard let component = fitted[key] else { continue }
+                    for face in component.faces { light[face] = max(light[face], 0.88) }
+                }
             }
 
             func sequence(_ cue:ChassisExchange, faces:inout [Double], light:inout [Double]) {
@@ -3403,6 +3421,11 @@ private extension LiveHeroMeshPresentation {
                 }
                 casting = deposit
                 contact = flash
+            }
+            if let part = pose.inspectedPart, let mechanics {
+                var emphasis = contact ?? Array(repeating: 0.0, count: faces.count)
+                mechanics.highlight(part, light: &emphasis)
+                contact = emphasis
             }
             let primaryPulse = pose.assemblyStroke?.lightFront ?? 0
             if let mechanics, (primaryPulse > 0 && primaryPulse < 1) || !pose.portStrokes.isEmpty {
