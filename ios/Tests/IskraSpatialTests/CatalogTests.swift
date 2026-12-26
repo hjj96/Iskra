@@ -222,6 +222,40 @@ final class CatalogTests: XCTestCase {
         live.recycle()
     }
 
+    @MainActor func testAbilityCatalogHasInspectableGeometryAtEveryAngle() async throws {
+        let entries = AbilityIndexCatalog.entries
+        XCTAssertGreaterThanOrEqual(entries.count, 202)
+        let size = CGSize(width: 177, height: 156)
+        let frame = SpatialFrame()
+        for entry in entries {
+            let source = try XCTUnwrap(SpatialCatalog.ability(entry), entry.id)
+            let initial = volume(source, entry.id)
+            let item = try XCTUnwrap(SpatialModel(source, motion: { pose in
+                SpatialCatalog.ability(entry, reveal: pose)
+            }))
+            var hashes = Set<Int>()
+            for turn in 0...8 {
+                let angle = Double(turn) * .pi / 4
+                let t: Float = turn == 0 ? 0.53 : 1
+                let pose = SpatialReveal(progress: t, turn: angle)
+                XCTAssertNotNil(SpatialCatalog.ability(entry, reveal: pose), entry.id)
+                item.pose(in: frame, size: size, progress: t, turn: angle)
+                let fingerprint = volume(frame.mesh, entry.id)
+                if turn > 0 { hashes.insert(fingerprint) }
+                if turn == 8 { XCTAssertEqual(initial, fingerprint, entry.id) }
+                let span = frame.span
+                let box = frame.mesh.bounds
+                XCTAssertEqual(frame.focus.x, box.midX, accuracy: 0.001, entry.id)
+                XCTAssertEqual(frame.focus.y, box.midY, accuracy: 0.001, entry.id)
+                XCTAssertLessThan(box.width / span.width, 0.891, entry.id)
+                XCTAssertLessThan(box.height / span.height, 0.891, entry.id)
+            }
+            XCTAssertEqual(hashes.count, 8, entry.id)
+            item.pose(in: frame, size: size, turn: .nan)
+            XCTAssertEqual(initial, volume(frame.mesh, entry.id), entry.id)
+        }
+    }
+
     @MainActor func testEveryLegalMountedWeaponHasAnExactVolume() async {
         typealias Hero = LiveHeroMeshPresentation
         Hero.releaseUnusedParts()

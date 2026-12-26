@@ -12,6 +12,7 @@ struct AbilityIndexView: View {
     @FocusState private var searchFocused: Bool
     @State private var query = ""
     @State private var section: AbilityIndexSection?
+    @State private var expandedID: String?
 
     var body: some View {
         let matches = matchingEntries
@@ -41,6 +42,8 @@ struct AbilityIndexView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .foregroundStyle(IskraStyle.ink)
         .background(IskraStyle.background)
+        .onChange(of: query) { _, _ in expandedID = nil }
+        .onChange(of: section) { _, _ in expandedID = nil }
         .accessibilityAction(.escape) { dismiss() }
     }
 
@@ -181,29 +184,38 @@ struct AbilityIndexView: View {
     }
 
     private func entryCard(_ entry: AbilityIndexEntry) -> some View {
-        Group {
-            if entry.details.isEmpty {
-                entryLabel(entry)
-            } else {
-                DisclosureGroup {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(entry.details.indices, id: \.self) { index in
-                            let detail = entry.details[index]
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(detail.title.gameLocalized).font(.footnote.weight(.semibold))
-                                Text(detail.text.gameLocalized).font(.footnote).foregroundStyle(IskraStyle.secondary)
-                            }
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 10)
-                } label: {
-                    entryLabel(entry)
+        let expanded = Binding<Bool>(
+            get: { expandedID == entry.id },
+            set: { open in
+                if open {
+                    searchFocused = false
+                    expandedID = entry.id
+                } else if expandedID == entry.id {
+                    expandedID = nil
                 }
-                .tint(IskraStyle.cyan)
             }
+        )
+        return DisclosureGroup(isExpanded: expanded) {
+            if expandedID == entry.id {
+                VStack(alignment: .leading, spacing: 10) {
+                    AbilityInspection(item: ModelLibrary.shared.ability(entry))
+                        .id(entry.id)
+                    ForEach(entry.details.indices, id: \.self) { index in
+                        let detail = entry.details[index]
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(detail.title.gameLocalized).font(.footnote.weight(.semibold))
+                            Text(detail.text.gameLocalized).font(.footnote).foregroundStyle(IskraStyle.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 10)
+            }
+        } label: {
+            entryLabel(entry)
         }
+        .tint(IskraStyle.cyan)
         .padding(11)
         .background(IskraStyle.panel, in: RoundedRectangle(cornerRadius: 9))
         .accessibilityIdentifier("ability-\(entry.id)")
@@ -240,16 +252,8 @@ struct AbilityIndexView: View {
         case .standard, nil: 0
         }
         return VStack(spacing: 2) {
-            Group {
-                if let icon = AbilityIndexPortrait.model(for: entry) {
-                    icon
-                } else {
-                    Image(systemName: entry.section.symbol)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(tint)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ModelLibrary.shared.ability(entry)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             if marks > 0 {
                 HStack(spacing: 2) {
                     ForEach(0..<marks, id: \.self) { _ in
@@ -269,21 +273,54 @@ struct AbilityIndexView: View {
 }
 
 @MainActor
-private enum AbilityIndexPortrait {
-    static func model(for entry: AbilityIndexEntry) -> ModelPreview? {
-        switch entry.artwork {
-        case .branch(let part, let branch, let rank):
-            let heading = part == .back ? 3 : 7
+private struct AbilityInspection: View {
+    let item: ModelPreview
+    @State private var bearing: Double = 0
+    @GestureState private var offset: CGFloat = 0
 
-            let variant = entry.rarity.flatMap { rarity in
-                part.chassisDefinition.branch(branch)?.variants.first { $0.rarity == rarity }?.id
-            }
-            guard let module=ChassisModule(part:part,rank:rank,branch:branch,variant:variant) else {return nil}
-            return ChassisArt.portraitModel(robot:.iskra,module:module,heading:heading)
-        case .weaponEdition(let weapon, let variant):
-            return ModelLibrary.shared.symbol(weapon.editionIconName(variant))
-        case nil:
-            return entry.iconName.flatMap {ModelLibrary.shared.symbol($0)}
+    var body: some View {
+        HStack(spacing: 0) {
+            turnButton(-1)
+            item.unveiling().rotated(bearing + Double(offset) * 0.015)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityHidden(true)
+                .contentShape(Rectangle())
+                .simultaneousGesture(turn)
+            turnButton(1)
         }
+        .padding(.horizontal, 3)
+        .frame(height: 156)
+        .background { BlueprintGrid().allowsHitTesting(false) }
+        .background(IskraStyle.background)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func turnButton(_ direction: Int) -> some View {
+        Button {
+            rotate(by: Double(direction) * .pi / 4)
+        } label: {
+            Image(systemName: direction < 0 ? "rotate.left" : "rotate.right")
+        }
+        .buttonStyle(IconAction())
+        .accessibilityLabel((direction < 0 ? "Повернуть влево" : "Повернуть вправо").gameLocalized)
+        .accessibilityIdentifier(direction < 0 ? "abilityRotateLeft" : "abilityRotateRight")
+    }
+
+    private func rotate(by amount: Double) {
+        bearing = (bearing + amount).truncatingRemainder(dividingBy: 2 * .pi)
+    }
+
+    // Let the parent scroll through long descriptions on a vertical swipe.
+    private var turn: some Gesture {
+        DragGesture(minimumDistance: 10)
+            .updating($offset) { drag, value, _ in
+                let t = drag.translation
+                value = abs(t.width) > abs(t.height) ? t.width : 0
+            }
+            .onEnded { drag in
+                let t = drag.translation
+                guard abs(t.width) > abs(t.height) else { return }
+                rotate(by: Double(t.width) * 0.015)
+            }
     }
 }

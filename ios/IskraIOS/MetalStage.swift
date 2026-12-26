@@ -354,6 +354,7 @@ final class StageViewport: MTKView {
     private var preview: SpatialModel?
     private var reveal = false
     private var revealStart: TimeInterval?
+    private var previewTurn: Double?
     private var previewSize: CGSize = .zero
 
     init(battle:BattleScene?=nil) {
@@ -409,11 +410,13 @@ final class StageViewport: MTKView {
         }
     }
 
-    func display(_ model: SpatialModel, animated: Bool) {
-        guard renderer != nil, preview !== model || reveal != animated else { return }
+    func display(_ model: SpatialModel, animated: Bool, turn: Double? = nil) {
+        let replaced = preview !== model || reveal != animated
+        guard renderer != nil, replaced || previewTurn != turn else { return }
         preview = model
+        previewTurn = turn
         reveal = animated
-        revealStart = nil
+        if replaced { revealStart = nil }
         previewSize = .zero
         if still == nil { still = SpatialFrame() }
         schedulePreview()
@@ -525,6 +528,7 @@ final class StageViewport: MTKView {
         scene=nil
         still=nil
         preview=nil
+        previewTurn=nil
         revealStart=nil
         renderer?.releaseMemory()
     }
@@ -554,7 +558,7 @@ final class StageViewport: MTKView {
                 }
                 parked = t >= 1
                 if !parked || !isPaused || previewSize != bounds.size {
-                    preview.pose(in: still, size: bounds.size, progress: t)
+                    preview.pose(in: still, size: bounds.size, progress: t, turn: previewTurn ?? 0)
                     previewSize = bounds.size
                 }
             }
@@ -568,10 +572,11 @@ final class StageViewport: MTKView {
             lastSubmission=frame.revision
             if parked {
                 // A HUD change or rotation requests a fresh depth pass.
-                // Keep no idle display link, MSAA targets or upload buffers.
+                // A single user-controlled turntable keeps its attachments
+                // for the next drag. Park the display link even there.
                 isPaused = true
                 enableSetNeedsDisplay = true
-                renderer.releaseMemory()
+                if previewTurn == nil { renderer.releaseMemory() }
             }
         } else if scene == nil {
             setNeedsDisplay()

@@ -122,7 +122,7 @@ public enum AbilityIndexCatalog {
     } + WeaponTechnique.allCases.map { technique in
         let detail: (String, String) = switch technique {
         case .returnCut:
-            ("Тригон + Тормозное поле", "На возврате Тригон наносит обычным машинам в поле на 35% больше урона.")
+            ("Бластер «Вольт» + Тормозное поле", "Скачки молнии «Вольта» наносят на 35% больше урона обычным наземным врагам в тормозном поле.")
         case .grenadeInterrupt:
             ("Гранатомёт + Прерыватель", "Граната наносит на 25% больше урона цели в течение 1,15 с после оглушения Прерывателем.")
         case .frozenCapture:

@@ -5,7 +5,7 @@ import PackageDescription
 // The executable uses these files directly. The test target can exercise
 // identical simulation -> rig -> vertex buffers without an Apple display.
 let spatial = [
-    "MetalStage", "SpatialData", "SpatialGeometry", "SpatialWorkbench", "SpatialCatalog", "LiveHeroMeshPresentation", "LiveMixedHeroFit",
+    "MetalStage", "SpatialData", "SpatialGeometry", "SpatialWorkbench", "SpatialCatalog", "SpatialAbilities", "LiveHeroMeshPresentation", "LiveMixedHeroFit",
     "LiveHammerMeshPresentation", "LiveSerpentMeshPresentation", "LiveWardenMeshPresentation",
     "LiveSluiceMeshPresentation", "LiveDockkeeperMeshPresentation", "LiveHiveMeshPresentation",
     "LiveReaperMeshPresentation", "LiveEnemyMeshPresentation", "ArachnaWalkArt", "HiveCoreArt",

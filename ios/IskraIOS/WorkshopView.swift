@@ -177,7 +177,12 @@ struct WorkshopView: View {
                     }
                 }
             } label: {
-                Label(robot.data.name, systemImage: "cpu")
+                Label {
+                    Text(robot.data.name)
+                } icon: {
+                    (ModelLibrary.shared.robot(robot) ?? ModelLibrary.shared.blueprint)
+                        .frame(width: 28, height: 28).accessibilityHidden(true)
+                }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(IskraStyle.cyan)
                     .padding(.horizontal, 9)
@@ -293,7 +298,8 @@ struct WorkshopView: View {
                 }
             } label: {
                 HStack(spacing: 8) {
-                    Label("Привод Молота", systemImage: "gearshape")
+                    DriveBadge(title: "Привод Молота", unit: chassis.hammerDrive == .legs ? .hammerLegs : .hammerArms,
+                               robot: robot, chassis: chassis, gear: rig)
                         .foregroundStyle(IskraStyle.gold)
                     Spacer(minLength: 4)
                     if let mount = chassis.hammerDrive {
@@ -344,8 +350,9 @@ struct WorkshopView: View {
                 }
             } label: {
                 HStack(spacing: 8) {
-                    Label("Хвост Змея", systemImage: "link")
-                        .foregroundStyle(Color(uiColor: SnakeDriveArt.light))
+                    DriveBadge(title: "Хвост Змея", unit: chassis.snakeDrive == .back ? .snakeBack : .snakeLegs,
+                               robot: robot, chassis: chassis, gear: rig)
+                        .foregroundStyle(IskraStyle.snakeDrive)
                     Spacer(minLength: 4)
                     if let mount = chassis.snakeDrive {
                         Text(mount.title)
@@ -395,8 +402,9 @@ struct WorkshopView: View {
                 }
             } label: {
                 HStack(spacing: 8) {
-                    Label("Паучий привод", systemImage: "hexagon")
-                        .foregroundStyle(Color(uiColor: SpiderDriveArt.light))
+                    DriveBadge(title: "Паучий привод", unit: chassis.spiderDrive == .back ? .spiderBack : .spiderLegs,
+                               robot: robot, chassis: chassis, gear: rig)
+                        .foregroundStyle(IskraStyle.spiderDrive)
                     Spacer(minLength: 4)
                     if let mount = chassis.spiderDrive {
                         Text(mount.title.gameLocalized)

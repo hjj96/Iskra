@@ -13,15 +13,29 @@ struct SpatialReveal {
     let beat: Double
     let travel: Double
 
-    init(progress: Float) {
+    init(progress: Float, turn: Double = 0) {
         let v = min(1, max(0, Double(progress)))
         let u = 1 - v
         t = v
         let lift = v == 1 ? 0 : sin(.pi * v)
-        yaw = -0.51 * u * u * u + 0.043 * lift
+        yaw = -0.51 * u * u * u + 0.043 * lift + (turn.isFinite ? turn.truncatingRemainder(dividingBy: 2 * .pi) : 0)
         scan = 0.195 * lift * cos(v * .pi)
         beat = lift * lift
         travel = v * (2 - v)
+    }
+
+    /// A preview runs the actual bearings. Integer turns land exactly
+    /// on the idle pose so a card can stop drawing once it is at rest.
+    func toolPose(heading: Double) -> LiveHeroMeshPresentation.Pose {
+        var pose = LiveHeroMeshPresentation.Pose(torsoHeading: heading, legsHeading: heading,
+            headHeading: heading, stridePhase: 0, strideWeight: 0, recoil: 0, blueprint: true)
+        if t < 1 {
+            let spin = 4 * Double.pi * (travel - 1)
+            // A standalone tool has a single spindle. Belt drums need
+            // their physical mount identifier, including the second wrist.
+            pose.drumAngles = ["armL": spin, "armR": spin, "shL": spin, "shR": spin]
+        }
+        return pose
     }
 
     var turbine: ReactorMotion {
@@ -47,8 +61,7 @@ enum SpatialCatalog {
         let upgrade=rank==4 ? (evolution ?? id.evolutions.first):nil
         let payload=[id.rawValue,upgrade?.rawValue ?? String(rank),variant].compactMap{$0}.joined(separator:"-")
         let angle=(id == .missiles ? -1.02:bearing) + reveal.yaw
-        let pose=LiveHeroMeshPresentation.Pose(torsoHeading:angle,legsHeading:angle,headHeading:angle,
-                                                stridePhase:0,strideWeight:0,recoil:0,blueprint:true)
+        let pose = reveal.toolPose(heading: angle)
         for key in ["tool-armR-","mount-shR-","mount-back-","mount-chest-","tool-armL-"] {
             if let part=LiveHeroMeshPresentation.partPortrait(key+payload,pose:pose) {return part.volume}
         }
@@ -80,7 +93,7 @@ enum SpatialCatalog {
         case .snakeLegs: 2.40
         default: 1.07
         }
-        let angle = turn + reveal.yaw * 0.73
+        let angle = turn + reveal.yaw
         var pose = LiveHeroMeshPresentation.Pose(torsoHeading: angle, legsHeading: angle, headHeading: angle,
                                                 stridePhase: 0, strideWeight: 0, recoil: 0, blueprint: true)
         pose.sleeveLock = min(1, 0.32 + 0.86 * reveal.travel)
@@ -205,8 +218,7 @@ enum SpatialCatalog {
     static func symbol(_ key:String, reveal: SpatialReveal = .rest) -> SpatialMesh? {
         if key.hasPrefix("tool-") || key.hasPrefix("mount-") {
             let angle = (key.contains("-missiles-") ? -1.02 : bearing) + reveal.yaw
-            let pose = LiveHeroMeshPresentation.Pose(torsoHeading: angle, legsHeading: angle, headHeading: angle,
-                                                     stridePhase: 0, strideWeight: 0, recoil: 0, blueprint: true)
+            let pose = reveal.toolPose(heading: angle)
             return LiveHeroMeshPresentation.partPortrait(key, pose: pose)?.volume
         }
         let components=key.split(separator:"-").map(String.init)
@@ -347,12 +359,13 @@ final class SpatialModel {
         height = max(0.01, hi.z - lo.z)
     }
 
-    @MainActor func pose(in frame: SpatialFrame, size: CGSize, progress: Float = 1) {
+    @MainActor func pose(in frame: SpatialFrame, size: CGSize, progress: Float = 1, turn: Double = 0) {
         let t = min(1, max(0, progress))
         frame.begin(focus: .zero, span: size, transparent: true)
         let mesh = frame.mesh
-        if t < 1 {
-            let reveal = SpatialReveal(progress: t)
+        let reveal = SpatialReveal(progress: t, turn: turn)
+        let atRest = t == 1 && reveal.yaw == 0
+        if !atRest {
             if let posed = motion?(reveal), !posed.isEmpty {
                 mesh.solids = posed.solids
                 mesh.glass = posed.glass
@@ -367,14 +380,16 @@ final class SpatialModel {
                 // for this tick and let the next update retry.
                 mesh.merge(source, at: .zero)
             }
-            let scan = t * 1.35 - 0.16
-            for i in mesh.edges.indices {
-                let edge = mesh.edges[i]
-                let h = ((edge.a.z + edge.b.z) * 0.5 - base) / height
-                let power = max(0, 1 - abs(h - scan) * 6.25)
-                if power > 0 {
-                    let light = ink(0xB7F5FF, edge.color.w, 1.61)
-                    mesh.edges[i].color += (light - edge.color) * (power * power)
+            if t < 1 {
+                let scan = t * 1.35 - 0.16
+                for i in mesh.edges.indices {
+                    let edge = mesh.edges[i]
+                    let h = ((edge.a.z + edge.b.z) * 0.5 - base) / height
+                    let power = max(0, 1 - abs(h - scan) * 6.25)
+                    if power > 0 {
+                        let light = ink(0xB7F5FF, edge.color.w, 1.61)
+                        mesh.edges[i].color += (light - edge.color) * (power * power)
+                    }
                 }
             }
         } else {
@@ -385,7 +400,7 @@ final class SpatialModel {
             mesh.edges = source.edges
             mesh.light = source.light
         }
-        let box = t == 1 ? bounds : mesh.bounds
+        let box = atRest ? bounds : mesh.bounds
         let w = max(1, size.width), h = max(1, size.height)
         let zoom = 0.89 * min(w / max(bounds.width, box.width), h / max(bounds.height, box.height))
         frame.focus = CGPoint(x: box.midX, y: box.midY)

@@ -109,9 +109,17 @@ private struct RunBuildShareCard<Portrait: View>: View {
             }
             .font(.subheadline.weight(.semibold).monospacedDigit())
             if let drive = build.chassis.hammerDrive {
-                Label("Привод Молота · \(drive.title.gameLocalized)", systemImage: "gearshape")
+                Text("Привод Молота · \(drive.title.gameLocalized)")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(IskraStyle.gold)
+            } else if let drive = build.chassis.snakeDrive {
+                Text("Хвост Змея · \(drive.title.gameLocalized)")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(IskraStyle.snakeDrive)
+            } else if let drive = build.chassis.spiderDrive {
+                Text("Паучий привод · \(drive.title.gameLocalized)")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(IskraStyle.spiderDrive)
             }
             Text("Код открывается в библиотеке сборок")
                 .font(.caption)

@@ -26,6 +26,8 @@ enum IskraStyle {
     static let ink = Color(red: 0.911, green: 0.959, blue: 0.995)
     static let secondary = Color(red: 0.654, green: 0.749, blue: 0.814)
     static let gold = Color(red: 1.0, green: 0.797, blue: 0.487)
+    static let snakeDrive = Color(hex: "#D6E99C")
+    static let spiderDrive = Color(hex: "#9DEED2")
     static let danger = Color(red: 1.0, green: 0.456, blue: 0.515)
     static let buttonText = Color(red: 0.023, green: 0.134, blue: 0.173)
 

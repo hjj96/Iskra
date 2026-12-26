@@ -115,9 +115,8 @@ struct WorkshopAbilityTrialsView: View {
         return practiceCard(title: scenario.displayName, subtitle: "\(scenario.map.data.name.gameLocalized) · \(IskraStyle.elapsed(scenario.duration))",
                             hint: scenario.summary, tint: tint, identifier: "launchBossDuel-\(scenario.rawValue)",
                             action: { launchPractice(scenario, armor) }) {
-            Image(systemName: boss == .twins ? "square.on.square" : "square.split.2x2")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(tint)
+            ModelLibrary.shared.boss(boss, sector: scenario.map.rawValue)
+                .accessibilityHidden(true)
         }
     }
 
@@ -183,7 +182,7 @@ struct WorkshopAbilityTrialsView: View {
                     }
                 }
         } else {
-            Image(systemName: "bolt.circle").font(.title2).foregroundStyle(IskraStyle.cyan)
+            ModelLibrary.shared.current(robot: preset.robot, chassis: preset.chassis, gear: preset.loadout)
         }
     }
 }

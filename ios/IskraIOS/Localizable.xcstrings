@@ -16721,6 +16721,17 @@
         }
       }
     },
+    "Бластер «Вольт» + Тормозное поле": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volt Blaster + Slow Field"
+          }
+        }
+      }
+    },
     "Бластер «Вольт»": {
       "extractionState": "manual",
       "localizations": {

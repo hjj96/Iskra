@@ -563,7 +563,8 @@ struct RunView: View {
             }
 
             if combatFocus == .field, let mount = presentation.recentHammerDrive {
-                Label("Привод Молота · \(mount.title.gameLocalized)", systemImage: "wrench.and.screwdriver")
+                DriveBadge(title: "Привод Молота · \(mount.title.gameLocalized)", unit: mount == .arms ? .hammerArms : .hammerLegs,
+                           robot: request.robot, chassis: presentation.chassis, gear: presentation.loadout)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(IskraStyle.gold)
                     .padding(.horizontal, 10)
@@ -590,7 +591,12 @@ struct RunView: View {
                         .accessibilityIdentifier("patrolBonusNotice")
                         .allowsHitTesting(false)
                 } else if presentation.recentHammerDrive == nil, let pulse = presentation.recentStatusReaction {
-                    Label(pulse.reaction.displayName.gameLocalized, systemImage: "sparkles")
+                    Label {
+                        Text(pulse.reaction.displayName.gameLocalized)
+                    } icon: {
+                        ModelLibrary.shared.ability(id: "reaction/" + pulse.reaction.rawValue)
+                            .frame(width: 25, height: 25).accessibilityHidden(true)
+                    }
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color(hex: pulse.reaction.colorHex))
                         .padding(.horizontal, 10)
@@ -600,7 +606,16 @@ struct RunView: View {
                 } else if presentation.recentHammerDrive == nil, let pulse = presentation.recentWeaponLink {
                     let name = pulse.link?.displayName ?? pulse.technique?.displayName ?? ""
                     let tint = pulse.link?.colorHex ?? pulse.technique?.colorHex
-                    Label(name.gameLocalized, systemImage: "link")
+                    let entryID = pulse.link.map { "link/" + $0.rawValue }
+                        ?? pulse.technique.map { "technique/" + $0.rawValue }
+                    Label {
+                        Text(name.gameLocalized)
+                    } icon: {
+                        if let entryID {
+                            ModelLibrary.shared.ability(id: entryID)
+                                .frame(width: 25, height: 25).accessibilityHidden(true)
+                        }
+                    }
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(tint.map { Color(hex: $0) } ?? IskraStyle.cyan)
                         .padding(.horizontal, 10)
@@ -1007,7 +1022,13 @@ struct RunView: View {
 
     private var hammerDrivePanel: some View {
         modalPanel {
-            Label("Привод Молота", systemImage: "wrench.and.screwdriver")
+            Label {
+                Text("Привод Молота")
+            } icon: {
+                ModelLibrary.shared.boss(.hammer, sector: request.map.rawValue)
+                    .frame(width: 42, height: 42)
+                    .accessibilityHidden(true)
+            }
                 .font(.title2.weight(.heavy))
                 .foregroundStyle(IskraStyle.gold)
                 .accessibilityAddTraits(.isHeader)
@@ -1044,9 +1065,15 @@ struct RunView: View {
 
     private var snakeDrivePanel: some View {
         modalPanel {
-            Label("Хвост Змея", systemImage: "link")
+            Label {
+                Text("Хвост Змея")
+            } icon: {
+                ModelLibrary.shared.boss(.serpent, sector: request.map.rawValue)
+                    .frame(width: 42, height: 42)
+                    .accessibilityHidden(true)
+            }
                 .font(.title2.weight(.heavy))
-                .foregroundStyle(Color(uiColor: SnakeDriveArt.light))
+                .foregroundStyle(IskraStyle.snakeDrive)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("snakeDriveTitle")
                 .accessibilityFocused($focus, equals: .snakeDriveTitle)
@@ -1069,7 +1096,7 @@ struct RunView: View {
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
-                            .foregroundStyle(Color(uiColor: SnakeDriveArt.light))
+                            .foregroundStyle(IskraStyle.snakeDrive)
                             .accessibilityHidden(true)
                     }
                     .padding(.vertical, 3)
@@ -1086,9 +1113,15 @@ struct RunView: View {
 
     private var spiderDrivePanel: some View {
         modalPanel {
-            Label("Паучий привод", systemImage: "hexagon")
+            Label {
+                Text("Паучий привод")
+            } icon: {
+                ModelLibrary.shared.boss(.arachna, sector: request.map.rawValue)
+                    .frame(width: 42, height: 42)
+                    .accessibilityHidden(true)
+            }
                 .font(.title2.weight(.heavy))
-                .foregroundStyle(Color(uiColor: SpiderDriveArt.light))
+                .foregroundStyle(IskraStyle.spiderDrive)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("spiderDriveTitle")
                 .accessibilityFocused($focus, equals: .spiderDriveTitle)
@@ -1111,7 +1144,7 @@ struct RunView: View {
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
-                            .foregroundStyle(Color(uiColor: SpiderDriveArt.light))
+                            .foregroundStyle(IskraStyle.spiderDrive)
                             .accessibilityHidden(true)
                     }
                     .padding(.vertical, 3)
@@ -1181,7 +1214,8 @@ struct RunView: View {
             if request.friendAttempt == nil, let mount = presentation.chassis?.hammerDrive, !presentation.bossSalvagePending {
                 let other: BossSalvageMount = mount == .arms ? .legs : .arms
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Привод Молота · \(mount.title.gameLocalized)", systemImage: "wrench.and.screwdriver")
+                    DriveBadge(title: "Привод Молота · \(mount.title.gameLocalized)", unit: mount == .arms ? .hammerArms : .hammerLegs,
+                               robot: request.robot, chassis: presentation.chassis, gear: presentation.loadout)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(IskraStyle.gold)
                     Text(mount.detail.gameLocalized)
@@ -1200,9 +1234,10 @@ struct RunView: View {
             if request.friendAttempt == nil, let mount = presentation.chassis?.snakeDrive, !presentation.bossSalvagePending {
                 let other: SnakeSalvageMount = mount == .legs ? .back : .legs
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Хвост Змея · \(mount.title.gameLocalized)", systemImage: "link")
+                    DriveBadge(title: "Хвост Змея · \(mount.title.gameLocalized)", unit: mount == .back ? .snakeBack : .snakeLegs,
+                               robot: request.robot, chassis: presentation.chassis, gear: presentation.loadout)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color(uiColor: SnakeDriveArt.light))
+                        .foregroundStyle(IskraStyle.snakeDrive)
                     Text(mount.detail.gameLocalized)
                         .font(.footnote)
                         .foregroundStyle(IskraStyle.secondary)
@@ -1216,9 +1251,10 @@ struct RunView: View {
             if request.friendAttempt == nil, let mount = presentation.chassis?.spiderDrive, !presentation.bossSalvagePending {
                 let other: SpiderSalvageMount = mount == .legs ? .back : .legs
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Паучий привод · \(mount.title.gameLocalized)", systemImage: "hexagon")
+                    DriveBadge(title: "Паучий привод · \(mount.title.gameLocalized)", unit: mount == .back ? .spiderBack : .spiderLegs,
+                               robot: request.robot, chassis: presentation.chassis, gear: presentation.loadout)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color(uiColor: SpiderDriveArt.light))
+                        .foregroundStyle(IskraStyle.spiderDrive)
                     Text(mount.detail.gameLocalized)
                         .font(.footnote)
                         .foregroundStyle(IskraStyle.secondary)
@@ -2228,7 +2264,12 @@ struct RunView: View {
                 friendChallengeReadout(result, attempt: attempt)
             }
             ForEach(presentation.unlockedRobots, id: \.self) { robot in
-                Label("Новый робот · \(robot.data.name.gameLocalized)", systemImage: "lock.open.fill")
+                Label {
+                    Text("Новый робот · \(robot.data.name.gameLocalized)")
+                } icon: {
+                    (ModelLibrary.shared.robot(robot) ?? ModelLibrary.shared.blueprint)
+                        .frame(width: 36, height: 36).accessibilityHidden(true)
+                }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(IskraStyle.gold)
             }
@@ -2238,19 +2279,25 @@ struct RunView: View {
                                 practice: onPracticeBuild)
             }
             if let mount = resultChassis?.hammerDrive {
-                Label("Привод Молота · \(mount.title.gameLocalized)", systemImage: "wrench.and.screwdriver")
+                DriveBadge(title: "Привод Молота · \(mount.title.gameLocalized)", unit: mount == .arms ? .hammerArms : .hammerLegs,
+                           robot: request.robot, chassis: resultChassis,
+                           gear: selectedResultBuild?.loadout ?? presentation.loadout)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(IskraStyle.gold)
                     .accessibilityIdentifier("resultHammerDrive")
             } else if let mount = resultChassis?.snakeDrive {
-                Label("Хвост Змея · \(mount.title.gameLocalized)", systemImage: "link")
+                DriveBadge(title: "Хвост Змея · \(mount.title.gameLocalized)", unit: mount == .back ? .snakeBack : .snakeLegs,
+                           robot: request.robot, chassis: resultChassis,
+                           gear: selectedResultBuild?.loadout ?? presentation.loadout)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color(uiColor: SnakeDriveArt.light))
+                    .foregroundStyle(IskraStyle.snakeDrive)
                     .accessibilityIdentifier("resultSnakeDrive")
             } else if let mount = resultChassis?.spiderDrive {
-                Label("Паучий привод · \(mount.title.gameLocalized)", systemImage: "hexagon")
+                DriveBadge(title: "Паучий привод · \(mount.title.gameLocalized)", unit: mount == .back ? .spiderBack : .spiderLegs,
+                           robot: request.robot, chassis: resultChassis,
+                           gear: selectedResultBuild?.loadout ?? presentation.loadout)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color(uiColor: SpiderDriveArt.light))
+                    .foregroundStyle(IskraStyle.spiderDrive)
                     .accessibilityIdentifier("resultSpiderDrive")
             }
             if request.allowsBuildExport, presentation.loadout != nil, presentation.chassis != nil {

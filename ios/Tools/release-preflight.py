@@ -448,7 +448,7 @@ def check_metal(catalog, sources):
     # actors may not load old plates, even as a low-quality fallback.
     for source in APP.glob("*.swift"):
         code = source.read_text()
-        require(not re.search(r"\b(?:SpriteKit|SpriteView|SKScene|SKSpriteNode|SKTexture)\b|UIImage\s*\(\s*named\s*:",
+        require(not re.search(r"\b(?:SpriteKit|SpriteView|SKScene|SKSpriteNode|SKTexture|SnakeDriveArt|SpiderDriveArt)\b|UIImage\s*\(\s*named\s*:",
                               code), f"{source.name}: retired renderer or bitmap lookup")
         # A bitmap is only needed when the OS asks for a real PNG / movie.
         # In-app previews must remain viewports right up to the share sheet.
@@ -462,6 +462,9 @@ def check_metal(catalog, sources):
     preview = (APP / "ModelPreview.swift").read_text()
     require("StageViewport()" in preview and "uiView.display(volume," in preview and "UIImage" not in preview,
             "Equipment cards must display live 3D geometry")
+    abilities = (APP / "AbilityIndexView.swift").read_text()
+    require("ModelLibrary.shared.ability(" in abilities and "AbilityInspection(" in abilities
+            and "entry.section.symbol" not in abilities, "Missing inspectable ability volumes")
     for resource in catalog.rglob("*"):
         require(resource.suffix.lower() not in {".imageset", ".spriteatlas", ".atlas"},
                 f"Unexpected 2D asset collection: {resource.name}")

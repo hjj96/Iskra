@@ -8,15 +8,20 @@ import UIKit
 struct ModelPreview: UIViewRepresentable {
     let volume: SpatialModel
     var reveals = false
+    var turn: Double?
 
     func unveiling(_ active: Bool = true) -> Self {
-        Self(volume: volume, reveals: active)
+        Self(volume: volume, reveals: active, turn: turn)
+    }
+
+    func rotated(_ angle: Double) -> Self {
+        Self(volume: volume, reveals: reveals, turn: angle)
     }
 
     func makeUIView(context: Context) -> StageViewport { StageViewport() }
 
     func updateUIView(_ uiView: StageViewport, context: Context) {
-        uiView.display(volume, animated: reveals)
+        uiView.display(volume, animated: reveals, turn: turn)
     }
 
     static func dismantleUIView(_ uiView: StageViewport, coordinator: ()) { uiView.close() }
@@ -69,6 +74,13 @@ final class ModelLibrary {
     func symbol(_ name: String) -> ModelPreview? {
         moving(name) { SpatialCatalog.symbol(name, reveal: $0) }
     }
+    func ability(id: String) -> ModelPreview {
+        guard let entry = AbilityIndexCatalog.entries.first(where: { $0.id == id }) else { return blueprint }
+        return ability(entry)
+    }
+    func ability(_ entry: AbilityIndexEntry) -> ModelPreview {
+        moving("ability_" + entry.id) { SpatialCatalog.ability(entry, reveal: $0) } ?? blueprint
+    }
     func part(_ name: String, heading: Int) -> ModelPreview? {
         moving("part_\(name)_\(heading)") {
             ChassisArt.portraitFrame(donor: name, heading: heading, reveal: $0)?.volume
@@ -86,11 +98,18 @@ final class ModelLibrary {
     func assembly(_ key: String, robot: RobotID, build: ChassisBuild, gear: RobotLoadout) -> ModelPreview? {
         moving("assembly_" + key) { SpatialCatalog.hero(robot, build: build, loadout: gear, reveal: $0) }
     }
+    private func signature(_ fit: LiveMixedHeroFit) -> String {
+        let parts = fit.replacements.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: "|")
+        return "\(fit.baseModel)_\(fit.scale)_\(fit.restLift)_\(fit.retrofit?.rawValue ?? "-")_\(parts)"
+    }
+    func current(robot: RobotID, chassis: ChassisBuild, gear: RobotLoadout) -> ModelPreview {
+        guard let fit = LiveMixedHeroFit.match(robot: robot, chassis: chassis, loadout: gear) else { return blueprint }
+        return assembly("run_" + signature(fit), robot: robot, build: chassis, gear: gear) ?? blueprint
+    }
     func drive(_ unit: LiveMixedHeroFit.Retrofit, robot: RobotID, chassis: ChassisBuild?, gear: RobotLoadout?) -> ModelPreview {
         let base = chassis ?? ChassisBuild(robot: robot)
         if let fit = LiveMixedHeroFit.match(robot: robot, chassis: unit.applied(to: base), loadout: gear) {
-            let parts = fit.replacements.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: "|")
-            let key = "trophy_\(unit.rawValue)_\(fit.baseModel)_\(fit.scale)_\(fit.restLift)_\(parts)"
+            let key = "trophy_" + signature(fit)
             if let item = moving(key, { SpatialCatalog.drive(fit, reveal: $0) }) { return item }
         }
         return .mark("module-icon-" + unit.part.rawValue)

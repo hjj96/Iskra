@@ -189,9 +189,17 @@ struct ArmoryRigModel: View {
         return Button {
             select(slot)
         } label: {
-            Image(systemName: weapon == nil ? "plus" : "circle.hexagongrid.fill")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(color)
+            Group {
+                if let weapon {
+                    ModelPreview.mark(weapon.workshopModel)
+                        .frame(width: 21, height: 21)
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemName: "plus")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(color)
+                }
+            }
                 .frame(width: 26, height: 26)
                 .background(IskraStyle.background.opacity(0.9), in: Circle())
                 .overlay(Circle().strokeBorder(color.opacity(isSelected ? 1 : 0.62), lineWidth: isSelected ? 2 : 1))

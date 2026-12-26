@@ -23,6 +23,14 @@ final class AbilityIndexCatalogTests: XCTestCase {
         XCTAssertTrue(all.allSatisfy { !$0.title.isEmpty && !$0.summary.isEmpty })
     }
 
+    func testSlowFieldTechniqueUsesTheCurrentWeaponAndMatchesItsCombatRecipe() throws {
+        let arc = try XCTUnwrap(AbilityIndexCatalog.entries.first { $0.id == "technique/returnCut" })
+        let technique = try XCTUnwrap(ProgressionMap.techniques.first { $0.technique == .returnCut })
+        XCTAssertEqual(arc.summary, technique.summary)
+        XCTAssertTrue(arc.context?.contains(technique.weapon.displayName) == true)
+        XCTAssertEqual(AbilityIndexCatalog.search("Вольт тормозное", in: .links).map(\.id), [arc.id])
+    }
+
     func testSearchUsesDiacriticsAndMatchesRelatedEquipmentAndUpgradeText() throws {
         let edition = try XCTUnwrap(AbilityIndexCatalog.search("БЛАСТЕР тяжелое ядро", in: .editions).only)
         XCTAssertEqual(edition.id, "edition/blaster/heavy-kernel")

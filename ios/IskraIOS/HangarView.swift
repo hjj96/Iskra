@@ -830,13 +830,7 @@ private struct RobotThumbnail: View {
     let robot: RobotID
 
     var body: some View {
-        if let model = ModelLibrary.shared.robot(robot) {
-            model
-        } else {
-            Image(systemName: "cpu")
-                .font(.title2)
-                .foregroundStyle(IskraStyle.cyan)
-        }
+        ModelLibrary.shared.robot(robot) ?? ModelLibrary.shared.blueprint
     }
 }
 

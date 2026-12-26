@@ -19,6 +19,7 @@
 		117B00000000000000000002 /* MetalStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000002 /* MetalStage.swift */; };
 		117B00000000000000000003 /* ModelPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000003 /* ModelPreview.swift */; };
 		117B00000000000000000004 /* SpatialCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000004 /* SpatialCatalog.swift */; };
+		117B00000000000000000008 /* SpatialAbilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000008 /* SpatialAbilities.swift */; };
 		117B00000000000000000005 /* SpatialData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000005 /* SpatialData.swift */; };
 		117B00000000000000000006 /* SpatialGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000006 /* SpatialGeometry.swift */; };
 		117B00000000000000000007 /* SpatialWorkbench.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000007 /* SpatialWorkbench.swift */; };
@@ -99,6 +100,7 @@
 		117A00000000000000000002 /* MetalStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalStage.swift; sourceTree = "<group>"; };
 		117A00000000000000000003 /* ModelPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPreview.swift; sourceTree = "<group>"; };
 		117A00000000000000000004 /* SpatialCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialCatalog.swift; sourceTree = "<group>"; };
+		117A00000000000000000008 /* SpatialAbilities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialAbilities.swift; sourceTree = "<group>"; };
 		117A00000000000000000005 /* SpatialData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialData.swift; sourceTree = "<group>"; };
 		117A00000000000000000006 /* SpatialGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialGeometry.swift; sourceTree = "<group>"; };
 		117A00000000000000000007 /* SpatialWorkbench.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialWorkbench.swift; sourceTree = "<group>"; };
@@ -186,6 +188,7 @@
 				117A00000000000000000002 /* MetalStage.swift */,
 				117A00000000000000000003 /* ModelPreview.swift */,
 				117A00000000000000000004 /* SpatialCatalog.swift */,
+				117A00000000000000000008 /* SpatialAbilities.swift */,
 				117A00000000000000000005 /* SpatialData.swift */,
 				117A00000000000000000006 /* SpatialGeometry.swift */,
 				117A00000000000000000007 /* SpatialWorkbench.swift */,
@@ -346,6 +349,7 @@
 				117B00000000000000000002 /* MetalStage.swift in Sources */,
 				117B00000000000000000003 /* ModelPreview.swift in Sources */,
 				117B00000000000000000004 /* SpatialCatalog.swift in Sources */,
+				117B00000000000000000008 /* SpatialAbilities.swift in Sources */,
 				117B00000000000000000005 /* SpatialData.swift in Sources */,
 				117B00000000000000000006 /* SpatialGeometry.swift in Sources */,
 				117B00000000000000000007 /* SpatialWorkbench.swift in Sources */,

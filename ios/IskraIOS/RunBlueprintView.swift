@@ -229,17 +229,21 @@ struct RunBlueprintView: View {
             Button { path.append(.forms) } label: {
                 tile(icon: nil, fallback: "square.stack.3d.up", caption: "Форма шасси",
                      title: chassis.form.displayName, mark: chassis.resolvedFormAppearance.family?.displayName,
-                     color: IskraStyle.gold)
+                     color: IskraStyle.gold,
+                     model: ModelLibrary.shared.current(robot: robot, chassis: chassis, gear: loadout))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("runBlueprintForms")
         }
         if let mount = chassis.hammerDrive {
-            Label("Привод Молота · \(mount.title.gameLocalized)", systemImage: "wrench.and.screwdriver")
+            DriveBadge(title: "Привод Молота · \(mount.title.gameLocalized)", unit: mount == .arms ? .hammerArms : .hammerLegs,
+                       robot: robot, chassis: chassis, gear: loadout)
         } else if let mount = chassis.snakeDrive {
-            Label("Хвост Змея · \(mount.title.gameLocalized)", systemImage: "link")
+            DriveBadge(title: "Хвост Змея · \(mount.title.gameLocalized)", unit: mount == .back ? .snakeBack : .snakeLegs,
+                       robot: robot, chassis: chassis, gear: loadout)
         } else if let mount = chassis.spiderDrive {
-            Label("Паучий привод · \(mount.title.gameLocalized)", systemImage: "hexagon")
+            DriveBadge(title: "Паучий привод · \(mount.title.gameLocalized)", unit: mount == .back ? .spiderBack : .spiderLegs,
+                       robot: robot, chassis: chassis, gear: loadout)
         }
         if !loadout.activeWeaponLinks.isEmpty {
             section("Связки")
@@ -359,10 +363,12 @@ struct RunBlueprintView: View {
     }
 
     private func tile(icon: String?, fallback: String, caption: String, title: String,
-                      mark: String?, color: Color) -> some View {
+                      mark: String?, color: Color, model: ModelPreview? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                if let icon {
+                if let model {
+                    model.frame(width: 31, height: 31).accessibilityHidden(true)
+                } else if let icon {
                     artwork(icon, size: 31)
                 } else {
                     Image(systemName: fallback).frame(width: 31, height: 31).foregroundStyle(color)
@@ -483,7 +489,8 @@ struct RunBlueprintView: View {
         }
         if map.mode != .practice, fitted?.evolution == nil {
             HStack(spacing: 8) {
-                Image(systemName: "trophy.fill")
+                ModelLibrary.shared.pickup(map.mode == .operation ? .trophy : .largeTrophy)
+                    .frame(width: 28, height: 28).accessibilityHidden(true)
                 Text((map.mode == .operation ? "Контейнер элиты" : "Золотой трофей").gameLocalized)
                 if map.mode == .campaign { Text("×\(map.goldTrophies)").monospacedDigit() }
             }
@@ -564,7 +571,7 @@ struct RunBlueprintView: View {
                             .font(.caption.monospacedDigit()).foregroundStyle(IskraStyle.secondary)
                     }
                 }
-            } icon: { Image(systemName: "bolt.circle") }
+            } icon: { artwork(moduleIcon(.core), size: 32) }
             .foregroundStyle(IskraStyle.cyan)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("runReactorRank")
@@ -672,9 +679,14 @@ struct RunBlueprintView: View {
 
     private func linkView(_ link: WeaponLink, active: Bool, source: WeaponID?) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Label(link.displayName.gameLocalized, systemImage: active ? "link" : "link.badge.plus")
-                .font(.headline)
-                .foregroundStyle(active ? IskraStyle.cyan : IskraStyle.secondary)
+            Label {
+                Text(link.displayName.gameLocalized)
+            } icon: {
+                ModelLibrary.shared.ability(id: "link/" + link.rawValue)
+                    .frame(width: 32, height: 32).accessibilityHidden(true)
+            }
+            .font(.headline)
+            .foregroundStyle(active ? IskraStyle.cyan : IskraStyle.secondary)
             secondary(link.summary)
             ForEach(link.weapons.filter { $0 != source }) { partner in
                 if let item = map.weapons.first(where: { $0.id == partner }) {
@@ -817,7 +829,7 @@ struct RunBlueprintView: View {
     private func artwork(_ name: String, size: CGFloat = 40) -> some View {
         let prefix = "module-icon-"
         let part = name.hasPrefix(prefix) ? ChassisPart(rawValue: String(name.dropFirst(prefix.count))) : nil
-        let image = part.flatMap { ChassisArt.portraitModel(robot: robot, module: chassis[$0], heading: 7) }
+        let image = part.flatMap { ChassisArt.portraitModel(robot: robot, module: chassis[$0], heading: $0 == .back ? 3 : 7) }
         return (image ?? ModelPreview.mark(name)).frame(width: size, height: size).accessibilityHidden(true)
     }
 
@@ -827,5 +839,26 @@ struct RunBlueprintView: View {
         guard rank > 0 else { return "База".gameLocalized }
         let code = [1: "I", 2: "II", 3: "III", 4: "IV", 5: "V"][rank] ?? String(rank)
         return String(localized: "МК-\(code)")
+    }
+}
+
+/// An installed drive can replace either half of a build. Keep its silhouette
+/// consistent on the HUD, in the diagram and on the selected result.
+@MainActor
+struct DriveBadge: View {
+    let title: LocalizedStringKey
+    let unit: LiveMixedHeroFit.Retrofit
+    let robot: RobotID
+    let chassis: ChassisBuild?
+    let gear: RobotLoadout?
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            ModelLibrary.shared.drive(unit, robot: robot, chassis: chassis, gear: gear)
+                .frame(width: 28, height: 28)
+                .accessibilityHidden(true)
+        }
     }
 }
