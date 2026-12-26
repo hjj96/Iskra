@@ -6,8 +6,15 @@ final class SalvageAssemblyTests: XCTestCase {
     func testModuleKillFinishesFormBeforeOfferingEveryDriveAndStorageOption() throws {
         // Leave the first boss just above zero HP at the first level. Only recorded inputs
         // are used, so each checkpoint rebuilds the actual impact and the remaining form.
-        for (map, seed, scale) in [(MapID.rust, UInt64(1), 0.027315), (.cryo, 3, 0.007674), (.hive, 2, 0.014494)] {
-            let battle = try startAssembly(map: map, seed: seed, scale: scale)
+        // The coiled body intercepts shots, so its first upgrade needs a different
+        // seed. Keep the old recording too, including a re-save mid-transformation.
+        for (map, seed, scale, legacy) in [
+            (MapID.rust, UInt64(1), 0.027315, false),
+            (.cryo, 3, 0.007674, true),
+            (.cryo, 4, 0.046219, false),
+            (.hive, 2, 0.014494, false)
+        ] {
+            let battle = try startAssembly(map: map, seed: seed, scale: scale, legacy: legacy)
             let time = battle.snapshot.hud.elapsed
             for _ in 0..<2 { battle.step(seconds: 1, movement: .zero) }
             XCTAssertEqual(battle.snapshot.hud.bossesDefeated, 1)
@@ -151,9 +158,10 @@ final class SalvageAssemblyTests: XCTestCase {
         XCTAssertNotNil(battle.snapshot.chassisAssembly)
     }
 
-    private func startAssembly(map: MapID, seed: UInt64, scale: Double) throws -> Battle {
-        let config = BattleConfiguration(bossTimeScale: 0.015, bossHealthScale: scale, waveIntervalScale: 0.25,
+    private func startAssembly(map: MapID, seed: UInt64, scale: Double, legacy: Bool = false) throws -> Battle {
+        var config = BattleConfiguration(bossTimeScale: 0.015, bossHealthScale: scale, waveIntervalScale: 0.25,
                                          offersHammerSalvage: true, offersSnakeSalvage: true, offersSpiderSalvage: true)
+        if legacy { config = try config.beforeCoiledSerpent() }
         let setup = BattleCheckpoint.Setup(map: map, robot: .iskra, seed: seed, configuration: config,
                                            permanentUpgrades: .init(upgrades: [.magnet: 5, .growth: 5]),
                                            startingChassis: try nearFirstForm())

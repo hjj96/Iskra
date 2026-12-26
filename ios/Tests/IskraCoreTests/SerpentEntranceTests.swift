@@ -79,9 +79,7 @@ final class SerpentEntranceTests: XCTestCase {
         let encoder = JSONEncoder()
         let decoder = JSONDecoder()
         let data = try encoder.encode(current)
-        var legacyData = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        XCTAssertNotNil(legacyData.removeValue(forKey: "coiledSerpent"))
-        let old = try decoder.decode(BattleConfiguration.self, from: JSONSerialization.data(withJSONObject: legacyData))
+        let old = try current.beforeCoiledSerpent()
         let resaved = try decoder.decode(BattleConfiguration.self, from: encoder.encode(old))
         let entry = BattlePoint(x: -57, y: 220)
         for config in [old, resaved, .friendChallenge] {
@@ -94,5 +92,14 @@ final class SerpentEntranceTests: XCTestCase {
         let after = open(map: .rust, at: entry, rules: fromSave)
         try check(after)
         XCTAssertEqual(before.snapshot.enemies, after.snapshot.enemies)
+    }
+}
+
+extension BattleConfiguration {
+    func beforeCoiledSerpent() throws -> Self {
+        let data = try JSONEncoder().encode(self)
+        var legacy = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertNotNil(legacy.removeValue(forKey: "coiledSerpent"))
+        return try JSONDecoder().decode(Self.self, from: JSONSerialization.data(withJSONObject: legacy))
     }
 }
