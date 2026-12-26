@@ -1,10 +1,8 @@
 import Foundation
 import IskraCore
-import SpriteKit
-import UIKit
 
 @MainActor
-final class WorkshopBossModel: SKNode {
+final class WorkshopBossModel {
     private typealias Block = WorkshopBossMesh.Block
     private typealias Finish = WorkshopBossMesh.Finish
 
@@ -28,73 +26,13 @@ final class WorkshopBossModel: SKNode {
         let quiet: Bool
     }
 
-    @MainActor private final class Plume: SKNode {
-        let light = SKSpriteNode(texture:DetonationArt.bloom)
-        let flame = SKShapeNode()
-        let core = SKShapeNode()
-
-        override init() {
-            super.init()
-            light.color = .iskra(0xFF5C26)
-            light.blendMode = .add
-            light.colorBlendFactor = 1
-            addChild(light)
-            for jet in [flame,core] {
-                jet.lineWidth = 0
-                jet.blendMode = .add
-                addChild(jet)
-            }
-            core.zPosition = 0.0002
-            flame.zPosition = 0.0001
-            flame.fillColor = .iskra(0xFA5021)
-            core.fillColor = .iskra(0xFFFFB8)
-            name = "breaker-punch-jet"
-        }
-        required init?(coder: NSCoder) { nil }
-
-        func apply(_ arm: WorkshopBossPartPresentation, offset: CGPoint, scale: CGFloat, quiet: Bool) {
-            let burner = arm.drive
-            let energy = CGFloat(burner.exhaust)
-            isHidden = energy <= 0.001
-            guard !isHidden else { return }
-            let x = -CGFloat(cos(arm.heading)), y = -CGFloat(sin(arm.heading))
-            let stagger: CGFloat = quiet ? 0.57 : 0.5+0.5*sin(arm.drive.progress*34)
-            // Back cap of the folded motor is at -3.6 - 22.4.
-            position = CGPoint(x:offset.x+26*x,y:offset.y+26*y*scale)
-            let reach = (quiet ? 17:26+10*stagger)*energy
-            let breadth = 4.5*energy
-            func point(_ q: CGFloat, _ side: CGFloat) -> CGPoint {
-                CGPoint(x:q*reach*x-y*breadth*side,y:(q*reach*y+x*breadth*side)*scale)
-            }
-            func tail(_ w: CGFloat, _ t: CGFloat) -> CGPath {
-                let p = CGMutablePath()
-                p.move(to:point(-0.15,-w))
-                p.addLine(to:point(0.18*t,-1.34*w))
-                p.addLine(to:point(t,0))
-                p.addLine(to:point(0.35*t,0.83*w))
-                p.addLine(to:point(-0.15,w))
-                p.closeSubpath()
-                return p
-            }
-            flame.path = tail(1.34,1)
-            core.path = tail(0.82,0.75)
-            light.position = point(0.18,0)
-            light.size = CGSize(width:reach*2.7,height:reach*1.6)
-            light.zRotation = atan2(y*scale,x)
-            light.alpha = 0.78*energy
-            alpha = energy
-        }
-    }
-
-
     private let role: WorkshopBossRole
     private let groundScale: CGFloat
-    private let body: WorkshopBossMesh
-    private var jets = [Int:Plume]()
-    private var strikes = [Int:DetonationArt]()
+    private let body = WorkshopBossMesh()
+    let shape = SpatialMesh()
+    private(set) var port: XYZ?
     private var arms: [Int: WorkshopBossMesh] = [:]
     private var armPoses: [Int: DetachedArmPose] = [:]
-    private var armShadows: [Int: SKShapeNode] = [:]
     private var drive = DuelStride()
     private var impact = ArmorImpact()
     private var lastPose: Pose?
@@ -102,31 +40,11 @@ final class WorkshopBossModel: SKNode {
     init(role: WorkshopBossRole, groundScale: CGFloat) {
         self.role = role
         self.groundScale = groundScale
-        body = WorkshopBossMesh(groundScale: groundScale, twin: role != .breaker)
-        super.init()
-        switch role {
-        case .twinLeader: name = "workshop-boss-twin-leader"
-        case .twinPartner: name = "workshop-boss-twin-partner"
-        case .breaker: name = "workshop-boss-breaker"
-        }
-        addChild(body)
-    }
-
-    required init?(coder: NSCoder) { nil }
-
-    func wreckPieces() -> [BossWreckPiece] {
-        guard !isHidden else { return [] }
-        var pieces = body.wreckPieces(origin: position, depth: zPosition, alpha: alpha, limit: 24)
-        for side in arms.keys.sorted() {
-            guard let arm = arms[side], !arm.isHidden else { continue }
-            pieces += arm.wreckPieces(origin: position, depth: zPosition, alpha: alpha, limit: 1)
-        }
-        return pieces
     }
 
     func apply(heading: Double, pose: WorkshopBossPresentation, vulnerable: Bool, reduceMotion: Bool,
                pilot: CGPoint, stroke: CGFloat, time: Double, health: Double, maximum: Double, light: ArmorLight, bearing: Vector2,
-               depth: (CGPoint) -> CGFloat) {
+               position: CGPoint) {
         let progress = min(1, max(0, pose.progress))
         let wide = role == .breaker
         let gait = drive.sample(at:time, position:Vector2(x:position.x,y:position.y/groundScale),
@@ -143,51 +61,25 @@ final class WorkshopBossModel: SKNode {
             body.draw(blocks,heading:gait.heading,stroke:stroke,light:reflection,heat:action.heat)
             lastPose = current
         }
-        for shadow in armShadows.values { shadow.isHidden = true }
-        for arm in arms.values { arm.isHidden = true }
-        for jet in jets.values { jet.isHidden = true }
-        for strike in strikes.values { strike.isHidden = true }
+        shape.reset()
+        shape.merge(body.shape, at:.zero)
+        let base = SpatialAxes.at(position)
+        if role != .breaker {
+            let gun: WorkshopTwinWeapon = role == .twinPartner ? .cryo : .flame
+            let length = gun.muzzleForward-1
+            let barrel = V(gun.muzzleAcross, 1 + action.slide + length*cos(action.pitch),
+                           gun.muzzleHeight + length*sin(action.pitch))
+            let p = WorkshopBossMesh.world(barrel,heading:gait.heading)
+            port = base + p
+            if action.heat > 0.01 {
+                let tint = ink(role == .twinPartner ? 0x7DF3FF : 0xFF7731,Float(action.heat)*0.81)
+                shape.beacon(p, radius:Float(1.7 + 1.9*action.pressure),color:tint)
+            }
+        }
         for part in pose.parts {
-            let mesh: WorkshopBossMesh
-            if let cached = arms[part.side] {
-                mesh = cached
-            } else {
-                mesh = WorkshopBossMesh(groundScale: groundScale, arm:true)
-                mesh.name = "workshop-breaker-arm-\(part.side)"
-                arms[part.side] = mesh
-                addChild(mesh)
-            }
-            let ground = CGPoint(x: part.position.x, y: CGFloat(part.position.y) * groundScale)
-            let local = CGPoint(x: ground.x - position.x, y: ground.y - position.y)
-            mesh.position = CGPoint(x: local.x, y: local.y + CGFloat(part.height * 0.9))
-            // Keep the arm's relative face order at its socket and transition to
-            // its own ground depth once it has visibly cleared the rest of the rig.
-            let socket = CGFloat(Double(part.side) * 36)
-            let seat = CGPoint(x: socket * sin(heading), y: -socket * cos(heading) * groundScale)
-            let clearance = min(1, hypot(local.x - seat.x, local.y - seat.y) / 16)
-            let localDepth = (-local.y / groundScale * 0.68 + CGFloat(part.height) * 0.74) * 0.000002
-            mesh.zPosition = localDepth + (depth(ground) - zPosition - localDepth) * clearance
-            let head = CGPoint(x:pilot.x-position.x, y:pilot.y-position.y+29)
-            if hypot(mesh.position.x-head.x,mesh.position.y-head.y) < 38 {
-                // A fist crossing the pilot keeps its ground hit, but the
-                // visor must not disappear behind the returning engine.
-                mesh.zPosition = min(mesh.zPosition,depth(pilot)-zPosition-0.017)
-            }
-            mesh.isHidden = false
-            if let strike = part.drive.contact {
-                let flash = strikes[part.side] ?? DetonationArt()
-                if strikes[part.side] == nil {
-                    strikes[part.side] = flash
-                    flash.zPosition = -0.78
-                    addChild(flash)
-                }
-                let center = CGPoint(x:strike.position.x-position.x,
-                                     y:strike.position.y*groundScale-position.y)
-                flash.isHidden = false
-                flash.sample(.shell,at:center,radius:25,floor:groundScale,life:CGFloat(strike.fraction),
-                             seed:81+part.side*8,angle:part.heading,quiet:reduceMotion,
-                             crowded:true,exposure:0.87,wave:false)
-            }
+            let mesh = arms[part.side] ?? WorkshopBossMesh()
+            arms[part.side] = mesh
+            let arm = SpatialAxes.floor(part.position,height:Float(part.height))-base
             let armPose = DetachedArmPose(heading:part.heading,stroke:stroke,drive:part.drive,
                                           light:reflection,quiet:reduceMotion)
             if armPoses[part.side] != armPose {
@@ -195,34 +87,22 @@ final class WorkshopBossModel: SKNode {
                           heading:part.heading,stroke:stroke,light:reflection,heat:part.drive.charge)
                 armPoses[part.side] = armPose
             }
-            if part.drive.exhaust > 0 {
-                let jet = jets[part.side] ?? Plume()
-                if jets[part.side] == nil {
-                    jets[part.side] = jet
-                    // Off the floor, below the pilots and both gauntlets.
-                    jet.zPosition = -0.75
-                    addChild(jet)
-                }
-                jet.apply(part,offset:mesh.position,scale:groundScale,quiet:reduceMotion)
+            let pilotOffset = SpatialAxes.screen(arm+base)
+            let crossing = hypot(pilotOffset.x-pilot.x, pilotOffset.y-pilot.y-29)<34
+            shape.shadow(arm,radius:14)
+            shape.merge(mesh.shape,at:arm,opacity:crossing ? 0.53 : 1)
+            if let strike = part.drive.contact {
+                let p = SpatialAxes.floor(strike.position,height:1)-base
+                shape.burst(p,radius:25,phase:Float(strike.fraction),color:ink(0xFFA85F),count:reduceMotion ? 4 : 11)
             }
-            drawArmShadow(side: part.side, at: local, groundDepth: depth(ground))
+            if part.drive.exhaust > 0 {
+                let v = SpatialAxes.course(Float(part.heading))
+                let nozzle = arm - v * 8
+                let t = Float(part.drive.exhaust)
+                shape.tube(nozzle,nozzle-v*(8+13*t),5,ink(0xFC6030,t,1.56),end:0,pass:.light)
+                shape.beacon(nozzle, radius:3, color:ink(0xFFCF57,t))
+            }
         }
-    }
-
-    private func drawArmShadow(side: Int, at position: CGPoint, groundDepth: CGFloat) {
-        let shadow: SKShapeNode
-        if let cached = armShadows[side] {
-            shadow = cached
-        } else {
-            shadow = SKShapeNode(ellipseOf: CGSize(width: 26, height: 11))
-            shadow.fillColor = UIColor.black.withAlphaComponent(0.45)
-            shadow.lineWidth = 0
-            armShadows[side] = shadow
-            addChild(shadow)
-        }
-        shadow.position = position
-        shadow.zPosition = groundDepth - zPosition - 0.0007
-        shadow.isHidden = false
     }
 
     private static func plate(_ x: ClosedRange<Double>, _ y: ClosedRange<Double>, _ z: ClosedRange<Double>,
@@ -527,7 +407,7 @@ final class WorkshopBossModel: SKNode {
 }
 
 @MainActor
-private final class WorkshopBossMesh: SKNode {
+private final class WorkshopBossMesh {
     typealias Point = SIMD3<Double>
 
     enum Finish: Sendable {
@@ -643,10 +523,9 @@ private final class WorkshopBossMesh: SKNode {
         }
     }
 
-    private typealias Canvas = LiveDepthCanvas
-    private typealias P = Canvas.Point
-    private typealias Ink = Canvas.RGBA
-
+    let shape = SpatialMesh()
+    private typealias P = XYZ
+    private typealias Ink = LightInk
     private enum Side: Sendable { case sole, cap, slope, wall }
 
     private struct Facet: Sendable {
@@ -666,47 +545,27 @@ private final class WorkshopBossMesh: SKNode {
         var adjacent: Int = -1
     }
 
-    private struct Emitter: Sendable {
-        let center: P
-        let axis: P
-        let other: P
-        let color: Ink
-        let face: Int
-        let intensity: Float
+
+    static func world(_ p: Point, heading: Double) -> XYZ {
+        let c = cos(heading), s = sin(heading)
+        return XYZ(Float(p.x*s + p.y*c), Float(p.y*s - p.x*c)*SpatialAxes.stretch, Float(p.z))
     }
 
-    // One world-space 3D assembly per moving actor. Build a single depth pass
-    // for the whole body, including overlapping fingers, lenses and sliding doors.
-    private struct Frame: Sendable {
-        var points = [P]()
+    func draw(_ blocks:[Block],heading:Double,stroke:CGFloat,light:ArmorLight,heat:Double) {
+        shape.reset()
+        var points = [XYZ]()
         var faces = [Facet]()
         var edges = [Fold]()
-        var lights = [Emitter]()
-        var castings = [Range<Int>]()
-        let stroke: Float
-        let density: Float
-        let bounds: CGRect
-
-        private static func tint(_ hex: UInt32) -> Ink {
-            Ink(Float((hex >> 16) & 255), Float((hex >> 8) & 255), Float(hex & 255), 1)
-        }
-
-        init(_ blocks: [Block], heading: Double, groundScale: Double, density: Float,
-             bounds: CGRect, stroke: CGFloat, light: ArmorLight, pressure: Double) {
-            self.stroke = Float(stroke)
-            self.density = density
-            self.bounds = bounds
+        let stroke = Float(stroke)
+        let groundScale = Double(SpatialAxes.ground)
             let sn = sin(heading), cs = cos(heading)
             let key = Point(-0.49,-0.51,0.706)
-            let offset = P(-Float(bounds.minX)*density-0.5, -Float(bounds.minY)*density-0.5, 0)
-            let ground = Float(groundScale)
-            let glow = Float(pressure)
+            let glow = Float(heat)
             var positions = [Point]()
             positions.reserveCapacity(blocks.count*24)
             points.reserveCapacity(blocks.count*24)
             faces.reserveCapacity(blocks.count*9)
             edges.reserveCapacity(blocks.count*25)
-            castings.reserveCapacity(blocks.count)
             func append(_ polygon: [Point]) -> Int {
                 let start = positions.count
                 for p in polygon {
@@ -714,9 +573,7 @@ private final class WorkshopBossMesh: SKNode {
                     let y = p.y*sn - p.x*cs
                     let z = p.z
                     positions.append(Point(x,y,z))
-                    let v = P(Float(x)*density, (Float(y)*ground+Float(z)*0.9)*density,
-                              Float(z)*ground - Float(y)*0.9)
-                    points.append(v + offset)
+                    points.append(XYZ(Float(x),Float(y)*SpatialAxes.stretch,Float(z)))
                 }
                 return start
             }
@@ -729,17 +586,16 @@ private final class WorkshopBossMesh: SKNode {
             var folds = [Int](repeating: -1, count: span*span)
             for block in blocks {
                 let firstEdge = edges.count
-                let first = faces.count
                 let lower = append(block.lower), upper = append(block.upper)
                 let wall = block.shoulder.map(append) ?? upper
                 let count = block.upper.count
                 let finish = block.finish
                 let palette = finish.tones
-                let low = Self.tint(palette.shadow)
-                let high = Self.tint(palette.light)
-                let edge = Self.tint(palette.ridge)
+                let low = ink(palette.shadow)
+                let high = ink(palette.light)
+                let edge = ink(palette.ridge)
                 var window = 0.0
-                var beacon: Emitter?
+                var beacon: XYZ?
                 func emit(_ polygon: [Int], _ side: Side) {
                     let a = positions[polygon[0]]
                     let i = positions[polygon[1]]-a
@@ -757,7 +613,7 @@ private final class WorkshopBossMesh: SKNode {
                     }
                     if !finish.isSignal && light.power > 0.001 {
                         let color = Ink(Float(light.tint.x),Float(light.tint.y),Float(light.tint.z),0)
-                        paint += color*(Float(light.exposure(on:nn))*188)
+                        paint += color*(Float(light.exposure(on:nn))*0.76)
                     }
                     let id = faces.count
                     var center = P.zero
@@ -777,21 +633,10 @@ private final class WorkshopBossMesh: SKNode {
                     center /= Float(polygon.count)
                     faces.append(Facet(vertices:polygon,normal:P(nn),paint:paint,ridge:edge,
                                        finish:finish,side:side,depth:center.z))
+                    shape.polygon(polygon.map { points[$0] },paint)
                     if finish.isSignal && area > window {
                         window = area
-                        // Only the foremost visible face of one solid emits light.
-                        // Extend its local long axis through the socket in depth.
-                        let along = points[polygon[1]]-points[polygon[0]]
-                        let across = points[polygon.last!]-points[polygon[0]]
-                        let v = along.x*along.x+along.y*along.y > across.x*across.x+across.y*across.y ? along : across
-                        let span = max(0.1,hypot(v.x,v.y))
-                        let u = v/span
-                        let r = max(7*density,min(16*density,span*0.78+5*density))
-                        let color: Ink = finish == .amberLens ? Ink(255,87,20,1)
-                            : finish == .exposed ? Ink(135,232,255,1) : Ink(15,176,255,1)
-                        let power: Float = finish == .exposed ? 0.76 : 0.56+glow*0.24
-                        beacon = Emitter(center:center,axis:u*r,other:P(-u.y,u.x,0)*(r*0.64),
-                                         color:color,face:id,intensity:power)
+                        beacon = center
                     }
                 }
                 emit(Array(upper..<(upper+count)),.cap)
@@ -801,23 +646,11 @@ private final class WorkshopBossMesh: SKNode {
                     emit([lower+i,lower+j,wall+j,wall+i],.wall)
                     if upper != wall { emit([wall+i,wall+j,upper+j,upper+i],.slope) }
                 }
-                if let beacon { lights.append(beacon) }
-                if faces.count > first { castings.append(first..<faces.count) }
-            }
-        }
-
-        func paint(into pixels: UnsafeMutableRawPointer, width: Int, height: Int) {
-            let count = width*height
-            let out = UnsafeMutableBufferPointer(start:pixels.bindMemory(to:Canvas.Pixel.self,capacity:count),
-                                                 count:count)
-            out.initialize(repeating:.zero)
-            withUnsafeTemporaryAllocation(of:Canvas.Sample.self,capacity:count) { plane in
-                plane.initialize(repeating:Canvas.Sample())
-                let canvas = Canvas(pixels:out,plane:plane,width:width,height:height,
-                                    density:density,points:points,sortedOnly:false)
-                for (id,face) in faces.enumerated() {
-                    canvas.fill(face.vertices,face:id,ink:face.paint,opacity:1)
+                if let beacon {
+                    let light = ink(finish == .amberLens ? 0xFF601A : (finish == .exposed ? 0x87E8FF : 0x0FB0FF))
+                    shape.beacon(beacon,radius:1.75+0.65*glow,color:light.alpha(0.52+glow*0.27))
                 }
+            }
                 for edge in edges {
                     let face = faces[edge.face]
                     let a = points[edge.a], b = points[edge.b]
@@ -835,145 +668,11 @@ private final class WorkshopBossMesh: SKNode {
                         let strength = max(0,1-(ab.x+ab.y+ab.z))
                         if strength < 0.04 || (face.side == .slope && next.side == .slope) { continue }
                         let lip = face.side == .cap || next.side == .cap
-                        if !lip && max(abs(a.x-b.x),abs(a.y-b.y)) < 4*density { continue }
+                        if !lip && max(abs(a.x-b.x),abs(a.y-b.y)) < 4 { continue }
                         thickness = lip ? 0.78 : 0.62
                         alpha = aperture ? 0.88 : (joint ? 0.20 : (lip ? 0.73 : 0.30+0.18*strength))
                     }
-                    canvas.line(a,b,face:edge.face,adjacent:edge.adjacent,ink:face.ridge,
-                                diameter:stroke*thickness,opacity:alpha)
+                    shape.line(a,b,face.ridge.alpha(alpha),stroke*thickness)
                 }
-                for v in lights {
-                    let i = Int(v.center.x.rounded()), j = Int(v.center.y.rounded())
-                    guard i>=0,j>=0,i<width,j<height else { continue }
-                    let item = plane[j*width+i]
-                    if item.owner != Int32(v.face) && item.z > v.center.z+0.9 { continue }
-                    canvas.glow(v.center,x:v.axis,y:v.other,face:v.face,ink:v.color,
-                                opacity:v.intensity,kind:.bulb,clip:false)
-                }
-            }
-        }
-    }
-
-    // Keep projection and edge construction in the texture update, like
-    // the pilot. If SpriteKit coalesces frames, an outdated pose does no
-    // geometry work. All values here are independent of the scene graph.
-    private struct Request: Sendable {
-        let blocks: [Block]
-        let heading: Double
-        let groundScale: Double
-        let density: Float
-        let bounds: CGRect
-        let stroke: CGFloat
-        let light: ArmorLight
-        let pressure: Double
-
-        func resolve() -> Frame {
-            Frame(blocks, heading: heading, groundScale: groundScale, density: density,
-                  bounds: bounds, stroke: stroke, light: light, pressure: pressure)
-        }
-    }
-
-    /// The render queue can be one frame behind. Coalesce only unpainted
-    /// poses while keeping the last displayed geometry for the wreck.
-    private final class Mailbox: @unchecked Sendable {
-        private let lock = NSLock()
-        private var pending: Request?
-        private var firstInFlight: Request?
-        private var painted: Frame?
-        func replace(_ request: Request) -> Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            let submit = pending == nil
-            pending = request
-            return submit
-        }
-        func take() -> Request? {
-            lock.lock()
-            defer { lock.unlock() }
-            let request = pending
-            if painted == nil { firstInFlight = request }
-            pending = nil
-            return request
-        }
-        func update(_ frame: Frame) {
-            lock.lock()
-            defer { lock.unlock() }
-            painted = frame
-            firstInFlight = nil
-        }
-        func snapshot() -> Frame? {
-            lock.lock()
-            let last = painted
-            let fallback = firstInFlight ?? pending
-            lock.unlock()
-            return last ?? fallback?.resolve()
-        }
-    }
-
-    private let groundScale: Double
-    private let density: Float = 2.5
-    private let bounds: CGRect
-    private let surface: SKMutableTexture
-    private let mailbox = Mailbox()
-
-    init(groundScale: CGFloat, arm: Bool = false, twin: Bool = false) {
-        self.groundScale = Double(groundScale)
-        // Maximum projected reach, including planted feet, the full
-        // weapon swing, vent doors, recoil and the luminous spill.
-        let bounds = arm ? CGRect(x:-46,y:-50,width:92,height:94)
-            : twin ? CGRect(x:-64,y:-36,width:128,height:126)
-            : CGRect(x:-72,y:-44,width:144,height:146)
-        self.bounds = bounds
-        surface = SKMutableTexture(size:CGSize(width:bounds.width * CGFloat(density),
-                                              height:bounds.height * CGFloat(density)))
-        surface.filteringMode = .linear
-        super.init()
-        let node = SKSpriteNode(texture:surface, color:.clear, size:bounds.size)
-        node.anchorPoint = CGPoint(x:-bounds.minX/bounds.width,y:-bounds.minY/bounds.height)
-        node.name = arm ? "duel-arm-3d" : "duel-chassis-3d"
-        addChild(node)
-    }
-
-    required init?(coder: NSCoder) { nil }
-
-    func draw(_ blocks: [Block], heading: Double, stroke: CGFloat, light: ArmorLight, heat: Double = 0) {
-        guard heading.isFinite else { return }
-        let width = Int(bounds.width*CGFloat(density)), height = Int(bounds.height*CGFloat(density))
-        let request = Request(blocks: blocks, heading: heading, groundScale: groundScale,
-                              density: density, bounds: bounds, stroke: stroke, light: light, pressure: heat)
-        guard mailbox.replace(request) else { return }
-        surface.modifyPixelData { [mailbox] pixels, count in
-            guard let request = mailbox.take(), let pixels, count >= width*height*4 else { return }
-            let entry = request.resolve()
-            entry.paint(into:pixels,width:width,height:height)
-            mailbox.update(entry)
-        }
-    }
-
-    func wreckPieces(origin: CGPoint, depth: CGFloat, alpha: CGFloat, limit: Int) -> [BossWreckPiece] {
-        guard !isHidden, alpha>0, limit>0, let frame = mailbox.snapshot(), !frame.castings.isEmpty else { return [] }
-        let center = CGPoint(x:origin.x+position.x,y:origin.y+position.y)
-        let size = (frame.castings.count+limit-1)/limit
-        func color(_ v: Ink) -> CGColor {
-            UIColor(red:CGFloat(min(1,v.x/255)),green:CGFloat(min(1,v.y/255)),
-                    blue:CGFloat(min(1,v.z/255)),alpha:1).cgColor
-        }
-        return stride(from:0,to:frame.castings.count,by:size).compactMap { start in
-            let last = min(start+size,frame.castings.count)-1
-            let indices = frame.castings[start].lowerBound..<frame.castings[last].upperBound
-            let faces = indices.sorted { frame.faces[$0].depth < frame.faces[$1].depth }.map { i in
-                let facet = frame.faces[i]
-                let path = CGMutablePath()
-                path.addLines(between:facet.vertices.map { id in
-                    let p = frame.points[id]
-                    return CGPoint(x:frame.bounds.minX+CGFloat((p.x+0.5)/frame.density),
-                                   y:frame.bounds.minY+CGFloat((p.y+0.5)/frame.density))
-                })
-                path.closeSubpath()
-                return BossWreckPiece.Face(fillPath:path,fill:color(facet.paint),strokePath:path,
-                                           stroke:color(facet.ridge),lineWidth:0.62,alpha:alpha*self.alpha)
-            }
-            return BossWreckPiece.rasterized(faces:faces,depth:depth+zPosition,origin:center)
-        }
     }
 }

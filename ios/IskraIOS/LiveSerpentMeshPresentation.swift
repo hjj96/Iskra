@@ -75,9 +75,11 @@ final class LiveSerpentMeshPresentation {
         return isReady || startsBlank
     }
 
+    func link(_ id: Int) -> LiveHeroMeshPresentation? { links[id]?.projection }
+
     func renderLink(id: Int, sector: String, index: Int, heading: Double, time: Double, hitFlash: Double,
                     at position: CGPoint, depth: CGFloat, radius: Double, alpha: CGFloat = 1,
-                    reduceMotion: Bool = false, frozen: Bool = false, in parent: SpatialMesh) -> Bool {
+                    reduceMotion: Bool = false, frozen: Bool = false, height:Float = 0, in parent: SpatialMesh) -> Bool {
         if seen.contains(id) { return links[id]?.projection.isHidden == false }
         guard (0..<Self.maxLiveLinks).contains(index), alpha > 0, heading.isFinite, time.isFinite,
               hitFlash.isFinite, radius.isFinite, radius > 0 else { return false }
@@ -106,6 +108,7 @@ final class LiveSerpentMeshPresentation {
         let bodyScale = radius / reference
         // Each link rotates at its centre, 12 source units above its origin.
         let anchor = CGPoint(x: position.x, y: position.y - 12 * 1.3 * cos(0.42) * bodyScale)
+        slot.projection.lift = height
         slot.projection.alpha = alpha
         slot.projection.setHitFlash(CGFloat(min(max(hitFlash, 0), 1) * 0.4))
         return slot.projection.render(model: model, pose: pose, at: anchor, depth: depth, scale: CGFloat(bodyScale))
