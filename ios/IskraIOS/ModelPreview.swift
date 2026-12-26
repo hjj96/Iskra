@@ -86,6 +86,16 @@ final class ModelLibrary {
     func assembly(_ key: String, robot: RobotID, build: ChassisBuild, gear: RobotLoadout) -> ModelPreview? {
         moving("assembly_" + key) { SpatialCatalog.hero(robot, build: build, loadout: gear, reveal: $0) }
     }
+    func drive(_ unit: LiveMixedHeroFit.Retrofit, robot: RobotID, chassis: ChassisBuild?, gear: RobotLoadout?) -> ModelPreview {
+        let base = chassis ?? ChassisBuild(robot: robot)
+        if let fit = LiveMixedHeroFit.match(robot: robot, chassis: unit.applied(to: base), loadout: gear) {
+            let parts = fit.replacements.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: "|")
+            let key = "trophy_\(unit.rawValue)_\(fit.baseModel)_\(fit.scale)_\(fit.restLift)_\(parts)"
+            if let item = moving(key, { SpatialCatalog.drive(fit, reveal: $0) }) { return item }
+        }
+        return .mark("module-icon-" + unit.part.rawValue)
+    }
+
     func enemy(_ id: EnemyKind) -> ModelPreview {
         volume("enemy_\(id.rawValue)") { SpatialCatalog.enemy(id) } ?? blueprint
     }

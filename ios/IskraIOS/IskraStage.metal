@@ -6,7 +6,7 @@ using namespace metal;
 struct Camera {
     float4 lens;     // focus (projected), reciprocal half-span
     float4 screen;   // target size, sin / cos of the camera inclination
-    float4 grid;
+    float4 grid;     // line palette, close-up edge scale
     float4 levels;   // bloom gain, exposure, floor scale, transparent background
     float4 lamp;     // source xy, radius, signed power
 };
@@ -51,13 +51,14 @@ vertex Surface iskraRim(uint corner [[vertex_id]], uint i [[instance_id]],
     const Edge e=edges[i];
     const bool end=corner==1 || corner==2 || corner==4;
     const float side=corner==2 || corner==4 || corner==5 ? 1.0f : -1.0f;
-    const float4 a=iskraProject(e.start.xyz,camera,e.finish.w);
-    const float4 b=iskraProject(e.finish.xyz,camera,e.finish.w);
+    const float bias=e.finish.w * camera.grid.w;
+    const float4 a=iskraProject(e.start.xyz,camera,bias);
+    const float4 b=iskraProject(e.finish.xyz,camera,bias);
     const float2 delta=(b.xy-a.xy)*camera.screen.xy;
     const float2 direction=delta * rsqrt(max(dot(delta,delta),0.00001f));
     const float2 stretch=direction*(end ? 0.55f:-0.55f)+float2(-direction.y,direction.x)*side;
     const float units=camera.screen.x*camera.lens.z*0.5f;
-    const float width=clamp(e.start.w*units, 1.05f, max(3.0f,units*2.35f));
+    const float width=clamp(e.start.w*units*camera.grid.w, 1.05f, max(3.0f,units*2.35f));
     Surface o;
     o.clip=end ? b:a;
     o.clip.xy+=stretch*width/camera.screen.xy;

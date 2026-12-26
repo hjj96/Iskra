@@ -352,6 +352,11 @@ struct SpatialUniforms {
                    2/max(0.01,Float(frame.span.width)),2/max(0.01,Float(frame.span.height)))
         screen=SIMD4(Float(width),Float(height),SpatialAxes.s,SpatialAxes.c)
         grid=frame.grid
+        // At inspection distance an eight-unit drive is as tall as an
+        // entire pilot. Keep the ratio of outer and inner line weights,
+        // and scale down the depth offset along with the physical stroke.
+        let shortSide = Float(min(frame.span.width, frame.span.height))
+        grid.w = frame.transparent ? min(1, max(0.001, shortSide / 42)) : 1
         lamp=frame.floorLight
         levels=SIMD4(frame.glow,frame.exposure,SpatialAxes.ground,frame.transparent ? 1:0)
     }

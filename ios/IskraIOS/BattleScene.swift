@@ -404,6 +404,7 @@ final class BattleScene {
     #endif
 
     func prepareForDisplay() async {
+        anticipateDrive()
         if let fit=LiveMixedHeroFit.match(robot:robotID,chassis:latest.chassisAssembly?.displayChassis ?? latest.chassis,
                                           loadout:latest.loadout,displayForm:latest.chassisAssembly?.displayForm) {
             await LiveHeroMeshPresentation.awaitMixedHero(fit)
@@ -911,7 +912,42 @@ final class BattleScene {
         remainder = 0
     }
 
+    private struct UpcomingDrive: Equatable {
+        let boss: BossID
+        let chassis: ChassisBuild
+        let gear: RobotLoadout
+    }
+    private var preparedDrive: UpcomingDrive?
+
+    private func anticipateDrive() {
+        guard !latest.isPractice, latest.result == nil, let chassis = latest.chassis, let gear = latest.loadout else { return }
+        // Decode the two choices on the final approach or when restoring
+        // straight into a pick. The pilot may choose either side instantly.
+        let expected: BossID?
+        if latest.hammerSalvagePending { expected = .hammer }
+        else if latest.snakeSalvagePending { expected = .serpent }
+        else if latest.spiderSalvagePending { expected = .arachna }
+        else { expected = latest.hud.bossHealth < 0.28 ? latest.hud.boss : nil }
+        guard let boss = expected else { preparedDrive = nil; return }
+        let options: [LiveMixedHeroFit.Retrofit]
+        switch boss {
+        case .hammer where mapID == .rust && chassis.hammerDrive == nil: options = [.hammerArms, .hammerLegs]
+        case .serpent where chassis.snakeDrive == nil: options = [.snakeLegs, .snakeBack]
+        case .arachna where chassis.spiderDrive == nil: options = [.spiderLegs, .spiderBack]
+        default: return
+        }
+        let key = UpcomingDrive(boss: boss, chassis: chassis, gear: gear)
+        guard preparedDrive != key else { return }
+        preparedDrive = key
+        for drive in options {
+            if let fit = LiveMixedHeroFit.match(robot: robotID, chassis: drive.applied(to: chassis), loadout: gear) {
+                LiveHeroMeshPresentation.prepareMixedHero(fit)
+            }
+        }
+    }
+
     private func publishSnapshot() {
+        anticipateDrive()
         lastHUDTime = latest.visualTime
         onSnapshot?(latest)
     }

@@ -38,6 +38,19 @@ final class GeometryTests: XCTestCase {
         XCTAssertEqual(camera.levels.w, 1)
     }
 
+    func testCloseUpsPreserveRelativeStrokeWidthWithoutChangingFieldEdges() {
+        let frame = SpatialFrame()
+        func ratio(_ span: CGFloat, transparent: Bool = true, width: Int = 132) -> Float {
+            frame.begin(focus: .zero, span: CGSize(width: span, height: span * 2), transparent: transparent)
+            return SpatialUniforms(frame, width: width, height: width * 2).grid.w
+        }
+        XCTAssertEqual(ratio(210), 1)
+        XCTAssertEqual(ratio(9, transparent: false), 1)
+        XCTAssertEqual(ratio(13), ratio(13, width: 204))
+        XCTAssertEqual(ratio(9)/9, ratio(22)/22, accuracy: 1e-6)
+        XCTAssertLessThan(ratio(9), 0.25)
+    }
+
     func testDriveTrailTracksBothMountsAndStopsAtTheObstacle() {
         var trail = DriveTrail()
         let mesh = SpatialMesh()

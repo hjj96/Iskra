@@ -996,6 +996,15 @@ struct RunView: View {
         }
     }
 
+    private func salvageModel(_ drive: LiveMixedHeroFit.Retrofit) -> some View {
+        let side: CGFloat = dynamicTypeSize.isAccessibilitySize ? 48 : 68
+        return ModelLibrary.shared.drive(drive, robot: request.robot, chassis: presentation.chassis,
+                                         gear: presentation.loadout)
+            .unveiling(!presentation.scene.prefersReducedMotion)
+            .frame(width: side, height: side)
+            .accessibilityHidden(true)
+    }
+
     private var hammerDrivePanel: some View {
         modalPanel {
             Label("Привод Молота", systemImage: "wrench.and.screwdriver")
@@ -1010,9 +1019,7 @@ struct RunView: View {
             ForEach(BossSalvageMount.allCases, id: \.rawValue) { mount in
                 Button { presentation.installHammerDrive(mount) } label: {
                     HStack(alignment: .center, spacing: 10) {
-                        ModelPreview.mark("module-icon-\(mount == .arms ? "arms" : "legs")")
-                            .frame(width: 45, height: 45)
-                            .accessibilityHidden(true)
+                        salvageModel(mount == .arms ? .hammerArms : .hammerLegs)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(mount.title.gameLocalized)
                                 .font(.headline)
@@ -1052,9 +1059,7 @@ struct RunView: View {
             ForEach(SnakeSalvageMount.allCases, id: \.rawValue) { mount in
                 Button { presentation.installSnakeDrive(mount) } label: {
                     HStack(alignment: .center, spacing: 10) {
-                        ModelPreview.mark("module-icon-\(mount.rawValue)")
-                            .frame(width: 45, height: 45)
-                            .accessibilityHidden(true)
+                        salvageModel(mount == .legs ? .snakeLegs : .snakeBack)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(mount.title.gameLocalized).font(.headline)
                             Text(mount.detail.gameLocalized)
@@ -1096,9 +1101,7 @@ struct RunView: View {
             ForEach(SpiderSalvageMount.allCases, id: \.self) { mount in
                 Button { presentation.installSpiderDrive(mount) } label: {
                     HStack(spacing: 10) {
-                        ModelPreview.mark("module-icon-\(mount.rawValue)")
-                            .frame(width: 45, height: 45)
-                            .accessibilityHidden(true)
+                        salvageModel(mount == .legs ? .spiderLegs : .spiderBack)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(mount.title.gameLocalized).font(.headline)
                             Text(mount.detail.gameLocalized)

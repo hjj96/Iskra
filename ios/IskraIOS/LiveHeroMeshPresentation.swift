@@ -392,6 +392,16 @@ final class LiveHeroMeshPresentation {
         let unit: CGFloat
         let volume: SpatialMesh
     }
+    /// Inspect the plates which will travel into this particular chassis.
+    /// Two elbow locks are mirrored. Only show the near one on the small card.
+    static func drivePortrait(_ fit: LiveMixedHeroFit, pose: Pose) -> SpatialMesh? {
+        guard fit.retrofit != nil, let mesh = MeshCatalog.mixedHero(for: fit, immediate: true),
+              let range = mesh.driveFaces else { return nil }
+        let output = SpatialMesh()
+        mesh.project(pose, inspection: false).emit(to: output, only: range)
+        return output.isEmpty ? nil : output
+    }
+
     static func partPortrait(_ donor: String, pose: Pose) -> PartPortrait? {
         guard let mesh = MeshCatalog.mesh(for: donor, family: .mixedHero, allowPending: true) else { return nil }
         let frame = mesh.project(pose)
@@ -1282,6 +1292,15 @@ private extension LiveHeroMeshPresentation {
         fileprivate let fanJets: [Int]
         private let beltRuns: [Geometry.Decal]
         private let sleeves: [Geometry.Sleeve]
+        var driveFaces: Range<Int>? {
+            guard let first = sleeves.first else { return nil }
+            var end = first.faces.upperBound
+            for group in sleeves.dropFirst() {
+                guard group.anchor == first.anchor else { break }
+                end = group.faces.upperBound
+            }
+            return first.faces.lowerBound..<end
+        }
         let automaticDecals: [Int]
         let lineWidth: CGFloat
         let referenceRadius: Double?
@@ -4067,7 +4086,7 @@ private extension LiveHeroMeshPresentation {
 
         /// Face tracks, sockets, and lights share one animated vertex array.
         /// Device depth resolves occlusion across the whole arena.
-        func emit(to out: SpatialMesh) {
+        func emit(to out: SpatialMesh, only selection: Range<Int>? = nil) {
             func signalInk(_ i: Int) -> LightInk? {
                 if let s=signal, s.face==i { return s.ink }
                 if let s=hoistSignal, s.face==i { return s.ink }
@@ -4127,6 +4146,7 @@ private extension LiveHeroMeshPresentation {
                 }
             }
             for index in visible {
+                if let selection, !selection.contains(index) { continue }
                 let part=mesh.faces[index],face=faces[index]
                 let override=signalInk(index)
                 var color=override ?? mesh.rampInk[part.material][face.shade]
@@ -4178,6 +4198,7 @@ private extension LiveHeroMeshPresentation {
                 }
                 for (order,marker) in mesh.faceDecals[index].enumerated() { detail(marker,layerIndex:order) }
             }
+            if selection != nil { return }
             mesh.serpentArmour?.emit(self, to: out)
             for marker in mesh.floorDecals { detail(marker) }
             for marker in automaticUnder { detail(marker) }
@@ -4585,9 +4606,22 @@ private extension LiveHeroMeshPresentation.Geometry {
                     rig.sleeve(V(x,-3.21,4.76),direction:up,reach:2.58,width:2.89,height:3.18,
                                taper:0.58,metal:2,stage:2,luminous:true,stroke:1.22)
                 }
-            case .spiderBack, .spiderLegs:
+            case .spiderLegs:
+                // A transverse web deploys from two lateral launchers. The
+                // mounting bar is tucked under the axle, clear of the legs.
+                let base = tail * 4.1
+                rig.sleeve(base, direction:tail, reach:2.86, width:10.22, height:2.63,
+                           bevel:0.21, metal:1, stage:0)
+                for x in [-3.34, 3.34] {
+                    let hub = base + V(x, -1.05, 0)
+                    rig.sleeve(hub, direction:tail, reach:3.96, width:3.88, height:4.27,
+                               taper:0.91, metal:2, stage:1)
+                    rig.sleeve(hub+tail*2.35, direction:tail, reach:1.04, width:2.37, height:2.59,
+                               taper:0.76, metal:3, stage:2, luminous:true, stroke:0.68)
+                }
+            case .spiderBack:
                 // One drum with two solid guide forks and an inset eye.
-                let base = tail*(back ? 2.5:5.1)
+                let base = tail*2.5
                 rig.sleeve(base-tail*2.0,direction:tail,reach:4.18,width:8.96,height:3.58,metal:1,stage:0)
                 for x in [-3.86,3.86] {
                     rig.sleeve(base+V(x,0,0),direction:tail,reach:4.05,width:2.05,height:4.8,

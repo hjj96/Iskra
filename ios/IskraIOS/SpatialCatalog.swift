@@ -73,6 +73,22 @@ enum SpatialCatalog {
         return rig.shape
     }
 
+    static func drive(_ fit: LiveMixedHeroFit, reveal: SpatialReveal = .rest) -> SpatialMesh? {
+        guard let unit = fit.retrofit else { return nil }
+        let turn: Double = switch unit {
+        case .hammerArms: 3.80
+        case .snakeLegs: 2.40
+        default: 1.07
+        }
+        let angle = turn + reveal.yaw * 0.73
+        var pose = LiveHeroMeshPresentation.Pose(torsoHeading: angle, legsHeading: angle, headHeading: angle,
+                                                stridePhase: 0, strideWeight: 0, recoil: 0, blueprint: true)
+        pose.sleeveLock = min(1, 0.32 + 0.86 * reveal.travel)
+        pose.sleeveLoad = 0.74 * reveal.beat
+        pose.sleeveSweep = unit == .snakeLegs ? reveal.scan * 1.6 : 0
+        return LiveHeroMeshPresentation.drivePortrait(fit, pose: pose)
+    }
+
     static func form(_ family:ChassisFamily, path:ChassisFormPath, reveal: SpatialReveal = .rest) -> SpatialMesh? {
         var shell=ChassisBuild(robot:.iskra)
         for item in family.definition.requirements {

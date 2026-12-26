@@ -157,6 +157,40 @@ final class CatalogTests: XCTestCase {
         }
     }
 
+    @MainActor func testDriveChoicesShowTheirOwnMovingHardwareOnAllStarters() async throws {
+        typealias Unit = LiveMixedHeroFit.Retrofit
+        for robot in RobotID.allCases {
+            let kit = robot.prototype.hangarLoadout
+            let original = ChassisBuild(robot: robot)
+            var signatures = Set<Int>()
+            for unit in Unit.allCases {
+                let key = robot.rawValue + "-" + unit.rawValue
+                let modified = unit.applied(to: original)
+                XCTAssertEqual(Unit(modified), unit)
+                XCTAssertNil(Unit(original))
+                let fit = try XCTUnwrap(LiveMixedHeroFit.match(robot: robot, chassis: modified, loadout: kit), key)
+                let rest = try XCTUnwrap(SpatialCatalog.drive(fit), key)
+                let final = volume(rest, key)
+                signatures.insert(final)
+                // Only the drive should be in frame, even on a large host.
+                XCTAssertLessThan(rest.solids.count, 1_000)
+                XCTAssertFalse(rest.light.isEmpty, "The luminous latch faces away on " + key)
+                var poses = Set<Int>()
+                for value in [0, 0.25, 0.55, 0.8, 1] as [Float] {
+                    let posed = try XCTUnwrap(SpatialCatalog.drive(fit, reveal: .init(progress: value)), key)
+                    XCTAssertFalse(posed.edges.isEmpty)
+                    var hash = Hasher()
+                    for point in (posed.solids + posed.glass) { hash.combine(point.p) }
+                    poses.insert(hash.finalize())
+                    XCTAssertFalse(posed.bounds.isEmpty)
+                    if value == 1 { XCTAssertEqual(final, volume(posed, key)) }
+                }
+                XCTAssertEqual(poses.count, 5, key)
+            }
+            XCTAssertEqual(signatures.count, Unit.allCases.count, robot.rawValue)
+        }
+    }
+
     @MainActor func testActiveRigAndSocketsSurviveReleasingTheCatalog() async throws {
         typealias Hero = LiveHeroMeshPresentation
         let live = Hero(family: .mixedHero)

@@ -7,8 +7,31 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
     let scale: Double
     let restLift: Double
 
-    enum Retrofit: String, Hashable, Sendable {
+    enum Retrofit: String, CaseIterable, Hashable, Sendable {
         case hammerArms, hammerLegs, snakeLegs, snakeBack, spiderLegs, spiderBack
+
+        var part: ChassisPart {
+            switch self {
+            case .hammerArms: .arms
+            case .hammerLegs, .snakeLegs, .spiderLegs: .legs
+            case .snakeBack, .spiderBack: .back
+            }
+        }
+
+        // Match the battle's mutually exclusive drive setters on a copy.
+        // Inspecting a choice must never spend a reward or edit a journal.
+        func applied(to chassis: ChassisBuild) -> ChassisBuild {
+            var copy = chassis
+            switch self {
+            case .hammerArms: copy.hammerDrive = .arms
+            case .hammerLegs: copy.hammerDrive = .legs
+            case .snakeLegs: copy.snakeDrive = .legs
+            case .snakeBack: copy.snakeDrive = .back
+            case .spiderLegs: copy.spiderDrive = .legs
+            case .spiderBack: copy.spiderDrive = .back
+            }
+            return copy
+        }
 
         init?(_ build: ChassisBuild) {
             if let hammer = build.hammerDrive { self = hammer == .arms ? .hammerArms : .hammerLegs }
