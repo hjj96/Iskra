@@ -2960,13 +2960,16 @@ private extension LiveHeroMeshPresentation {
         }
 
         func project(_ pose: Pose, inspection: Bool = true) -> ProjectedFrame {
-            typealias CycleSample = (first: Frame, second: Frame, blend: Double, weight: Double)
+            // Refer to the immutable tracks by index. Returning two Frames per
+            // vertex retains their arrays and socket dictionaries thousands of
+            // times per actor. The order of interpolation stays identical.
+            typealias CycleSample = (first: Int, second: Int, blend: Double, weight: Double)
             func cycle(_ phase: Double, weight: Double, repeats: Bool) -> CycleSample {
                 let progress = repeats ? phase - floor(phase) : max(0, min(1, phase))
                 let step = progress * Double(repeats ? walk.count : walk.count - 1)
                 let index = min(walk.count - 1, Int(step))
                 let next = repeats ? (index + 1) % walk.count : min(index + 1, walk.count - 1)
-                return (walk[index], walk[next], step - Double(index), weight)
+                return (index, next, step - Double(index), weight)
             }
             let stride = max(0, min(1, pose.strideWeight))
             let recoil = max(0, min(1, pose.recoil))
@@ -2976,8 +2979,8 @@ private extension LiveHeroMeshPresentation {
             let treadLiftOffset = tread.map { tread in
                 let rest = idle.sockets["pelvis"]?.z ?? 0
                 func lift(_ sample: CycleSample) -> Double {
-                    let first = sample.first.sockets["pelvis"]?.z ?? rest
-                    let second = sample.second.sockets["pelvis"]?.z ?? rest
+                    let first = walk[sample.first].sockets["pelvis"]?.z ?? rest
+                    let second = walk[sample.second].sockets["pelvis"]?.z ?? rest
                     return (first + (second - first) * sample.blend - rest) * sample.weight
                 }
                 return lift(movement) - lift(tread)
@@ -2986,10 +2989,10 @@ private extension LiveHeroMeshPresentation {
                 guard let frame = weaponTracks[name], let amount = pose.weaponRecoil[name], amount > 0 else { return nil }
                 return (frame, min(1, amount))
             }
-            func samples(for group: Group) -> CycleSample {
+            @inline(__always) func samples(for group: Group) -> CycleSample {
                 group == .legs ? tread ?? movement : movement
             }
-            func animated(_ rest: Point3, _ first: Point3, _ second: Point3, _ fired: Point3,
+            @inline(__always) func animated(_ rest: Point3, _ first: Point3, _ second: Point3, _ fired: Point3,
                           blend: Double, weight: Double) -> Point3 {
                 let walkStep: Point3 = (second - first) * blend
                 let walkOffset: Point3 = (first + walkStep - rest) * weight
@@ -3001,7 +3004,7 @@ private extension LiveHeroMeshPresentation {
             func animatedSocket(_ name: String, _ rest: Point3) -> Point3 {
                 let group = Group.socket(name)
                 let sample = samples(for: group)
-                var point = animated(rest, sample.first.sockets[name] ?? rest, sample.second.sockets[name] ?? rest,
+                var point = animated(rest, walk[sample.first].sockets[name] ?? rest, walk[sample.second].sockets[name] ?? rest,
                                      fire.sockets[name] ?? rest, blend: sample.blend, weight: sample.weight)
                 for track in weaponMotion {
                     if let anchor = track.frame.sockets[name] { point += (anchor - rest) * track.strength }
@@ -3013,9 +3016,11 @@ private extension LiveHeroMeshPresentation {
                 let rest = idle.vertices[index]
                 let group = vertexGroups[index]
                 let sample = samples(for: group)
-                var point = animated(rest, sample.first.vertices[index], sample.second.vertices[index], fire.vertices[index],
+                var point = animated(rest, walk[sample.first].vertices[index], walk[sample.second].vertices[index], fire.vertices[index],
                                      blend: sample.blend, weight: sample.weight)
-                for track in weaponMotion { point += (track.frame.vertices[index] - rest) * track.strength }
+                for i in weaponMotion.indices {
+                    point += (weaponMotion[i].frame.vertices[index] - rest) * weaponMotion[i].strength
+                }
                 if group == .legs { point.z += treadLiftOffset }
                 return point
             }
@@ -3522,15 +3527,20 @@ private extension LiveHeroMeshPresentation {
             // the flush receiver. Correct that height difference only while
             // looking at the front. The actual projection stays at the belt.
             let beltDepth = screenSine * 6 * min(1, max(0, -sin(pose.torsoHeading) * 2))
-            let projected = faces.enumerated().map { index, face -> ProjectedFrame.Face in
+            let projected = faces.indices.map { index -> ProjectedFrame.Face in
+                let face = faces[index]
                 var nx = 0.0, ny = 0.0, nz = 0.0, depth = 0.0
-                for (offset, start) in face.indices.enumerated() {
-                    let end = face.indices[(offset + 1) % face.indices.count]
-                    let v = world[start], w = world[end]
+                // Face loops are validated at load. Reuse each endpoint as
+                // the start of the next edge, closing onto the first point.
+                let first = world[face.indices[0]]
+                var v = first
+                for offset in 1...face.indices.count {
+                    let w = offset < face.indices.count ? world[face.indices[offset]] : first
                     nx += (v.y - w.y) * (v.z + w.z)
                     ny += (v.z - w.z) * (v.x + w.x)
                     nz += (v.x - w.x) * (v.y + w.y)
                     depth += -v.y * screenCosine + v.z * screenSine
+                    v = w
                 }
                 let magnitude = sqrt(nx * nx + ny * ny + nz * nz)
                 let normal = magnitude > 1e-6 ? Point3(nx, ny, nz) / magnitude : Point3.zero
@@ -3549,8 +3559,9 @@ private extension LiveHeroMeshPresentation {
                 }
                 let opacity = pieces?.faceOpacity[index] ?? fill
                 let scytheIsVisible = scytheMask == 0 || (face.group.scytheBit & scytheMask) == 0
-                let visibleFace = facing > 0.0005 && opacity >= 0.004 && scytheIsVisible && !hiddenFaces.contains(index)
-                    && (recoil > 0.05 || !ventFaces.contains(index))
+                let visibleFace = facing > 0.0005 && opacity >= 0.004 && scytheIsVisible
+                    && (hiddenFaces.isEmpty || !hiddenFaces.contains(index))
+                    && (recoil > 0.05 || ventFaces.isEmpty || !ventFaces.contains(index))
                 if visibleFace { visible.append(index) }
                 let lit = normal.x * light.x + normal.y * light.y + normal.z * light.z
                 // A soft skylight separates upper bevels as the rig turns.
@@ -3603,7 +3614,7 @@ private extension LiveHeroMeshPresentation {
                     return values[id]
                 }
                 let motion = samples(for: group)
-                let rest = sample(idle), first = sample(motion.first), second = sample(motion.second)
+                let rest = sample(idle), first = sample(walk[motion.first]), second = sample(walk[motion.second])
                 var result = rest + (first + (second - first) * motion.blend - rest) * motion.weight + (sample(fire) - rest) * recoil
                 for track in weaponMotion { result += (sample(track.frame) - rest) * track.strength }
                 return result
