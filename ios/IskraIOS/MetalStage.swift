@@ -396,7 +396,8 @@ final class StageViewport: MTKView {
 
     private func schedulePreview() {
         guard window != nil, preview != nil else { return }
-        let moves = reveal && !UIAccessibility.isReduceMotionEnabled && revealStart == nil
+        let active = revealStart.map { CACurrentMediaTime() - $0 < SpatialReveal.duration } ?? true
+        let moves = reveal && !UIAccessibility.isReduceMotionEnabled && active
         isPaused = !moves
         enableSetNeedsDisplay = !moves
         if !moves { setNeedsDisplay() }
@@ -522,7 +523,7 @@ final class StageViewport: MTKView {
                     let now = CACurrentMediaTime()
                     let start = revealStart ?? now
                     revealStart = start
-                    t = min(1, max(0, Float((now - start) / 0.78)))
+                    t = min(1, max(0, Float((now - start) / SpatialReveal.duration)))
                 } else {
                     t = 1
                 }

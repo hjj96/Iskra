@@ -13,15 +13,20 @@ enum ChassisWorkshopPage: Hashable {
 @MainActor
 enum ChassisArt {
     static func portraitFrame(donor: String, heading: Int,
-                            sample: WorkshopModuleSample? = nil, rank: Int = 0, stride: Double? = nil) -> LiveHeroMeshPresentation.PartPortrait? {
+                            sample: WorkshopModuleSample? = nil, rank: Int = 0, stride: Double? = nil,
+                            reveal: SpatialReveal = .rest) -> LiveHeroMeshPresentation.PartPortrait? {
         typealias Hero = LiveHeroMeshPresentation
         // The default three-quarter view exposes the right shoulder.
         // Look from the other side for a left-arm portrait.
         let view = donor.hasPrefix("run-armL-") ? 4 - heading : heading
-        let angle = Double(view) * .pi / 4
+        let angle = Double(view) * .pi / 4 + reveal.yaw
         var pose = Hero.Pose(torsoHeading: angle, legsHeading: angle,
-                             headHeading: angle + (sample?.scanAngle(rank: rank) ?? 0),
-                             stridePhase: stride ?? 0, strideWeight: stride == nil ? 0 : 1, recoil: 0, blueprint: true)
+                             headHeading: angle + reveal.scan + (sample?.scanAngle(rank: rank) ?? 0),
+                             stridePhase: stride ?? (reveal.t == 1 ? 0 : reveal.travel),
+                             strideWeight: stride == nil ? reveal.beat : 1, recoil: 0, blueprint: true)
+        pose.reactor = reveal.turbine
+        pose.helmetSignal = reveal.beat
+        pose.radarSweep = 4 * reveal.scan
         if donor.hasPrefix("run-legs-G-"),let stride {
             pose.mixedTailJoints=SerpentineTail.rest(heading:angle,scale:1,time:stride*0.6).map {
                 SIMD2($0.x,$0.y*Double(SpatialAxes.ground))

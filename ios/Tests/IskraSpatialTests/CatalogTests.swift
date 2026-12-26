@@ -45,7 +45,7 @@ final class CatalogTests: XCTestCase {
             subjects.append((weapon.rawValue, SpatialCatalog.weapon(weapon, stage: 3)))
         }
         for (key, source) in subjects {
-            let item = try XCTUnwrap(source.flatMap(SpatialModel.init), key)
+            let item = try XCTUnwrap(source.flatMap { SpatialModel($0) }, key)
             let geometry = item.source.solids.map(\.p)
             let edges = item.source.edges.map(\.color)
             let frame = SpatialFrame()
@@ -76,6 +76,50 @@ final class CatalogTests: XCTestCase {
             XCTAssertEqual(item.source.solids.map(\.p), geometry, key)
             XCTAssertEqual(item.source.edges.map(\.color), edges, key)
         }
+    }
+
+    @MainActor func testRevealsUseTheRigForEveryBearingAndReturnToRest() async throws {
+        var actors: [(String,SpatialModel.Motion)] = [
+            ("hero", { SpatialCatalog.hero(.iskra, reveal: $0) })
+        ]
+        for boss in BossID.allCases {
+            actors.append((boss.rawValue, { SpatialCatalog.boss(boss, sector: "rust", reveal: $0) }))
+        }
+        for weapon in WeaponID.allCases {
+            actors.append((weapon.rawValue, { SpatialCatalog.weapon(weapon, stage: 3, reveal: $0) }))
+        }
+        let size = CGSize(width: 104, height: 88)
+        for (name, pose) in actors {
+            let frame = SpatialFrame()
+            let source = try XCTUnwrap(pose(.rest), name)
+            let item = try XCTUnwrap(SpatialModel(source, motion: pose), name)
+            var seen = Set<Int>()
+            var counts = Set<Int>()
+            for t: Float in [0, 0.19, 0.35, 0.67, 0.99999, 1] {
+                item.pose(in: frame, size: size, progress: t)
+                let actual = frame.mesh
+                let direct = try XCTUnwrap(pose(SpatialReveal(progress: t)), name)
+                XCTAssertEqual(actual.solids.count, direct.solids.count, name)
+                XCTAssertTrue(zip(actual.solids, direct.solids).allSatisfy { $0.p == $1.p }, name)
+                XCTAssertEqual(actual.edges.count, direct.edges.count, name)
+                seen.insert(volume(actual, name))
+                counts.insert(actual.solids.count)
+                let b = actual.bounds
+                XCTAssertGreaterThan(frame.span.width * 0.90, b.width)
+                XCTAssertGreaterThan(frame.span.height * 0.90, b.height)
+                if t == 0.99999 {
+                    // A reduced-motion pose with a rounded heading or a
+                    // different armour gap must not snap in on the last tick.
+                    XCTAssertEqual(b.midX, source.bounds.midX, accuracy: 0.2, name)
+                    XCTAssertEqual(b.midY, source.bounds.midY, accuracy: 0.2, name)
+                    XCTAssertEqual(b.width, source.bounds.width, accuracy: 0.25, name)
+                    XCTAssertEqual(b.height, source.bounds.height, accuracy: 0.25, name)
+                }
+            }
+            XCTAssertGreaterThan(seen.count, 3, name)
+            if name == "hero" { XCTAssertGreaterThan(counts.count, 1) }
+        }
+        XCTAssertEqual(SpatialReveal.rest.turbine, .rest)
     }
 
     @MainActor func testInspectorLightsOnlyMountedSurfacesAndPreservesPose() async throws {

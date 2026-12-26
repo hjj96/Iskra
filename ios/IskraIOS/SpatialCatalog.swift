@@ -1,53 +1,95 @@
 import Foundation
 import IskraCore
 
+/// A short, one-shot motion when a fitted model is revealed. All times are
+/// normalized. The last sample matches the idle rig exactly. This also lets
+/// Reduce Motion skip the entire transition without choosing a different art.
+struct SpatialReveal {
+    static let duration = 0.78
+    static let rest = SpatialReveal(progress: 1)
+    let t: Double
+    let yaw: Double
+    let scan: Double
+    let beat: Double
+    let travel: Double
+
+    init(progress: Float) {
+        let v = min(1, max(0, Double(progress)))
+        let u = 1 - v
+        t = v
+        let lift = v == 1 ? 0 : sin(.pi * v)
+        yaw = -0.51 * u * u * u + 0.043 * lift
+        scan = 0.195 * lift * cos(v * .pi)
+        beat = lift * lift
+        travel = v * (2 - v)
+    }
+
+    var turbine: ReactorMotion {
+        var rotor = ReactorMotion.rest
+        rotor.wheel = -2 * .pi * (1 - travel)
+        rotor.open = 0.65 * beat
+        rotor.output += 0.61 * beat
+        rotor.visor = 0.79 * beat
+        rotor.antenna = 4 * scan
+        return rotor
+    }
+}
+
 /// Cards and slots use the same rigs as the field, including the
 /// handedness of the mount, branch, rank and edition.
 @MainActor
 enum SpatialCatalog {
     nonisolated private static let bearing = -Double.pi/3.3
 
-    static func weapon(_ id: WeaponID, stage: Int, evolution: EvolutionID?=nil, variant: String?=nil) -> SpatialMesh? {
+    static func weapon(_ id: WeaponID, stage: Int, evolution: EvolutionID?=nil, variant: String?=nil,
+                       reveal: SpatialReveal = .rest) -> SpatialMesh? {
         let rank=max(1,min(4,stage))
         let upgrade=rank==4 ? (evolution ?? id.evolutions.first):nil
         let payload=[id.rawValue,upgrade?.rawValue ?? String(rank),variant].compactMap{$0}.joined(separator:"-")
-        let angle=id == .missiles ? -1.02:bearing
+        let angle=(id == .missiles ? -1.02:bearing) + reveal.yaw
         let pose=LiveHeroMeshPresentation.Pose(torsoHeading:angle,legsHeading:angle,headHeading:angle,
                                                 stridePhase:0,strideWeight:0,recoil:0,blueprint:true)
         for key in ["tool-armR-","mount-shR-","mount-back-","mount-chest-","tool-armL-"] {
             if let part=LiveHeroMeshPresentation.partPortrait(key+payload,pose:pose) {return part.volume}
         }
-        if variant != nil {return weapon(id,stage:rank,evolution:upgrade)}
+        if variant != nil {return weapon(id,stage:rank,evolution:upgrade,reveal:reveal)}
         return nil
     }
 
-    static func hero(_ robot:RobotID, build:ChassisBuild?=nil, loadout:RobotLoadout?=nil) -> SpatialMesh? {
+    static func hero(_ robot:RobotID, build:ChassisBuild?=nil, loadout:RobotLoadout?=nil,
+                     reveal: SpatialReveal = .rest) -> SpatialMesh? {
         var tools=loadout ?? RobotLoadout()
         if loadout==nil { _=tools.equip(.blaster,in:.armR) }
         let chassis=build ?? ChassisBuild(robot:robot)
         guard let fit=LiveMixedHeroFit.match(robot:robot,chassis:chassis,loadout:tools) else {return nil}
         let rig=LiveHeroMeshPresentation(family:.mixedHero)
-        let pose=LiveHeroMeshPresentation.Pose(torsoHeading:bearing,legsHeading:bearing,
-                     headHeading:bearing,stridePhase:0,strideWeight:0,recoil:0)
+        let angle = bearing + reveal.yaw
+        var pose = LiveHeroMeshPresentation.Pose(torsoHeading: angle, legsHeading: angle - reveal.scan * 0.5,
+            headHeading: angle + reveal.scan, stridePhase: reveal.travel, strideWeight: 0.56 * reveal.beat, recoil: 0)
+        pose.reactor = reveal.turbine
+        pose.helmetSignal = reveal.beat
+        pose.radarSweep = 4 * reveal.scan
         guard rig.render(fit:fit,pose:pose,at:.zero,depth:0) else {return nil}
         return rig.shape
     }
 
-    static func form(_ family:ChassisFamily, path:ChassisFormPath) -> SpatialMesh? {
+    static func form(_ family:ChassisFamily, path:ChassisFormPath, reveal: SpatialReveal = .rest) -> SpatialMesh? {
         var shell=ChassisBuild(robot:.iskra)
         for item in family.definition.requirements {
             if let part=ChassisModule(part:item.part,rank:max(item.rank,4),branch:item.branch) {shell.fit(part)}
         }
         shell.setWorkshopForm(.colossus)
         shell.setFormAppearance(.init(family:family,profile:path))
-        return hero(.iskra,build:shell)
+        return hero(.iskra,build:shell,reveal:reveal)
     }
 
     private static func posed(_ family:LiveHeroMeshPresentation.AssetFamily,key:String,
-                              heading:Double=bearing) -> SpatialMesh? {
+                              heading:Double=bearing, reveal: SpatialReveal = .rest) -> SpatialMesh? {
         let rig=LiveHeroMeshPresentation(family:family)
-        let pose=LiveHeroMeshPresentation.Pose(torsoHeading:heading,legsHeading:heading,
-                          headHeading:heading,stridePhase:0.14,strideWeight:0.32,recoil:0)
+        let angle = heading + reveal.yaw
+        let pose = LiveHeroMeshPresentation.Pose(torsoHeading: angle, legsHeading: angle - reveal.scan * 0.5,
+            headHeading: angle + reveal.scan, stridePhase: 0.14 + reveal.travel,
+            strideWeight: 0.32 + 0.61 * reveal.beat, recoil: 0)
         guard rig.render(model:key,pose:pose,at:.zero,depth:0) else {return nil}
         return rig.shape
     }
@@ -63,9 +105,9 @@ enum SpatialCatalog {
         return result
     }
 
-    static func boss(_ id:BossID,sector:String) -> SpatialMesh? {
+    static func boss(_ id:BossID,sector:String, reveal: SpatialReveal = .rest) -> SpatialMesh? {
         func model(_ family:LiveHeroMeshPresentation.AssetFamily,_ base:String,_ suffix:String="") -> SpatialMesh? {
-            posed(family,key:sector+suffix) ?? posed(family,key:base+suffix)
+            posed(family,key:sector+suffix,reveal:reveal) ?? posed(family,key:base+suffix,reveal:reveal)
         }
         switch id {
         case .hammer:return model(.hammer,"rust","-walk")
@@ -79,22 +121,30 @@ enum SpatialCatalog {
             let length=Float(max(head.bounds.height,head.bounds.width))
             let group=SpatialMesh()
             group.merge(head,at:.zero)
-            if let link=model(.serpent,"rust","-link") {
-                for i in 1...3 {
-                    let step=Float(i)
-                    let pos=XYZ(-length*0.36*step,length*0.49*step,0)
-                    group.merge(link,at:pos,scale:1-step*0.05,angle:0.14*step)
+            var cursor = XYZ.zero
+            for i in 1...3 {
+                let step = Double(i)
+                let curl = 0.14 * step + 0.24 * reveal.beat * sin(reveal.t * .pi * 2 - 0.87 * step)
+                let turn = reveal.yaw + curl
+                cursor += XYZ(-length * 0.36, length * 0.49, 0).yaw(Float(turn - 0.14 * step))
+                func part(_ name: String) -> SpatialMesh? {
+                    posed(.serpent, key: name + "-link", heading: bearing + curl, reveal: reveal)
+                }
+                if let link = part(sector) ?? part("rust") {
+                    group.merge(link, at: cursor, scale: 1 - Float(step) * 0.05)
                 }
             }
             return group
         case .arachna:
             guard let art=ArachnaWalkArt.make(sector:sector) ?? ArachnaWalkArt.make(sector:"rust") else {return nil}
-            art.apply(radius:53,heading:bearing,phase:0.17,weight:0.6,time:0.2)
+            art.apply(radius:53, heading:bearing + reveal.yaw, phase:0.17 + 2 * .pi * (reveal.travel - 1),
+                      weight:0.6 + 0.35 * reveal.beat, time:0.2 * reveal.t)
             return art.shape
         case .core:
             guard let art=HiveCoreArt.make() else {return nil}
-            art.apply(radius:56,time:0,rotation:0,phase:2,armorGap:3,exposure:0.72,
-                      heading:bearing,laser:false,reduceMotion:true)
+            art.apply(radius:56, time:reveal.t - 1, rotation:reveal.yaw, phase:2,
+                      armorGap:16.36 + reveal.beat * 4.8, exposure:0.72 + 0.25 * reveal.beat,
+                      heading:bearing + reveal.yaw, laser:false, reduceMotion:false)
             return art.shape
         case .twins,.breaker:
             let group=SpatialMesh()
@@ -102,8 +152,9 @@ enum SpatialCatalog {
             for role in roles {
                 let partner=role == .twinPartner
                 let art=WorkshopBossModel(role:role,groundScale:CGFloat(SpatialAxes.ground))
-                art.apply(heading:partner ? -.pi-bearing:bearing,pose:.inspection(role),vulnerable:true,
-                          reduceMotion:true,pilot:.zero,stroke:1,time:0,health:1,maximum:1,
+                let angle = partner ? -.pi - bearing - reveal.yaw : bearing + reveal.yaw
+                art.apply(heading:angle,pose:.inspection(role),vulnerable:true,
+                          reduceMotion:false,pilot:.zero,stroke:1,time:reveal.t - 1,health:1,maximum:1,
                           light:.unlit,bearing:Vector2(x:0,y:-1),position:.zero)
                 group.merge(art.shape,at:partner ? XYZ(64,21,0):.zero)
             }
@@ -135,9 +186,9 @@ enum SpatialCatalog {
         return result
     }
 
-    static func symbol(_ key:String) -> SpatialMesh? {
+    static func symbol(_ key:String, reveal: SpatialReveal = .rest) -> SpatialMesh? {
         if key.hasPrefix("tool-") || key.hasPrefix("mount-") {
-            let angle = key.contains("-missiles-") ? -1.02 : bearing
+            let angle = (key.contains("-missiles-") ? -1.02 : bearing) + reveal.yaw
             let pose = LiveHeroMeshPresentation.Pose(torsoHeading: angle, legsHeading: angle, headHeading: angle,
                                                      stridePhase: 0, strideWeight: 0, recoil: 0, blueprint: true)
             return LiveHeroMeshPresentation.partPortrait(key, pose: pose)?.volume
@@ -148,19 +199,19 @@ enum SpatialCatalog {
         if key.hasPrefix("armory-icon-"),let id=WeaponID(rawValue:name),components.count>3 {
             if components[3]=="edition" {
                 let rank=Armory.stage(at:id.definition.variantMinimumLevel ?? 1)
-                return weapon(id,stage:rank,variant:components.dropFirst(4).joined(separator:"-"))
+                return weapon(id,stage:rank,variant:components.dropFirst(4).joined(separator:"-"),reveal:reveal)
             }
             let evolution=components.count>4 ? EvolutionID(rawValue:components[4]):nil
-            return weapon(id,stage:Int(components[3]) ?? 1,evolution:evolution)
+            return weapon(id,stage:Int(components[3]) ?? 1,evolution:evolution,reveal:reveal)
         }
-        if key.hasPrefix("equipment-mark-"),let id=WeaponID(rawValue:name) {return weapon(id,stage:1)}
+        if key.hasPrefix("equipment-mark-"),let id=WeaponID(rawValue:name) {return weapon(id,stage:1,reveal:reveal)}
         if key.hasPrefix("form-tree-"),let family=ChassisFamily(rawValue:name) {
-            return form(family,path:components.last=="B" ? .b:.a)
+            return form(family,path:components.last=="B" ? .b:.a,reveal:reveal)
         }
         if key.hasPrefix("module-icon-"),let part=ChassisPart(rawValue:name),
            let sample=ChassisModule(part:part,rank:2),
            let source=LiveMixedHeroFit.portrait(robot:.iskra,module:sample) {
-            let angle=part == .back ? Double.pi*0.75:bearing
+            let angle=(part == .back ? Double.pi*0.75:bearing) + reveal.yaw
             let pose=LiveHeroMeshPresentation.Pose(torsoHeading:angle,legsHeading:angle,headHeading:angle,
                                             stridePhase:0,strideWeight:0,recoil:0,blueprint:true)
             return LiveHeroMeshPresentation.partPortrait(source,pose:pose)?.volume
@@ -244,6 +295,11 @@ final class SpatialRouteBriefing {
 /// only. Each view has its own lens, pose, and render target. An introductory
 /// scan runs along real ridges as the object turns into its inspection pose.
 final class SpatialModel {
+    // When a source rig can move, rebuild its posed facets for the new
+    // bearing. Rotating a mesh that only contains the previously visible
+    // faces would expose missing panels along the trailing silhouette.
+    typealias Motion = @MainActor (SpatialReveal) -> SpatialMesh?
+    private let motion: Motion?
     let source: SpatialMesh
     let bounds: CGRect
     private let pivot: XYZ
@@ -254,7 +310,8 @@ final class SpatialModel {
         return vertices * MemoryLayout<SpatialVertex>.stride + source.edges.count * MemoryLayout<SpatialEdge>.stride
     }
 
-    init?(_ mesh: SpatialMesh) {
+    init?(_ mesh: SpatialMesh, motion: Motion? = nil) {
+        self.motion = motion
         let bounds = mesh.bounds
         guard !mesh.isEmpty, bounds.width.isFinite, bounds.height.isFinite, !bounds.isEmpty else { return nil }
         var lo = XYZ(repeating: .greatestFiniteMagnitude)
@@ -274,14 +331,26 @@ final class SpatialModel {
         height = max(0.01, hi.z - lo.z)
     }
 
-    func pose(in frame: SpatialFrame, size: CGSize, progress: Float = 1) {
+    @MainActor func pose(in frame: SpatialFrame, size: CGSize, progress: Float = 1) {
         let t = min(1, max(0, progress))
-        let spin = 1 - t
-        let angle = -0.51 * spin * spin * spin + 0.043 * sin(t * Float.pi)
         frame.begin(focus: .zero, span: size, transparent: true)
         let mesh = frame.mesh
         if t < 1 {
-            mesh.merge(source, at: pivot - pivot.yaw(angle), angle: angle)
+            let reveal = SpatialReveal(progress: t)
+            if let posed = motion?(reveal), !posed.isEmpty {
+                mesh.solids = posed.solids
+                mesh.glass = posed.glass
+                mesh.light = posed.light
+                mesh.edges = posed.edges
+            } else if motion == nil {
+                // Fully enclosed, generated solids such as passive upgrades.
+                let angle = Float(reveal.yaw)
+                mesh.merge(source, at: pivot - pivot.yaw(angle), angle: angle)
+            } else {
+                // An asset may still be loading. Hold its known-good volume
+                // for this tick and let the next update retry.
+                mesh.merge(source, at: .zero)
+            }
             let scan = t * 1.35 - 0.16
             for i in mesh.edges.indices {
                 let edge = mesh.edges[i]

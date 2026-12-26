@@ -49,19 +49,25 @@ final class ModelLibrary {
         return scene
     }
 
-    private func volume(_ id: String, build: () -> SpatialMesh?) -> ModelPreview? {
+    private func volume(_ id: String, animated: SpatialModel.Motion? = nil, build: () -> SpatialMesh?) -> ModelPreview? {
         let key = id as NSString
         if let model = cache.object(forKey: key) { return ModelPreview(volume: model) }
-        guard let mesh = build(), let model = SpatialModel(mesh) else { return nil }
+        guard let mesh = build(), let model = SpatialModel(mesh, motion: animated) else { return nil }
         cache.setObject(model, forKey: key, cost: model.memoryCost)
         return ModelPreview(volume: model)
     }
 
+    private func moving(_ id: String, _ build: @escaping SpatialModel.Motion) -> ModelPreview? {
+        volume(id, animated: build) { build(.rest) }
+    }
+
     func symbol(_ name: String) -> ModelPreview? {
-        volume(name) { SpatialCatalog.symbol(name) }
+        moving(name) { SpatialCatalog.symbol(name, reveal: $0) }
     }
     func part(_ name: String, heading: Int) -> ModelPreview? {
-        volume("part_\(name)_\(heading)") { ChassisArt.portraitFrame(donor: name, heading: heading)?.volume }
+        moving("part_\(name)_\(heading)") {
+            ChassisArt.portraitFrame(donor: name, heading: heading, reveal: $0)?.volume
+        }
     }
     func upgrade(_ type: SpatialUpgrade) -> ModelPreview {
         volume("passive_" + type.rawValue) { type.build() } ?? blueprint
@@ -70,16 +76,16 @@ final class ModelLibrary {
         volume("pickup_\(item.rawValue)") { SpatialCatalog.pickup(item) } ?? blueprint
     }
     func robot(_ id: RobotID) -> ModelPreview? {
-        volume("robot_\(id.rawValue)") { SpatialCatalog.hero(id) }
+        moving("robot_\(id.rawValue)") { SpatialCatalog.hero(id, reveal: $0) }
     }
     func assembly(_ key: String, robot: RobotID, build: ChassisBuild, gear: RobotLoadout) -> ModelPreview? {
-        volume("assembly_" + key) { SpatialCatalog.hero(robot, build: build, loadout: gear) }
+        moving("assembly_" + key) { SpatialCatalog.hero(robot, build: build, loadout: gear, reveal: $0) }
     }
     func enemy(_ id: EnemyKind) -> ModelPreview {
         volume("enemy_\(id.rawValue)") { SpatialCatalog.enemy(id) } ?? blueprint
     }
     func boss(_ id: BossID, sector: String) -> ModelPreview {
-        volume("boss_\(id.rawValue)_\(sector)") { SpatialCatalog.boss(id, sector: sector) } ?? blueprint
+        moving("boss_\(id.rawValue)_\(sector)") { SpatialCatalog.boss(id, sector: sector, reveal: $0) } ?? blueprint
     }
     func landmark(_ sector: MapID) -> ModelPreview? {
         volume("landmark_\(sector.rawValue)") { SpatialCatalog.landmark(sector) }
