@@ -3,6 +3,41 @@ import IskraCore
 @testable import IskraSpatial
 
 final class GeometryTests: XCTestCase {
+    /// Keep the upload ABI testable on hosts that cannot instantiate Metal.
+    func testVertexEdgeAndCameraFieldsMatchTheShader() throws {
+        let path = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("IskraIOS/IskraStage.metal")
+        let msl = try String(contentsOf: path, encoding: .utf8)
+        func layout<T>(_ host: T.Type, _ name: String, _ fields: [(String, KeyPath<T, SIMD4<Float>>)]) throws {
+            let start = try XCTUnwrap(msl.range(of: "struct \(name) {")?.upperBound)
+            let end = try XCTUnwrap(msl[start...].firstIndex(of: "}"))
+            let body = msl[start..<end].split(separator: "\n")
+                .map { $0.prefix(while: { $0 != "/" }) }.joined(separator: " ")
+            let words = body.split { $0.isWhitespace || $0 == ";" }.map(String.init)
+            XCTAssertEqual(words, fields.flatMap { ["float4", $0.0] }, name)
+            XCTAssertEqual(MemoryLayout<T>.stride, 16 * fields.count, name)
+            for (index, field) in fields.enumerated() {
+                XCTAssertEqual(MemoryLayout<T>.offset(of: field.1), 16 * index, field.0)
+            }
+        }
+        try layout(SpatialVertex.self, "Face", [("point", \.p), ("paint", \.color)])
+        try layout(SpatialEdge.self, "Edge", [("start", \.start), ("finish", \.end), ("paint", \.color)])
+        try layout(SpatialUniforms.self, "Camera", [
+            ("lens", \.lens), ("screen", \.screen), ("grid", \.grid),
+            ("levels", \.levels), ("lamp", \.lamp)
+        ])
+        XCTAssertTrue(SpatialUniforms.matchesDeviceLayout)
+        let frame = SpatialFrame()
+        frame.begin(focus: CGPoint(x: -72, y: 13), span: CGSize(width: 320, height: 640), transparent: true)
+        frame.illuminate(XYZ(33, 54, 72), radius: 85, power: 0.6, hot: true)
+        let camera = SpatialUniforms(frame, width: 960, height: 1920)
+        XCTAssertEqual(camera.lens, SIMD4(-72, 13, 1/160, 1/320))
+        XCTAssertEqual(camera.screen, SIMD4(960, 1920, SpatialAxes.s, SpatialAxes.c))
+        XCTAssertEqual(camera.lamp, SIMD4(33, 54, 85, -0.6))
+        XCTAssertEqual(camera.levels.w, 1)
+    }
+
     func testDriveTrailTracksBothMountsAndStopsAtTheObstacle() {
         var trail = DriveTrail()
         let mesh = SpatialMesh()

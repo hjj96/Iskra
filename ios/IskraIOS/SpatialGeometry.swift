@@ -333,6 +333,30 @@ final class SpatialMesh {
     }
 }
 
+/// A stage submits a few contiguous primitive batches per frame. The same
+/// pipeline draws the battlefield, hangar, equipment previews and recordings.
+struct SpatialUniforms {
+    var lens: SIMD4<Float>
+    var screen: SIMD4<Float>
+    var grid: SIMD4<Float>
+    var levels: SIMD4<Float>
+    var lamp: SIMD4<Float>
+
+    static var matchesDeviceLayout: Bool {
+        MemoryLayout<SpatialVertex>.stride == 32 && MemoryLayout<SpatialEdge>.stride == 48 &&
+        MemoryLayout<SpatialUniforms>.stride == 80
+    }
+
+    init(_ frame: SpatialFrame, width: Int, height: Int) {
+        lens=SIMD4(Float(frame.focus.x),Float(frame.focus.y),
+                   2/max(0.01,Float(frame.span.width)),2/max(0.01,Float(frame.span.height)))
+        screen=SIMD4(Float(width),Float(height),SpatialAxes.s,SpatialAxes.c)
+        grid=frame.grid
+        lamp=frame.floorLight
+        levels=SIMD4(frame.glow,frame.exposure,SpatialAxes.ground,frame.transparent ? 1:0)
+    }
+}
+
 final class SpatialFrame {
     private(set) var revision: UInt64 = 0
     let mesh = SpatialMesh()

@@ -8,25 +8,6 @@ import SwiftUI
 import UIKit
 #endif
 
-/// A stage submits a few contiguous primitive batches per frame. The same
-/// pipeline draws the battlefield, hangar, equipment previews and recordings.
-private struct SpatialUniforms {
-    var lens: SIMD4<Float>
-    var screen: SIMD4<Float>
-    var grid: SIMD4<Float>
-    var levels: SIMD4<Float>
-    var lamp: SIMD4<Float>
-
-    init(_ frame: SpatialFrame, _ output: MTLTexture) {
-        lens=SIMD4(Float(frame.focus.x),Float(frame.focus.y),
-                   2/max(0.01,Float(frame.span.width)),2/max(0.01,Float(frame.span.height)))
-        screen=SIMD4(Float(output.width),Float(output.height),SpatialAxes.s,SpatialAxes.c)
-        grid=frame.grid
-        lamp=frame.floorLight
-        levels=SIMD4(frame.glow,frame.exposure,SpatialAxes.ground,frame.transparent ? 1:0)
-    }
-}
-
 @MainActor
 final class IskraMetal {
     static let shared: IskraMetal? = {
@@ -38,7 +19,7 @@ final class IskraMetal {
         }
     }()
 
-    enum Failure:Error { case noQueue, noLibrary, noFunction(String) }
+    enum Failure:Error { case noQueue, noLibrary, noFunction(String), invalidLayout }
     let device: MTLDevice
     fileprivate let queue: MTLCommandQueue
     fileprivate let samples: Int
@@ -57,6 +38,7 @@ final class IskraMetal {
     fileprivate static let output: MTLPixelFormat = .bgra8Unorm
 
     init(device: MTLDevice, shaders: MTLLibrary? = nil) throws {
+        guard SpatialUniforms.matchesDeviceLayout else { throw Failure.invalidLayout }
         self.device=device
         guard let queue=device.makeCommandQueue() else {throw Failure.noQueue}
         self.queue=queue
@@ -105,8 +87,6 @@ final class IskraMetal {
         guard let test=device.makeDepthStencilState(descriptor:state) else { throw Failure.noQueue }
         writeDepth=write
         testDepth=test
-        precondition(MemoryLayout<SpatialVertex>.stride == 32 && MemoryLayout<SpatialEdge>.stride == 48)
-        precondition(MemoryLayout<SpatialUniforms>.stride == 64)
     }
 }
 
@@ -218,7 +198,7 @@ final class MetalStage {
         }
         guard let buffer=surfaces[next] else {return false}
         range.write(m,to:buffer)
-        var uniforms=SpatialUniforms(frame,output)
+        var uniforms=SpatialUniforms(frame, width: output.width, height: output.height)
         let bytes = MemoryLayout<SpatialUniforms>.stride
         if let shadow = target.shadow {
             // Same vertex upload as the main pass. The six corners of the
