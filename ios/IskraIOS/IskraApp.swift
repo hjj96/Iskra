@@ -1,6 +1,7 @@
 import Foundation
 import IskraCore
 import SwiftUI
+import UIKit
 
 @main
 @MainActor
@@ -12,6 +13,9 @@ struct IskraApp: App {
     var body: some Scene {
         WindowGroup {
             GameRoot(profile: profile, settings: settings, recovery: recovery)
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                    ModelLibrary.shared.releaseUnusedParts()
+                }
                 .preferredColorScheme(.dark)
                 .tint(IskraStyle.cyan)
         }

@@ -34,6 +34,11 @@ final class ModelLibrary {
     private let cache = NSCache<NSString, SpatialModel>()
     let blueprint = ModelPreview(volume: SpatialModel(SpatialModel.blueprint())!)
 
+    func releaseUnusedParts() {
+        cache.removeAllObjects()
+        LiveHeroMeshPresentation.releaseUnusedParts()
+    }
+
     private init() {
         cache.totalCostLimit = 12 * 1024 * 1024
         cache.countLimit = 98

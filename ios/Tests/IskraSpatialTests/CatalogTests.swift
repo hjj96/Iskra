@@ -157,7 +157,44 @@ final class CatalogTests: XCTestCase {
         }
     }
 
+    @MainActor func testActiveRigAndSocketsSurviveReleasingTheCatalog() async throws {
+        typealias Hero = LiveHeroMeshPresentation
+        let live = Hero(family: .mixedHero)
+        let at = CGPoint(x: -56, y: 112)
+        func pose(_ heading: Double) -> Hero.Pose {
+            .init(torsoHeading: heading, legsHeading: heading + 0.1, headHeading: heading - 0.2,
+                  stridePhase: 0.35, strideWeight: 0.6, recoil: 0)
+        }
+        let key = "tank"
+        XCTAssertTrue(live.render(model: key, pose: pose(-0.74), at: at, depth: 0))
+        let ports = live.worldSockets()
+        XCTAssertGreaterThan(ports.count, 3)
+        let oldPoints = live.shape.solids.map(\.p)
+        let oldEdges = live.shape.edges.map(\.start)
+        XCTAssertFalse(oldPoints.isEmpty)
+        let discard = "tool-armR-blaster-1"
+        XCTAssertTrue(Hero.hasResidentPart(key))
+        XCTAssertTrue(Hero.hasPortrait(discard))
+        Hero.releaseUnusedParts()
+        XCTAssertFalse(Hero.hasResidentPart(discard))
+        XCTAssertFalse(Hero.hasResidentPart(key))
+        XCTAssertTrue(live.render(model: key, pose: pose(1.2), at: at, depth: 0))
+        XCTAssertNotEqual(live.shape.solids.map(\.p), oldPoints)
+        XCTAssertTrue(live.render(model: key, pose: pose(-0.74), at: at, depth: 0))
+        XCTAssertEqual(live.shape.solids.map(\.p), oldPoints)
+        XCTAssertEqual(live.shape.edges.map(\.start), oldEdges)
+        XCTAssertEqual(live.worldSockets(), ports)
+        XCTAssertFalse(Hero.hasResidentPart(key), "An already posed rig should not re-decode after a purge")
+        live.recycle()
+    }
+
     @MainActor func testEveryLegalMountedWeaponHasAnExactVolume() async {
+        typealias Hero = LiveHeroMeshPresentation
+        Hero.releaseUnusedParts()
+        let old = "tool-armR-blaster-1"
+        let popular = "tool-armR-blaster-2"
+        XCTAssertTrue(Hero.hasPortrait(old))
+        XCTAssertTrue(Hero.hasPortrait(popular))
         var seen = Set<String>()
         var slots = Set<MountSlot>()
         for id in WeaponID.allCases {
@@ -173,6 +210,10 @@ final class CatalogTests: XCTestCase {
                             if let variant { XCTAssertTrue(name.hasSuffix("-" + variant), name) }
                             if let path { XCTAssertTrue(name.contains("-" + path.rawValue), name) }
                             volume(SpatialCatalog.symbol(name), name)
+                            if seen.count.isMultiple(of: 5) {
+                                XCTAssertTrue(Hero.hasResidentPart(popular))
+                                XCTAssertTrue(Hero.hasPortrait(popular))
+                            }
                             slots.insert(slot)
                         }
                     }
@@ -181,6 +222,8 @@ final class CatalogTests: XCTestCase {
         }
         XCTAssertEqual(slots, Set(MountSlot.allCases))
         XCTAssertGreaterThan(seen.count, 100)
+        XCTAssertFalse(Hero.hasResidentPart(old))
+        XCTAssertTrue(Hero.hasResidentPart(popular))
     }
 
     func testPassiveUpgradesEachHaveADifferentSolid() {

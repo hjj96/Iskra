@@ -578,6 +578,14 @@ final class LiveHeroMeshPresentation {
         MeshCatalog.prepareModels([key], family: .reaper)
     }
 
+    static func releaseUnusedParts() {
+        MeshCatalog.trimUnusedParts()
+    }
+
+    static func hasResidentPart(_ donor: String) -> Bool {
+        MeshCatalog.isPartResident(donor)
+    }
+
     static func hasPortrait(_ donor: String) -> Bool {
         MeshCatalog.mesh(for: donor, family: .mixedHero, allowPending: true) != nil
     }
@@ -931,6 +939,8 @@ private extension LiveHeroMeshPresentation {
                 items.totalCostLimit = 6 * 1024 * 1024
             }
 
+            func purge() { items.removeAllObjects() }
+
             func find(_ name: String) -> Asset? {
                 items.object(forKey:name as NSString)?.asset
             }
@@ -970,7 +980,7 @@ private extension LiveHeroMeshPresentation {
             let result = await Task.detached(priority: .userInitiated) {
                 decode(data.hull, family: .mixedHero, blade: false, kit: nil)
             }.value
-            if let result, prepared[key] == nil { remember(result, for: key, family: .mixedHero) }
+            if let result, prepared[key] == nil { remember(result, for: key, family: .mixedHero, bytes: data.hull.count) }
         }
 
         static func mixedHero(for fit: LiveMixedHeroFit, immediate: Bool) -> Mesh? {
@@ -1021,6 +1031,40 @@ private extension LiveHeroMeshPresentation {
         }
 
         private static var prepared: [String: Mesh] = [:]
+
+        // Browsing the blueprints can reach 1,500+ different donors. Their
+        // encoded size provides a cheap upper limit on the source working
+        // set (decoded geometry has additional storage). There is also a
+        // count limit so small tools do not accumulate. An active presenter
+        // owns its mesh directly, independent of this look-up table.
+        private static let partLimit = 48
+        private static let partBytesLimit = 6 * 1024 * 1024
+        private static var recentParts: [(key: String, bytes: Int)] = []
+        private static var partBytes = 0
+
+        private static func touchPart(_ key: String) {
+            guard recentParts.last?.key != key, let i = recentParts.firstIndex(where: { $0.key == key }) else { return }
+            let hit = recentParts.remove(at: i)
+            recentParts.append(hit)
+        }
+
+        private static func evictOldestPart() {
+            let removed = recentParts.removeFirst()
+            partBytes -= removed.bytes
+            prepared.removeValue(forKey: removed.key)
+        }
+
+        static func isPartResident(_ name: String) -> Bool {
+            prepared["LiveMixedHeroMesh-" + name] != nil
+        }
+
+        static func trimUnusedParts() {
+            while !recentParts.isEmpty { evictOldestPart() }
+            // Keep the two sides of the transformation in flight.
+            while fittedOrder.count > 2 { fittedMeshes.removeValue(forKey: fittedOrder.removeFirst()) }
+            components.purge()
+        }
+
         private static var preparedEnemies: [String] = []
         private static var preparedHammers: [String] = []
         private static var preparedSerpents: [String] = []
@@ -1045,7 +1089,10 @@ private extension LiveHeroMeshPresentation {
 
         static func mesh(for model: String, family: AssetFamily, allowPending: Bool = false) -> Mesh? {
             let key = "Live\(family.rawValue)Mesh-\(model)"
-            if let mesh = prepared[key] { return mesh }
+            if let mesh = prepared[key] {
+                if family == .mixedHero { touchPart(key) }
+                return mesh
+            }
             guard !missing.contains(key), allowPending || !pending.contains(key) else { return nil }
             let blade = family == .mixedHero && model.hasPrefix("flight-tool-arm")
             let source = blade ? key.replacingOccurrences(of: "-flight-tool-", with: "-tool-") : key
@@ -1054,7 +1101,7 @@ private extension LiveHeroMeshPresentation {
                 missing.insert(key)
                 return nil
             }
-            remember(mesh, for: key, family: family)
+            remember(mesh, for: key, family: family, bytes: data.hull.count)
             return mesh
         }
 
@@ -1082,7 +1129,7 @@ private extension LiveHeroMeshPresentation {
                    let mesh = await Task.detached(priority: .utility, operation: {
                        decode(data.hull, family: family, blade: blade, kit: data.kit)
                    }).value {
-                    if prepared[key] == nil { remember(mesh, for: key, family: family) }
+                    if prepared[key] == nil { remember(mesh, for: key, family: family, bytes: data.hull.count) }
                 } else {
                     missing.insert(key)
                 }
@@ -1109,7 +1156,17 @@ private extension LiveHeroMeshPresentation {
                         projectionCenter: asset.projectionCenter, canvas: asset.canvas)
         }
 
-        private static func remember(_ mesh: Mesh, for key: String, family: AssetFamily) {
+        private static func remember(_ mesh: Mesh, for key: String, family: AssetFamily, bytes: Int) {
+            if family == .mixedHero {
+                // Both background preparation and synchronous inspection
+                // can finish first. Only insert a given source once.
+                guard prepared[key] == nil else { return }
+                recentParts.append((key, bytes))
+                partBytes += bytes
+                while recentParts.count > 1 && (recentParts.count > partLimit || partBytes > partBytesLimit) {
+                    evictOldestPart()
+                }
+            }
             if family == .enemy {
                 if preparedEnemies.count == enemyCacheLimit {
                     prepared.removeValue(forKey: preparedEnemies.removeFirst())
