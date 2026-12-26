@@ -318,6 +318,7 @@ final class SpatialMesh {
 }
 
 final class SpatialFrame {
+    private(set) var revision: UInt64 = 0
     let mesh = SpatialMesh()
     var focus = CGPoint.zero
     var span = CGSize(width:390,height:844)
@@ -328,6 +329,7 @@ final class SpatialFrame {
     var transparent = false
 
     func begin(focus: CGPoint, span: CGSize, transparent: Bool = false) {
+        revision &+= 1
         self.focus=focus
         self.span=span
         self.transparent=transparent

@@ -156,6 +156,23 @@ struct FlyingSawPose {
     }
 }
 
+struct DecoyLayout {
+    let scale: CGFloat
+    let offset: CGFloat
+    let bar: CGFloat
+
+    init?(bounds: CGRect, radius: CGFloat) {
+        let span = max(abs(bounds.minX), abs(bounds.maxX))
+        guard radius.isFinite, radius > 0, !bounds.isEmpty, !bounds.isInfinite,
+              span.isFinite, span > 0, bounds.height.isFinite else { return nil }
+        scale = min(3.12 * radius / bounds.height, 2.52 * radius / span)
+        let bottom = bounds.minY * scale
+        offset = min(0.06 * radius, max(-0.52 * radius, bottom)) - bottom
+        // Measured from the moving origin, so the bar follows the landing too.
+        bar = max(1.75 * radius + 7, bounds.maxY * scale + 4)
+    }
+}
+
 @MainActor
 final class LiveHeroMeshPresentation {
     enum AssetFamily: String {
@@ -327,13 +344,21 @@ final class LiveHeroMeshPresentation {
     private let family: AssetFamily
     private var mesh: Mesh?
     private var currentKey: String?
+    private var currentFit: LiveMixedHeroFit?
     private var currentPose: Pose?
     private var modelSockets = [String: XYZ]()
     private(set) var shape = SpatialMesh()
     private(set) var origin = XYZ.zero
     private(set) var scale: Float = 1
     private(set) var isHidden = true
-    private(set) var geometryBounds = CGRect.null
+    private var measuredBounds: CGRect?
+    var geometryBounds: CGRect {
+        if let measuredBounds { return measuredBounds }
+        guard !isHidden else { return .null }
+        let bounds = shape.bounds.insetBy(dx:-2,dy:-2)
+        measuredBounds = bounds
+        return bounds
+    }
     var alpha: CGFloat = 1
     var tint = LightInk.zero
     var lift: Float = 0
@@ -346,6 +371,7 @@ final class LiveHeroMeshPresentation {
     func recycle() {
         hide()
         currentKey = nil
+        currentFit = nil
         currentPose = nil
         mesh = nil
         modelSockets.removeAll(keepingCapacity:true)
@@ -412,30 +438,42 @@ final class LiveHeroMeshPresentation {
         var pose=requestedPose
         pose.blueprint = family == .mixedHero || family == .hero
         let composed = fit.flatMap { $0.isStock ? nil : $0 }
-        let fittedKey = composed?.renderKey ?? key
         origin=SpatialAxes.at(anchor,lift:lift)
         self.scale=Float(scale)
-        if currentKey != fittedKey || mesh == nil {
+        if currentKey != key || currentFit != composed || mesh == nil {
             if let composed {
                 mesh=MeshCatalog.mixedHero(for:composed,immediate:true)
             } else {
                 mesh=MeshCatalog.mesh(for:key,family:family,allowPending:true)
             }
-            currentKey=fittedKey
+            currentKey=key
+            currentFit=composed
             currentPose=nil
         }
         guard let mesh, mesh.supports(requiredSockets,pose:pose) else { hide(); return false }
         if currentPose != pose {
-            let frame=mesh.project(pose)
+            // The device projects the live vertex buffer. A second array
+            // of screen points is only useful for inspection and framing.
+            let frame=mesh.project(pose, inspection:preview)
             if !isKnownUniquelyReferenced(&shape) { shape=SpatialMesh() }
             else { shape.reset() }
             frame.emit(to:shape)
-            geometryBounds=frame.geometryBounds ?? .null
+            measuredBounds=preview ? frame.geometryBounds:nil
             modelSockets=frame.ports
             currentPose=pose
         }
         isHidden=shape.isEmpty
         return !isHidden
+    }
+
+    /// Presentation can wait for an immutable rig without blocking the
+    /// main actor or letting the simulation run behind a loading screen.
+    static func awaitMixedHero(_ fit: LiveMixedHeroFit) async {
+        if fit.isStock {
+            await MeshCatalog.awaitStock(model: fit.baseModel)
+        } else {
+            await MeshCatalog.awaitFit(fit)
+        }
     }
 
     static func prepareMixedHero(_ fit: LiveMixedHeroFit) {
@@ -561,6 +599,32 @@ final class LiveHeroMeshPresentation {
                        requiredSockets: Set<String> = []) -> Bool {
         render(model: fit.baseModel, pose: pose, at: origin, depth: depth, scale: scale,
                requiredSockets: requiredSockets, preview: true, fit: fit)
+    }
+
+    /// One copy of the active rig for both shot framing and the exported
+    /// frames. Keep the rig and its animated muzzle ports together.
+    @MainActor
+    final class FilmRig {
+        private var activeModel: BuildShowcaseHistory.Frame?
+        private var source: Mesh?
+
+        func sample(_ shot: AssemblySequence.Sample, into target: SpatialMesh? = nil) -> CGRect? {
+            if source == nil || activeModel != shot.model {
+                let item = shot.model
+                guard let fit = LiveMixedHeroFit.match(robot: item.robot, chassis: item.chassis, loadout: item.loadout),
+                      let mesh = MeshCatalog.mixedHero(for: fit, immediate: true) else { return nil }
+                activeModel = item
+                source = mesh
+            }
+            guard let source else { return nil }
+            let pose = HeroAttachmentMotion.movie(shot, scale: source.scale)
+            let projected = source.project(pose)
+            if let target {
+                projected.emit(to: target)
+                HeroAttachmentMotion.fire(shot, ports: projected.ports, scale: source.scale, into: target)
+            }
+            return projected.geometryBounds
+        }
     }
 
     /// Frame the turntable from the same three-dimensional geometry as battle.
@@ -840,7 +904,7 @@ private extension LiveHeroMeshPresentation {
 
         private static var fittedMeshes: [LiveMixedHeroFit: Mesh] = [:]
         private static var fittedOrder: [LiveMixedHeroFit] = []
-        private static var fittedPending: Set<LiveMixedHeroFit> = []
+        private static var fittedPending: [LiveMixedHeroFit: Task<Void, Never>] = [:]
         private static var unsupportedFits: [LiveMixedHeroFit] = []
 
         private enum ComponentSource: Sendable {
@@ -882,14 +946,28 @@ private extension LiveHeroMeshPresentation {
         private nonisolated static let components = ComponentShelf()
 
         static func prepareMixedHero(_ fit: LiveMixedHeroFit) {
-            guard fittedMeshes[fit] == nil, !fittedPending.contains(fit), !unsupportedFits.contains(fit) else { return }
+            guard fittedMeshes[fit] == nil, fittedPending[fit] == nil, !unsupportedFits.contains(fit) else { return }
             let sources = fittedSources(fit)
-            fittedPending.insert(fit)
-            Task {
+            fittedPending[fit] = Task {
+                defer { fittedPending[fit] = nil }
+                guard fittedMeshes[fit] == nil else { return }
                 let mesh = await Task.detached(priority: .userInitiated) { fitMesh(fit, sources: sources) }.value
-                fittedPending.remove(fit)
-                storeFit(fit, mesh: mesh)
+                if fittedMeshes[fit] == nil { storeFit(fit, mesh: mesh) }
             }
+        }
+
+        static func awaitFit(_ fit: LiveMixedHeroFit) async {
+            prepareMixedHero(fit)
+            await fittedPending[fit]?.value
+        }
+
+        static func awaitStock(model: String) async {
+            let key = "LiveMixedHeroMesh-" + model
+            guard prepared[key] == nil, let data = sourceData(key, family: .mixedHero) else { return }
+            let result = await Task.detached(priority: .userInitiated) {
+                decode(data.hull, family: .mixedHero, blade: false, kit: nil)
+            }.value
+            if let result, prepared[key] == nil { remember(result, for: key, family: .mixedHero) }
         }
 
         static func mixedHero(for fit: LiveMixedHeroFit, immediate: Bool) -> Mesh? {
@@ -2785,7 +2863,7 @@ private extension LiveHeroMeshPresentation {
             return result
         }
 
-        func project(_ pose: Pose) -> ProjectedFrame {
+        func project(_ pose: Pose, inspection: Bool = true) -> ProjectedFrame {
             typealias CycleSample = (first: Frame, second: Frame, blend: Double, weight: Double)
             func cycle(_ phase: Double, weight: Double, repeats: Bool) -> CycleSample {
                 let progress = repeats ? phase - floor(phase) : max(0, min(1, phase))
@@ -3263,8 +3341,8 @@ private extension LiveHeroMeshPresentation {
                     world[v[3]] = a + da * hi
                 }
             }
-            let drawing = world.map(screen)
-            let sockets = socketVertices.mapValues(screen)
+            let drawing = inspection ? world.map(screen) : []
+            let sockets = inspection ? socketVertices.mapValues(screen) : [:]
 
             var hiddenFaces = Set<Int>(), hiddenDecals = Set<Int>()
             for key in pose.hiddenMountParts {
@@ -3395,9 +3473,13 @@ private extension LiveHeroMeshPresentation {
                                            shade: shade, edgeAlpha: outline * ink, opacity: opacity,
                                            casting: deposit < 1, contact: contact?[index] ?? 0)
             }
-            visible.sort {
-                let a = projected[$0].depth, b = projected[$1].depth
-                return a == b ? $0 < $1 : a < b
+            // Metal resolves solid surfaces. Only the translucent pieces
+            // of a moving assembly need a back-to-front order.
+            if casting != nil || pieces != nil || inspection {
+                visible.sort {
+                    let a = projected[$0].depth, b = projected[$1].depth
+                    return a == b ? $0 < $1 : a < b
+                }
             }
 
             func intensity(_ id: Int, _ fallback: Double, group: Group, _ value: (Frame) -> [Double]?) -> Double {
@@ -3787,7 +3869,7 @@ private extension LiveHeroMeshPresentation {
             var x0 = CGFloat.infinity, y0 = CGFloat.infinity, x1 = -CGFloat.infinity, y1 = -CGFloat.infinity
             for index in indices {
                 for vertex in mesh.faces[index].indices {
-                    let point = vertices[vertex]
+                    let point = vertices.isEmpty ? SpatialAxes.screen(world[vertex]) : vertices[vertex]
                     x0 = min(x0, point.x)
                     y0 = min(y0, point.y)
                     x1 = max(x1, point.x)

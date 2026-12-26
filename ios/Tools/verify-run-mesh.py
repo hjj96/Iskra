@@ -6,12 +6,13 @@
     python3 ios/Tools/verify-run-mesh.py --export /tmp/hero-poses
 
 The optional export contains idle geometry and a projected view with y-up
-points, CSS color ramps, face draw order and occlusion masks. No rasterization
+points, CSS color ramps and the spatial buffers shared by the GPU. No rasterization
 is done. All builds are temporary. To reuse an existing build of this revision, pass
 --core-dir containing matching IskraCore.swiftmodule and IskraCore.o files.
 """
 
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -21,44 +22,19 @@ IOS = TOOLS.parent
 APP = IOS / "IskraIOS"
 
 
-def section(source, first, after):
-    """Fail loudly if presentation changes invalidate an extraction boundary."""
-    start = source.index(first)
-    return source[start:source.index(after, start)]
-
-
 def portable_renderer():
-    mesh = (APP / "LiveHeroMeshPresentation.swift").read_text()
-    battle = (APP / "BattleArmoryPresentation.swift").read_text()
-    spider = (APP / "SpiderChassisArt.swift").read_text()
-    assembly = (APP / "AssemblyArt.swift").read_text()
-    # Keep production decoding, composition, mesh validation, pose sampling and
-    # projection together. Only SpriteKit resource and drawing code is omitted.
+    # Keep the actual pose, material and vertex code intact. The verifier
+    # includes private types in its compilation unit for inspection only.
+    def source(name):
+        return (APP / (name + ".swift")).read_text()
+
     return "\n".join([
-        "import Foundation\nimport IskraCore",
+        source("BattleWorldPresentation").split("final class SpatialArena", 1)[0].rstrip().removesuffix("@MainActor"),
+        source("SpatialWorkbench").split("@MainActor", 1)[0],
+        source("SpatialCatalog").split("    static func hero(", 1)[0] + "}",
+        source("LiveHeroMeshPresentation").replace("private extension LiveHeroMeshPresentation",
+                                                    "extension LiveHeroMeshPresentation"),
         (TOOLS / "VerifyRunMesh" / "Graphics.swift").read_text(),
-        section((APP / "BattleScene.swift").read_text(), "enum BattleAssemblyLayers {", "@MainActor"),
-        spider[spider.index("struct ArticulatedLinkBasis {"):],
-        section(assembly, "enum HeroAttachmentMotion {", "@MainActor"),
-        section((APP / "ArmoryRigModel.swift").read_text(),
-                "struct WorkshopModuleSample:", "struct WorkshopAssemblyProjection:"),
-        section((APP / "ArmoryRigModel.swift").read_text(),
-                "struct HangarStagePose: Equatable {", "@MainActor"),
-        "enum BattleArmoryPresentation {",
-        section(battle, "    static func requiredLiveSockets(", "    @discardableResult"),
-        "}",
-        section(mesh, "struct LiveMeshPieceAnimation {", "@MainActor"),
-        "enum LiveHeroMeshPresentation {",
-        section(mesh, "    enum AssetFamily:", "    private let sprite ="),
-        section(mesh, "    typealias Point3 =", "    @MainActor enum MeshCatalog"),
-        "    enum MeshCatalog {",
-        section(mesh, "        struct Asset: Decodable", "        private static var fittedMeshes"),
-        "    }",
-        section(mesh, "    final class Mesh:", "        func wreckFragments(limit:"),
-        section(mesh, "        private var colors: PaintColors", "        private func exclude("),
-        section(mesh, "        func paintFacets(", "        func draw(in context:"),
-        "    }\n}",
-        mesh[mesh.index("private extension LiveHeroMeshPresentation.Geometry {"):],
     ])
 
 
@@ -79,6 +55,9 @@ def main():
     parser.add_argument("--style", action="store_true", help="check the field silhouettes, actors, creases and equipment marks")
     parser.add_argument("--world", action="store_true", help="check the articulated map fixtures and hazard timing")
     args = parser.parse_args()
+    if args.world and any(vars(args)[key] for key in ["starters", "showcase", "style", "movie", "reactor",
+                                                    "mechanisms", "collection", "installation", "sweep", "workshop_only"]):
+        parser.error("--world runs independently of the rig suites")
     with tempfile.TemporaryDirectory(prefix="verify-run-mesh-") as folder:
         tmp = Path(folder)
         source = tmp / "main.swift"
@@ -95,32 +74,32 @@ def main():
                 "-emit-object", "-o", core / "IskraCore.o", *sorted((IOS / "Sources" / "IskraCore").rglob("*.swift")),
             ], check=True)
         executable = tmp / "verify-run-mesh"
-        subprocess.run(["swiftc", "-I", core, core / "IskraCore.o", APP / ("WorldMachine.swift" if args.world else "LiveMixedHeroFit.swift"),
-                        source, "-o", executable], check=True)
+        files = ["WorldMachine"] if args.world else [
+            "LiveMixedHeroFit", "SpatialGeometry", "SpatialData", "AssemblyArt", "BattleEffects"
+        ]
+        run_core = [core / "IskraCore.o"]
+        if not run_core[0].is_file() and (core / "libIskraCore.so").is_file():
+            run_core = ["-L", core, "-lIskraCore", "-Xlinker", "-rpath", "-Xlinker", core]
+        subprocess.run(["swiftc", "-swift-version", "5", "-O", "-whole-module-optimization", "-I", core, *run_core,
+                        *(APP / (name + ".swift") for name in files), source, "-o", executable], check=True)
         if args.export:
             args.export.mkdir(parents=True, exist_ok=True)
+        # The Swift entry point exits after an individual suite. Run each
+        # requested suite with fresh caches, sharing the compiled binary.
+        os.environ["ISKRA_ASSETS"] = str(args.assets.resolve())
         command = [executable, args.assets, args.export or ""]
-        if args.starters:
-            command.append("--starters")
-        if args.showcase:
-            command.append("--showcase")
-        if args.installation:
-            command.append("--installation")
-        if args.style:
-            command.append("--style")
-        if args.movie:
-            command.append("--movie")
-        if args.reactor:
-            command.append("--reactor")
-        if args.mechanisms:
-            command.append("--mechanisms")
-        if args.collection:
-            command.append("--collection")
-        if args.workshop_only:
-            command.append("--workshop-only")
-        if args.sweep:
-            command.append("--sweep")
-        subprocess.run(command, check=True)
+        suites = ("starters", "showcase", "style", "movie", "reactor", "mechanisms", "collection", "installation")
+        modes = [["--" + name] for name in suites if getattr(args, name)]
+        if args.sweep or args.workshop_only or not modes:
+            modes.append((["--workshop-only"] if args.workshop_only else []) + (["--sweep"] if args.sweep else []))
+        failures = []
+        for flags in modes:
+            print("Checking", ", ".join(flags) or ("world" if args.world else "standard fits"), flush=True)
+            result = subprocess.run([*command, *flags], check=False)
+            if result.returncode:
+                failures.append(flags or ["standard"])
+        if failures:
+            parser.exit(1, f"Failed checks: {failures}\n")
 
 
 if __name__ == "__main__":

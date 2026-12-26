@@ -357,6 +357,8 @@ extension WorldMachine {
         typealias XY = WorldMachine.XY
         var pieces = [Piece]()
         var spindle: Int?
+        private(set) var symmetry = 1
+        var period: Double { 2 * .pi / Double(symmetry) }
         mutating func part(stroke: V = .zero, release: V = .zero, power: V = .zero,
                            lamp: Bool = false, draw: (inout Piece) -> Void) {
             var piece = Piece(stroke:stroke, release:release, power:power, lamp:lamp)
@@ -367,6 +369,7 @@ extension WorldMachine {
         /// One rotating solid, sampled at the current simulation angle.
         mutating func wheel(symmetry: Int, stroke: V = .zero, power: V = .zero,
                             draw: (inout Piece,Double) -> Void) {
+            self.symmetry = max(1, symmetry)
             spindle = pieces.count
             var piece = Piece(stroke:stroke,power:power)
             draw(&piece,0)

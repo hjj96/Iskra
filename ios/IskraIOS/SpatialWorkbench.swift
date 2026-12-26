@@ -379,11 +379,11 @@ final class WorkshopAssemblyScene {
             rest.installation = nil
             let neutral = previewPose(rest, heading: heading)
 
-            if mixedRenderer.render(fit:fit,pose:neutral,at:origin,depth:0),
+            if mixedRenderer.renderPreview(fit:fit,pose:neutral,at:origin,depth:0),
                !mixedRenderer.geometryBounds.isEmpty { artworkBounds=mixedRenderer.geometryBounds }
         }
-        let ready = mixedRenderer.render(fit:fit,pose:pose,at:origin,depth:0,requiredSockets:requiredSockets)
-            || mixedRenderer.render(fit:fit,pose:pose,at:origin,depth:0)
+        let ready = mixedRenderer.renderPreview(fit:fit,pose:pose,at:origin,depth:0,requiredSockets:requiredSockets)
+            || mixedRenderer.renderPreview(fit:fit,pose:pose,at:origin,depth:0)
         displayPose=pose
         guard ready else {
             artworkBounds = nil

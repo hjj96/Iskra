@@ -2,7 +2,7 @@ import Foundation
 import IskraCore
 
 // Production solids, projected with the production camera. This command runs
-// without the iOS SDK. The SpriteKit layer is exercised on device separately.
+// without the iOS SDK. Metal shading and presentation are checked on device.
 typealias Motion = WorldMachine.Motion
 let output = CommandLine.arguments.dropFirst(2).first ?? ""
 var failures = Set<String>()
@@ -14,11 +14,18 @@ func check(_ condition: Bool, _ why: @autoclosure () -> String) {
 func validate(_ rig: WorldMachine.Rig, _ name: String) {
     let box = rig.envelope
     check(!box.isNull && box.width > 0 && box.height > 0, name+" empty envelope")
-    check(rig.bearings.isEmpty == (rig.spindle == nil), name+" missing spindle")
+    if let spindle=rig.spindle {
+        check(rig.pieces.indices.contains(spindle) && rig.symmetry > 1, name+" invalid spindle")
+        let part=rig.pieces[spindle]
+        let all=part.facets.flatMap(\.vertices)
+        check(all.contains(where: { abs($0.x)+abs($0.y) > 0.1 }),name+" zero-size rotor")
+        let smallTurn=rig.period / 257
+        let a=all.max { hypot($0.x,$0.y) < hypot($1.x,$1.y) }!
+        let p=WorldMachine.V(a.x*cos(smallTurn)-a.y*sin(smallTurn),a.x*sin(smallTurn)+a.y*cos(smallTurn),a.z)
+        check(p != a && abs(hypot(p.x,p.y)-hypot(a.x,a.y)) < 1e-5,name+" rotor step")
+    }
     check(rig.pieces.count <= 14, name+" excess layers")
-    let lamp = rig.bearings.isEmpty ? 0 : rig.bearingIndex(-rig.period*1.25)
-    check(lamp == rig.bearingIndex(1.75*rig.period), name+" wrong rotation period")
-    for (i,p) in (rig.pieces + rig.bearings.dropFirst()).enumerated() {
+    for (i,p) in rig.pieces.enumerated() {
         check(!p.facets.isEmpty, name+" empty layer \(i)")
         for (f,face) in p.facets.enumerated() {
             faceCount += 1
@@ -54,7 +61,8 @@ func verifyMotion() {
         for (a,b) in [(BattleHazardPhase.idle,BattleHazardPhase.warning),(.warning,.active),(.active,.idle)] {
             let before = sample(a,1), after = sample(b,0)
             let label = "\(kind) \(a) to \(b)"
-            check(model.bearingIndex(before.turn) == model.bearingIndex(after.turn),label+" skipped blade")
+            let delta=(before.turn-after.turn)/model.period
+            check(abs(delta-delta.rounded()) < 1e-7,label+" skipped blade")
             for p in model.pieces {
                 let x = p.position(before), y = p.position(after)
                 check(hypot(x.x-y.x,x.y-y.y) < 0.001,label+" discontinuity")
@@ -126,7 +134,7 @@ for (n,model) in generated.enumerated() { validate(model.makeRig(),"generated-\(
 func part(_ p: WorldMachine.Piece)->[String:Any]{
     func coord(_ v: WorldMachine.V)->[Double] { [v.x,v.y,v.z] }
     let faces = p.facets.map { f -> [String:Any] in
-        ["t":f.tone,"r":f.rim,"w":f.width,"pts":f.points.map { [Double($0.x),Double($0.y)] }]
+        ["t":f.tone,"r":f.rim,"w":f.width,"xyz":f.vertices.map(coord),"pts":f.points.map { [Double($0.x),Double($0.y)] }]
     }
     return ["move":coord(p.stroke),"shift":coord(p.release),"rise":coord(p.power),"bulb":p.lamp,"faces":faces]
 }
@@ -180,7 +188,7 @@ if !output.isEmpty {
     for (name,model) in all {
         let r = model.makeRig()
         results[name] = ["parts":r.pieces.map(part),"period":r.period,
-                         "spin":r.bearings.map(part),"axis":r.spindle ?? -1] as [String:Any]
+                         "axis":r.spindle ?? -1] as [String:Any]
     }
     results["palette"] = WorldMachine.palette.map { Int($0) }
     let file = URL(fileURLWithPath:output).appendingPathComponent("rigs.json")

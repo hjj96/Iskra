@@ -27,7 +27,8 @@ private struct Snapshot: Encodable {
     struct Projection: Encodable {
         let vertices: [CGPoint]
         let visible: [Int]
-        let holes: [Int: [[CGPoint]]]
+        let positions: [XYZ]
+        let effects: [XYZ]
         let fills: [String]
         let accents: [String]
         let edgeAlpha: [Double]
@@ -36,7 +37,7 @@ private struct Snapshot: Encodable {
         let ink: [[CGFloat]]
         let contact: [Double]
         let opacity: [Double]
-        let trails: [[Double]]
+        let lightColors: [LightInk]
         let beat: String?
         let strokes: [[Int]]
         let shade: [Int]
@@ -50,7 +51,8 @@ func exportJSON(_ sample: Sample, base: Asset, fit: LiveMixedHeroFit, geometry: 
                 projected frame: Hero.ProjectedFrame, shot: AssemblySequence.Sample? = nil) throws {
     let model = Snapshot.Model(scale: geometry.scale, materials: geometry.materials,
                                faces: geometry.faces, decals: geometry.decals, idle: geometry.idle)
-    let mask = frame.occlusion()
+    let effects = SpatialMesh()
+    if let shot { HeroAttachmentMotion.fire(shot,ports:frame.ports,scale:geometry.scale,into:effects) }
     // Export the effective paint. Source materials predate the use of
     // the common graphite palette on the live hero.
     let fills = zip(frame.mesh.faces, frame.faces).map { frame.mesh.materials[$0.material][$1.shade].css }
@@ -84,8 +86,8 @@ func exportJSON(_ sample: Sample, base: Asset, fit: LiveMixedHeroFit, geometry: 
         }
         return result
     }
-    let view = Snapshot.Projection(vertices: frame.vertices, visible: frame.visible.filter { !mask.hidden.contains($0) },
-                                   holes: mask.holes, fills: fills, accents: frame.mesh.decals.map { $0.color.css },
+    let view = Snapshot.Projection(vertices: frame.vertices, visible: frame.visible,
+                                   positions: frame.world, effects: effects.light.map(\.point), fills: fills, accents: frame.mesh.decals.map { $0.color.css },
                                    edgeAlpha: frame.faces.map(\.edgeAlpha),
                                    tint: frame.mesh.faces.map { [$0.contour.css, $0.crease.css] },
                                    before: frame.mesh.floorDecals + frame.automaticUnder,
@@ -95,10 +97,7 @@ func exportJSON(_ sample: Sample, base: Asset, fit: LiveMixedHeroFit, geometry: 
                                        return [pen.outer,pen.crease,pen.opacity,pen.creaseOpacity]
                                    },
                                    contact: frame.faces.map(\.contact), opacity: frame.faces.map(\.opacity),
-                                   trails: shot.map { sample in
-                                       HeroAttachmentMotion.emissions(sample, sockets: frame.sockets, scale: geometry.scale)
-                                         .map { [Double($0.start.x),Double($0.start.y),Double($0.end.x),Double($0.end.y),$0.strength] }
-                                   } ?? [],
+                                   lightColors: effects.light.map(\.color),
                                    beat: shot.map { String(describing:$0.beat) },
                                    strokes: strokes, shade: frame.faces.map(\.shade),
                                    sockets: frame.sockets, alpha: frame.accents.map(\.alpha), radius: frame.accents.map(\.radius))
@@ -160,7 +159,9 @@ func checkFilm(cache: inout [String: Asset]) throws {
             try require(gun.x > core.x + CGFloat(mesh.scale * 10), "left barrel obscures the reactor at frame \(i)")
         }
         if frame.faces.contains(where: { $0.contact > 0.1 }) { pulses += 1 }
-        if !HeroAttachmentMotion.emissions(sample,sockets:frame.sockets,scale:mesh.scale).isEmpty { shots += 1 }
+        let effect = SpatialMesh()
+        HeroAttachmentMotion.fire(sample,ports:frame.ports,scale:mesh.scale,into:effect)
+        if !effect.isEmpty { shots += 1 }
         signatures.insert(Int(points.reduce(0.0) { $0 + Double($1.x) * 2.8 + Double($1.y) } * 100))
         if !exportPath.isEmpty {
             try exportJSON(requested,base:base,fit:fit,geometry:geometry,projected:frame,shot:sample)

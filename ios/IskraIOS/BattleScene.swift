@@ -328,7 +328,7 @@ final class BattleScene {
         battle.setChassisAssemblyReducedMotion(prefersReducedMotion)
         let initialBuild = initial.chassisAssembly?.displayChassis ?? initial.chassis
         if let mixed = LiveMixedHeroFit.match(robot: robot, chassis: initialBuild, loadout: initial.loadout,
-                                              displayForm: initial.chassisAssembly?.displayForm) {
+                                              displayForm: initial.chassisAssembly?.displayForm), !mixed.isStock {
             LiveHeroMeshPresentation.prepareMixedHero(mixed)
         }
         let scheduledBosses = startingSupplementalExpedition?.definition.bossSchedule.map(\.id) ?? selectedMap.data.bosses
@@ -344,7 +344,6 @@ final class BattleScene {
         if scheduledBosses.contains(.dockkeeper) { LiveDockkeeperMeshPresentation.prepare(sector: bossAssetSector) }
         if scheduledBosses.contains(.hive) { LiveHiveMeshPresentation.prepare(sector: bossAssetSector) }
         if scheduledBosses.contains(.reaper) { LiveReaperMeshPresentation.prepare(sector: bossAssetSector) }
-        renderWorld(fraction: 1)
     }
 
 
@@ -352,7 +351,15 @@ final class BattleScene {
     private let feedback = BattleFeedback()
     #endif
 
-    func attach() {
+    func prepareForDisplay() async {
+        if let fit=LiveMixedHeroFit.match(robot:robotID,chassis:latest.chassisAssembly?.displayChassis ?? latest.chassis,
+                                          loadout:latest.loadout,displayForm:latest.chassisAssembly?.displayForm) {
+            await LiveHeroMeshPresentation.awaitMixedHero(fit)
+        }
+    }
+
+    func attach(size initialSize: CGSize? = nil) {
+        if let s=initialSize, s.width>0, s.height>0 { size=s }
         let openingHulls = ["bug", "tank", "gunner", "kami", "wingdrone", "spitter", "charger",
                             "charger-wind", "charger-dash", "blinker", "medic", "mini", "shielder"]
         LiveHeroMeshPresentation.warmEnemyModels(openingHulls.map { enemyAssetSector + "-" + $0 }
@@ -1849,11 +1856,18 @@ final class BattleScene {
                 var pose=LiveHeroMeshPresentation.Pose(torsoHeading:heading,legsHeading:heading,headHeading:heading,
                             stridePhase:0,strideWeight:0,recoil:0)
                 pose.reactor = .active(time:time,charge:1,impact:0,boost:0,firing:false,reduceMotion:quiet)
-                decoy.lift=h
-                decoy.tint=tint.alpha(0.52)
-                decoy.alpha=0.84
-                _=decoy.render(fit:fit,pose:pose,at:anchor,depth:0,scale:CGFloat(r/16))
-                decoy.emit(to:batch)
+                guard decoy.render(fit:fit,pose:pose,at:.zero,depth:0),
+                      let layout=DecoyLayout(bounds:decoy.geometryBounds,radius:CGFloat(r)) else {
+                    missingModels.insert("decoy-" + fit.baseModel)
+                    continue
+                }
+                // Clamp the replica to its collision footprint, even with a
+                // six-gun loadout. Its gauge moves with the highest plate.
+                let origin=center+XYZ(0,0,h+Float(layout.offset)/SpatialAxes.c)
+                batch.merge(decoy.shape,at:origin,scale:Float(layout.scale),tint:tint.alpha(0.42))
+                batch.integrity(at:origin+XYZ(0,0,Float(layout.bar)/SpatialAxes.c),
+                                fraction:Float(ally.health/max(1,ally.maxHealth)),width:21,tint:tint)
+                continue
             }
             batch.integrity(at:center+XYZ(0,0,3*r+h+6),fraction:Float(ally.health/max(1,ally.maxHealth)),width:21,tint:tint)
         }

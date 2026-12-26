@@ -236,7 +236,7 @@ if CommandLine.arguments.contains("--installation") {
     catch { print("FAIL installation: \(error)"); exit(1) }
 }
 if CommandLine.arguments.contains("--style") {
-    do { try checkVisualStyle(cache: &cache); exit(0) }
+    do { try MainActor.assumeIsolated { try checkVisualStyle(cache: &cache) }; exit(0) }
     catch { print("FAIL field style: \(error)"); exit(1) }
 }
 if CommandLine.arguments.contains("--reactor") {

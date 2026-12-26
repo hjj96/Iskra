@@ -311,6 +311,9 @@ final class MetalStage {
 final class StageViewport: MTKView {
     private let renderer:MetalStage?
     private var scene:BattleScene?
+    private var opening:Task<Void,Never>?
+    private var ready=false
+    private var lastSubmission: UInt64?
     private weak var stickTouch:UITouch?
     private let base=CAShapeLayer()
     private let thumb=CAShapeLayer()
@@ -319,7 +322,6 @@ final class StageViewport: MTKView {
     init(battle:BattleScene?=nil) {
         let gpu=IskraMetal.shared
         renderer=gpu.map {MetalStage($0)}
-        scene=battle
         super.init(frame:.zero,device:gpu?.device)
         colorPixelFormat=IskraMetal.output
         depthStencilPixelFormat = .invalid
@@ -331,11 +333,11 @@ final class StageViewport: MTKView {
         backgroundColor=isOpaque ? UIColor(red:0.014,green:0.041,blue:0.09,alpha:1):.clear
         isMultipleTouchEnabled=true
         isUserInteractionEnabled=battle != nil
-        isPaused=battle==nil
+        isPaused=true
         enableSetNeedsDisplay=battle==nil
         if let battle {
             setUpStick()
-            battle.attach()
+            present(battle)
         }
         if gpu == nil {
             let message=UILabel()
@@ -355,6 +357,20 @@ final class StageViewport: MTKView {
     }
 
     required init(coder:NSCoder) {fatalError("Use init(battle:)")}
+
+    func present(_ next:BattleScene) {
+        guard scene !== next,renderer != nil else { return }
+        if scene != nil { close() }
+        scene=next
+        opening=Task { @MainActor [weak self] in
+            await next.prepareForDisplay()
+            guard !Task.isCancelled,let self,self.scene === next else {return}
+            next.attach(size:self.bounds.size)
+            self.ready=true
+            self.opening=nil
+            self.isPaused=self.window == nil
+        }
+    }
 
     private func setUpStick() {
         for (layer,r) in [(base,CGFloat(49)),(thumb,CGFloat(16))] {
@@ -386,7 +402,7 @@ final class StageViewport: MTKView {
     }
 
     override func touchesBegan(_ touches:Set<UITouch>,with event:UIEvent?) {
-        guard let scene,stickTouch==nil else {return}
+        guard ready,let scene,stickTouch==nil else {return}
         for touch in touches where scene.touchBegan(position(touch)) {
             stickTouch=touch
             showStick()
@@ -417,12 +433,13 @@ final class StageViewport: MTKView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        lastSubmission=nil
         if window == nil {
             isPaused=true
             loseTouch()
             renderer?.releaseMemory()
         } else if scene != nil {
-            isPaused=false
+            isPaused = !ready
         } else {
             setNeedsDisplay()
         }
@@ -431,7 +448,8 @@ final class StageViewport: MTKView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard bounds.width>0,bounds.height>0 else {return}
-        if let scene,scene.size != bounds.size {
+        lastSubmission=nil
+        if ready, let scene,scene.size != bounds.size {
             loseTouch()
             scene.resize(bounds.size)
         }
@@ -440,8 +458,12 @@ final class StageViewport: MTKView {
 
     func close() {
         isPaused=true
+        opening?.cancel()
+        opening=nil
         loseTouch()
-        scene?.detach()
+        if ready { scene?.detach() }
+        ready=false
+        lastSubmission=nil
         scene=nil
         still=nil
         renderer?.releaseMemory()
@@ -451,14 +473,22 @@ final class StageViewport: MTKView {
         guard let renderer,window != nil,bounds.width>0,bounds.height>0 else {return}
         let frame:SpatialFrame
         if let scene {
+            guard ready else {return}
             scene.update(CACurrentMediaTime())
             if stickTouch != nil || !base.isHidden { showStick() }
             frame=scene.frame
+            // Pauses and selection sheets leave the last presented scene
+            // in place. Avoid re-uploading and blurring the same geometry.
+            if frame.revision == lastSubmission {return}
         } else if let still {
             frame=still
         } else {return}
         guard let drawable=currentDrawable else {return}
-        renderer.draw(frame,to:drawable.texture,drawable:drawable)
+        if renderer.draw(frame,to:drawable.texture,drawable:drawable) {
+            lastSubmission=frame.revision
+        } else if scene == nil {
+            setNeedsDisplay()
+        }
     }
 }
 
@@ -466,7 +496,7 @@ final class StageViewport: MTKView {
 struct MetalBattleView:UIViewRepresentable {
     let scene:BattleScene
     func makeUIView(context:Context) -> StageViewport {StageViewport(battle:scene)}
-    func updateUIView(_ uiView:StageViewport,context:Context) {}
+    func updateUIView(_ uiView:StageViewport,context:Context) { uiView.present(scene) }
     static func dismantleUIView(_ uiView:StageViewport,coordinator:()) {uiView.close()}
 }
 

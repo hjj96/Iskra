@@ -1,6 +1,5 @@
-// Check the pens actually used by the game. A fitted campaign officer
-// needs a depth mask where its kit meets the hull. The ordinary horde
-// uses the smaller sorted-face path without a per-pixel scratch plane.
+// Check actual implant, armour, glow and outline geometry sent to Metal.
+@MainActor
 func checkVisualStyle(cache: inout [String: Asset]) throws {
     try checkIntersectingPlates()
     try checkTrackGuard(cache: &cache)
@@ -15,14 +14,6 @@ func checkVisualStyle(cache: inout [String: Asset]) throws {
         let url = catalogURL.appendingPathComponent(dir).appendingPathComponent("LiveEnemyMesh.json")
         return try JSONDecoder().decode(Asset.self,from:Data(contentsOf:url))
     }
-    typealias Layers = BattleAssemblyLayers
-    let foreground = Layers.actor - Layers.worldEffects
-    try require(BattleThreatLayer.floorEdge < 10 && BattleThreatLayer.floorSafety < 10,
-                "warnings no longer below the first actor")
-    try require(Layers.exposure < Layers.worldEffects + Layers.charge &&
-                Layers.charge < Layers.wave && Layers.wave < Layers.fragments &&
-                Layers.fragments < foreground && foreground < Layers.contact,
-                "broad assembly effects no longer behind the displayed robot")
     try checkOpeningPair(cache: &cache)
     try checkInduction(cache: &cache)
     var sample = Sample(.iskra)
@@ -59,7 +50,7 @@ func checkVisualStyle(cache: inout [String: Asset]) throws {
                     let frame = rig.project(pose)
                     try require(frame.depths != nil && frame.visible.contains(where: { $0 >= d.model.faces.count }),
                                 "fitting not visible \(key) + \(n)")
-                    if key.hasPrefix("LiveEnemyMesh-rust-") { try checkPixelOutput(frame,label:key) }
+                    if key.hasPrefix("LiveEnemyMesh-rust-") { try checkGeometryOutput(frame,label:key) }
                     kitFits += 1
                 }
             }
@@ -69,8 +60,8 @@ func checkVisualStyle(cache: inout [String: Asset]) throws {
                 let pose = Hero.Pose(torsoHeading: angle, legsHeading: angle, headHeading: angle,
                                      stridePhase: 0.23, strideWeight: 1, recoil: 0, blueprint: false)
                 let frame = mesh.project(pose)
-                if h == 2 || h == 6 { try checkPixelOutput(frame, label:key) }
-                try require((frame.depths != nil) == key.hasPrefix("LiveEnemyMesh-kit-") && !frame.visible.isEmpty, "invalid field frame \(key)")
+                if h == 2 || h == 6 { try checkGeometryOutput(frame, label:key) }
+                try require(frame.depths?.count == frame.vertices.count && !frame.visible.isEmpty, "invalid field frame \(key)")
                 for i in frame.visible {
                     let pen = frame.lineStyle(at: i)
                     try require(pen.crease > 0 && pen.crease < pen.outer && pen.creaseOpacity < pen.opacity,
@@ -102,7 +93,7 @@ func checkVisualStyle(cache: inout [String: Asset]) throws {
                                      recoil: 0, blueprint: true)
                 pose.isFitting = false
                 let frame = mesh.project(pose)
-                if h == 6 { try checkPixelOutput(frame, label:rig.name) }
+                if h == 6 { try checkGeometryOutput(frame, label:rig.name) }
                 let pens = frame.visible.map { frame.lineStyle(at: $0) }
                 try require(frame.depths != nil && !pens.isEmpty, "no projected robot \(rig.name)")
                 try require(pens.allSatisfy { $0.crease < $0.outer && $0.creaseOpacity <= $0.opacity },
@@ -124,10 +115,12 @@ func checkVisualStyle(cache: inout [String: Asset]) throws {
         }
     }
     for weapon in WeaponID.allCases {
-        let name = "equipment-mark-" + weapon.rawValue
-        let png = catalogURL.appendingPathComponent(name + ".imageset/\(name).png")
-        let data = try Data(contentsOf: png)
-        try require(data.count >= 24 && data[16..<24].elementsEqual([0, 0, 0, 96, 0, 0, 0, 96]), "bad pocket icon \(name)")
+        guard let volume = SpatialCatalog.weapon(weapon, stage: 1) else {
+            throw Failure("missing inventory model for \(weapon.rawValue)")
+        }
+        try require(volume.solids.count >= 12 && !volume.edges.isEmpty &&
+                    volume.solids.allSatisfy { $0.point.z.isFinite },
+                    "invalid inventory volume for \(weapon.rawValue)")
     }
     try require(kitFits > 0,"no officer kits were mounted")
     print("\(kitFits) officer fittings seated through idle, gait and strike")
@@ -638,58 +631,30 @@ func checkStarterMotion(cache: inout [String: Asset]) throws {
 // No UIKit dependency. Exercise the game depth pass on the same buffers as
 // the mutable texture callback, including partially occluded drive housings.
 private func checkIntersectingPlates() throws {
-    typealias Canvas = LiveDepthCanvas
-    typealias Point = Canvas.Point
-    let points:[Point] = [Point(1,1,1),Point(11,1,1),Point(11,8,1),Point(1,8,1),
-                          Point(1,1,3),Point(11,1,-1),Point(11,8,-1),Point(1,8,3)]
-    try withUnsafeTemporaryAllocation(of:Canvas.Sample.self,capacity:120) { scratch in
-        try withUnsafeTemporaryAllocation(of:Canvas.Pixel.self,capacity:120) { pixels in
-            let sorted = Canvas(pixels:pixels,plane:.init(start:nil,count:0),width:12,height:10,
-                                density:1,points:points,sortedOnly:true)
-            pixels.initialize(repeating:.zero)
-            sorted.fill([0,1,2,3],face:0,ink:Canvas.RGBA(20,40,60,1),opacity:1)
-            sorted.fill([4,5,6,7],face:1,ink:Canvas.RGBA(0,200,30,1),opacity:0.5,overlay:true)
-            try require(pixels[38] == Canvas.Pixel(10,120,45,255),"inlay differs on the compact path")
-            sorted.line(Point(1,3,0),Point(11,3,0),face:1,ink:Canvas.RGBA(255,235,0,1),diameter:2,opacity:1,add:true)
-            sorted.glow(Point(2,3,0),x:Point(3,0,0),y:Point(0,3,0),face:1,ink:Canvas.RGBA(255,255,255,1),
-                        opacity:1,kind:.bulb,clip:false)
-            try require(pixels[38] == Canvas.Pixel(repeating:255),"bloom failed to saturate cleanly")
-            for reverse in [true,false] {
-                scratch.initialize(repeating:.init())
-                pixels.initialize(repeating:.zero)
-                let c = Canvas(pixels:pixels,plane:scratch,width:12,height:10,density:1,points:points,sortedOnly:false)
-                for side in reverse ? [0,1] : [1,0] {
-                    let color = side == 0 ? Canvas.RGBA(255,0,0,1):Canvas.RGBA(0,0,255,1)
-                    c.fill(Array((side*4)..<(side*4+4)),face:side,ink:color,opacity:1)
-                }
-                try require(pixels[38] == Canvas.Pixel(0,0,255,255) && pixels[45] == Canvas.Pixel(255,0,0,255),
-                            "depth-order regression at crossing")
-                c.line(Point(-1000,3,-5),Point(1000,3,-5),face:2,ink:Canvas.RGBA(255,255,255,1),
-                       diameter:2.1,opacity:1)
-                try require(pixels[38].y==0 && pixels[45].y==0,"rear seam crossed front plate")
-                c.glow(Point(2,3,-5),x:Point(3,0,0),y:Point(0,3,0),face:2,ink:Canvas.RGBA(255,255,255,1),
-                       opacity:1,kind:.bulb,clip:true)
-                try require(pixels[38].y==0,"occluded light visible through front plate")
-            }
-        }
+    // At two different points along the same projected line, the nearest
+    // plate must change. Both triangles need real depth-writing geometry.
+    let m = SpatialMesh()
+    let a = XYZ(-1, 0, 0), b = XYZ(1, 0, 0), c = XYZ(0, 0, 1)
+    let w = SpatialAxes.eye * 4
+    m.triangle(a,b,c,ink(0x144265))
+    m.triangle(a+w,b-w,c,ink(0x36C179))
+    try require(m.solids.count == 6 && m.glass.isEmpty, "intersecting plates have no solid depth")
+    for i in [0,1] {
+        let p = m.solids[i].point, q = m.solids[i+3].point
+        let u = SpatialAxes.screen(p), v = SpatialAxes.screen(q)
+        try require(hypot(u.x-v.x,u.y-v.y) < 0.00001
+                    && (SpatialAxes.depth(p) < SpatialAxes.depth(q)) == (i == 0),
+                    "lost depth at plate intersection")
     }
 }
 
-private func checkPixelOutput(_ frame: Hero.ProjectedFrame, label: String) throws {
-    let n=80
-    let rect = frame.geometryBounds ?? frame.mesh.bounds
-    var buffer=Data(count:n*n*4)
-    let inked = buffer.withUnsafeMutableBytes { (bytes:UnsafeMutableRawBufferPointer) -> Bool in
-        guard let address=bytes.baseAddress,
-              frame.paintFacets(address,width:n,height:n,bounds:rect) else { return false }
-        let count = bytes.bindMemory(to:SIMD4<UInt8>.self).reduce(0) { partial, pixel in
-            partial + (pixel.w > 127 ? 1:0)
-        }
-        return count>12 && count<n*n
-    }
-    try require(inked,"no usable facet texture for \(label)")
+private func checkGeometryOutput(_ frame: Hero.ProjectedFrame, label: String) throws {
+    let mesh = SpatialMesh()
+    frame.emit(to: mesh)
+    try require(!mesh.solids.isEmpty && mesh.solids.count.isMultiple(of: 3)
+                && mesh.solids.allSatisfy { $0.p.x.isFinite && $0.p.y.isFinite && $0.p.z.isFinite }
+                && !mesh.bounds.isEmpty && !mesh.edges.isEmpty, "empty or invalid GPU buffers for \(label)")
 }
-
 
 /// Exercise the real segmented mesh, not a nominal weapon size. A six-port
 /// heavy frame can be much wider than its counterpart in the empty hangar.
@@ -732,7 +697,7 @@ func checkInstallation(cache: inout [String: Asset]) throws {
                         let frame = mesh.project(pose)
                         if fraction >= 0.64 {
                             let key = slot.rawValue
-                            var ports = BattleArmoryPresentation.requiredLiveSockets(for:applied)
+                            var ports = HeroAttachmentMotion.requiredLiveSockets(for:applied)
                             switch weapon {
                             case .missiles:
                                 let n = evolution == .skyguard ? 2 : [1,2,2,3][gear.stage-1]

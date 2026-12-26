@@ -184,8 +184,7 @@ enum RunBuildVideo {
 
         private let stageRenderer=IskraMetal.shared.map {MetalStage($0)}
         private let animatedFrame=SpatialFrame()
-        private var activeModel: BuildShowcaseHistory.Frame?
-        private var activeMesh: Hero.Mesh?
+        private let film = Hero.FilmRig()
         private let colorSpace = CGColorSpaceCreateDeviceRGB()
 
         init(sequence: AssemblySequence, location: String, quiet: Bool) {
@@ -195,15 +194,6 @@ enum RunBuildVideo {
         }
 
         func close() {stageRenderer?.releaseMemory()}
-
-        private func mesh(_ model: BuildShowcaseHistory.Frame) throws -> Hero.Mesh {
-            if let activeMesh, activeModel == model { return activeMesh }
-            guard let fit = LiveMixedHeroFit.match(robot: model.robot, chassis: model.chassis, loadout: model.loadout),
-                  let mesh = Hero.MeshCatalog.mixedHero(for: fit, immediate: true) else { throw ExportError.unavailable }
-            activeModel = model
-            activeMesh = mesh
-            return mesh
-        }
 
         private func stage(_ shot: AssemblySequence.Sample, index: Int) throws {
             let frame: BuildShowcaseHistory.Frame
@@ -248,9 +238,7 @@ enum RunBuildVideo {
             for i in stride(from: index, to: AssemblySequence.frameCount, by: 5) {
                 let key = sequence.sample(index: i, quiet: quiet)
                 if key.beat != shot.beat { break }
-                let hero = try mesh(key.model)
-                let pose = HeroAttachmentMotion.movie(key, scale: hero.scale)
-                if let b = hero.project(pose).geometryBounds { envelope = envelope.union(b) }
+                if let bounds = film.sample(key) { envelope = envelope.union(bounds) }
             }
             guard !envelope.isEmpty else { throw ExportError.unavailable }
         }
@@ -258,9 +246,6 @@ enum RunBuildVideo {
         func render(_ index: Int) throws -> CGImage {
             let shot = sequence.sample(index: index, quiet: quiet)
             try stage(shot, index: index)
-            let hero = try mesh(shot.model)
-            let pose = HeroAttachmentMotion.movie(shot, scale: hero.scale)
-            let projected = hero.project(pose)
             guard let plate, let context = CGContext(data: nil, width: 720, height: 1280, bitsPerComponent: 8,
                 bytesPerRow: 0, space: colorSpace, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
             else { throw ExportError.unavailable }
@@ -275,9 +260,8 @@ enum RunBuildVideo {
             animatedFrame.begin(focus:CGPoint(x:envelope.midX,y:envelope.midY),
                                 span:CGSize(width:area.width/scale,height:area.height/scale),transparent:true)
             animatedFrame.glow=quiet ? 0.21:0.52
-            projected.emit(to:animatedFrame.mesh)
-            HeroAttachmentMotion.fire(shot,ports:projected.ports,scale:hero.scale,into:animatedFrame.mesh)
-            guard let snapshot=stageRenderer?.portrait(animatedFrame,size:area.size)?.cgImage else {
+            guard film.sample(shot, into: animatedFrame.mesh) != nil,
+                  let snapshot = stageRenderer?.portrait(animatedFrame, size: area.size)?.cgImage else {
                 throw ExportError.unavailable
             }
             context.draw(snapshot,in:area)

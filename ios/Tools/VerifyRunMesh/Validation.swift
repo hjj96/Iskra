@@ -1,6 +1,6 @@
 // Check both battle emitters and the structural anchors used by assembly previews.
 func requiredMarkers(_ sample: Sample) -> Set<String> {
-    var required = BattleArmoryPresentation.requiredLiveSockets(for: sample.loadout)
+    var required = HeroAttachmentMotion.requiredLiveSockets(for: sample.loadout)
     required.formUnion(["neck", "waist", "pelvis", "armSeatL", "armSeatR", "head", "core", "part_legs", "part_back",
                         "jL", "jR", "bearing_shL", "bearing_shR"])
     for slot in MountSlot.allCases {
@@ -428,8 +428,16 @@ private func checkAttachments(_ model: Geometry, from start: Hero.ProjectedFrame
             abs(b.x - a.x - delta.x) < 1e-6 && abs(b.y - a.y - delta.y) < 1e-6
         }
         for i in indices {
-            try require(follows(start.vertices[i], end.vertices[i]) && abs(after[i] - before[i] - delta.z) < 1e-6,
-                        "incorrect projected displacement in \(key)")
+            // The verification projection uses Double. The depth buffer
+            // receives XYZ as Float, including the multiply by model scale.
+            // Bound its rounding error by the magnitudes of BOTH operands,
+            // even where depth itself is near zero through cancellation.
+            let p = start.world[i], q = end.world[i]
+            let size = max(1, abs(p.y), abs(p.z), abs(q.y), abs(q.z))
+            let tolerance = 8 * Double(size.ulp)
+            let error = abs(after[i] - before[i] - delta.z)
+            try require(follows(start.vertices[i], end.vertices[i]) && error < tolerance,
+                        "incorrect projected displacement in \(key) at \(i), depth error \(error) / \(tolerance)")
         }
         for marker in part.sockets {
             guard let a = start.sockets[marker], let b = end.sockets[marker], follows(a, b) else {
