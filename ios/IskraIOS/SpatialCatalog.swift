@@ -359,11 +359,35 @@ final class SpatialModel {
         height = max(0.01, hi.z - lo.z)
     }
 
-    @MainActor func pose(in frame: SpatialFrame, size: CGSize, progress: Float = 1, turn: Double = 0) {
+    /// One camera for the entire sweep. Relative to the local pivot, a
+    /// vertex at radius r spans [-r, r] horizontally. At the field pitch
+    /// its projected height ranges from z·cos - r·sin to z·cos + r·sin.
+    /// Include ridge lines and a margin for the far-side bevels that are
+    /// culled on the reference pose. A parked badge never pays this cost.
+    @MainActor private lazy var turntable: CGSize = {
+        var radius: Float = 0
+        var low = Float.greatestFiniteMagnitude
+        var high = -low
+        func sample(_ p: XYZ) {
+            let d = p - pivot
+            let r = sqrt(d.x * d.x + d.y * d.y)
+            radius = max(radius, r)
+            let z = d.z * SpatialAxes.c
+            low = min(low, z - r * SpatialAxes.s)
+            high = max(high, z + r * SpatialAxes.s)
+        }
+        for vertices in [source.solids, source.glass, source.light] {
+            for vertex in vertices { sample(vertex.point) }
+        }
+        for edge in source.edges { sample(edge.a); sample(edge.b) }
+        return CGSize(width: CGFloat(radius * 2) * 1.04, height: CGFloat(high - low) * 1.07)
+    }()
+
+    @MainActor func pose(in frame: SpatialFrame, size: CGSize, progress: Float = 1, turn: Double? = nil) {
         let t = min(1, max(0, progress))
         frame.begin(focus: .zero, span: size, transparent: true)
         let mesh = frame.mesh
-        let reveal = SpatialReveal(progress: t, turn: turn)
+        let reveal = SpatialReveal(progress: t, turn: turn ?? 0)
         let atRest = t == 1 && reveal.yaw == 0
         if !atRest {
             if let posed = motion?(reveal), !posed.isEmpty {
@@ -402,7 +426,8 @@ final class SpatialModel {
         }
         let box = atRest ? bounds : mesh.bounds
         let w = max(1, size.width), h = max(1, size.height)
-        let zoom = 0.89 * min(w / max(bounds.width, box.width), h / max(bounds.height, box.height))
+        let span = turn == nil ? bounds.size : turntable
+        let zoom = 0.89 * min(w / max(span.width, box.width), h / max(span.height, box.height))
         frame.focus = CGPoint(x: box.midX, y: box.midY)
         frame.span = CGSize(width: w / zoom, height: h / zoom)
         frame.glow = 0.37

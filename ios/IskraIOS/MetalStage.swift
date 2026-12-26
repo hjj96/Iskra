@@ -558,7 +558,7 @@ final class StageViewport: MTKView {
                 }
                 parked = t >= 1
                 if !parked || !isPaused || previewSize != bounds.size {
-                    preview.pose(in: still, size: bounds.size, progress: t, turn: previewTurn ?? 0)
+                    preview.pose(in: still, size: bounds.size, progress: t, turn: previewTurn)
                     previewSize = bounds.size
                 }
             }

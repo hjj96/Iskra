@@ -234,6 +234,7 @@ final class CatalogTests: XCTestCase {
                 SpatialCatalog.ability(entry, reveal: pose)
             }))
             var hashes = Set<Int>()
+            var reference: CGSize?
             for turn in 0...8 {
                 let angle = Double(turn) * .pi / 4
                 let t: Float = turn == 0 ? 0.53 : 1
@@ -243,6 +244,8 @@ final class CatalogTests: XCTestCase {
                 let fingerprint = volume(frame.mesh, entry.id)
                 if turn > 0 { hashes.insert(fingerprint) }
                 if turn == 8 { XCTAssertEqual(initial, fingerprint, entry.id) }
+                if turn == 1 { reference = frame.span }
+                if let reference { XCTAssertEqual(frame.span, reference, entry.id) }
                 let span = frame.span
                 let box = frame.mesh.bounds
                 XCTAssertEqual(frame.focus.x, box.midX, accuracy: 0.001, entry.id)
