@@ -9,6 +9,10 @@ public struct NaniteSwarm: Sendable, Equatable {
     public let evolution: EvolutionID?
 
     public struct Particle: Equatable, Sendable {
+        /// World offsets in simulation units and the derivative of the same
+        /// orbit. Local z is measured above the rotating chassis origin.
+        public let location: SIMD3<Double>
+        public let tangent: SIMD3<Double>
         public let offset: Vector2
         public let front: Bool
         /// Direction of travel projected onto the blueprint, in radians.
@@ -60,7 +64,9 @@ public struct NaniteSwarm: Sendable, Equatable {
         let vx = du * cos(axis) - dv * cos(tilt) * sin(axis)
         let vy = (du * sin(axis) + dv * cos(tilt) * cos(axis))*groundScale + dv*sin(tilt)*verticalScale
         let depth = (z * groundScale - y * verticalScale) / max(0.01,reach)
-        return Particle(offset: Vector2(x: x, y: y * groundScale + (z + 14) * verticalScale),
+        return Particle(location: SIMD3(x, y, z + 14),
+                        tangent: SIMD3(vx, du * sin(axis) + dv * cos(tilt) * cos(axis), dv * sin(tilt)),
+                        offset: Vector2(x: x, y: y * groundScale + (z + 14) * verticalScale),
                         front: depth > 0, spin: atan2(vy,vx), facingDepth: depth,
                         foreshortening: min(1,hypot(vx,vy)), size: 1.9 + Double(index % 3) * 0.55)
     }
