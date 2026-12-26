@@ -179,7 +179,7 @@ struct EncounterNotebookView: View {
                     }
                 } else {
                     fieldCard(tint: Color(hex: boss.accentHex)) {
-                        BossPortrait(boss: boss.id, artwork: BossArrival.portrait(for: boss.id, on: map), side: 96)
+                        BossPortrait(boss: boss.id, sector: map.rawValue, side: 96)
                     } summary: {
                         Text(boss.name.gameLocalized).font(.headline)
                         Text(BossArrival.cue(for: boss.id, on: map).gameLocalized)
@@ -413,12 +413,11 @@ private enum NotebookPage: CaseIterable {
 /// The combat portraits include the actor's pivot and space for its moving parts.
 struct BossPortrait: View {
     let boss: BossID
-    let artwork: String
+    let sector: String
     let side: CGFloat
     var entering = false
 
     var body: some View {
-        let sector=artwork.split(separator:"-").dropFirst().first.map(String.init) ?? "rust"
         ModelLibrary.shared.boss(boss,sector:sector)
             .unveiling(entering)
             .frame(width:side,height:side)
@@ -469,7 +468,7 @@ struct BossArrivalCard: View {
     }
 
     private var scan: some View {
-        BossPortrait(boss: intro.boss, artwork: intro.artwork, side: 48, entering: !reduceMotion)
+        BossPortrait(boss: intro.boss, sector: intro.sector, side: 48, entering: !reduceMotion)
             .id(intro.id)
             .accessibilityHidden(true)
     }

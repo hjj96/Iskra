@@ -4,6 +4,9 @@ public struct BossArrival: Identifiable, Equatable, Sendable {
     public let id: Int
     public let boss: BossID
     public let name: String
+    /// Same rig namespace as the arena. The older portrait identifier
+    /// omits the Rust sector and cannot be used to select a 3D assembly.
+    public let sector: String
     public let artwork: String
     public let hint: String
     public let progress: Double
@@ -16,6 +19,7 @@ public struct BossArrival: Identifiable, Equatable, Sendable {
         self.id = transition.actorID
         self.progress = transition.progress
         self.boss = boss
+        self.sector = expedition?.id.rawValue ?? map.rawValue
         if let expedition {
             guard let encounter = expedition.activeBoss, encounter.id == boss else { return nil }
             name = encounter.name

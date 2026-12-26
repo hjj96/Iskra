@@ -1984,7 +1984,7 @@ struct RunView: View {
             gunIcon(weapon, size: size, reveal: !previous)
         } else if let module = previous ? offer.previousModule : offer.module,
                   let art = ChassisArt.partModel(robot: request.robot, module: module) {
-            art.unveiling(!previous).frame(width: size, height: size)
+            art.unveiling(!previous && !presentation.scene.prefersReducedMotion).frame(width: size, height: size)
         } else {
             upgradeIcon(offer.choice.kind, part: offer.choice.chassisPart)
         }
@@ -2059,11 +2059,13 @@ struct RunView: View {
     }
 
     private func passive(_ type: SpatialUpgrade) -> some View {
-        ModelLibrary.shared.upgrade(type).unveiling().frame(width: 34, height: 34)
+        ModelLibrary.shared.upgrade(type).unveiling(!presentation.scene.prefersReducedMotion)
+            .frame(width: 34, height: 34)
     }
 
     private func gunIcon(_ weapon: EquippedWeapon, size: CGFloat = 36, reveal: Bool = false) -> some View {
-        ModelPreview.mark(weapon.workshopModel).unveiling(reveal).frame(width: size, height: size)
+        ModelPreview.mark(weapon.workshopModel).unveiling(reveal && !presentation.scene.prefersReducedMotion)
+            .frame(width: size, height: size)
     }
 
     private func stageLabel(_ stage: Int) -> String {
@@ -2228,7 +2230,7 @@ struct RunView: View {
                     .foregroundStyle(IskraStyle.gold)
             }
             if let trophy = result.finalTrophy {
-                FinalTrophyCard(trophy: trophy, motion: settings.motion, winningBuild: result.winningBuild,
+                FinalTrophyCard(trophy: trophy, robot: request.robot, motion: settings.motion, winningBuild: result.winningBuild,
                                 rewardedBuild: result.lastCombatBuild, showsWinningBuild: $showsWinningBuild,
                                 practice: onPracticeBuild)
             }
@@ -2451,8 +2453,10 @@ private extension ArmoryChoicePreview {
     }
 }
 
+@MainActor
 private struct FinalTrophyCard: View {
     let trophy: BattleTrophyReward
+    let robot: RobotID
     let motion: GameMotionPreference
     let winningBuild: LastCombatBuild?
     let rewardedBuild: LastCombatBuild?
@@ -2513,18 +2517,30 @@ private struct FinalTrophyCard: View {
         ForEach(build.loadout.weapons.filter { $0 != other.loadout[$0.slot] }) { mount in
             let item = mount.evolution.map { BattleTrophyItem.evolution(weapon: mount.weapon, evolution: $0) }
                 ?? .weaponRank(weapon: mount.weapon, level: mount.level)
-            reward(item, edition: mount.variantDefinition?.name)
+            reward(item, edition: mount.variantDefinition?.name, volume: ModelPreview.mark(mount.workshopModel))
         }
         ForEach(build.chassis.modules.filter { $0 != other.chassis[$0.part] }, id: \.part) { module in
             reward(.chassisRank(part: module.part, rank: module.rank, branch: module.branch),
-                   edition: module.edition?.name)
+                   edition: module.edition?.name, volume: ChassisArt.partModel(robot: build.robot, module: module,
+                        heading: module.part == .back ? 3 : 7))
         }
     }
 
-    private func reward(_ item: BattleTrophyItem, edition: String? = nil) -> some View {
+    private func trophyVolume(_ item: BattleTrophyItem, icon: String) -> ModelPreview {
+        if case let .chassisRank(part, rank, branch) = item,
+           let module = ChassisModule(part: part, rank: rank, branch: branch),
+           let part = ChassisArt.partModel(robot: robot, module: module, heading: part == .back ? 3 : 7) {
+            return part
+        }
+        return .mark(icon)
+    }
+
+    private func reward(_ item: BattleTrophyItem, edition: String? = nil, volume: ModelPreview? = nil) -> some View {
         let info = item.readout
+        let model = volume ?? trophyVolume(item, icon: info.icon)
         return HStack(spacing: 8) {
-            ModelPreview.mark(info.icon).frame(width: 29, height: 29).accessibilityHidden(true)
+            model.unveiling(!motion.reducesMotion(system: systemReducesMotion))
+                .frame(width: 29, height: 29).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(info.title.gameLocalized).font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: info.colorHex))
                 Text([info.detail, edition].compactMap { $0?.gameLocalized }.joined(separator: " · "))

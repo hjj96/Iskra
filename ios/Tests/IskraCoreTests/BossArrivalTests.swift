@@ -15,6 +15,7 @@ final class BossArrivalTests: XCTestCase {
                 let snapshot = battle.snapshot
                 let landing = try XCTUnwrap(BossArrival(snapshot.hud, on: map))
                 XCTAssertEqual(landing.boss, encounter.id)
+                XCTAssertEqual(landing.sector, map.rawValue)
                 XCTAssertEqual(landing.id, snapshot.hud.bossTransition?.actorID)
                 XCTAssertEqual(landing.name, encounter.name)
                 XCTAssertEqual(landing.hint, BossArrival.cue(for: encounter.id, on: map))
@@ -59,6 +60,7 @@ final class BossArrivalTests: XCTestCase {
             XCTAssertNil(BossArrival(snapshot.hud, on: .rust, expedition: prior))
             let arrival = try XCTUnwrap(BossArrival(snapshot.hud, on: .rust, expedition: snapshot.supplementalExpedition))
             XCTAssertEqual(arrival.name, first.name)
+            XCTAssertEqual(arrival.sector, id.rawValue)
             XCTAssertEqual(arrival.artwork, "boss-\(id.rawValue)-\(first.id.rawValue)")
         }
     }
