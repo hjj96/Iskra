@@ -276,29 +276,16 @@ private enum AbilityIndexPortrait {
         switch entry.artwork {
         case .branch(let part, let branch, let rank):
             let heading = part == .back ? 3 : 7
-            let key = "chassis-part-iskra-\(part.rawValue)-\(rank)\(branch.rawValue)-\(heading)"
-            if part == .head || part == .arms || part == .core || part == .legs {
-                let variant = entry.rarity.flatMap { rarity in
-                    part.chassisDefinition.branch(branch)?.variants.first { $0.rarity == rarity }?.id
-                }
-                if let module = ChassisModule(part: part, rank: rank, branch: branch, variant: variant),
-                   let portrait = ChassisArt.portraitImage(robot: .iskra, module: module, heading: heading) {
-                    return portrait
-                }
-                if part == .head {
-                    let edition = entry.rarity.flatMap { HeadRigArt.image(named: key + "~\($0.rawValue)") }
-                    if let portrait = edition ?? HeadRigArt.image(named: key) { return portrait }
-                }
+
+            let variant = entry.rarity.flatMap { rarity in
+                part.chassisDefinition.branch(branch)?.variants.first { $0.rarity == rarity }?.id
             }
-            return BattleChassisPresentation.editionImage(for: key, rarity: entry.rarity)
-                ?? UIImage(named: key)
-                ?? UIImage(named: "ability-archive-\(part.rawValue)-\(branch.rawValue)")
+            guard let module=ChassisModule(part:part,rank:rank,branch:branch,variant:variant) else {return nil}
+            return ChassisArt.portraitImage(robot:.iskra,module:module,heading:heading)
         case .weaponEdition(let weapon, let variant):
-            let stage = Armory.stage(at: weapon.definition.variantMinimumLevel ?? 1)
-            return UIImage(named: weapon.editionIconName(variant))
-                ?? UIImage(named: weapon.iconName(stage: stage))
+            return ModelPicture.shared.symbol(weapon.editionIconName(variant))
         case nil:
-            return entry.iconName.flatMap { UIImage(named: $0) }
+            return entry.iconName.flatMap {ModelPicture.shared.symbol($0)}
         }
     }
 }

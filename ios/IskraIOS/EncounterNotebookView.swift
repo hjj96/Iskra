@@ -369,36 +369,9 @@ struct EncounterNotebookView: View {
     // Combat sprites pivot around the ground contact point. Center the visible
     // chassis on the card, especially for flying enemies with a high altitude.
     private func enemyPortrait(_ enemy: EnemyKind, side: CGFloat) -> some View {
-        let fit: (scale: CGFloat, x: CGFloat, y: CGFloat) = switch enemy {
-        case .skitter: (1.19, 0.49, 0.62)
-        case .brute: (1.02, 0.48, 0.64)
-        case .swarm: (1.02, 0.50, 0.38)
-        case .gunner: (1.41, 0.57, 0.58)
-        case .charger: (1.37, 0.52, 0.61)
-        case .splitter: (1.67, 0.48, 0.57)
-        case .shielder: (1.29, 0.57, 0.47)
-        case .medic: (1.44, 0.53, 0.45)
-        case .blinker: (1.43, 0.44, 0.41)
-        case .eater: (1.24, 0.49, 0.59)
-        case .spitter: (1.19, 0.48, 0.58)
-        case .saucer: (1.51, 0.50, 0.41)
-        case .wingdrone: (1.66, 0.53, 0.30)
-        case .mini: (1.69, 0.54, 0.62)
-        case .drone: (1.79, 0.47, 0.26)
-        case .nest: (1.51, 0.50, 0.64)
-        case .egg: (1.62, 0.52, 0.55)
-        case .coreNode: (1.54, 0.50, 0.50)
-        }
-        let asset = switch enemy {
-        case .coreNode: "hive-core-shield-node-portrait"
-        case .wingdrone: "enemy-wingdrone-heading-2-walk-1"
-        default: "enemy-\(enemy.rawValue)"
-        }
-        let span = side * fit.scale
-        return Image(asset).resizable().scaledToFit()
-            .frame(width: span, height: span)
-            .offset(x: span * (0.5 - fit.x), y: span * (0.5 - fit.y))
-            .frame(width: side, height: side)
+
+        Image.model(ModelPicture.shared.enemy(enemy)).resizable().scaledToFit()
+            .frame(width:side,height:side)
     }
 
     private func enemyCue(_ enemy: EnemyKind) -> String {
@@ -439,40 +412,17 @@ private enum NotebookPage: CaseIterable {
 }
 
 /// The combat portraits include the actor's pivot and space for its moving parts.
-/// Frame the opaque model, not the original square it was exported into.
 struct BossPortrait: View {
     let boss: BossID
     let artwork: String
     let side: CGFloat
 
-    private var framing: (scale: CGFloat, x: CGFloat, y: CGFloat) {
-        switch boss {
-        case .hammer: (1.15, 0.57, 0.445)
-        case .serpent where artwork == "boss-hive-serpent": (1.31, 0.586, 0.624)
-        case .serpent: (1.54, 0.53, 0.615)
-        case .arachna: (1.58, 0.50, 0.655)
-        case .reaper where artwork == "boss-orbit-reaper": (1.63, 0.52, 0.427)
-        case .reaper where artwork == "boss-hive-reaper": (1.59, 0.589, 0.444)
-        case .reaper: (1.56, 0.56, 0.435)
-        case .sluice: (1.48, 0.51, 0.60)
-        case .warden where artwork == "boss-neon-warden": (1.51, 0.50, 0.533)
-        case .warden: (1.55, 0.50, 0.565)
-        case .hive, .dockkeeper, .core: (1.55, 0.50, 0.55)
-        case .twins, .breaker: (1, 0.5, 0.5)
-        }
-    }
-
     var body: some View {
-        let fit = framing
-        let imageSide = side * fit.scale
-        Image(artwork)
-            .resizable()
-            .scaledToFit()
-            .frame(width: imageSide, height: imageSide)
-            .offset(x: imageSide * (0.5 - fit.x), y: imageSide * (0.5 - fit.y))
-            .frame(width: side, height: side)
-            .clipped()
-            .accessibilityHidden(true)
+        let sector=artwork.split(separator:"-").dropFirst().first.map(String.init) ?? "rust"
+        Image.model(ModelPicture.shared.boss(boss,sector:sector))
+            .resizable().scaledToFit()
+            .frame(width:side,height:side)
+            .clipped().accessibilityHidden(true)
     }
 }
 

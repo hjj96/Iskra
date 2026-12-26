@@ -68,7 +68,7 @@ struct SupplementalExpeditionPickerView: View {
         let record = progress.supplementalExpeditionRecord(for: sector)
         return VStack(alignment: .leading, spacing: 11) {
             HStack(spacing: 12) {
-                Image(sector == .foundry ? "supplemental-foundry-induction-post" : "supplemental-dock-shutter-closed")
+                Image.model(ModelPicture.shared.apparatus(sector))
                     .resizable().scaledToFit()
                     .frame(width: 57, height: 57)
                     .padding(4)

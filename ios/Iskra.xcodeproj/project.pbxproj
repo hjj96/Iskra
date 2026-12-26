@@ -15,6 +15,13 @@
 		7D7200000000000000000003 /* RunBlueprintView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D7200000000000000000013 /* RunBlueprintView.swift */; };
 		10FC25000000000000000004 /* InterfaceStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000014 /* InterfaceStyle.swift */; };
 		10FC25000000000000000005 /* BattleScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000015 /* BattleScene.swift */; };
+		117B00000000000000000001 /* IskraStage.metal in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000001 /* IskraStage.metal */; };
+		117B00000000000000000002 /* MetalStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000002 /* MetalStage.swift */; };
+		117B00000000000000000003 /* ModelPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000003 /* ModelPicture.swift */; };
+		117B00000000000000000004 /* SpatialCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000004 /* SpatialCatalog.swift */; };
+		117B00000000000000000005 /* SpatialData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000005 /* SpatialData.swift */; };
+		117B00000000000000000006 /* SpatialGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000006 /* SpatialGeometry.swift */; };
+		117B00000000000000000007 /* SpatialWorkbench.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117A00000000000000000007 /* SpatialWorkbench.swift */; };
 		10FC250000000000000000EB /* LiveHeroMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000FB /* LiveHeroMeshPresentation.swift */; };
 		10FC250000000000000000EC /* LiveEnemyMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000FC /* LiveEnemyMeshPresentation.swift */; };
 		10FC250000000000000000ED /* LiveHammerMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000FD /* LiveHammerMeshPresentation.swift */; };
@@ -24,7 +31,6 @@
 		10FC250000000000000002EF /* LiveDockkeeperMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000002FF /* LiveDockkeeperMeshPresentation.swift */; };
 		10FC250000000000000003EF /* LiveHiveMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000003FF /* LiveHiveMeshPresentation.swift */; };
 		10FC250000000000000004EF /* LiveReaperMeshPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000004FF /* LiveReaperMeshPresentation.swift */; };
-		10FC250000000000000005EF /* HiveShieldNodeArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000005FF /* HiveShieldNodeArt.swift */; };
 		10FC250000000000000006EF /* LiveMixedHeroFit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000006FF /* LiveMixedHeroFit.swift */; };
 		10FC250000000000000007EF /* BattleBossWreckPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000007FF /* BattleBossWreckPresentation.swift */; };
 		10FC25000000000000000006 /* PilotProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000016 /* PilotProfile.swift */; };
@@ -41,13 +47,11 @@
 		10FC25000000000000000071 /* WorkshopView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000081 /* WorkshopView.swift */; };
 		10FC25000000000000000072 /* PermanentUpgradesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000082 /* PermanentUpgradesView.swift */; };
 		10FC25000000000000000073 /* BattleArmoryPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000083 /* BattleArmoryPresentation.swift */; };
-		42DE8A000000000000000116 /* MagneticCaptureArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42DE8A100000000000000116 /* MagneticCaptureArt.swift */; };
 		42DE8B000000000000000116 /* WorkshopDuelArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42DE8B100000000000000116 /* WorkshopDuelArt.swift */; };
 		10FC25000000000000000074 /* BattleWorldPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000084 /* BattleWorldPresentation.swift */; };
 		812591EF5230AED3D981F1E1 /* WorldMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80F4822A3DAE0BFE046CC17E /* WorldMachine.swift */; };
 		89A80A3A39390BEC41A63D87 /* WorldMachineNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65F852E4809E5BB7690AD2AD /* WorldMachineNode.swift */; };
 		10FC25000000000000000075 /* ChassisWorkshopView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000085 /* ChassisWorkshopView.swift */; };
-		10FC25000000000000000076 /* BattleChassisPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000086 /* BattleChassisPresentation.swift */; };
 		10FC25000000000000000077 /* EditionReserveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000087 /* EditionReserveView.swift */; };
 		10FC25000000000000000078 /* WorkshopLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000088 /* WorkshopLibraryView.swift */; };
 		10FC25000000000000000291 /* WorkshopFriendChallengeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC25000000000000000292 /* WorkshopFriendChallengeView.swift */; };
@@ -67,12 +71,7 @@
 		10FC25000000000000000097 /* SupplementalExpeditionPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A7 /* SupplementalExpeditionPickerView.swift */; };
 		10FC25000000000000000098 /* WorkshopTrialMetricsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A8 /* WorkshopTrialMetricsCard.swift */; };
 		10FC25000000000000000099 /* HiveCoreArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000A9 /* HiveCoreArt.swift */; };
-		10FC2500000000000000009A /* SpiderChassisArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AA /* SpiderChassisArt.swift */; };
-		10FC250000000000000000EA /* SerpentineChassisArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000FA /* SerpentineChassisArt.swift */; };
 		10FC2500000000000000009B /* ArachnaWalkArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AB /* ArachnaWalkArt.swift */; };
-		10FC2500000000000000009C /* DashSilhouetteArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AC /* DashSilhouetteArt.swift */; };
-		10FC2500000000000000009D /* PhaseBlinkArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AD /* PhaseBlinkArt.swift */; };
-		10FC2500000000000000009E /* PhaseBlinkEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AE /* PhaseBlinkEffects.swift */; };
 		10FC2500000000000000009F /* AssemblyArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC250000000000000000AF /* AssemblyArt.swift */; };
 /* End PBXBuildFile section */
 
@@ -96,6 +95,13 @@
 		7D7200000000000000000013 /* RunBlueprintView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunBlueprintView.swift; sourceTree = "<group>"; };
 		10FC25000000000000000014 /* InterfaceStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceStyle.swift; sourceTree = "<group>"; };
 		10FC25000000000000000015 /* BattleScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleScene.swift; sourceTree = "<group>"; };
+		117A00000000000000000001 /* IskraStage.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = IskraStage.metal; sourceTree = "<group>"; };
+		117A00000000000000000002 /* MetalStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalStage.swift; sourceTree = "<group>"; };
+		117A00000000000000000003 /* ModelPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPicture.swift; sourceTree = "<group>"; };
+		117A00000000000000000004 /* SpatialCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialCatalog.swift; sourceTree = "<group>"; };
+		117A00000000000000000005 /* SpatialData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialData.swift; sourceTree = "<group>"; };
+		117A00000000000000000006 /* SpatialGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialGeometry.swift; sourceTree = "<group>"; };
+		117A00000000000000000007 /* SpatialWorkbench.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialWorkbench.swift; sourceTree = "<group>"; };
 		10FC250000000000000000FB /* LiveHeroMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveHeroMeshPresentation.swift; sourceTree = "<group>"; };
 		10FC250000000000000000FC /* LiveEnemyMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveEnemyMeshPresentation.swift; sourceTree = "<group>"; };
 		10FC250000000000000000FD /* LiveHammerMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveHammerMeshPresentation.swift; sourceTree = "<group>"; };
@@ -105,7 +111,6 @@
 		10FC250000000000000002FF /* LiveDockkeeperMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDockkeeperMeshPresentation.swift; sourceTree = "<group>"; };
 		10FC250000000000000003FF /* LiveHiveMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveHiveMeshPresentation.swift; sourceTree = "<group>"; };
 		10FC250000000000000004FF /* LiveReaperMeshPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveReaperMeshPresentation.swift; sourceTree = "<group>"; };
-		10FC250000000000000005FF /* HiveShieldNodeArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiveShieldNodeArt.swift; sourceTree = "<group>"; };
 		10FC250000000000000006FF /* LiveMixedHeroFit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveMixedHeroFit.swift; sourceTree = "<group>"; };
 		10FC250000000000000007FF /* BattleBossWreckPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleBossWreckPresentation.swift; sourceTree = "<group>"; };
 		10FC25000000000000000016 /* PilotProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PilotProfile.swift; sourceTree = "<group>"; };
@@ -124,13 +129,11 @@
 		10FC25000000000000000081 /* WorkshopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopView.swift; sourceTree = "<group>"; };
 		10FC25000000000000000082 /* PermanentUpgradesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermanentUpgradesView.swift; sourceTree = "<group>"; };
 		10FC25000000000000000083 /* BattleArmoryPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleArmoryPresentation.swift; sourceTree = "<group>"; };
-		42DE8A100000000000000116 /* MagneticCaptureArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagneticCaptureArt.swift; sourceTree = "<group>"; };
 		42DE8B100000000000000116 /* WorkshopDuelArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopDuelArt.swift; sourceTree = "<group>"; };
 		10FC25000000000000000084 /* BattleWorldPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleWorldPresentation.swift; sourceTree = "<group>"; };
 		80F4822A3DAE0BFE046CC17E /* WorldMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMachine.swift; sourceTree = "<group>"; };
 		65F852E4809E5BB7690AD2AD /* WorldMachineNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMachineNode.swift; sourceTree = "<group>"; };
 		10FC25000000000000000085 /* ChassisWorkshopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChassisWorkshopView.swift; sourceTree = "<group>"; };
-		10FC25000000000000000086 /* BattleChassisPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleChassisPresentation.swift; sourceTree = "<group>"; };
 		10FC25000000000000000087 /* EditionReserveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditionReserveView.swift; sourceTree = "<group>"; };
 		10FC25000000000000000088 /* WorkshopLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopLibraryView.swift; sourceTree = "<group>"; };
 		10FC25000000000000000292 /* WorkshopFriendChallengeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopFriendChallengeView.swift; sourceTree = "<group>"; };
@@ -150,12 +153,7 @@
 		10FC250000000000000000A7 /* SupplementalExpeditionPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupplementalExpeditionPickerView.swift; sourceTree = "<group>"; };
 		10FC250000000000000000A8 /* WorkshopTrialMetricsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkshopTrialMetricsCard.swift; sourceTree = "<group>"; };
 		10FC250000000000000000A9 /* HiveCoreArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiveCoreArt.swift; sourceTree = "<group>"; };
-		10FC250000000000000000AA /* SpiderChassisArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpiderChassisArt.swift; sourceTree = "<group>"; };
-		10FC250000000000000000FA /* SerpentineChassisArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SerpentineChassisArt.swift; sourceTree = "<group>"; };
 		10FC250000000000000000AB /* ArachnaWalkArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArachnaWalkArt.swift; sourceTree = "<group>"; };
-		10FC250000000000000000AC /* DashSilhouetteArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashSilhouetteArt.swift; sourceTree = "<group>"; };
-		10FC250000000000000000AD /* PhaseBlinkArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseBlinkArt.swift; sourceTree = "<group>"; };
-		10FC250000000000000000AE /* PhaseBlinkEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseBlinkEffects.swift; sourceTree = "<group>"; };
 		10FC250000000000000000AF /* AssemblyArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssemblyArt.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -184,6 +182,13 @@
 				7D7200000000000000000013 /* RunBlueprintView.swift */,
 				10FC25000000000000000014 /* InterfaceStyle.swift */,
 				10FC25000000000000000015 /* BattleScene.swift */,
+				117A00000000000000000001 /* IskraStage.metal */,
+				117A00000000000000000002 /* MetalStage.swift */,
+				117A00000000000000000003 /* ModelPicture.swift */,
+				117A00000000000000000004 /* SpatialCatalog.swift */,
+				117A00000000000000000005 /* SpatialData.swift */,
+				117A00000000000000000006 /* SpatialGeometry.swift */,
+				117A00000000000000000007 /* SpatialWorkbench.swift */,
 				10FC250000000000000000FB /* LiveHeroMeshPresentation.swift */,
 				10FC250000000000000000FC /* LiveEnemyMeshPresentation.swift */,
 				10FC250000000000000000FD /* LiveHammerMeshPresentation.swift */,
@@ -193,32 +198,24 @@
 				10FC250000000000000002FF /* LiveDockkeeperMeshPresentation.swift */,
 				10FC250000000000000003FF /* LiveHiveMeshPresentation.swift */,
 				10FC250000000000000004FF /* LiveReaperMeshPresentation.swift */,
-				10FC250000000000000005FF /* HiveShieldNodeArt.swift */,
 				10FC250000000000000006FF /* LiveMixedHeroFit.swift */,
 				10FC250000000000000007FF /* BattleBossWreckPresentation.swift */,
 				10FC25000000000000000016 /* PilotProfile.swift */,
 				10FC25000000000000000017 /* BattleFeedback.swift */,
 				10FC2500000000000000001E /* BattleEffects.swift */,
 				10FC250000000000000000A9 /* HiveCoreArt.swift */,
-				10FC250000000000000000AA /* SpiderChassisArt.swift */,
-				10FC250000000000000000FA /* SerpentineChassisArt.swift */,
 				10FC250000000000000000AB /* ArachnaWalkArt.swift */,
-				10FC250000000000000000AC /* DashSilhouetteArt.swift */,
-				10FC250000000000000000AD /* PhaseBlinkArt.swift */,
-				10FC250000000000000000AE /* PhaseBlinkEffects.swift */,
 				10FC250000000000000000AF /* AssemblyArt.swift */,
 				10FC2500000000000000001F /* BattleMusic.swift */,
 				10FC25000000000000000080 /* ArmoryRigModel.swift */,
 				10FC25000000000000000081 /* WorkshopView.swift */,
 				10FC25000000000000000082 /* PermanentUpgradesView.swift */,
 				10FC25000000000000000083 /* BattleArmoryPresentation.swift */,
-				42DE8A100000000000000116 /* MagneticCaptureArt.swift */,
 				42DE8B100000000000000116 /* WorkshopDuelArt.swift */,
 				10FC25000000000000000084 /* BattleWorldPresentation.swift */,
 				80F4822A3DAE0BFE046CC17E /* WorldMachine.swift */,
 				65F852E4809E5BB7690AD2AD /* WorldMachineNode.swift */,
 				10FC25000000000000000085 /* ChassisWorkshopView.swift */,
-				10FC25000000000000000086 /* BattleChassisPresentation.swift */,
 				10FC25000000000000000087 /* EditionReserveView.swift */,
 				10FC25000000000000000088 /* WorkshopLibraryView.swift */,
 				10FC25000000000000000292 /* WorkshopFriendChallengeView.swift */,
@@ -345,6 +342,13 @@
 				7D7200000000000000000003 /* RunBlueprintView.swift in Sources */,
 				10FC25000000000000000004 /* InterfaceStyle.swift in Sources */,
 				10FC25000000000000000005 /* BattleScene.swift in Sources */,
+				117B00000000000000000001 /* IskraStage.metal in Sources */,
+				117B00000000000000000002 /* MetalStage.swift in Sources */,
+				117B00000000000000000003 /* ModelPicture.swift in Sources */,
+				117B00000000000000000004 /* SpatialCatalog.swift in Sources */,
+				117B00000000000000000005 /* SpatialData.swift in Sources */,
+				117B00000000000000000006 /* SpatialGeometry.swift in Sources */,
+				117B00000000000000000007 /* SpatialWorkbench.swift in Sources */,
 				10FC250000000000000000EB /* LiveHeroMeshPresentation.swift in Sources */,
 				10FC250000000000000000EC /* LiveEnemyMeshPresentation.swift in Sources */,
 				10FC250000000000000000ED /* LiveHammerMeshPresentation.swift in Sources */,
@@ -354,31 +358,23 @@
 				10FC250000000000000002EF /* LiveDockkeeperMeshPresentation.swift in Sources */,
 				10FC250000000000000003EF /* LiveHiveMeshPresentation.swift in Sources */,
 				10FC250000000000000004EF /* LiveReaperMeshPresentation.swift in Sources */,
-				10FC250000000000000005EF /* HiveShieldNodeArt.swift in Sources */,
 				10FC250000000000000006EF /* LiveMixedHeroFit.swift in Sources */,
 				10FC250000000000000007EF /* BattleBossWreckPresentation.swift in Sources */,
 				10FC25000000000000000006 /* PilotProfile.swift in Sources */,
 				10FC2500000000000000000C /* BattleEffects.swift in Sources */,
 				10FC25000000000000000099 /* HiveCoreArt.swift in Sources */,
-				10FC2500000000000000009A /* SpiderChassisArt.swift in Sources */,
-				10FC250000000000000000EA /* SerpentineChassisArt.swift in Sources */,
 				10FC2500000000000000009B /* ArachnaWalkArt.swift in Sources */,
-				10FC2500000000000000009C /* DashSilhouetteArt.swift in Sources */,
-				10FC2500000000000000009D /* PhaseBlinkArt.swift in Sources */,
-				10FC2500000000000000009E /* PhaseBlinkEffects.swift in Sources */,
 				10FC2500000000000000009F /* AssemblyArt.swift in Sources */,
 				10FC2500000000000000000D /* BattleMusic.swift in Sources */,
 				10FC25000000000000000070 /* ArmoryRigModel.swift in Sources */,
 				10FC25000000000000000071 /* WorkshopView.swift in Sources */,
 				10FC25000000000000000072 /* PermanentUpgradesView.swift in Sources */,
 				10FC25000000000000000073 /* BattleArmoryPresentation.swift in Sources */,
-				42DE8A000000000000000116 /* MagneticCaptureArt.swift in Sources */,
 				42DE8B000000000000000116 /* WorkshopDuelArt.swift in Sources */,
 				10FC25000000000000000074 /* BattleWorldPresentation.swift in Sources */,
 				812591EF5230AED3D981F1E1 /* WorldMachine.swift in Sources */,
 				89A80A3A39390BEC41A63D87 /* WorldMachineNode.swift in Sources */,
 				10FC25000000000000000075 /* ChassisWorkshopView.swift in Sources */,
-				10FC25000000000000000076 /* BattleChassisPresentation.swift in Sources */,
 				10FC25000000000000000077 /* EditionReserveView.swift in Sources */,
 				10FC25000000000000000078 /* WorkshopLibraryView.swift in Sources */,
 				10FC25000000000000000291 /* WorkshopFriendChallengeView.swift in Sources */,
@@ -442,12 +438,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 116;
+				CURRENT_PROJECT_VERSION = 117;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = IskraIOS/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
-				MARKETING_VERSION = 0.81.0;
+				MARKETING_VERSION = 0.82.0;
 				ISKRA_GALLERY_URL = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.verbario.iskra;
 				PRODUCT_NAME = Iskra;
@@ -464,12 +460,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 116;
+				CURRENT_PROJECT_VERSION = 117;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = IskraIOS/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
-				MARKETING_VERSION = 0.81.0;
+				MARKETING_VERSION = 0.82.0;
 				ISKRA_GALLERY_URL = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.verbario.iskra;
 				PRODUCT_NAME = Iskra;

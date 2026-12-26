@@ -181,7 +181,9 @@ enum RunBuildVideo {
         private var plate: CGImage?
         private var step = -1
         private var envelope = CGRect.null
-        private var trophy: WorkshopMovieTrophy?
+
+        private let stageRenderer=IskraMetal.shared.map {MetalStage($0)}
+        private let animatedFrame=SpatialFrame()
         private var activeModel: BuildShowcaseHistory.Frame?
         private var activeMesh: Hero.Mesh?
         private let colorSpace = CGColorSpaceCreateDeviceRGB()
@@ -191,7 +193,8 @@ enum RunBuildVideo {
             self.location = location
             self.quiet = quiet
         }
-        func close() { trophy?.close() }
+
+        func close() {stageRenderer?.releaseMemory()}
 
         private func mesh(_ model: BuildShowcaseHistory.Frame) throws -> Hero.Mesh {
             if let activeMesh, activeModel == model { return activeMesh }
@@ -268,31 +271,16 @@ enum RunBuildVideo {
             let build = shot.model.chassis
             let hasDrive = build.hammerDrive != nil || build.spiderDrive != nil || build.snakeDrive != nil
             let scale = min(area.width/envelope.width, area.height/envelope.height) * (hasDrive ? 0.75 : 0.87)
-            context.translateBy(x: area.midX, y: area.midY)
-            context.scaleBy(x: scale, y: scale)
-            context.translateBy(x: -envelope.midX, y: -envelope.midY)
-            if hasDrive, trophy == nil { trophy = WorkshopMovieTrophy() }
-            let item = hasDrive ? trophy?.sample(shot, sockets: projected.sockets) : nil
-            if hasDrive && item == nil { throw ExportError.unavailable }
-            if let item, item.2 { context.draw(item.0, in: item.1) }
-            context.saveGState()
-            projected.draw(in: context)
-            context.restoreGState()
-            if let item, !item.2 { context.draw(item.0, in: item.1) }
-            if shot.beat == .action, !quiet {
-                // A short proof-of-fire tracks the real muzzles. The camera
-                // always crops the rays to the blueprint window.
-                context.setLineCap(.round)
-                for mark in HeroAttachmentMotion.emissions(shot, sockets: projected.sockets, scale: hero.scale) {
-                    context.beginPath()
-                    context.move(to: mark.start)
-                    context.addLine(to: mark.end)
-                    context.setShadow(offset: .zero, blur: 7, color: UIColor.cyan.cgColor)
-                    context.setStrokeColor(UIColor(red: 0.78, green: 0.99, blue: 1, alpha: CGFloat(mark.strength)).cgColor)
-                    context.setLineWidth(1.35)
-                    context.strokePath()
-                }
+
+            animatedFrame.begin(focus:CGPoint(x:envelope.midX,y:envelope.midY),
+                                span:CGSize(width:area.width/scale,height:area.height/scale),transparent:true)
+            animatedFrame.glow=quiet ? 0.21:0.52
+            projected.emit(to:animatedFrame.mesh)
+            HeroAttachmentMotion.fire(shot,ports:projected.ports,scale:hero.scale,into:animatedFrame.mesh)
+            guard let snapshot=stageRenderer?.portrait(animatedFrame,size:area.size)?.cgImage else {
+                throw ExportError.unavailable
             }
+            context.draw(snapshot,in:area)
             guard let image = context.makeImage() else { throw ExportError.unavailable }
             return image
         }

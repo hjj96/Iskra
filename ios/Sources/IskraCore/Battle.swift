@@ -274,6 +274,10 @@ public struct WorkshopBossPresentation: Equatable, Sendable {
     public let progress: Double
     public let parts: [WorkshopBossPartPresentation]
     public var residualHeat: Double = 0
+
+    public static func inspection(_ role: WorkshopBossRole) -> Self {
+        Self(role:role,stage:nil,progress:0,parts:[])
+    }
 }
 
 public struct ProjectileState: Identifiable, Equatable, Sendable {

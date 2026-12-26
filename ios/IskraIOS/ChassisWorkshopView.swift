@@ -12,28 +12,6 @@ enum ChassisWorkshopPage: Hashable {
 
 @MainActor
 enum ChassisArt {
-    private static let frames = load("ChassisFrames")
-    private static let sockets = load("ChassisSockets")
-
-    static func partKey(
-        robot: RobotID, module: ChassisModule, heading: Int,
-        repulsor: Bool = false, sample: Int? = nil
-    ) -> String {
-        let branch = module.branch?.rawValue ?? ""
-        let lift = repulsor ? "-repulsor" : ""
-        let pose = sample.map { "-walk-\($0)" } ?? ""
-        return "chassis-part-\(robot.rawValue)-\(module.part.rawValue)-\(module.rank)\(branch)-\(heading)\(lift)\(pose)"
-    }
-
-    // The rotating evolution cards use the same donor, projection, edge hierarchy
-    // and occlusion as the hero. Cache only the small, finished portraits here.
-    private static let portraitImages: NSCache<NSString, UIImage> = {
-        let cache = NSCache<NSString, UIImage>()
-        cache.countLimit = 64
-        cache.totalCostLimit = 5 * 1024 * 1024
-        return cache
-    }()
-
     static func portraitFrame(donor: String, heading: Int,
                             sample: WorkshopModuleSample? = nil, rank: Int = 0, stride: Double? = nil) -> LiveHeroMeshPresentation.PartPortrait? {
         typealias Hero = LiveHeroMeshPresentation
@@ -44,6 +22,12 @@ enum ChassisArt {
         var pose = Hero.Pose(torsoHeading: angle, legsHeading: angle,
                              headHeading: angle + (sample?.scanAngle(rank: rank) ?? 0),
                              stridePhase: stride ?? 0, strideWeight: stride == nil ? 0 : 1, recoil: 0, blueprint: true)
+        if donor.hasPrefix("run-legs-G-"),let stride {
+            pose.mixedTailJoints=SerpentineTail.rest(heading:angle,scale:1,time:stride*0.6).map {
+                SIMD2($0.x,$0.y*Double(SpatialAxes.ground))
+            }
+        }
+        if donor.hasPrefix("run-legs-A-"),let stride {pose.mixedTreadPhase=stride}
         sample?.apply(to: &pose)
         return Hero.partPortrait(donor, pose: pose)
     }
@@ -76,78 +60,20 @@ enum ChassisArt {
         return bounds
     }
 
+
     static func portraitImage(robot: RobotID, module: ChassisModule, heading: Int) -> UIImage? {
-        guard let donor = LiveMixedHeroFit.portrait(robot: robot, module: module) else { return nil }
-        let view = ((heading % 8) + 8) % 8
-        let key = "\(donor)-\(view)" as NSString
-        if let hit = portraitImages.object(forKey: key) { return hit }
-        guard let frame = portraitFrame(donor: donor, heading: view) else { return nil }
-        let bounds = frame.bounds
-        let scale = 192 / max(bounds.width, bounds.height)
-        let size = CGSize(width: ceil(bounds.width * scale), height: ceil(bounds.height * scale))
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let image = UIGraphicsImageRenderer(size: size, format: format).image { renderer in
-            let context = renderer.cgContext
-            context.translateBy(x: size.width / 2, y: size.height / 2)
-            context.scaleBy(x: scale, y: -scale)
-            context.translateBy(x: -bounds.midX, y: -bounds.midY)
-            frame.draw(context)
-        }
-        portraitImages.setObject(image, forKey: key, cost: Int(size.width * size.height) * 4)
-        return image
+        guard let donor=LiveMixedHeroFit.portrait(robot:robot,module:module) else {return nil}
+        return ModelPicture.shared.part(donor,heading:heading)
     }
-
     static func partImage(_ module: ChassisModule, heading: Int = 7) -> UIImage? {
-        partImage(robot: .iskra, module: module, heading: heading)
+        portraitImage(robot:.iskra,module:module,heading:heading)
     }
-
-    static func donorRobot(for robot: RobotID) -> RobotID {
-        robot == .osa ? .osa : .iskra
+    static func partImage(robot:RobotID,module:ChassisModule,heading:Int=7) -> UIImage? {
+        portraitImage(robot:robot,module:module,heading:heading)
     }
-
-    static func previewPartKey(robot: RobotID, module: ChassisModule, heading: Int, repulsor: Bool = false,
-                               sample: Int? = nil, useStock: Bool = true) -> String {
-        if let head = HeadRigArt.originalKey(robot: robot, module: module, heading: heading) { return head }
-        let stock = "roster-part-\(robot.rawValue)-\(module.part.rawValue)-\(module.rank)-\(heading)"
-        if useStock, !repulsor, sample == nil, module.withFinish(nil) == ChassisBuild(robot: robot)[module.part],
-           BattleChassisPresentation.frame(named: stock) != nil { return stock }
-        return partKey(robot: donorRobot(for: robot), module: module, heading: heading, repulsor: repulsor, sample: sample)
-    }
-
-    static func partImage(robot: RobotID, module: ChassisModule, heading: Int = 7) -> UIImage? {
-        if let image = portraitImage(robot: robot, module: module, heading: heading) { return image }
-        return partImage(named: previewPartKey(robot: robot, module: module, heading: heading), module: module, robot: robot)
-    }
-
-    static func partImage(named key: String, module: ChassisModule, robot: RobotID = .iskra) -> UIImage? {
-        if module.part == .head, let art = HeadRigArt.key(key, module: module, time: nil, pulseAge: nil),
-           let image = HeadRigArt.image(named: art, finish: module.finish) { return image }
-        return BattleChassisPresentation.editionImage(for: key, rarity: module.edition?.rarity,
-                                                      finish: module.finish)
-            ?? UIImage(named: key)
-    }
-
-    static func frame(named name: String) -> ArmoryFrame? {
-        guard let values = frames[name], values.count == 4, values[0] > 0, values[1] > 0 else { return nil }
-        return ArmoryFrame(width: values[0], height: values[1], anchorX: values[2], anchorY: values[3])
-    }
-
     static func canPreview(robot: RobotID, module: ChassisModule) -> Bool {
-        if let donor = LiveMixedHeroFit.portrait(robot: robot, module: module) {
-            return LiveHeroMeshPresentation.hasPortrait(donor)
-        }
-        return [7, 3].allSatisfy { BattleChassisPresentation.frame(named: previewPartKey(robot: robot, module: module, heading: $0)) != nil }
-    }
-
-    static func mountSocket(in image: String, slot: MountSlot) -> CGPoint? {
-        guard let values = sockets["\(image)#\(slot.rawValue)"], values.count == 2 else { return nil }
-        return CGPoint(x: values[0], y: values[1])
-    }
-
-    private static func load(_ name: String) -> [String: [CGFloat]] {
-        guard let data = NSDataAsset(name: name)?.data else { return [:] }
-        return (try? JSONDecoder().decode([String: [CGFloat]].self, from: data)) ?? [:]
+        guard let donor=LiveMixedHeroFit.portrait(robot:robot,module:module) else {return false}
+        return LiveHeroMeshPresentation.hasPortrait(donor)
     }
 }
 
@@ -210,23 +136,6 @@ struct ChassisWorkshopModel: View {
         return rear == reverse ? 7 : 3
     }
 
-    private func artwork(heading: Int, sample: Int? = nil) -> UIImage? {
-        switch page {
-        case .parts, .forms: nil
-        case .part(let part):
-            if part == .head || part == .arms || part == .legs || part == .core {
-                ChassisArt.partImage(robot: robot, module: build[part], heading: heading)
-            } else {
-                ChassisArt.partImage(named: partKey(part, heading: heading, sample: sample), module: build[part], robot: robot)
-            }
-        }
-    }
-
-    private func partKey(_ part: ChassisPart, heading: Int, sample: Int? = nil) -> String {
-        ChassisArt.previewPartKey(robot: robot, module: build[part], heading: heading,
-                                  repulsor: part == .legs && build.hovers, sample: sample, useStock: part != .legs)
-    }
-
     private var label: String {
         switch page {
         case .parts: return "\(robot.data.name) · \(build.form.displayName)"
@@ -245,40 +154,34 @@ struct ChassisWorkshopModel: View {
         }
     }
 
-    private var imageID: String {
-        switch page {
-        case .parts, .forms: FormAppearanceArt.key(robot: robot, build: build, heading: heading, loadout: loadout) ?? "\(robot.rawValue)-\(heading)"
-        case .part(let part): partKey(part, heading: heading)
-        }
-    }
 
+    private var imageID: String {
+        if case .part(let part)=page {
+            return (LiveMixedHeroFit.portrait(robot:robot,module:build[part]) ?? part.rawValue)+"-\(heading)"
+        }
+        return "\(robot.rawValue)-\(heading)-\(build.form.rawValue)"
+    }
     private var fittingPart: ChassisPart? {
         guard case .part(let part) = page, part == .core || part == .arms || part == .head || part == .legs else { return nil }
         return part
     }
 
     var body: some View {
-        let current = artwork(heading: heading, sample: motionPose?.legFrame) ?? artwork(heading: heading)
         let isSerpentine = build.hasBranch(.legs, .g)
-        let onlySerpentine = isSerpentine && page == .part(.legs) && !showsAssembly
         let showsSpiderDemo = usesSpider && (page == .parts || page == .part(.legs) || (fittingPart != nil && showsAssembly))
-        let canRotate = switch page {
-        case .parts, .forms: true
-        case .part: showsAssembly || onlySerpentine || artwork(heading: heading == 7 ? 3 : 7) != nil
-        }
-        let walkFrames = motionFrames
+
+        let canRotate = page != .part(.back) || build[.back].rank > 0
         let sideControls = page == .part(.arms) || page == .part(.legs) || page == .part(.core)
-        let canWalk = page == .part(.legs) || showsSpiderDemo || walkFrames.count == ChassisGait.frameCount
-            || (fittingPart != nil && showsAssembly && build.hovers)
-            || (isSerpentine && (showsAssembly || onlySerpentine) && !reduceMotion)
+
+        let canWalk = page == .part(.legs) || showsSpiderDemo || showsAssembly
         let toolLayout = sideControls ? AnyLayout(VStackLayout(spacing: 7)) : AnyLayout(HStackLayout(spacing: 7))
         GeometryReader { proxy in
             ZStack {
-                if showsAssembly || onlySerpentine {
+
+                if showsAssembly {
                     WorkshopAssemblySurface(robot: robot, chassis: build, loadout: loadout, heading: heading,
-                                            locomotion: onlySerpentine ? nil : motionPose, spiderMotion: spiderMotion,
+                                            locomotion: motionPose, spiderMotion: spiderMotion,
                                             serpentinePreviewTime: isSerpentine && !reduceMotion && !playingModule ? previewTime : nil,
-                                            onlySerpentine: onlySerpentine, fitsAllHeadings: onlySerpentine,
                                             moduleSample: moduleSample,
                                             inspectingArms: page == .part(.arms)) { size, projection in
                         if page == .parts && !dynamicTypeSize.isAccessibilitySize {
@@ -291,17 +194,11 @@ struct ChassisWorkshopModel: View {
                     .accessibilityLabel(label)
                 } else {
                     BlueprintGrid()
-                    if let current {
-                        render(current, in: proxy.size, with: walkFrames)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(label)
-                            .accessibilityIdentifier("isolatedChassisPart")
-                    } else {
-                        Text("Вид модели недоступен")
-                            .font(.subheadline)
-                            .foregroundStyle(IskraStyle.secondary)
-                            .accessibilityLabel(label + ": вид модели недоступен")
-                    }
+
+                    renderIsolated(in: proxy.size)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(label)
+                        .accessibilityIdentifier("isolatedChassisPart")
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -382,17 +279,12 @@ struct ChassisWorkshopModel: View {
 
     private var showsAssembly: Bool {
         if fittingPart != nil { return !showsIsolatedPart }
-        if page == .part(.legs) && usesSpider { return true }
+        if page == .part(.back) && build[.back].rank==0 { return true }
         if page == .part(.legs) {
             return previewsReplacement || LiveMixedHeroFit.match(robot: robot, chassis: build, loadout: loadout) != nil
         }
         if case .part = page { return false }
         return true
-    }
-
-    private var motionFrames: [ArmoryFrame] {
-        guard showsAssembly || page == .part(.legs) else { return [] }
-        return (0..<ChassisGait.frameCount).compactMap { ChassisArt.frame(named: partKey(.legs, heading: heading, sample: $0)) }
     }
 
     private func fittingOverlay(part: ChassisPart, projection: WorkshopAssemblyProjection) -> some View {
@@ -410,56 +302,25 @@ struct ChassisWorkshopModel: View {
         .accessibilityIdentifier("mountedChassisPart")
     }
 
-    private func render(_ image: UIImage, in size: CGSize, with walkFrames: [ArmoryFrame]) -> some View {
-        Group {
-            if case .part(let part) = page,
-               let donor = LiveMixedHeroFit.portrait(robot: robot, module: build[part]),
-               let frame = ChassisArt.portraitFrame(donor: donor, heading: heading,
-                                                    sample: moduleSample, rank: build[part].rank,
-                                                    stride: part == .legs && !playingModule
-                                                        ? previewTime.map { reduceMotion ? 0.25 : $0 / 0.60 } : nil) {
-                // Keep a fixed camera while the robot scans or unfolds.
-                let unit = frame.unit
-                let bounds = ChassisArt.portraitEnvelope(donor: donor, heading: heading, module: build[part],
-                                                         rest: previewTime != nil ? nil : frame.bounds) ?? frame.bounds
-                Canvas { context, canvas in
-                    let scale = part == .arms || part == .legs || part == .core
-                        ? WorkshopArmFraming.scale(for: bounds, unit: unit, canvas: canvas)
-                        : min(canvas.width * 0.75 / (20 * unit), canvas.height * 0.78 / (16 * unit))
-                    context.withCGContext { cg in
-                        cg.translateBy(x: canvas.width / 2, y: canvas.height * (part == .arms ? 0.50 : 0.52))
-                        cg.scaleBy(x: scale, y: -scale)
-                        cg.translateBy(x: -bounds.midX, y: -bounds.midY)
-                        frame.draw(cg)
-                    }
-                }
-            } else if !walkFrames.isEmpty, let idle = ChassisArt.frame(named: imageID) {
-                let area = walkFrames.reduce(idle.bounds) { $0.union($1.bounds) }
-                let frame = motionPose?.legFrame.flatMap { index in
-                    ChassisArt.frame(named: partKey(.legs, heading: heading, sample: index))
-                } ?? idle
-                let bob = motionPose?.hoverHeight.map { height in
-                    let timestamp = motionPose?.legFrame.map(ChassisGait.renderedWalkTime)
-                    let baked = ChassisGait.hoverHeight(build: build, time: timestamp) ?? height
-                    return ChassisGait.projectedHeight(height - baked, robot: ChassisArt.donorRobot(for: robot), formScale: 1)
-                } ?? 0
-                let scale = min(size.width * 0.79 / area.width, size.height * 0.76 / area.height)
-                Image(uiImage: image)
-                    .resizable()
-                    .frame(width: frame.width * scale, height: frame.height * scale)
-                    .offset(x: (frame.bounds.midX - area.midX) * scale,
-                            y: size.height * 0.05 - (frame.bounds.midY - area.midY + CGFloat(bob)) * scale)
-            } else {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: size.width * 0.79, maxHeight: size.height * 0.76)
-                    .offset(y: size.height * 0.05)
-            }
+
+    @ViewBuilder private func renderIsolated(in size: CGSize) -> some View {
+        if case .part(let part) = page,
+           let donor = LiveMixedHeroFit.portrait(robot: robot, module: build[part]),
+           let frame = ChassisArt.portraitFrame(donor: donor, heading: heading,
+                            sample: moduleSample, rank: build[part].rank,
+                            stride: part == .legs && !playingModule
+                                ? previewTime.map { reduceMotion ? 0.25 : $0 / 0.60 } : nil) {
+            let bounds = ChassisArt.portraitEnvelope(donor: donor, heading: heading, module: build[part],
+                                              rest: previewTime != nil ? nil : frame.bounds) ?? frame.bounds
+            let scale = part == .arms || part == .legs || part == .core
+                ? WorkshopArmFraming.scale(for:bounds,unit:frame.unit,canvas:size)
+                : min(size.width*0.75/max(0.01,bounds.width),size.height*0.72/max(0.01,bounds.height))
+            MetalPortraitView(frame:ModelPicture.frame(frame.volume,bounds:bounds,canvas:size,zoom:scale))
+                .allowsHitTesting(false)
+                .id(imageID)
+        } else {
+            Text("Вид модели недоступен").font(.subheadline).foregroundStyle(IskraStyle.secondary)
         }
-        .id(imageID)
-        .transition(.opacity)
-        .accessibilityLabel(label)
     }
 
     private func modelSockets(in size: CGSize, projection: WorkshopAssemblyProjection) -> some View {

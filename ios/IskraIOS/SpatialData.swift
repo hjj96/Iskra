@@ -1,5 +1,5 @@
 import Foundation
-#if canImport(UIKit)
+#if canImport(UIKit) && !SWIFT_PACKAGE
 import UIKit
 #endif
 
@@ -8,11 +8,12 @@ import UIKit
 struct SpatialData {
     let data: Data
     init?(name: String) {
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !SWIFT_PACKAGE
         guard let item = NSDataAsset(name: name) else { return nil }
         data = item.data
         #else
-        let root = ProcessInfo.processInfo.environment["ISKRA_ASSETS"] ?? "ios/IskraIOS/Assets.xcassets"
+        let fallback = URL(fileURLWithPath:#filePath).deletingLastPathComponent().appendingPathComponent("Assets.xcassets")
+        let root = ProcessInfo.processInfo.environment["ISKRA_ASSETS"] ?? fallback.path
         let url = URL(fileURLWithPath: root, isDirectory: true).appendingPathComponent(name + ".dataset")
         struct Entry: Decodable {
             struct File: Decodable { let filename: String }

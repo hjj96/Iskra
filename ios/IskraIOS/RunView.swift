@@ -1,7 +1,6 @@
 import Combine
 import GameController
 import IskraCore
-import SpriteKit
 import SwiftUI
 import UIKit
 
@@ -107,7 +106,7 @@ struct RunView: View {
 
     var body: some View {
         ZStack {
-            SpriteView(scene: presentation.scene, preferredFramesPerSecond: 60, options: [.ignoresSiblingOrder])
+            MetalBattleView(scene: presentation.scene)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
                 .allowsHitTesting(!isOverlayOpen)
@@ -276,7 +275,7 @@ struct RunView: View {
 
     private var battleControls: some View {
         GeometryReader { viewport in
-            // Transparent space must still send drags to SpriteKit.
+            // Transparent space must still send drags to the game view.
             Color.clear
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -1011,7 +1010,7 @@ struct RunView: View {
             ForEach(BossSalvageMount.allCases, id: \.rawValue) { mount in
                 Button { presentation.installHammerDrive(mount) } label: {
                     HStack(alignment: .center, spacing: 10) {
-                        Image("module-icon-\(mount == .arms ? "arms" : "legs")")
+                        Image.mark("module-icon-\(mount == .arms ? "arms" : "legs")")
                             .resizable()
                             .scaledToFit()
                             .frame(width: 45, height: 45)
@@ -1055,7 +1054,7 @@ struct RunView: View {
             ForEach(SnakeSalvageMount.allCases, id: \.rawValue) { mount in
                 Button { presentation.installSnakeDrive(mount) } label: {
                     HStack(alignment: .center, spacing: 10) {
-                        Image("module-icon-\(mount.rawValue)")
+                        Image.mark("module-icon-\(mount.rawValue)")
                             .resizable()
                             .scaledToFit()
                             .frame(width: 45, height: 45)
@@ -1101,7 +1100,7 @@ struct RunView: View {
             ForEach(SpiderSalvageMount.allCases, id: \.self) { mount in
                 Button { presentation.installSpiderDrive(mount) } label: {
                     HStack(spacing: 10) {
-                        Image("module-icon-\(mount.rawValue)")
+                        Image.mark("module-icon-\(mount.rawValue)")
                             .resizable()
                             .scaledToFit()
                             .frame(width: 45, height: 45)
@@ -1398,7 +1397,7 @@ struct RunView: View {
         case .weapon(let weapon):
             gunIcon(weapon)
         case .chassis(let module):
-            Image("module-icon-\(module.part.rawValue)")
+            Image.mark("module-icon-\(module.part.rawValue)")
                 .resizable().scaledToFit().frame(width: 36, height: 36)
         }
     }
@@ -2069,7 +2068,7 @@ struct RunView: View {
     }
 
     @ViewBuilder private func gunIcon(_ weapon: EquippedWeapon, size: CGFloat = 36) -> some View {
-        if let texture = UIImage(named: ArmoryArt.iconKey(for: weapon)) {
+        if let texture = ModelPicture.shared.symbol(weapon.workshopIconName) {
             Image(uiImage: texture).resizable().scaledToFit().frame(width: size, height: size)
         } else {
             Image(systemName: "scope").foregroundStyle(IskraStyle.cyan).frame(width: size, height: size)
@@ -2534,7 +2533,7 @@ private struct FinalTrophyCard: View {
     private func reward(_ item: BattleTrophyItem, edition: String? = nil) -> some View {
         let info = item.readout
         return HStack(spacing: 8) {
-            Image(info.icon).resizable().scaledToFit().frame(width: 29, height: 29).accessibilityHidden(true)
+            Image.mark(info.icon).resizable().scaledToFit().frame(width: 29, height: 29).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(info.title.gameLocalized).font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: info.colorHex))
                 Text([info.detail, edition].compactMap { $0?.gameLocalized }.joined(separator: " · "))

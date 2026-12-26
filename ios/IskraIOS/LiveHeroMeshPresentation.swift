@@ -1047,8 +1047,7 @@ private extension LiveHeroMeshPresentation {
         }
     }
 
-    // Prepared geometry and CG resources are immutable after loading. SpriteKit reads them from
-    // its texture-update callback, while the scene prepares the next pose on its own thread.
+    // The loader publishes fully prepared immutable geometry to the posing code.
     final class Mesh: @unchecked Sendable {
         struct Frame {
             let vertices: [Point3]

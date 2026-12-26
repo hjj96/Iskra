@@ -106,7 +106,7 @@ public struct FieldLootMesh: Sendable {
     }
 
     static let coinGold: UInt32 = 0xFFC557
-    public private(set) var faces = [Face]()
+    public internal(set) var faces = [Face]()
 
     // Clockwise when seen from inside the solid. Cull hidden planes in the projection.
     private mutating func face(_ vertices: [Point], _ surface: UInt32, _ rim: UInt32, _ width: Double) {

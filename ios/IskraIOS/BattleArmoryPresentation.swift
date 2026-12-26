@@ -895,7 +895,7 @@ extension SpatialOrdnance {
         }
     }
 
-    private func startup(_ stage:WeaponFitting,hero:LiveHeroMeshPresentation,fx:CombatLight) {
+    func startup(_ stage:WeaponFitting,hero:LiveHeroMeshPresentation,fx:CombatLight) {
         guard !stage.quiet else {return}
         let slot=stage.mount.slot
         let mesh=fx.mesh

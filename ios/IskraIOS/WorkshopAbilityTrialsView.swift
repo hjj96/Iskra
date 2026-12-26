@@ -163,12 +163,14 @@ struct WorkshopAbilityTrialsView: View {
     @ViewBuilder
     private func art(for trial: WorkshopAbilityTrial, preset: WorkshopBlueprint) -> some View {
         let icon: UIImage? = switch trial.focus {
-        case .family(let family): UIImage(named: "form-tree-\(family.rawValue)-A")
-        case .weapon(let weapon): preset.loadout[weapon].flatMap { UIImage(named: ArmoryArt.iconKey(for: $0)) }
+
+        case .family(let family): ModelPicture.shared.symbol("form-tree-\(family.rawValue)-A")
+        case .weapon(let weapon): preset.loadout[weapon].flatMap { ModelPicture.shared.symbol($0.workshopIconName) }
         case .part(let part, _): ChassisArt.partImage(robot: preset.robot, module: preset.chassis[part])
         }
-        let thumbnail = trial == .twinVolt ? "volt" : trial.rawValue
-        let image = trial.isBattery ? UIImage(named: "trial-pair-" + thumbnail) ?? icon : icon
+
+        let image = trial.isBattery ? ModelPicture.shared.assembly("trial_"+trial.rawValue,robot:preset.robot,
+                                 build:preset.chassis,gear:preset.loadout) ?? icon : icon
         if let icon = image {
             Image(uiImage: icon).resizable().scaledToFit()
                 .overlay(alignment: .bottomTrailing) {

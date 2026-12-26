@@ -264,62 +264,45 @@ enum HeroAttachmentMotion {
         return pose
     }
 
-    struct Emission {
-        let start: CGPoint
-        let end: CGPoint
-        let strength: Double
-    }
 
-    static func emissions(_ sample: AssemblySequence.Sample, sockets: [String: CGPoint], scale: Double) -> [Emission] {
-        guard sample.beat == .action, !sample.quiet, sample.strength > 0 else { return [] }
-        var result = [Emission]()
-        for (i, weapon) in sample.model.loadout.weapons.enumerated() {
-            switch weapon.weapon {
-            case .cannon, .blaster, .rail, .beltgun, .cryo, .volt, .arc, .flamer, .missiles, .grenadeLauncher: break
-            default: continue
+    /// The fixed export camera receives the same true-depth muzzles as live fire.
+    static func fire(_ sample:AssemblySequence.Sample,ports:[String:XYZ],scale:Double,into mesh:SpatialMesh) {
+        guard sample.beat == .action, !sample.quiet, sample.strength>0 else {return}
+        let fx=CombatLight(mesh:mesh,time:sample.phase,quiet:false,crowded:false,viewport:.infinite)
+        let direction=SpatialAxes.north(Float(sample.heading))
+        for (i,item) in sample.model.loadout.weapons.enumerated() {
+            guard let p=ports[item.slot.rawValue] else {continue}
+            let pulse=sample.phase*(item.weapon == .beltgun ? 8:3)-Double(i%2)*0.25
+            let t=Float(pulse-floor(pulse))
+            guard t<0.63 else {continue}
+            let k=(1-t/0.63)*Float(sample.strength)
+            let reach=Float(scale)*(0.12+t)*24
+            let color=ink(lightCode(item.colorHex),k)
+            let q=p+direction*reach
+            switch item.weapon {
+            case .flamer: fx.flame(p,q,throat:1.16,reach:5,opacity:k)
+            case .arc,.volt: fx.lightning(p,q,color:color,strength:k,seed:i)
+            case .cryo: fx.frost(p,q,radius:1.38,opacity:k,seed:i)
+            case .rail: fx.impulse(p,q,radius:1.32,color:color,opacity:k)
+            case .missiles,.grenadeLauncher:
+                let vector=(direction*(item.weapon == .missiles ? 0.42:1)+XYZ(0,0,1)).unit
+                fx.tracer(p+vector*reach,direction:vector,reach:7,radius:1.4,color:ink(0xFFAB54,k),hot:ink(0xFFFFDD,k))
+            case .cannon,.blaster,.beltgun:
+                fx.tracer(q,direction:direction,reach:min(5,reach),radius:0.91,color:color,hot:ink(0xE2FBFF,k))
+            default: break
             }
-            guard let muzzle = sockets[weapon.slot.rawValue] else { continue }
-            let pulse = sample.phase * (weapon.weapon == .beltgun ? 8 : 3) - Double(i % 2)*0.25
-            let time = pulse - floor(pulse)
-            guard time < 0.63 else { continue }
-            let direction: Offset
-            switch weapon.weapon {
-            case .missiles: direction = Offset(0,0.42,1)
-            case .grenadeLauncher: direction = Offset(0,0.86,0.4)
-            default: direction = Offset(0,1,0)
-            }
-            let step = project(direction, heading: sample.heading, scale: scale)
-            let reach = weapon.weapon == .flamer ? 9.0 : 24.0
-            let start = weapon.weapon == .cryo || weapon.weapon == .flamer ? 0 : max(0,time-0.18)*reach
-            let end = (time+0.12)*reach
-            let a = CGPoint(x: Double(muzzle.x)+step.x*start, y: Double(muzzle.y)+step.y*start)
-            let b = CGPoint(x: Double(muzzle.x)+step.x*end, y: Double(muzzle.y)+step.y*end)
-            result.append(Emission(start: a,end: b,strength: (1-time/0.63)*sample.strength))
         }
         if sample.model.chassis.evolutionMove == .carousel {
-            // Trace each auxiliary bore separately. Its axis has already
-            // followed the shoulder swing in the projected mesh.
             for i in 0..<6 {
-                guard let tip = sockets["mg" + String(i)],
-                      let wrist = sockets["auxWrist" + String(i % 4)] else { continue }
-                let x = tip.x-wrist.x, y = tip.y-wrist.y
-                let length = max(0.01,hypot(x,y))
-                let phase = sample.phase*5.0 + Double(i)*0.38
-                let time = phase - floor(phase)
-                guard time < 0.71 else { continue }
-                let reach = CGFloat(14*scale)
-                for drift in [0.0, i.isMultiple(of:2) ? -0.19 : 0.19] {
-                    let c = CGFloat(cos(drift)), s = CGFloat(sin(drift))
-                    let dx = (c*x-s*y)/length, dy = (s*x+c*y)/length
-                    let from = reach * CGFloat(max(0,time-0.18))
-                    let to = reach * CGFloat(time+0.12)
-                    result.append(Emission(start: CGPoint(x:tip.x+dx*from, y:tip.y+dy*from),
-                                           end: CGPoint(x:tip.x+dx*to, y:tip.y+dy*to),
-                                           strength: (1-time/0.71)*sample.strength))
-                }
+                guard let tip=ports["mg"+String(i)],let wrist=ports["auxWrist"+String(i%4)] else {continue}
+                let f=sample.phase*5+Double(i)*0.38
+                let t=Float(f-floor(f))
+                guard t<0.71 else {continue}
+                let dir=(tip-wrist).unit
+                fx.tracer(tip+dir*(Float(scale)*14*t),direction:dir,reach:3,radius:0.75,
+                          color:ink(0xFFAF4C),hot:ink(0xFFEACD))
             }
         }
-        return result
     }
 
     static func direction(_ group: PhaseBlinkGroup) -> Offset {

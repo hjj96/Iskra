@@ -1025,7 +1025,8 @@ struct WorkshopReadyBuildGallery: View {
                     selection = build.id
                 } label: {
                     layout {
-                        Image("ready-build-thumb-\(build.portraitKey)")
+                        Image.model(ModelPicture.shared.assembly(build.portraitKey,robot:build.blueprint.robot,
+                                                    build:build.blueprint.chassis,gear:build.blueprint.loadout))
                             .resizable()
                             .scaledToFit()
                             .frame(width: selection.isFrame ? 60 : 36, height: selection.isFrame ? 48 : 39)
@@ -1603,7 +1604,7 @@ struct WeaponThumbnail: View {
     var rarity: WeaponRarity? = nil
 
     var body: some View {
-        Image(name)
+        Image.mark(name)
             .resizable()
             .scaledToFit()
             .frame(width: size, height: size)

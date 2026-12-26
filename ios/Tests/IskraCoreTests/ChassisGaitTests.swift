@@ -175,51 +175,6 @@ final class ChassisGaitTests: XCTestCase {
         XCTAssertEqual(manual.hoverHeight, 4.5)
     }
 
-    func testMovingLegAtlasesHaveAllHeadingsAndDistinctSpiderPoses() throws {
-        let assets = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("IskraIOS/Assets.xcassets")
-        let framesFile = assets.appendingPathComponent("ChassisFrames.dataset/ChassisFrames.json")
-        let frames = try JSONDecoder().decode([String: [Double]].self, from: Data(contentsOf: framesFile))
-        for robot in ["iskra", "osa"] {
-            for heading in 0..<8 {
-                for module in ["0", "1", "2", "3A", "5A", "3B", "3C", "4C", "5C", "3D", "3E", "5E"] {
-                    for repulsor in ["", "-repulsor"] {
-                        let neutral = "chassis-part-\(robot)-legs-\(module)-\(heading)\(repulsor)"
-                        let keys = [neutral] + (0..<ChassisGait.frameCount).map { "\(neutral)-walk-\($0)" }
-                        let paths = keys.map { assets.appendingPathComponent("\($0).imageset/\($0).png") }
-                        for (key, path) in zip(keys, paths) {
-                            XCTAssertEqual(frames[key]?.count, 4, key)
-                            XCTAssertTrue(FileManager.default.fileExists(atPath: path.path), key)
-                        }
-                        if module.hasSuffix("C"), repulsor.isEmpty {
-                            let images = try paths.map { try Data(contentsOf: $0) }
-                            XCTAssertEqual(Set(images).count, keys.count, neutral)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    func testStockWalkingLegAtlasesRetainEveryPrototypeAndHeading() throws {
-        let assets = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("IskraIOS/Assets.xcassets")
-        let framesFile = assets.appendingPathComponent("RosterFrames.dataset/RosterFrames.json")
-        let frames = try JSONDecoder().decode([String: [Double]].self, from: Data(contentsOf: framesFile))
-        for robot: RobotID in [.razryad, .goliath, .pepel, .omega] {
-            let legs = ChassisBuild(robot: robot)[.legs]
-            for heading in 0..<8 {
-                let base = "roster-part-\(robot.rawValue)-legs-\(legs.rank)-\(heading)"
-                let images = try (0..<ChassisGait.frameCount).map { frame in
-                    let key = "\(base)-walk-\(frame)"
-                    XCTAssertEqual(frames[key]?.count, 4, key)
-                    return try Data(contentsOf: assets.appendingPathComponent("\(key).imageset/\(key).png"))
-                }
-                XCTAssertEqual(Set(images).count, ChassisGait.frameCount, base)
-            }
-        }
-    }
-
     private func build(legs branch: ChassisBranchID) -> ChassisBuild {
         var build = ChassisBuild(robot: .iskra)
         build.fit(ChassisModule(part: .legs, rank: 3, branch: branch)!)

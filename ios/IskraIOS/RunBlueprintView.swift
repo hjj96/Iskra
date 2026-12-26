@@ -311,7 +311,7 @@ struct RunBlueprintView: View {
             .allowsHitTesting(false)
             ForEach(labels) { item in
                 Button { path.append(.slot(item.mount.slot)) } label: {
-                    Image(item.mount.weapon.equipmentMark)
+                    Image.mark(item.mount.iconName)
                         .resizable().scaledToFit()
                         .frame(width: 28, height: 28)
                         .padding(3)
@@ -339,7 +339,7 @@ struct RunBlueprintView: View {
         return Button {
             path.append(.slot(slot.id))
         } label: {
-            tile(icon: mount?.weapon.equipmentMark, fallback: "circle.dashed", caption: slot.id.displayName,
+            tile(icon: mount?.iconName, fallback: "circle.dashed", caption: slot.id.displayName,
                  title: mount?.displayName ?? "Свободно", mark: mark, color: Color(hex: rarity.colorHex))
         }
         .buttonStyle(BlueprintTileAction())
@@ -819,7 +819,7 @@ struct RunBlueprintView: View {
         let prefix = "module-icon-"
         let part = name.hasPrefix(prefix) ? ChassisPart(rawValue: String(name.dropFirst(prefix.count))) : nil
         let image = part.flatMap { ChassisArt.portraitImage(robot: robot, module: chassis[$0], heading: 7) }
-        return (image.map { Image(uiImage: $0) } ?? Image(name))
+        return (image.map { Image(uiImage: $0) } ?? Image.mark(name))
             .resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
     }
 

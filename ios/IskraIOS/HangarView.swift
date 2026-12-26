@@ -636,7 +636,7 @@ struct HangarView: View {
             accessibilityID: "map-\(map.id.rawValue)",
             icon: {
                 Group {
-                    if let image = UIImage(named: map.id.landmarkArtwork) {
+                    if let image = ModelPicture.shared.landmark(map.id) {
                         Image(uiImage: image)
                             .resizable()
                             .scaledToFit()
@@ -832,7 +832,7 @@ private struct RobotThumbnail: View {
     let robot: RobotID
 
     var body: some View {
-        if let texture = UIImage(named: "robot-\(robot.rawValue)") {
+        if let texture = ModelPicture.shared.robot(robot) {
             Image(uiImage: texture).resizable().scaledToFit()
         } else {
             Image(systemName: "cpu")

@@ -160,7 +160,7 @@ private struct CombatWeaponMark: View {
     var body: some View {
         let marks = mount.variantDefinition?.rarity.badgeMarkCount ?? 0
         VStack(spacing: 0) {
-            Image(mount.weapon.equipmentMark)
+            Image.mark(mount.iconName)
                 .resizable().interpolation(.high).scaledToFit()
                 .frame(width: width - 3, height: width - 3)
             HStack(spacing: 1) {
@@ -217,7 +217,7 @@ private struct EquipmentBadge: View {
             RoundedRectangle(cornerRadius: 5)
                 .strokeBorder(tint.opacity(rarityMarks == 0 ? 0.42 : 0.70), lineWidth: 1)
             Group {
-                if let image = UIImage(named: icon) {
+                if let image = ModelPicture.shared.symbol(icon) {
                     Image(uiImage: image).resizable().scaledToFit()
                 } else {
                     Image(systemName: fallback).font(.system(size: width - 9)).foregroundStyle(tint)

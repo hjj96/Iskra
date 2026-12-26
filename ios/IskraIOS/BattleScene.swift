@@ -1,9 +1,9 @@
 import Foundation
 import IskraCore
-#if canImport(UIKit)
+#if canImport(UIKit) && !SWIFT_PACKAGE
 import UIKit
 #endif
-#if canImport(os)
+#if canImport(os) && !SWIFT_PACKAGE
 import os
 
 @MainActor
@@ -26,7 +26,7 @@ final class BattleScene {
     private var tracking = false
     private(set) var joystick: (base: CGPoint, thumb: CGPoint)?
     var prefersReducedMotion: Bool {
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !SWIFT_PACKAGE
         gameSettings.motion.reducesMotion(system: UIAccessibility.isReduceMotionEnabled)
         #else
         gameSettings.motion.reducesMotion(system: false)
@@ -314,7 +314,7 @@ final class BattleScene {
         previousSpread = initialSpread
         if restoredBattle != nil {
             suspended = true
-            #if canImport(UIKit)
+            #if canImport(UIKit) && !SWIFT_PACKAGE
             feedback.setSuspended(true)
             #endif
             // Old break events belong to the previous scene that supplied their geometry.
@@ -348,7 +348,7 @@ final class BattleScene {
     }
 
 
-    #if canImport(UIKit)
+    #if canImport(UIKit) && !SWIFT_PACKAGE
     private let feedback = BattleFeedback()
     #endif
 
@@ -359,7 +359,7 @@ final class BattleScene {
             + VanguardKind.allCases.map { "vanguard-" + $0.rawValue }
             + ["escort-pair","escort-orbiter","escort-halo","escort-wasp"])
         battle.setChassisAssemblyReducedMotion(prefersReducedMotion)
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !SWIFT_PACKAGE
         feedback.prepare()
         feedback.observe(snapshot: latest)
         if dashMotionPreferenceObserver == nil {
@@ -429,13 +429,13 @@ final class BattleScene {
         // The next hand may already be queued. Keep its choices hidden until
         // the attachment is seated, without advancing combat or the replay.
         if var stage = weaponFitting {
-            #if canImport(UIKit)
+            #if canImport(UIKit) && !SWIFT_PACKAGE
             let previousProgress = stage.progress
             #endif
             let dt = min(5 * Self.tick, max(0, currentTime - (frameTime ?? currentTime)))
             bossWrecks.advanceHeldClock(by: dt)
             stage.advance(seconds: dt, cinematic: true)
-            #if canImport(UIKit)
+            #if canImport(UIKit) && !SWIFT_PACKAGE
             feedback.observeInstallation(stage, from: previousProgress)
             #endif
             weaponFitting = stage.isComplete ? nil : stage
@@ -510,7 +510,7 @@ final class BattleScene {
                                    y: position.y - side * CGFloat(cos(facing)) * 4)
                 effects.footfall(at:foot, time:latest.visualTime)
             }
-            #if canImport(UIKit)
+            #if canImport(UIKit) && !SWIFT_PACKAGE
             feedback.observe(snapshot: latest)
             #endif
             remainder = max(0, remainder - Self.tick)
@@ -567,7 +567,7 @@ final class BattleScene {
             suspendedCinematicSubframe = remainder
         }
         self.suspended = suspended
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !SWIFT_PACKAGE
         feedback.setSuspended(suspended)
         #endif
         if suspended { finishVictoryWreck() }
@@ -598,7 +598,7 @@ final class BattleScene {
 
     func applyGameSettings(_ settings: GameSettings) {
         gameSettings = settings
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !SWIFT_PACKAGE
         feedback.setVolume(settings.effectsVolume)
         #endif
         refreshMotionPreference()
@@ -668,7 +668,7 @@ final class BattleScene {
         hammerDriveMountedAt = latest.visualTime
         hammerDriveTravelOrigin = pickup
         finishCommand()
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !SWIFT_PACKAGE
         feedback.hammerDriveInstalled()
         #endif
     }
@@ -680,7 +680,7 @@ final class BattleScene {
         snakeDriveMountedAt = latest.visualTime
         snakeDriveTravelOrigin = pickup
         finishCommand()
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !SWIFT_PACKAGE
         feedback.hammerDriveInstalled()
         #endif
     }
@@ -696,7 +696,7 @@ final class BattleScene {
         guard battle.installSpiderDrive(mount) else { return }
         spiderDriveFit = pickup.map { ($0, latest.visualTime) }
         finishCommand()
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !SWIFT_PACKAGE
         feedback.hammerDriveInstalled()
         #endif
     }
@@ -781,7 +781,7 @@ final class BattleScene {
         stopInput()
         resetClock()
         renderWorld(fraction: 1)
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !SWIFT_PACKAGE
         feedback.observe(snapshot: latest)
         #endif
         saveCheckpoint(immediate: suspended)
@@ -933,7 +933,7 @@ final class BattleScene {
     }
 
     private func renderWorld(fraction: CGFloat, subframe: Double = 0) {
-        #if canImport(os)
+        #if canImport(os) && !SWIFT_PACKAGE
         let renderInterval = BattleRenderTiming.signposter.beginInterval("Prepare battle frame")
         defer { BattleRenderTiming.signposter.endInterval("Prepare battle frame", renderInterval) }
         #endif
@@ -1973,7 +1973,7 @@ final class BattleScene {
         let lifecycle = transition.map {
             LiveReaperMeshPresentation.Transition(kind: $0.kind == .arrival ? .arrival : .reconfigure, progress: $0.progress)
         }
-        #if canImport(os)
+        #if canImport(os) && !SWIFT_PACKAGE
         let interval = BattleRenderTiming.signposter.beginInterval("Submit live Reaper")
         defer { BattleRenderTiming.signposter.endInterval("Submit live Reaper", interval) }
         #endif
@@ -1998,7 +1998,7 @@ final class BattleScene {
         let lifecycle = transition.map {
             LiveHiveMeshPresentation.Transition(kind: $0.kind == .arrival ? .arrival : .reconfigure, progress: $0.progress)
         }
-        #if canImport(os)
+        #if canImport(os) && !SWIFT_PACKAGE
         let interval = BattleRenderTiming.signposter.beginInterval("Submit live Hive")
         defer { BattleRenderTiming.signposter.endInterval("Submit live Hive", interval) }
         #endif
@@ -2041,7 +2041,7 @@ final class BattleScene {
         let lifecycle = transition.map {
             LiveDockkeeperMeshPresentation.Transition(kind: $0.kind == .arrival ? .arrival : .reconfigure, progress: $0.progress)
         }
-        #if canImport(os)
+        #if canImport(os) && !SWIFT_PACKAGE
         let interval = BattleRenderTiming.signposter.beginInterval("Submit live Dockkeeper")
         defer { BattleRenderTiming.signposter.endInterval("Submit live Dockkeeper", interval) }
         #endif
@@ -2066,7 +2066,7 @@ final class BattleScene {
         let lifecycle = transition.map {
             LiveSluiceMeshPresentation.Transition(kind: $0.kind == .arrival ? .arrival : .reconfigure, progress: $0.progress)
         }
-        #if canImport(os)
+        #if canImport(os) && !SWIFT_PACKAGE
         let interval = BattleRenderTiming.signposter.beginInterval("Submit live Sluice")
         defer { BattleRenderTiming.signposter.endInterval("Submit live Sluice", interval) }
         #endif
@@ -2105,7 +2105,7 @@ final class BattleScene {
         let lifecycle = transition.map {
             LiveWardenMeshPresentation.Transition(kind: $0.kind == .arrival ? .arrival : .reconfigure, progress: $0.progress)
         }
-        #if canImport(os)
+        #if canImport(os) && !SWIFT_PACKAGE
         let interval = BattleRenderTiming.signposter.beginInterval("Submit live Warden")
         defer { BattleRenderTiming.signposter.endInterval("Submit live Warden", interval) }
         #endif
@@ -2147,7 +2147,7 @@ final class BattleScene {
         let moving = hypot(enemy.position.x - prior.position.x, enemy.position.y - prior.position.y) > 0.001
             && !enemy.activeStatuses.contains(.frozen) && latest.hud.fieldFreezeRemaining <= 0
         let cycle = time * (motion == .charge ? 9 : 4.2) / (2 * .pi)
-        #if canImport(os)
+        #if canImport(os) && !SWIFT_PACKAGE
         let interval = BattleRenderTiming.signposter.beginInterval("Submit live Hammer")
         defer { BattleRenderTiming.signposter.endInterval("Submit live Hammer", interval) }
         #endif
@@ -2192,7 +2192,7 @@ final class BattleScene {
             LiveSerpentMeshPresentation.Transition(kind: $0.kind == .arrival ? .arrival : .reconfigure,
                                                    progress: $0.progress)
         }
-        #if canImport(os)
+        #if canImport(os) && !SWIFT_PACKAGE
         let interval = BattleRenderTiming.signposter.beginInterval("Submit live Serpent head")
         defer { BattleRenderTiming.signposter.endInterval("Submit live Serpent head", interval) }
         #endif
@@ -2259,7 +2259,7 @@ final class BattleScene {
         }
     }
 
-    private static func liveEnemyName(for kind: EnemyKind) -> String? {
+    static func liveEnemyName(for kind: EnemyKind) -> String? {
         switch kind {
         case .skitter: "bug"
         case .brute: "tank"

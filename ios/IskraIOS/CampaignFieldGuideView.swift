@@ -130,8 +130,7 @@ struct CampaignFieldGuideView: View {
         let tint = Color(hex: boss.accentHex)
         let status = progress.bossStatus(boss.id, on: map)
         let notes = CampaignBossBriefing.forEncounter(boss.id, on: map)
-        let portrait = UIImage(named: "boss-\(map.rawValue)-\(boss.id.rawValue)")
-            ?? UIImage(named: "boss-\(boss.id.rawValue)")
+        let portrait = ModelPicture.shared.boss(boss.id,sector:map.rawValue)
 
         return panel {
             HStack(alignment: .top, spacing: 11) {
@@ -260,7 +259,7 @@ struct CampaignFieldGuideView: View {
                 .font(.headline)
                 .foregroundStyle(Color(hex: definition.palette.accentHex))
                 .accessibilityAddTraits(.isHeader)
-            Image("sector-\(id.rawValue)-preview")
+            Image.model(ModelPicture.shared.route(id))
                 .resizable().scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .accessibilityLabel("Маршрут к точке «\(route.beaconName)»")

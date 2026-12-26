@@ -185,10 +185,11 @@ struct LiveMixedHeroFit: Equatable, Hashable, Sendable {
         case .head: return helmet(robot: robot, module: module)
         case .core: return "run-core-" + casting(robot, module)
         case .legs: return "run-legs-" + casting(robot, module)
+        case .back: return "run-back-" + casting(robot, module)
         case .arms:
             let side = module.branch == .e ? "R" : "L"
             return "run-arm\(side)-" + casting(robot, module) + "-empty"
-        default: return nil
+
         }
     }
 
